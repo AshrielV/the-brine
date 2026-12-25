@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1
+
+- Wild Flickers only spawn in natural lava pools, not in lava that somebody placed and not in flowing lava. Lava that was placed before this version still counts as natural.
+
 ## 1.2.0
 
 - New mob: the Flicker, a small, nearly burnt out blaze that lives in lava pools of the Overworld. It attacks with a wave of flame and a fountain of embers, and flees to its lava when it is badly hurt.

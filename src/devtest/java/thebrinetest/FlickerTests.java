@@ -1,5 +1,6 @@
 package thebrinetest;
 
+import io.github.ashrielv.thebrine.Config;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.entity.BlazeCooling;
 import io.github.ashrielv.thebrine.entity.Ember;
@@ -14,18 +15,22 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.commands.FillBiomeCommand;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Blaze;
 import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -33,6 +38,9 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -107,6 +115,40 @@ public final class FlickerTests {
             helper.assertTrue(flicker.getHealth() == flicker.getMaxHealth(), "did not heal");
             return true;
         });
+    }
+
+    /** Wild ones only come out of lava from world generation, which writes into the chunk itself. Not out of what anyone put there later, and not out of what flows. */
+    @GameTest(template = "pad", timeoutTicks = 200)
+    public static void spawnsInNaturalLavaOnly(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 11);
+        ServerLevel level = sea.level;
+        BlockPos natural = BlockPos.containing(sea.origin).above(40), placed = natural.east(3), poured = natural.east(6), refilled = natural.south(3), flowing = natural.south(6);
+        LevelChunk chunk = level.getChunkAt(natural);
+        int cave = Config.FLICKER_CAVE_RARITY.get(), surface = Config.FLICKER_SURFACE_RARITY.get();
+        Config.FLICKER_CAVE_RARITY.set(1);
+        Config.FLICKER_SURFACE_RARITY.set(1);
+        try {
+            BlockState lava = Blocks.LAVA.defaultBlockState();
+            chunk.setBlockState(natural, lava, false);
+            level.setBlock(placed, lava, 2);
+            ((BucketItem) Items.LAVA_BUCKET).emptyContents(null, level, poured, null);
+            chunk.setBlockState(refilled, lava, false);
+            level.setBlock(refilled, Blocks.AIR.defaultBlockState(), 2);
+            level.setBlock(refilled, lava, 2);
+            chunk.setBlockState(flowing, lava.setValue(LiquidBlock.LEVEL, 2), false);
+            List<Boolean> spawns = new ArrayList<>();
+            for (BlockPos pos : List.of(natural, placed, poured, refilled, flowing)) {
+                helper.assertTrue(level.getFluidState(pos).is(FluidTags.LAVA), "no lava at " + pos);
+                spawns.add(Flicker.checkSpawnRules(Content.FLICKER.get(), level, MobSpawnType.NATURAL, pos, level.getRandom()));
+            }
+            DevTest.LOG.info("NATURAL spawns in lava that is natural, placed, poured, taken and refilled, flowing: {}", spawns);
+            helper.assertTrue(spawns.equals(List.of(true, false, false, false, false)), "spawns in the wrong lava: " + spawns);
+        } finally {
+            Config.FLICKER_CAVE_RARITY.set(cave);
+            Config.FLICKER_SURFACE_RARITY.set(surface);
+            for (BlockPos pos : List.of(natural, placed, poured, refilled, flowing)) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+        }
+        helper.succeed();
     }
 
     /** How often it attacks in lava and on land, with what, and what that does. */
