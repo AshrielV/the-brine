@@ -102,12 +102,12 @@ public class Flicker extends Monster {
                 .add(Attributes.FOLLOW_RANGE, 20).add(Attributes.STEP_HEIGHT, 1);
     }
 
-    /** Anywhere in a pool of lava with air above it. */
+    /** Anywhere in a natural pool of lava with air above it. */
     public static boolean checkSpawnRules(EntityType<Flicker> type, ServerLevelAccessor level, MobSpawnType reason, BlockPos pos, RandomSource random) {
         if (level.getDifficulty() == Difficulty.PEACEFUL) return false;
         if (MobSpawnType.isSpawner(reason)) return true;
         BlockPos surface = LavaPools.surface(level, pos);
-        if (surface == null) return false;
+        if (surface == null || !LavaPools.isNatural(level, surface)) return false;
         int rarity = level.canSeeSky(surface.above()) ? Config.FLICKER_SURFACE_RARITY.get() : Config.FLICKER_CAVE_RARITY.get();
         return random.nextInt(rarity) == 0 && level.getEntitiesOfClass(Flicker.class, new AABB(pos).inflate(SPACING)).isEmpty();
     }

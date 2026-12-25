@@ -72,7 +72,8 @@ public final class LavaRarityTests {
                     for (BlockPos pos : BlockPos.betweenClosed(lake.offset(-1, -3, -1), lake.offset(8, 12, 8))) {
                         BlockPos at = pos.subtract(lake);
                         boolean rim = at.getX() < 0 || at.getZ() < 0 || at.getX() > 7 || at.getZ() > 7 || at.getY() < -2;
-                        level.setBlock(pos, (at.getY() > 0 ? Blocks.AIR : rim ? Blocks.STONE : Blocks.LAVA).defaultBlockState(), 2 | 16);
+                        // Straight into the chunk, as world generation does it: lava that is placed does not count.
+                        level.getChunkAt(pos).setBlockState(pos, (at.getY() > 0 ? Blocks.AIR : rim ? Blocks.STONE : Blocks.LAVA).defaultBlockState(), false);
                     }
                 }
                 start[0] = System.nanoTime();

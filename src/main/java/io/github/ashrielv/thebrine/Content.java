@@ -95,10 +95,9 @@ public final class Content {
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> IN_BUBBLE = ATTACHMENTS.register("in_bubble", () ->
             AttachmentType.builder(() -> false).serialize(Codec.BOOL).sync(ByteBufCodecs.BOOL).build());
     /** On chunks: where the blocks of guarded ruins are. */
-    public static final DeferredHolder<AttachmentType<?>, AttachmentType<LongOpenHashSet>> RUIN_BLOCKS = ATTACHMENTS.register("ruin_blocks", () ->
-            AttachmentType.builder(() -> new LongOpenHashSet())
-                    .serialize(Codec.LONG_STREAM.xmap(stream -> new LongOpenHashSet(stream.toArray()), set -> LongStream.of(set.toLongArray())))
-                    .build());
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<LongOpenHashSet>> RUIN_BLOCKS = positions("ruin_blocks");
+    /** On chunks: where somebody placed lava. It stays after the lava is gone, as whatever comes there next is not natural either. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<LongOpenHashSet>> PLACED_LAVA = positions("placed_lava");
     /** On tamed Flickers and blazes. Never ask for it without checking, there is no default. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Bond>> BOND = ATTACHMENTS.register("bond", () ->
             AttachmentType.<Bond>builder(() -> {
@@ -120,6 +119,12 @@ public final class Content {
     /** The effect that a Brine puts on others: the one from Alex's Caves if there is one. */
     public static Holder<MobEffect> bubbled() {
         return ALEXS_BUBBLED.isBound() ? ALEXS_BUBBLED : BUBBLED;
+    }
+
+    private static DeferredHolder<AttachmentType<?>, AttachmentType<LongOpenHashSet>> positions(String name) {
+        return ATTACHMENTS.register(name, () -> AttachmentType.builder(() -> new LongOpenHashSet())
+                .serialize(Codec.LONG_STREAM.xmap(stream -> new LongOpenHashSet(stream.toArray()), set -> LongStream.of(set.toLongArray())))
+                .build());
     }
 
     private static DeferredHolder<SoundEvent, SoundEvent> sound(String name) {

@@ -1,10 +1,12 @@
 package io.github.ashrielv.thebrine.entity.ai.flicker;
 
+import io.github.ashrielv.thebrine.Content;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import org.jetbrains.annotations.Nullable;
@@ -22,6 +24,17 @@ public final class LavaPools {
         BlockPos.MutableBlockPos top = pos.mutable();
         while (level.getFluidState(top.above()).is(FluidTags.LAVA)) top.move(0, 1, 0);
         return level.getBlockState(top.above()).isAir() ? top.immutable() : null;
+    }
+
+    /** Whether world generation made this: a source that nobody placed. What was placed before version 1.2.1 cannot be told from it. */
+    public static boolean isNatural(LevelReader level, BlockPos pos) {
+        return level.getFluidState(pos).isSource()
+                && level.getChunk(pos).getExistingData(Content.PLACED_LAVA).filter(placed -> placed.contains(pos.asLong())).isEmpty();
+    }
+
+    public static void rememberPlaced(ServerLevel level, BlockPos pos) {
+        LevelChunk chunk = level.getChunkAt(pos);
+        if (chunk.getData(Content.PLACED_LAVA).add(pos.asLong())) chunk.setUnsaved(true);
     }
 
     /**

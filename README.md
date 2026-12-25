@@ -51,7 +51,7 @@ If Alex's Caves is installed too, the water bolt gives you the Bubbled effect of
 
 ![A Flicker next to a blaze, one in its lava, and one that is out](docs/flicker.png)
 
-They live in lava pools of the Overworld, above and below ground, and are rare. Most of the time only the head looks out. They are hostile like blazes and come out for you if you get within 20 blocks. A Flicker has 14 health and regains one every 4 seconds in lava.
+They live in natural lava pools of the Overworld, above and below ground, and are rare. Lava that somebody placed does not count, and neither does lava that flows. Most of the time only the head looks out. They are hostile like blazes and come out for you if you get within 20 blocks. A Flicker has 14 health and regains one every 4 seconds in lava.
 
 It has two attacks. Before each it pulls its rods in around its head, shakes and glows cherry red. In lava it attacks more than twice as often.
 
@@ -104,7 +104,7 @@ In `config/the_brine-common.toml`, or in the game under Mods:
 With a data pack you can change these tags:
 
 - `#the_brine:spawns_brines` (biomes): where Brines wander.
-- `#the_brine:spawns_flickers` (biomes): where Flickers live, if there is lava.
+- `#the_brine:spawns_flickers` (biomes): where Flickers live, if there is natural lava. Biomes of any dimension can be added or left out.
 - `#the_brine:guarded_ruins` (structures): what Brines guard.
 - `#the_brine:ocean_monuments` (structures): where a Brine keeps helping you. Monuments from YUNG's Better Ocean Monuments are included.
 
