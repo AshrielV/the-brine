@@ -387,6 +387,77 @@ public final class BehaviorTests {
         });
     }
 
+    /** Keeps circling its own ruins under a rock ceiling, which is the first sea floor from above, and next to a drop. */
+    @GameTest(templateNamespace = "the_brine_land", template = "pad", timeoutTicks = 3000)
+    public static void guardsRuinsBetweenIslands(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 20);
+        Ruins ruins = ruins(sea, false);
+        Brine brine = ruins.guard;
+        GuardPost post = brine.guardPost();
+        BlockPos middle = post.center();
+        int reach = post.radius() + 10, ceiling = Sea.FLOOR + 22;
+        for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-reach, 0, -reach).atY(ceiling), middle.offset(reach, 0, reach).atY(ceiling))) {
+            sea.level.setBlock(pos, Blocks.STONE.defaultBlockState(), 2);
+        }
+        for (BlockPos pos : BlockPos.betweenClosed(middle.offset(post.radius() - 2, 0, -reach).atY(Sea.FLOOR - 24), middle.offset(reach, 0, reach).atY(Sea.FLOOR - 1))) {
+            sea.level.setBlock(pos, Blocks.WATER.defaultBlockState(), 2 | 16);
+        }
+        Vec3 center = Vec3.atCenterOf(middle);
+        double[] turned = {0}, last = {0}, speed = {0}, height = {99, -99};
+        sea.run(2500, tick -> {
+            sea.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Drowned.class, around(sea)).forEach(net.minecraft.world.entity.Entity::discard);
+            Vec3 arm = brine.position().subtract(center);
+            double angle = Math.atan2(arm.z, arm.x);
+            if (tick > 200) {
+                turned[0] += net.minecraft.util.Mth.wrapDegrees(Math.toDegrees(angle - last[0]));
+                speed[0] += brine.position().distanceTo(new Vec3(brine.xo, brine.yo, brine.zo)) * 20 / 1500;
+                height[0] = Math.min(height[0], arm.y);
+                height[1] = Math.max(height[1], arm.y);
+            }
+            last[0] = angle;
+            if (tick < 1700) return false;
+            double expected = Math.toDegrees(speed[0] * 75 / post.radius());
+            DevTest.LOG.info("BETWEEN turned {} of {} degrees at {} blocks per second, {} to {} over the floor of the ruins", turned[0], expected, speed[0], height[0], height[1]);
+            helper.assertTrue(speed[0] > 0.5 && Math.abs(turned[0]) > expected * 0.8, "turned " + turned[0] + " degrees at " + speed[0] + " blocks per second, " + expected + " would be one steady round");
+            helper.assertTrue(height[0] > -8 && height[1] < 12, "leaves the height of its ruins, " + height[0] + " to " + height[1]);
+            return true;
+        });
+    }
+
+    /** Mods with very tall worlds place a structure in slices, bottom to top. Still one guard, and every block counts once. */
+    @GameTest(templateNamespace = "the_brine_land", template = "pad", timeoutTicks = 200)
+    public static void oneGuardForAllSlices(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 21);
+        Ruins ruins = ruins(sea, false);
+        ruins.guard.discard();
+        BoundingBox box = ruins.start.getBoundingBox();
+        box.intersectingChunks().forEach(chunk -> sea.level.getChunk(chunk.x, chunk.z).removeData(Content.RUIN_BLOCKS));
+        BlockPos middle = ruins.guard.guardPost().center();
+        ChunkPos home = new ChunkPos(middle);
+        double chance = Config.GUARDING_CHANCE.get();
+        Config.GUARDING_CHANCE.set(1.0);
+        try {
+            for (int y = sea.level.getMinBuildHeight(); y < sea.level.getMaxBuildHeight(); y += 16) {
+                BoundingBox slice = new BoundingBox(home.getMinBlockX(), y, home.getMinBlockZ(), home.getMaxBlockX(), y + 15, home.getMaxBlockZ());
+                RuinGuards.whilePlacing(ruins.start, sea.level, slice, home, () -> {
+                    for (int up = 0; up < 20; up++) {
+                        BlockPos pos = middle.above(up);
+                        if (slice.isInside(pos)) sea.level.setBlock(pos, Blocks.GOLD_BLOCK.defaultBlockState(), 2);
+                    }
+                });
+            }
+        } finally {
+            Config.GUARDING_CHANCE.set(chance);
+        }
+        long guards = sea.level.getEntitiesOfClass(Brine.class, around(sea)).stream().filter(brine -> !brine.isRemoved()).count();
+        int blocks = 0;
+        for (int up = 0; up < 20; up++) if (RuinGuards.isRuinBlock(sea.level, middle.above(up))) blocks++;
+        DevTest.LOG.info("SLICES {} guards, {} of 20 blocks", guards, blocks);
+        helper.assertTrue(guards == 1, guards + " guards");
+        helper.assertTrue(blocks == 20, blocks + " of 20 blocks count as ruins");
+        helper.succeed();
+    }
+
     @GameTest(templateNamespace = "the_brine_land", template = "pad", timeoutTicks = 1000)
     public static void guardsChests(GameTestHelper helper) {
         Sea sea = new Sea(helper, 6);
