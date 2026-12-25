@@ -30,6 +30,7 @@ public final class TheBrine {
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Brine::checkSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE));
         modBus.addListener((BuildCreativeModeTabContentsEvent event) -> {
             if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) event.accept(Content.BRINE_SPAWN_EGG.get());
+            if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) event.accept(Content.BRINE_ROD.get());
         });
 
         Allegiance.listen(NeoForge.EVENT_BUS);

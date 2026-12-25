@@ -17,7 +17,10 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingBreatheEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 
-/** Stuck in a bubble of water: slow, and drowning twice as fast as under water. Real water washes it off. */
+/**
+ * Stuck in a bubble of water: slow, and drowning twice as fast as under water. Real water washes it off.
+ * With Alex's Caves installed its own effect takes the place of this one, see {@link Content#bubbled()}.
+ */
 public class BubbledEffect extends MobEffect {
     public BubbledEffect() {
         super(MobEffectCategory.HARMFUL, 0x21B5FF);
@@ -31,7 +34,7 @@ public class BubbledEffect extends MobEffect {
     }
 
     private static void show(LivingEntity entity, MobEffectInstance effect, boolean bubbled) {
-        if (effect == null || !effect.is(Content.BUBBLED) || entity.level().isClientSide) return;
+        if (effect == null || entity.level().isClientSide || !effect.is(Content.BUBBLED) && !effect.is(Content.ALEXS_BUBBLED)) return;
         if (bubbled) entity.setData(Content.IN_BUBBLE, true);
         else entity.removeData(Content.IN_BUBBLE);
     }

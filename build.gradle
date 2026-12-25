@@ -38,23 +38,27 @@ neoForge {
             loadedMods = [mods.the_brine]
         }
         // ./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests: check behavior and world generation on test servers, then exit.
-        ['behavior', 'land', 'ocean', 'rarity'].each { group ->
+        // runAlexscavesTests does the same for a game with Alex's Caves. Put that mod and Citadel into run/alexscaves-tests/mods first.
+        ['behavior', 'land', 'ocean', 'rarity', 'alexscaves'].each { group ->
             create("${group}Tests") {
                 type = 'gameTestServer'
                 loadedMods = [mods.the_brine, mods.the_brine_devtest]
                 systemProperty 'neoforge.enabledGameTestNamespaces', "the_brine_${group}"
                 gameDirectory = file("run/${group}-tests")
-                jvmArguments.addAll '-Xmx1100M', '-XX:+UseSerialGC'
+                jvmArguments.addAll group == 'alexscaves' ? '-Xmx1800M' : '-Xmx1100M', '-XX:+UseSerialGC'
             }
         }
-        // ./gradlew runShots: opens a world, takes screenshots of the Brine, then exits.
-        shots {
-            client()
-            loadedMods = [mods.the_brine, mods.the_brine_devtest]
-            systemProperty 'the_brine.shots', 'true'
-            gameDirectory = file('run/shots')
-            programArguments.addAll '--width', '1280', '--height', '720'
-            jvmArguments.addAll '-Xmx1200M', '-XX:+UseSerialGC'
+        // ./gradlew runShots: opens a world, takes screenshots of the Brine, then exits. runAlexscavesShots only looks at the bubbles,
+        // with Alex's Caves and Citadel in run/alexscaves-shots/mods.
+        ['shots', 'alexscavesShots'].each { run ->
+            create(run) {
+                client()
+                loadedMods = [mods.the_brine, mods.the_brine_devtest]
+                systemProperty 'the_brine.shots', run
+                gameDirectory = file(run == 'shots' ? 'run/shots' : 'run/alexscaves-shots')
+                programArguments.addAll '--width', '1280', '--height', '720'
+                jvmArguments.addAll run == 'shots' ? '-Xmx1200M' : '-Xmx2000M', '-XX:+UseSerialGC'
+            }
         }
     }
 }
@@ -64,7 +68,7 @@ dependencies {
 }
 
 // A test must not trip over what the last run left behind.
-['Behavior', 'Land', 'Ocean', 'Rarity'].each { group ->
+['Behavior', 'Land', 'Ocean', 'Rarity', 'Alexscaves'].each { group ->
     tasks.matching { it.name == "run${group}Tests".toString() }.configureEach {
         def world = file("run/${group.toLowerCase()}-tests/world")
         doFirst { world.deleteDir() }

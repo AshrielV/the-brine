@@ -6,10 +6,12 @@ import io.github.ashrielv.thebrine.entity.Brine;
 import io.github.ashrielv.thebrine.entity.WaterBolt;
 import io.github.ashrielv.thebrine.entity.Wave;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.effect.MobEffect;
@@ -45,6 +47,8 @@ public final class Content {
 
     public static final DeferredItem<Item> BRINE_SPAWN_EGG = ITEMS.register("brine_spawn_egg", () ->
             new DeferredSpawnEggItem(BRINE, 0x03CDFF, 0x00CC99, new Item.Properties()));
+    /** Only a drop so far, it has no use yet. */
+    public static final DeferredItem<Item> BRINE_ROD = ITEMS.registerSimpleItem("brine_rod");
 
     public static final DeferredHolder<SoundEvent, SoundEvent> BRINE_AMBIENT = sound("entity.brine.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> BRINE_HURT = sound("entity.brine.hurt");
@@ -59,6 +63,9 @@ public final class Content {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> FOAM = PARTICLES.register("foam", () -> new SimpleParticleType(false));
 
     public static final DeferredHolder<MobEffect, BubbledEffect> BUBBLED = EFFECTS.register("bubbled", BubbledEffect::new);
+    /** The original, which only exists while Alex's Caves is installed. */
+    public static final DeferredHolder<MobEffect, MobEffect> ALEXS_BUBBLED = DeferredHolder.create(Registries.MOB_EFFECT,
+            ResourceLocation.fromNamespaceAndPath("alexscaves", "bubbled"));
 
     /** Tells clients which entities are inside a bubble. The game only tells players about their own effects. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> IN_BUBBLE = ATTACHMENTS.register("in_bubble", () ->
@@ -73,6 +80,11 @@ public final class Content {
     public static final TagKey<Structure> OCEAN_MONUMENTS = TagKey.create(Registries.STRUCTURE, TheBrine.id("ocean_monuments"));
 
     private Content() {
+    }
+
+    /** The effect that a Brine puts on others: the one from Alex's Caves if there is one. */
+    public static Holder<MobEffect> bubbled() {
+        return ALEXS_BUBBLED.isBound() ? ALEXS_BUBBLED : BUBBLED;
     }
 
     private static DeferredHolder<SoundEvent, SoundEvent> sound(String name) {

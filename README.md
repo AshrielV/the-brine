@@ -28,7 +28,7 @@ Guards only appear at ruins that generate after you install the mod.
 
 ## In a fight
 
-A Brine has 80 health. It keeps moving around its target and throws one of two spells every 2 seconds or so:
+A Brine has 18 health. It keeps moving around its target and throws one of two spells every 2 seconds or so:
 
 | | |
 |---|---|
@@ -37,6 +37,12 @@ A Brine has 80 health. It keeps moving around its target and throws one of two s
 | **Spin** | If you get close, it spins into you and hits everything around it. |
 
 It also follows you out of the water. On land, or in a monument that you have drained, it floats around in a bubble of its own.
+
+When you kill one, there is a 40% chance that it drops one or two Brine Rods. They have no use yet. A Brine that falls apart after the elder guardian only leaves the heart of the sea.
+
+## With Alex's Caves
+
+If Alex's Caves is installed too, the water bolt gives you the Bubbled effect of that mod instead of the Brine's own copy.
 
 ## Settings
 
@@ -53,11 +59,11 @@ With a data pack you can change these tags:
 - `#the_brine:guarded_ruins` (structures): what Brines guard.
 - `#the_brine:ocean_monuments` (structures): where a Brine keeps helping you. Monuments from YUNG's Better Ocean Monuments are included.
 
-Brines drop nothing when they are killed. To change that, override `data/the_brine/loot_table/entities/brine.json`.
+To change what Brines drop, override `data/the_brine/loot_table/entities/brine.json`.
 
 ## Building
 
-`./gradlew build` writes the jar to `build/libs`. `./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests` checks behavior, world generation and spawning on four test servers. `./gradlew runShots` takes screenshots in a real client.
+`./gradlew build` writes the jar to `build/libs`. `./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests` checks behavior, world generation and spawning on four test servers. `./gradlew runAlexscavesTests` checks the game with Alex's Caves, once that mod and Citadel are in `run/alexscaves-tests/mods`. `./gradlew runShots` takes screenshots in a real client.
 
 ## Credits and license
 

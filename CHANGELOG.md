@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+- With Alex's Caves installed, water bolts give the Bubbled effect of that mod instead of the Brine's own copy.
+- Brines have 18 health instead of 80, as in Kiwi's Elementals.
+- Killed Brines have a 40% chance to drop one or two Brine Rods, as in Kiwi's Elementals. The rods have no use yet.
+
 ## 1.0.0
 
 First release for NeoForge 1.21.1.

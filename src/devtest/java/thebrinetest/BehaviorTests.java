@@ -83,7 +83,7 @@ public final class BehaviorTests {
         int[] phase = {0}, since = {0};
         sea.run(5000, tick -> {
             player.setHealth(20);
-            brine.setHealth(80);
+            brine.setHealth(brine.getMaxHealth());
             helper.assertTrue(brine.getTarget() != player, "turned on the player");
             int time = tick - since[0];
             switch (phase[0]) {
@@ -99,7 +99,7 @@ public final class BehaviorTests {
                     helper.assertTrue(sea.damage(brine, second) == 0, "hurt a guardian the player never touched");
                     helper.assertTrue(time < 3000, "did not finish off the guardian, dealt " + sea.damage(brine, first));
                     if (first.isAlive()) return false;
-                    DevTest.LOG.info("AIDS killed the guardian after {} ticks, dealt {}", time, sea.damage(brine, first));
+                    DevTest.LOG.info("AIDS killed the guardian after {} ticks, dealt {}, its thorns took {}", time, sea.damage(brine, first), sea.damage(first, brine));
                     sea.put(player, -20, 0, -8);
                     phase[0]++;
                     since[0] = tick;
@@ -140,7 +140,7 @@ public final class BehaviorTests {
         Brine brine = sea.brine(6, 0, 0);
         sea.run(3000, tick -> {
             guardian.setHealth(30);
-            if (tick < 230) brine.setHealth(80);
+            if (tick < 230) brine.setHealth(brine.getMaxHealth());
             if (tick < 400) player.setHealth(20);
             switch (tick) {
                 case 80, 140, 180 -> sea.hit(player, guardian);
@@ -192,7 +192,29 @@ public final class BehaviorTests {
             if (tick < 190) return false;
             List<ItemEntity> hearts = sea.level.getEntitiesOfClass(ItemEntity.class, around(sea), item -> item.getItem().is(Items.HEART_OF_THE_SEA));
             helper.assertTrue(brine.isRemoved(), "still there");
+            helper.assertTrue(rods(sea) == 0, "drops rods although nobody killed it");
             helper.assertTrue(hearts.size() == 1 && hearts.get(0).getItem().getCount() == 1, hearts.size() + " hearts of the sea");
+            return true;
+        });
+    }
+
+    private static int rods(Sea sea) {
+        return sea.level.getEntitiesOfClass(ItemEntity.class, around(sea), item -> item.getItem().is(Content.BRINE_ROD)).stream()
+                .mapToInt(item -> item.getItem().getCount()).sum();
+    }
+
+    /** One or two rods from two in five of those that are killed, and nothing else. */
+    @GameTest(template = "pad", timeoutTicks = 200)
+    public static void dropsRods(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 13);
+        sea.run(100, tick -> {
+            if (tick < 40) return false;
+            helper.assertTrue(sea.brine(0, 0, 0).getMaxHealth() == 18, "wrong health");
+            for (int i = 0; i < 99; i++) sea.brine(0, 0, 0);
+            for (Brine brine : sea.level.getEntitiesOfClass(Brine.class, around(sea))) brine.hurt(brine.damageSources().generic(), 18);
+            int rods = rods(sea), items = sea.level.getEntitiesOfClass(ItemEntity.class, around(sea)).stream().mapToInt(item -> item.getItem().getCount()).sum();
+            DevTest.LOG.info("DROPS {} rods from 100", rods);
+            helper.assertTrue(rods > 28 && rods < 92 && rods == items, rods + " rods and " + (items - rods) + " other items");
             return true;
         });
     }
@@ -432,7 +454,7 @@ public final class BehaviorTests {
         int[] dead = {0};
         sea.run(2500, tick -> {
             player.setHealth(20);
-            brine.setHealth(80);
+            brine.setHealth(brine.getMaxHealth());
             if (tick == 5) {
                 helper.assertTrue(!player.isInWater() && !guardian.isInWater(), "the room is not dry");
                 sea.hit(player, guardian);

@@ -24,6 +24,7 @@ import net.minecraft.world.level.levelgen.WorldOptions;
 
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.storage.PrimaryLevelData;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -34,6 +35,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.locks.LockSupport;
 
 /** A real ocean: do ruins come with guards, and how rare are the ones that wander? */
 @GameTestHolder("the_brine_ocean")
@@ -84,7 +86,15 @@ public final class OceanTests {
                     }
                     found[round * 2]++;
                     StructureStart start = level.structureManager().startsForStructure(home, structure -> structure == nearest.getSecond().value()).get(0);
-                    List<Brine> guards = level.getEntitiesOfClass(Brine.class, new net.minecraft.world.phys.AABB(home.getMinBlockX() - 48, -64, home.getMinBlockZ() - 48, home.getMaxBlockX() + 49, 320, home.getMaxBlockZ() + 49));
+                    AABB around = new AABB(home.getMinBlockX() - 48, -64, home.getMinBlockZ() - 48, home.getMaxBlockX() + 49, 320, home.getMaxBlockZ() + 49);
+                    List<Brine> guards = level.getEntitiesOfClass(Brine.class, around);
+                    // On a busy computer the chunks can be there a moment before their mobs are.
+                    int waits = 0;
+                    for (; guards.isEmpty() && waits < 400; waits++) {
+                        if (!level.getChunkSource().pollTask()) LockSupport.parkNanos(5_000_000);
+                        guards = level.getEntitiesOfClass(Brine.class, around);
+                    }
+                    if (waits > 0) DevTest.LOG.info("RUINS waited {} times", waits);
                     int blocks = 0;
                     BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
                     for (int x = -48; x < 64; x++) for (int z = -48; z < 64; z++) for (int y = 0; y < 90; y++) {
@@ -105,7 +115,7 @@ public final class OceanTests {
             Config.GUARDING_CHANCE.set(chance);
         }
         DevTest.LOG.info("RUINS with chance 1: {} ruins, {} guards. With chance 0: {} ruins, {} guards", found[0], found[1], found[2], found[3]);
-        helper.assertTrue(found[0] >= 4 && found[1] >= found[0] - 1, found[1] + " guards for " + found[0] + " ruins");
+        helper.assertTrue(found[0] >= 4 && found[1] == found[0], found[1] + " guards for " + found[0] + " ruins");
         helper.assertTrue(found[2] >= 2 && found[3] == 0, found[3] + " guards with the chance set to 0");
         helper.succeed();
     }

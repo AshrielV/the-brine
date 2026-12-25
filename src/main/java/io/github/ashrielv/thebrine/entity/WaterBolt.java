@@ -138,7 +138,7 @@ public class WaterBolt extends Projectile {
         for (LivingEntity entity : this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(2))) {
             if (this.ownedBy(entity) || this.getOwner() instanceof Brine brine && brine.spares(entity)) continue;
             if (entity.hurt(source, DAMAGE) && this.isBubbling() && !entity.canBreatheUnderwater() && !entity.isInWaterOrBubble()) {
-                entity.addEffect(new MobEffectInstance(Content.BUBBLED, BUBBLE_TICKS));
+                entity.addEffect(new MobEffectInstance(Content.bubbled(), BUBBLE_TICKS));
             }
         }
     }

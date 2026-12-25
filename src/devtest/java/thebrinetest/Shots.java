@@ -13,6 +13,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -26,9 +27,10 @@ import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 
-/** With -Dthe_brine.shots=true: opens the sea world, sets up one scene after another, screenshots each and quits. */
+/** With -Dthe_brine.shots=shots, or alexscavesShots for the bubbles only: opens the sea world, sets up one scene after another, screenshots each and quits. */
 @Mod(value = "the_brine_devtest", dist = Dist.CLIENT)
 public final class Shots {
     private static final Minecraft MC = Minecraft.getInstance();
@@ -43,8 +45,10 @@ public final class Shots {
     private boolean creating;
 
     public Shots() {
-        if (!Boolean.getBoolean("the_brine.shots")) return;
-        this.plan();
+        String plan = System.getProperty("the_brine.shots");
+        if (plan == null) return;
+        if (plan.equals("shots")) this.plan();
+        else this.planBubbles();
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> this.tick());
     }
 
@@ -90,11 +94,26 @@ public final class Shots {
         this.series("doc_collapse", 7, 11, this::collapse, "tp @s 101.5 31.6 84.8 0 4");
         this.add(null, 40, clear, "tp @s 3.5 64.6 -4.5 40 8", "summon the_brine:brine 0.5 63.4 0 " + turned.formatted(215));
         this.series("doc_cast", 4, 5, this::cast);
-        this.add("egg", 10, clear, "gamemode creative", "give @s the_brine:brine_spawn_egg", "effect clear @s");
+        this.add("egg", 10, clear, "gamemode creative", "give @s the_brine:brine_spawn_egg", "give @s the_brine:brine_rod 2", "effect clear @s");
+    }
+
+    /** Everyone should have exactly one bubble, no matter which mod draws it. */
+    private void planBubbles() {
+        String turned = "{NoAI:1b,Rotation:[%sf,0f]}";
+        this.add(null, 60, "gamerule doMobSpawning false", "gamerule doDaylightCycle false", "gamerule sendCommandFeedback false", "gamerule doWeatherCycle false",
+                "time set 5000", "gamemode creative", "fill -14 62 -14 14 62 14 smooth_stone", "tp @s 0.5 63 -5 0 8", "effect give @s night_vision infinite 0 true",
+                "kill @e[type=!player]");
+        this.add("mobs_before", 40, "summon pig 2 63 0 " + turned.formatted(150), "summon villager 0 63 0 " + turned.formatted(180), "summon husk -2.5 63 0 " + turned.formatted(200));
+        this.add("mobs", 20, level -> level.getAllEntities().forEach(entity -> {
+            if (entity instanceof LivingEntity living && !(entity instanceof Player)) this.bubble(living);
+        }));
+        this.add("inside", 20, level -> level.players().forEach(this::bubble));
+        this.add("third_person", 20);
+        this.add("mobs_after", 220);
     }
 
     private void bubble(LivingEntity entity) {
-        entity.addEffect(new MobEffectInstance(Content.BUBBLED, 200));
+        entity.addEffect(new MobEffectInstance(Content.bubbled(), 200));
     }
 
     private static Brine brine(ServerLevel level) {
@@ -154,7 +173,6 @@ public final class Shots {
         if (--this.wait > 0) return;
 
         MC.options.pauseOnLostFocus = false;
-        MC.options.setCameraType(CameraType.FIRST_PERSON);
         if (this.next > 0) {
             Scene done = this.scenes.get(this.next - 1);
             if (done.name != null) Screenshot.grab(MC.gameDirectory, done.name + ".png", MC.getMainRenderTarget(), message -> DevTest.LOG.info("SHOT {}", done.name));
@@ -165,7 +183,8 @@ public final class Shots {
             return;
         }
         Scene scene = this.scenes.get(this.next++);
-        MC.options.hideGui = scene.name == null || !scene.name.equals("egg") && !scene.name.equals("bubbled_all");
+        MC.options.setCameraType("third_person".equals(scene.name) ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
+        MC.options.hideGui = scene.name == null || !Set.of("egg", "bubbled_all", "inside").contains(scene.name);
         for (String command : scene.commands) MC.player.connection.sendCommand(command);
         var server = MC.getSingleplayerServer();
         server.execute(() -> scene.action.accept(server.overworld()));
