@@ -1,0 +1,5 @@
+{
+  "type": "neoforge:add_spawns",
+  "biomes": "#the_brine:spawns_brines",
+  "spawners": { "type": "the_brine:brine", "weight": 5, "minCount": 1, "maxCount": 1 }
+}

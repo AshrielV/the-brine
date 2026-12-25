@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "io.github.ashrielv.thebrine.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["StructureStartMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

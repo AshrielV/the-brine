@@ -1,0 +1,16 @@
+{
+  "entity.the_brine.brine": "Brine",
+  "entity.the_brine.water_bolt": "Water Bolt",
+  "entity.the_brine.wave": "Wave",
+  "item.the_brine.brine_spawn_egg": "Brine Spawn Egg",
+  "effect.the_brine.bubbled": "Bubbled",
+  "subtitles.the_brine.brine.ambient": "Brine burbles",
+  "subtitles.the_brine.brine.hurt": "Brine hurts",
+  "subtitles.the_brine.brine.death": "Brine dissolves",
+  "subtitles.the_brine.brine.collapse": "Brine collapses",
+  "subtitles.the_brine.brine.cast": "Brine casts",
+  "subtitles.the_brine.water_bolt.woosh": "Water bolt whooshes",
+  "subtitles.the_brine.water_bolt.hit": "Water bolt splashes",
+  "the_brine.configuration.wanderingRarity": "Wandering Brine rarity",
+  "the_brine.configuration.guardingChance": "Guarding Brine chance"
+}

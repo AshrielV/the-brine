@@ -1,0 +1,58 @@
+{
+  "entity.brine.ambient": {
+    "subtitle": "subtitles.the_brine.brine.ambient",
+    "sounds": [
+      "the_brine:entity/brine_ambient_1",
+      "the_brine:entity/brine_ambient_2"
+    ]
+  },
+  "entity.brine.hurt": {
+    "subtitle": "subtitles.the_brine.brine.hurt",
+    "sounds": [
+      "the_brine:entity/brine_hurt_1",
+      "the_brine:entity/brine_hurt_2"
+    ]
+  },
+  "entity.brine.death": {
+    "subtitle": "subtitles.the_brine.brine.death",
+    "sounds": [
+      {
+        "name": "minecraft:block.conduit.deactivate",
+        "type": "event"
+      }
+    ]
+  },
+  "entity.brine.collapse": {
+    "subtitle": "subtitles.the_brine.brine.collapse",
+    "sounds": [
+      {
+        "name": "minecraft:block.conduit.deactivate",
+        "type": "event"
+      }
+    ]
+  },
+  "entity.brine.cast": {
+    "subtitle": "subtitles.the_brine.brine.cast",
+    "sounds": [
+      "the_brine:entity/brine_cast"
+    ]
+  },
+  "entity.water_bolt.woosh": {
+    "subtitle": "subtitles.the_brine.water_bolt.woosh",
+    "sounds": [
+      "the_brine:entity/water_bolt_woosh_0",
+      "the_brine:entity/water_bolt_woosh_1",
+      "the_brine:entity/water_bolt_woosh_2",
+      "the_brine:entity/water_bolt_woosh_3",
+      "the_brine:entity/water_bolt_woosh_4"
+    ]
+  },
+  "entity.water_bolt.hit": {
+    "subtitle": "subtitles.the_brine.water_bolt.hit",
+    "sounds": [
+      "the_brine:entity/water_bolt_hit_0",
+      "the_brine:entity/water_bolt_hit_1",
+      "the_brine:entity/water_bolt_hit_2"
+    ]
+  }
+}

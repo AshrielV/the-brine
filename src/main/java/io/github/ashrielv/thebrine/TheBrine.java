@@ -1,0 +1,43 @@
+package io.github.ashrielv.thebrine;
+
+import io.github.ashrielv.thebrine.effect.BubbledEffect;
+import io.github.ashrielv.thebrine.entity.Allegiance;
+import io.github.ashrielv.thebrine.entity.Brine;
+import io.github.ashrielv.thebrine.ruin.RuinGuards;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.SpawnPlacementTypes;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
+
+@Mod(TheBrine.MODID)
+public final class TheBrine {
+    public static final String MODID = "the_brine";
+
+    public TheBrine(IEventBus modBus, ModContainer container) {
+        Content.register(modBus);
+        container.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+
+        modBus.addListener((EntityAttributeCreationEvent event) -> event.put(Content.BRINE.get(), Brine.createAttributes().build()));
+        modBus.addListener((RegisterSpawnPlacementsEvent event) -> event.register(Content.BRINE.get(), SpawnPlacementTypes.IN_WATER,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Brine::checkSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE));
+        modBus.addListener((BuildCreativeModeTabContentsEvent event) -> {
+            if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) event.accept(Content.BRINE_SPAWN_EGG.get());
+        });
+
+        Allegiance.listen(NeoForge.EVENT_BUS);
+        RuinGuards.listen(NeoForge.EVENT_BUS);
+        BubbledEffect.listen(NeoForge.EVENT_BUS);
+    }
+
+    public static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(MODID, path);
+    }
+}

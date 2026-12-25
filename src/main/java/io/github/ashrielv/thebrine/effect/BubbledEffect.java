@@ -1,0 +1,61 @@
+/*
+ * Ported from BubbledEffect of Alex's Caves by AlexModGuy, GPL-3.0.
+ * Changed in December 2026: drowning goes through NeoForge's breathing event, and it does nothing to creatures that
+ * live in water.
+ */
+package io.github.ashrielv.thebrine.effect;
+
+import io.github.ashrielv.thebrine.Content;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectCategory;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffectUtil;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.living.LivingBreatheEvent;
+import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
+
+/** Stuck in a bubble of water: slow, and drowning twice as fast as under water. Real water washes it off. */
+public class BubbledEffect extends MobEffect {
+    public BubbledEffect() {
+        super(MobEffectCategory.HARMFUL, 0x21B5FF);
+    }
+
+    public static void listen(IEventBus bus) {
+        bus.addListener(BubbledEffect::onBreathe);
+        bus.addListener((MobEffectEvent.Added event) -> show(event.getEntity(), event.getEffectInstance(), true));
+        bus.addListener(EventPriority.LOWEST, (MobEffectEvent.Remove event) -> show(event.getEntity(), event.getEffectInstance(), false));
+        bus.addListener(EventPriority.LOWEST, (MobEffectEvent.Expired event) -> show(event.getEntity(), event.getEffectInstance(), false));
+    }
+
+    private static void show(LivingEntity entity, MobEffectInstance effect, boolean bubbled) {
+        if (effect == null || !effect.is(Content.BUBBLED) || entity.level().isClientSide) return;
+        if (bubbled) entity.setData(Content.IN_BUBBLE, true);
+        else entity.removeData(Content.IN_BUBBLE);
+    }
+
+    private static boolean suffocates(LivingEntity entity) {
+        return !entity.canBreatheUnderwater() && !MobEffectUtil.hasWaterBreathing(entity)
+                && !(entity instanceof Player player && player.getAbilities().invulnerable);
+    }
+
+    private static void onBreathe(LivingBreatheEvent event) {
+        if (!event.getEntity().hasEffect(Content.BUBBLED) || !suffocates(event.getEntity())) return;
+        event.setCanBreathe(false);
+        event.setConsumeAirAmount(2);
+    }
+
+    @Override
+    public boolean applyEffectTick(LivingEntity entity, int amplifier) {
+        if (entity.isInWaterOrBubble()) return false;
+        if (suffocates(entity)) entity.setDeltaMovement(entity.getDeltaMovement().multiply(0.8, 1, 0.8));
+        return true;
+    }
+
+    @Override
+    public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
+        return true;
+    }
+}

@@ -1,0 +1,92 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.151'
+}
+
+version = mod_version
+group = 'io.github.ashrielv.thebrine'
+base.archivesName = "the-brine-neoforge-${minecraft_version}"
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+    exclusiveContent {
+        forRepository { maven { url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/' } }
+        filter { includeGroup 'software.bernie.geckolib' }
+    }
+}
+
+sourceSets {
+    // Game tests and the in-game screenshot run. Never part of the released jar.
+    devtest {
+        compileClasspath += main.output + main.compileClasspath
+        runtimeClasspath += main.output + main.runtimeClasspath
+    }
+}
+
+neoForge {
+    version = neoforge_version
+
+    mods {
+        the_brine { sourceSet sourceSets.main }
+        the_brine_devtest { sourceSet sourceSets.devtest }
+    }
+
+    runs {
+        client { client() }
+        server { server(); programArgument '--nogui' }
+        configureEach {
+            loadedMods = [mods.the_brine]
+        }
+        // ./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests: check behavior and world generation on test servers, then exit.
+        ['behavior', 'land', 'ocean', 'rarity'].each { group ->
+            create("${group}Tests") {
+                type = 'gameTestServer'
+                loadedMods = [mods.the_brine, mods.the_brine_devtest]
+                systemProperty 'neoforge.enabledGameTestNamespaces', "the_brine_${group}"
+                gameDirectory = file("run/${group}-tests")
+                jvmArguments.addAll '-Xmx1100M', '-XX:+UseSerialGC'
+            }
+        }
+        // ./gradlew runShots: opens a world, takes screenshots of the Brine, then exits.
+        shots {
+            client()
+            loadedMods = [mods.the_brine, mods.the_brine_devtest]
+            systemProperty 'the_brine.shots', 'true'
+            gameDirectory = file('run/shots')
+            programArguments.addAll '--width', '1280', '--height', '720'
+            jvmArguments.addAll '-Xmx1200M', '-XX:+UseSerialGC'
+        }
+    }
+}
+
+dependencies {
+    implementation "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
+}
+
+// A test must not trip over what the last run left behind.
+['Behavior', 'Land', 'Ocean', 'Rarity'].each { group ->
+    tasks.matching { it.name == "run${group}Tests".toString() }.configureEach {
+        def world = file("run/${group.toLowerCase()}-tests/world")
+        doFirst { world.deleteDir() }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+tasks.named('processResources', ProcessResources) {
+    def props = ['mod_id', 'mod_name', 'mod_version', 'mod_license', 'mod_authors', 'mod_url', 'mod_description']
+            .collectEntries { [(it): project.property(it)] }
+    inputs.properties props
+    filesMatching('META-INF/neoforge.mods.toml') { expand props }
+}
+
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+tasks.named('jar', Jar) {
+    def licenseName = "LICENSE_${mod_id}"
+    from('LICENSE') { rename { licenseName } }
+    manifest.attributes('Implementation-Version': mod_version)
+}
