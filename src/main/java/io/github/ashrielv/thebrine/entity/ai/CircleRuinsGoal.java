@@ -17,6 +17,8 @@ public class CircleRuinsGoal extends Goal {
     /** How far apart the points along the circle are, in blocks. */
     private static final double STRIDE = 5;
     private static final int HEIGHT_ABOVE_FLOOR = 2;
+    /** A sea floor further above or below the ruins than this is not theirs: an island over them, or the ground below a drop. */
+    private static final int REACH = 16;
 
     private final Brine brine;
     private boolean clockwise;
@@ -66,10 +68,27 @@ public class CircleRuinsGoal extends Goal {
         int x = Mth.floor(post.center().getX() + Math.cos(angle) * post.radius());
         int z = Mth.floor(post.center().getZ() + Math.sin(angle) * post.radius());
         if (!level.hasChunk(x >> 4, z >> 4)) return null;
+        int floor = floorAt(level, x, post.center().getY(), z);
         for (int above = HEIGHT_ABOVE_FLOOR; above >= 0; above--) {
-            BlockPos point = new BlockPos(x, level.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z) + above, z);
+            BlockPos point = new BlockPos(x, floor + above, z);
             if (level.getFluidState(point).is(FluidTags.WATER) && level.getFluidState(point.above()).is(FluidTags.WATER)) return point;
         }
         return null;
+    }
+
+    /** The lowest free block over the sea floor that is closest to the height of the ruins, or that height if there is only water. */
+    private static int floorAt(Level level, int x, int height, int z) {
+        int highest = level.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z);
+        if (Math.abs(highest - height) <= REACH) return highest;
+        for (int away = 0; away <= REACH; away++) {
+            if (isFloor(level, x, height + away, z)) return height + away;
+            if (isFloor(level, x, height - away, z)) return height - away;
+        }
+        return height;
+    }
+
+    private static boolean isFloor(Level level, int x, int y, int z) {
+        BlockPos pos = new BlockPos(x, y, z);
+        return level.getFluidState(pos).is(FluidTags.WATER) && level.getBlockState(pos.below()).blocksMotion();
     }
 }

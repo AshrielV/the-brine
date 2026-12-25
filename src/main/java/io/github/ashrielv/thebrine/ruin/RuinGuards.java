@@ -39,6 +39,8 @@ import java.util.WeakHashMap;
 public final class RuinGuards {
     /** How far below and above the sea floor ruins can reach. */
     private static final int DEPTH = 16, HEIGHT = 32;
+    /** With more than this to look through, the sea floor in this chunk is not the one of the ruins. Only in worlds taller than the game's own. */
+    private static final int MAX_ROWS = 512;
     private static final double ALARM_RANGE = 64;
 
     private record Click(BlockPos pos, long time) {
@@ -56,7 +58,10 @@ public final class RuinGuards {
         bus.addListener(RuinGuards::onOpen);
     }
 
-    /** Runs on world generation threads, once for every chunk a structure reaches into. */
+    /**
+     * Runs on world generation threads, once for every chunk a structure reaches into. Mods with very tall worlds place a chunk
+     * in slices and call this once for each: only the slice is looked at then, and the one with the sea floor posts the guard.
+     */
     public static void whilePlacing(StructureStart start, WorldGenLevel level, BoundingBox area, ChunkPos chunk, Runnable place) {
         if (!isGuarded(start, level)) {
             place.run();
@@ -77,10 +82,16 @@ public final class RuinGuards {
                 highest = Math.max(highest, floor);
             }
         }
-        BlockPos from = new BlockPos(minX, Math.max(lowest - DEPTH, level.getMinBuildHeight()), minZ);
-        BlockPos to = new BlockPos(maxX, Math.min(highest + HEIGHT, level.getMaxBuildHeight() - 1), maxZ);
+        int minY = Math.max(lowest - DEPTH, Math.max(area.minY(), level.getMinBuildHeight()));
+        int maxY = Math.min(highest + HEIGHT, Math.min(area.maxY(), level.getMaxBuildHeight() - 1));
+        if (minY > maxY || maxY - minY >= MAX_ROWS) place.run();
+        else placeAndRemember(level, chunk, new BlockPos(minX, minY, minZ), new BlockPos(maxX, maxY, maxZ), place);
 
-        BlockState[] before = new BlockState[(maxX - minX + 1) * (to.getY() - from.getY() + 1) * (maxZ - minZ + 1)];
+        if (new ChunkPos(ruins.getCenter()).equals(chunk)) post(level, ruins, area, chunk, random(start, level));
+    }
+
+    private static void placeAndRemember(WorldGenLevel level, ChunkPos chunk, BlockPos from, BlockPos to, Runnable place) {
+        BlockState[] before = new BlockState[(to.getX() - from.getX() + 1) * (to.getY() - from.getY() + 1) * (to.getZ() - from.getZ() + 1)];
         int i = 0;
         for (BlockPos pos : BlockPos.betweenClosed(from, to)) before[i++] = level.getBlockState(pos);
         place.run();
@@ -93,8 +104,6 @@ public final class RuinGuards {
             if (now != before[i++] && !now.isAir() && !(now.getBlock() instanceof LiquidBlock)) blocks.add(pos.asLong());
         }
         if (!blocks.isEmpty()) owner.setData(Content.RUIN_BLOCKS, blocks);
-
-        if (new ChunkPos(ruins.getCenter()).equals(chunk)) post(level, ruins, chunk, random(start, level));
     }
 
     private static boolean isGuarded(StructureStart start, WorldGenLevel level) {
@@ -107,8 +116,9 @@ public final class RuinGuards {
         return RandomSource.create(HashCommon.mix(level.getSeed() ^ HashCommon.mix(start.getChunkPos().toLong())));
     }
 
-    private static void post(WorldGenLevel level, BoundingBox ruins, ChunkPos chunk, RandomSource random) {
+    private static void post(WorldGenLevel level, BoundingBox ruins, BoundingBox area, ChunkPos chunk, RandomSource random) {
         GuardPost post = GuardPost.around(ruins, level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, ruins.getCenter().getX(), ruins.getCenter().getZ()));
+        if (post.center().getY() < area.minY() || post.center().getY() > area.maxY()) return;
         for (int tries = 0; tries < 12; tries++) {
             double angle = random.nextDouble() * Mth.TWO_PI;
             // World generation only lets a chunk touch its direct neighbors.

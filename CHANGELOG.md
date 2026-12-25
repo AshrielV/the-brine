@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.2
+
+- Brines keep circling their own ruins when there is an island over them or a drop next to them, as in mods with very tall worlds.
+- One guard for each of the ruins, also in worlds that are generated in slices.
+
 ## 1.1.1
 
 - Brines slowly heal under water, one health every 4 seconds.
