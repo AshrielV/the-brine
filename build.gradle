@@ -13,6 +13,10 @@ repositories {
         forRepository { maven { url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/' } }
         filter { includeGroup 'software.bernie.geckolib' }
     }
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
 }
 
 sourceSets {
@@ -37,27 +41,28 @@ neoForge {
         configureEach {
             loadedMods = [mods.the_brine]
         }
-        // ./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests: check behavior and world generation on test servers, then exit.
+        // ./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests: check behavior and world generation on test servers, then exit.
         // runAlexscavesTests does the same for a game with Alex's Caves. Put that mod and Citadel into run/alexscaves-tests/mods first.
-        ['behavior', 'land', 'ocean', 'rarity', 'alexscaves'].each { group ->
+        // runSurvivalTests needs Legendary Survival Overhaul in run/survival-tests/mods.
+        ['behavior', 'land', 'ocean', 'rarity', 'flicker', 'lavarity', 'alexscaves', 'survival'].each { group ->
             create("${group}Tests") {
                 type = 'gameTestServer'
                 loadedMods = [mods.the_brine, mods.the_brine_devtest]
                 systemProperty 'neoforge.enabledGameTestNamespaces', "the_brine_${group}"
                 gameDirectory = file("run/${group}-tests")
-                jvmArguments.addAll group == 'alexscaves' ? '-Xmx1800M' : '-Xmx1100M', '-XX:+UseSerialGC'
+                jvmArguments.addAll group in ['alexscaves', 'survival'] ? '-Xmx1800M' : '-Xmx1100M', '-XX:+UseSerialGC'
             }
         }
-        // ./gradlew runShots: opens a world, takes screenshots of the Brine, then exits. runAlexscavesShots only looks at the bubbles,
+        // ./gradlew runShots: opens a world, takes screenshots of the Brine, then exits. runFlickerShots does that for the Flicker. runAlexscavesShots only looks at the bubbles,
         // with Alex's Caves and Citadel in run/alexscaves-shots/mods.
-        ['shots', 'alexscavesShots'].each { run ->
+        ['shots', 'flickerShots', 'alexscavesShots'].each { run ->
             create(run) {
                 client()
                 loadedMods = [mods.the_brine, mods.the_brine_devtest]
                 systemProperty 'the_brine.shots', run
-                gameDirectory = file(run == 'shots' ? 'run/shots' : 'run/alexscaves-shots')
+                gameDirectory = file(run == 'alexscavesShots' ? 'run/alexscaves-shots' : 'run/shots')
                 programArguments.addAll '--width', '1280', '--height', '720'
-                jvmArguments.addAll run == 'shots' ? '-Xmx1200M' : '-Xmx2000M', '-XX:+UseSerialGC'
+                jvmArguments.addAll run == 'alexscavesShots' ? '-Xmx2000M' : '-Xmx1200M', '-XX:+UseSerialGC'
             }
         }
     }
@@ -65,10 +70,12 @@ neoForge {
 
 dependencies {
     implementation "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
+    // Only to compile against its temperature API, see Climate.
+    compileOnly "maven.modrinth:legendary-survival-overhaul:${survival_overhaul_version}"
 }
 
 // A test must not trip over what the last run left behind.
-['Behavior', 'Land', 'Ocean', 'Rarity', 'Alexscaves'].each { group ->
+['Behavior', 'Land', 'Ocean', 'Rarity', 'Flicker', 'Lavarity', 'Alexscaves', 'Survival'].each { group ->
     tasks.matching { it.name == "run${group}Tests".toString() }.configureEach {
         def world = file("run/${group.toLowerCase()}-tests/world")
         doFirst { world.deleteDir() }

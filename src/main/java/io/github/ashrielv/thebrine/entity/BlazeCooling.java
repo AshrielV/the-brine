@@ -1,0 +1,47 @@
+package io.github.ashrielv.thebrine.entity;
+
+import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.pet.Bond;
+import io.github.ashrielv.thebrine.pet.Taming;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Blaze;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
+
+/** Away from the heat of the Nether a wild blaze burns down to a Flicker, just as a piglin turns into a zombie there. */
+public final class BlazeCooling {
+    /** As long as piglins take. */
+    private static final int TICKS = 300;
+
+    private BlazeCooling() {
+    }
+
+    public static void listen(IEventBus bus) {
+        bus.addListener((EntityTickEvent.Post event) -> {
+            if (event.getEntity() instanceof Blaze blaze && blaze.level() instanceof ServerLevel level && blaze.isAlive()) tick(level, blaze);
+        });
+    }
+
+    private static void tick(ServerLevel level, Blaze blaze) {
+        Cold.tick(blaze);
+        if (!isCooling(blaze)) {
+            blaze.removeData(Content.COOLING);
+            return;
+        }
+        int ticks = blaze.getData(Content.COOLING) + 1;
+        blaze.setData(Content.COOLING, ticks);
+        if (ticks > TICKS) Taming.shrink(level, blaze);
+    }
+
+    /** One that was raised with lava stays as it is. */
+    private static boolean isCooling(Blaze blaze) {
+        return !blaze.level().dimensionType().ultraWarm() && !blaze.isNoAi() && Bond.of(blaze) == null;
+    }
+
+    /** Known on both sides. */
+    public static boolean isShivering(LivingEntity entity) {
+        if (entity instanceof Flicker flicker) return flicker.isDoused() || Cold.isFreezing(flicker);
+        return entity instanceof Blaze blaze && (Cold.isFreezing(blaze) || isCooling(blaze));
+    }
+}

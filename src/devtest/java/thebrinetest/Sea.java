@@ -128,6 +128,19 @@ final class Sea {
         }
     }
 
+    /** Offset at which things stand in the yard. */
+    static final int YARD = 25;
+
+    /** A stone floor high above the sea, with a square pool of lava in it that reaches from -radius to radius around the given spot. */
+    void yard(int size, int poolX, int poolZ, int radius, int depth) {
+        BlockPos floor = BlockPos.containing(this.origin).above(YARD - 1);
+        for (BlockPos pos : BlockPos.betweenClosed(floor.offset(-size, -4, -size), floor.offset(size, 0, size))) {
+            BlockPos at = pos.subtract(floor);
+            boolean lava = Math.abs(at.getX() - poolX) <= radius && Math.abs(at.getZ() - poolZ) <= radius && at.getY() > -depth;
+            this.level.setBlock(pos, (lava ? Blocks.LAVA : Blocks.STONE).defaultBlockState(), 2 | 16);
+        }
+    }
+
     /** A stone box full of air with a doorway to the sea on one side. */
     void drainedRoom(int size, int height) {
         BlockPos floor = BlockPos.containing(this.origin).below();

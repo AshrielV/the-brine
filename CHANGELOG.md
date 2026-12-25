@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0
+
+- New mob: the Flicker, a small, nearly burnt out blaze that lives in lava pools of the Overworld. It attacks with a wave of flame and a fountain of embers, and flees to its lava when it is badly hurt.
+- Put a Flicker out with a bucket of water and light it with a bucket of lava to tame it. Ten buckets of lava make a blaze of it.
+- Water turns blazes into Flickers. Wild blazes also turn into Flickers when they are away from the Nether for 15 seconds.
+- Flickers and blazes freeze in the cold. Legendary Survival Overhaul decides where that is, if it is installed.
+- Flickering Rods, a furnace fuel that burns three times as long as coal.
+
 ## 1.1.2
 
 - Brines keep circling their own ruins when there is an island over them or a drop next to them, as in mods with very tall worlds.

@@ -1,0 +1,16 @@
+{
+  "entries": [
+    {
+      "enum": "net/minecraft/world/entity/MobCategory",
+      "name": "THE_BRINE_LAVA",
+      "constructor": "(Ljava/lang/String;IZZI)V",
+      "parameters": [
+        "the_brine:lava",
+        3,
+        false,
+        false,
+        128
+      ]
+    }
+  ]
+}

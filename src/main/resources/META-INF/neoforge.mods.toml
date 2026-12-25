@@ -10,6 +10,7 @@ displayName = "${mod_name}"
 authors = "${mod_authors}"
 displayURL = "${mod_url}"
 description = '''${mod_description}'''
+enumExtensions = "META-INF/enumextensions.json"
 
 [[mixins]]
 config = "the_brine.mixins.json"
@@ -33,4 +34,12 @@ modId = "geckolib"
 type = "required"
 versionRange = "[4.7.5,5)"
 ordering = "NONE"
+side = "BOTH"
+
+# It says how cold a place is.
+[[dependencies.${mod_id}]]
+modId = "legendarysurvivaloverhaul"
+type = "optional"
+versionRange = "[2.4,)"
+ordering = "AFTER"
 side = "BOTH"

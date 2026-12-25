@@ -54,5 +54,54 @@
       "the_brine:entity/water_bolt_hit_1",
       "the_brine:entity/water_bolt_hit_2"
     ]
+  },
+  "entity.flicker.ambient": {
+    "subtitle": "subtitles.the_brine.flicker.ambient",
+    "sounds": [
+      "the_brine:entity/flicker_ambient_1",
+      "the_brine:entity/flicker_ambient_2",
+      "the_brine:entity/flicker_ambient_3"
+    ]
+  },
+  "entity.flicker.burn": {
+    "subtitle": "subtitles.the_brine.flicker.burn",
+    "sounds": [
+      "the_brine:entity/flicker_burn_1",
+      "the_brine:entity/flicker_burn_2"
+    ]
+  },
+  "entity.flicker.hurt": {
+    "subtitle": "subtitles.the_brine.flicker.hurt",
+    "sounds": [
+      "the_brine:entity/flicker_hurt_1",
+      "the_brine:entity/flicker_hurt_2",
+      "the_brine:entity/flicker_hurt_3"
+    ]
+  },
+  "entity.flicker.death": {
+    "subtitle": "subtitles.the_brine.flicker.death",
+    "sounds": [
+      "the_brine:entity/flicker_death"
+    ]
+  },
+  "entity.flicker.charge": {
+    "subtitle": "subtitles.the_brine.flicker.charge",
+    "sounds": [
+      "the_brine:entity/flicker_charge"
+    ]
+  },
+  "entity.flicker.shoot": {
+    "subtitle": "subtitles.the_brine.flicker.shoot",
+    "sounds": [
+      "the_brine:entity/flicker_shoot"
+    ]
+  },
+  "entity.flicker.erupt": {
+    "subtitle": "subtitles.the_brine.flicker.erupt",
+    "sounds": [
+      "the_brine:entity/flicker_erupt_1",
+      "the_brine:entity/flicker_erupt_2",
+      "the_brine:entity/flicker_erupt_3"
+    ]
   }
 }

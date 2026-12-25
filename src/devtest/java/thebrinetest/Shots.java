@@ -2,6 +2,7 @@ package thebrinetest;
 
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.entity.Brine;
+import io.github.ashrielv.thebrine.entity.Flicker;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -30,7 +31,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 
-/** With -Dthe_brine.shots=shots, or alexscavesShots for the bubbles only: opens the sea world, sets up one scene after another, screenshots each and quits. */
+/** With -Dthe_brine.shots=shots, flickerShots, or alexscavesShots for the bubbles only: opens the sea world, sets up one scene after another, screenshots each and quits. */
 @Mod(value = "the_brine_devtest", dist = Dist.CLIENT)
 public final class Shots {
     private static final Minecraft MC = Minecraft.getInstance();
@@ -48,6 +49,7 @@ public final class Shots {
         String plan = System.getProperty("the_brine.shots");
         if (plan == null) return;
         if (plan.equals("shots")) this.plan();
+        else if (plan.equals("flickerShots")) this.planFlicker();
         else this.planBubbles();
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> this.tick());
     }
@@ -95,6 +97,40 @@ public final class Shots {
         this.add(null, 40, clear, "tp @s 3.5 64.6 -4.5 40 8", "summon the_brine:brine 0.5 63.4 0 " + turned.formatted(215));
         this.series("doc_cast", 4, 5, this::cast);
         this.add("egg", 10, clear, "gamemode creative", "give @s the_brine:brine_spawn_egg", "give @s the_brine:brine_rod 2", "effect clear @s");
+    }
+
+    private void planFlicker() {
+        String clear = "kill @e[type=!player]", turned = "{NoAI:1b,Rotation:[%sf,0f]}";
+        this.add(null, 60, "gamerule doMobSpawning false", "gamerule doDaylightCycle false", "gamerule sendCommandFeedback false", "gamerule doMobLoot false", "gamerule doFireTick false",
+                "gamerule doWeatherCycle false", "time set 5000", "gamemode spectator", "tp @s 0.5 66 -6", "fill -14 58 -14 14 62 14 smooth_stone", "fill -14 63 9 14 69 9 smooth_stone",
+                "fill 5 60 -3 11 62 3 lava", clear);
+        // Next to its big sibling.
+        this.add("flicker_pair", 40, "tp @s 0.5 63.3 -3.2 0 5", "summon the_brine:flicker -0.7 63 0 " + turned.formatted(180), "summon blaze 1.7 63 0 " + turned.formatted(180));
+        this.add("flicker_side", 15, "tp @s -3.6 63.1 0 -90 5", "kill @e[type=blaze]");
+        this.series("flicker_front", 3, 9, level -> {
+        }, "tp @s -0.7 62.9 -2.3 0 3");
+        this.series("flicker_wave_front", 9, 6, level -> flicker(level).startAttack(Flicker.Attack.WAVE), "tp @s -0.7 63.4 -4.6 0 8");
+        this.add(null, 80);
+        this.series("flicker_wave_side", 6, 4, level -> {
+        }, "tp @s 5 66 -5 52 22");
+        this.add(null, 10);
+        this.add(null, 29, level -> flicker(level).startAttack(Flicker.Attack.WAVE));
+        this.series("flicker_wave", 6, 3, level -> {
+        });
+        this.add(null, 80);
+        this.add(null, 27, level -> flicker(level).startAttack(Flicker.Attack.FOUNTAIN), "tp @s -0.7 64 -5.5 0 5");
+        this.series("flicker_fountain", 8, 4, level -> {
+        });
+        this.add("flicker_doused", 30, level -> flicker(level).setDoused(true), "tp @s -0.7 62.9 -2.3 0 3");
+        this.add("flicker_doused_side", 10, "tp @s -2.6 63.6 -2 -45 15");
+        this.add(null, 5, clear, "fill -14 63 -8 14 64 8 air replace fire", "tp @s 8 62.9 -4.5 0 8");
+        this.add("flicker_lava", 80, "summon the_brine:flicker 8.5 62 0 {Rotation:[180f,0f]}");
+        this.add("flicker_night", 30, "time set 18000", "tp @s 8 64.2 -5 0 18");
+        this.add("flicker_egg", 15, clear, "time set 5000", "gamemode creative", "give @s the_brine:flicker_spawn_egg", "give @s the_brine:flickering_rod", "give @s blaze_rod", "give @s the_brine:brine_rod", "give @s charcoal", "item replace entity @s weapon.offhand with the_brine:flickering_rod");
+    }
+
+    private static Flicker flicker(ServerLevel level) {
+        return level.getEntities(Content.FLICKER.get(), flicker -> true).get(0);
     }
 
     /** Everyone should have exactly one bubble, no matter which mod draws it. */
@@ -184,7 +220,7 @@ public final class Shots {
         }
         Scene scene = this.scenes.get(this.next++);
         MC.options.setCameraType("third_person".equals(scene.name) ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
-        MC.options.hideGui = scene.name == null || !Set.of("egg", "bubbled_all", "inside").contains(scene.name);
+        MC.options.hideGui = scene.name == null || !Set.of("egg", "flicker_egg", "bubbled_all", "inside").contains(scene.name);
         for (String command : scene.commands) MC.player.connection.sendCommand(command);
         var server = MC.getSingleplayerServer();
         server.execute(() -> scene.action.accept(server.overworld()));

@@ -37,11 +37,15 @@ public final class TheBrineClient {
         event.registerEntityRenderer(Content.BRINE.get(), BrineRenderer::new);
         event.registerEntityRenderer(Content.WATER_BOLT.get(), WaterBoltRenderer::new);
         event.registerEntityRenderer(Content.WAVE.get(), WaveRenderer::new);
+        event.registerEntityRenderer(Content.FLICKER.get(), FlickerRenderer::new);
+        event.registerEntityRenderer(Content.FLAME_WAVE.get(), FlameWaveRenderer::new);
+        event.registerEntityRenderer(Content.EMBER.get(), EmberRenderer::new);
     }
 
     private static void registerModels(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(WaterBoltRenderer.LAYER, WaterBoltRenderer::createModel);
         event.registerLayerDefinition(WaveRenderer.LAYER, WaveRenderer::createModel);
+        event.registerLayerDefinition(FlickerModel.LAYER, FlickerModel::createBodyLayer);
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})

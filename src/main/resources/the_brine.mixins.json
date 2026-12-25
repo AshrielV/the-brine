@@ -3,6 +3,15 @@
   "minVersion": "0.8",
   "package": "io.github.ashrielv.thebrine.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["StructureStartMixin"],
-  "injectors": { "defaultRequire": 1 }
+  "mixins": [
+    "BlazeMixin",
+    "MonsterMixin",
+    "StructureStartMixin"
+  ],
+  "client": [
+    "LivingEntityRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
 }
