@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+- Brines slowly heal under water, one health every 4 seconds.
+
 ## 1.1.0
 
 - With Alex's Caves installed, water bolts give the Bubbled effect of that mod instead of the Brine's own copy.

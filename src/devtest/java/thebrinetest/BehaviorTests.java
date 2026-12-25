@@ -198,6 +198,59 @@ public final class BehaviorTests {
         });
     }
 
+    /** Guardians sting whoever touches them. Its magic does not touch them, only the spin does. */
+    @GameTest(template = "pad", timeoutTicks = 1500)
+    public static void onlyTheSpinStings(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 14);
+        sea.claim(sea.generate(BuiltinStructures.OCEAN_MONUMENT, 1));
+        Guardian guardian = sea.still(EntityType.GUARDIAN, 0, 0, 0);
+        ServerPlayer player = sea.player(-2, 0, 0);
+        Brine brine = sea.brine(12, 0, 0);
+        float[] before = {0, 0}, magic = {0}, spin = {0};
+        int[] hits = {0};
+        sea.run(1300, tick -> {
+            guardian.setHealth(30);
+            brine.setHealth(brine.getMaxHealth());
+            if (tick == 80) sea.hit(player, guardian);
+            float dealt = sea.damage(brine, guardian) - before[0], stung = sea.damage(guardian, brine) - before[1];
+            before[0] += dealt;
+            before[1] += stung;
+            if (brine.getMove() == Move.SPIN) {
+                spin[0] += stung;
+            } else {
+                helper.assertTrue(stung == 0, "stung for " + stung + " without spinning at " + tick);
+                magic[0] += dealt;
+                if (dealt > 0) hits[0]++;
+            }
+            if (tick < 1000) return false;
+            DevTest.LOG.info("STINGS {} from the spin, 0 from {} hits with magic that dealt {}", spin[0], hits[0], magic[0]);
+            helper.assertTrue(hits[0] >= 5, "only " + hits[0] + " hits with magic");
+            return true;
+        });
+    }
+
+    /** Heals under water, one health every four seconds, and not on land. */
+    @GameTest(template = "pad", timeoutTicks = 1500)
+    public static void healsUnderWater(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 15);
+        sea.platform(-4, 4, -4, 4, Sea.SURFACE);
+        Brine wet = sea.still(Content.BRINE.get(), 0, 0, 0), dry = sea.still(Content.BRINE.get(), 0, Sea.SURFACE + 1 - sea.origin.y, 0);
+        sea.run(1300, tick -> {
+            if (tick == 20) {
+                wet.setHealth(5);
+                dry.setHealth(5);
+            }
+            if (tick == 420) {
+                helper.assertTrue(wet.getHealth() == 10, "has " + wet.getHealth() + " health after 20 seconds under water");
+                wet.setHealth(17);
+            }
+            if (tick < 600) return false;
+            helper.assertTrue(wet.getHealth() == 18, "has " + wet.getHealth() + " health in the end");
+            helper.assertTrue(dry.getHealth() == 5, "heals on land, to " + dry.getHealth());
+            return true;
+        });
+    }
+
     private static int rods(Sea sea) {
         return sea.level.getEntitiesOfClass(ItemEntity.class, around(sea), item -> item.getItem().is(Content.BRINE_ROD)).stream()
                 .mapToInt(item -> item.getItem().getCount()).sum();

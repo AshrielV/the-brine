@@ -28,7 +28,7 @@ Guards only appear at ruins that generate after you install the mod.
 
 ## In a fight
 
-A Brine has 18 health. It keeps moving around its target and throws one of two spells every 2 seconds or so:
+A Brine has 18 health and regains one every 4 seconds under water. It keeps moving around its target and throws one of two spells every 2 seconds or so:
 
 | | |
 |---|---|

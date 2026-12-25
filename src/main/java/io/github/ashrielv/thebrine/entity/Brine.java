@@ -85,6 +85,8 @@ public class Brine extends PathfinderMob implements GeoEntity {
     private static final RawAnimation COLLAPSE = RawAnimation.begin().thenPlayAndHold("animation.brine.collapse");
     /** A target that gets this far away has escaped. */
     private static final double ESCAPE_DISTANCE = 64;
+    /** Ticks for it to regain one health under water. A well-fed player heals just as fast. */
+    private static final int HEAL_INTERVAL = 80;
 
     private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
     private final MageCombat combat = new MageCombat(this);
@@ -276,7 +278,10 @@ public class Brine extends PathfinderMob implements GeoEntity {
         super.tick();
         boolean dry = !this.isInWaterOrBubble();
         if (dry != this.outOfWater) this.adaptTo(dry);
-        if (!this.level().isClientSide) this.chooseNavigation();
+        if (!this.level().isClientSide) {
+            this.chooseNavigation();
+            if (this.tickCount % HEAL_INTERVAL == 0 && this.isUnderWater() && this.isAlive()) this.heal(1);
+        }
 
         Move move = this.getMove();
         if (move != Move.NONE && this.isAlive()) {
