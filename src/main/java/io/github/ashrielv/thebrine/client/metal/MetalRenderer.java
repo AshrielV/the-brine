@@ -50,6 +50,7 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
         this.flicker = flicker;
         this.addLayer(new Fire<>(this, name));
         if (metal == Metal.COPPER) this.addLayer(new Patina<>(this, name));
+        if (metal == Metal.NICKEL) this.addLayer(new Shine<>(this));
         if (metal == Metal.ZINC && flicker) RidingBars.bake(context.bakeLayer(MetalModel.LAYER));
     }
 
@@ -64,6 +65,8 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
         event.registerEntityRenderer(Content.SILVER_SPIKE.get(), SilverSpikeRenderer::new);
         event.registerEntityRenderer(Content.TIN_ROD.get(), TinRodRenderer::new);
         event.registerEntityRenderer(Content.ELECTRUM_ROD.get(), ElectrumRodRenderer::new);
+        event.registerEntityRenderer(Content.NICKEL_ROD.get(), NickelRodRenderer::new);
+        event.registerEntityRenderer(Content.SCRAP.get(), ScrapRenderer::new);
     }
 
     public static void registerModel(EntityRenderersEvent.RegisterLayerDefinitions event) {

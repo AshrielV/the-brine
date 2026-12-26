@@ -92,7 +92,7 @@ With [Legendary Survival Overhaul](https://www.curseforge.com/minecraft/mc-mods/
 
 ## Metal Flickers and blazes
 
-![The Flickers and blazes of lead, platinum, gold, iron, dawnstone, silver, copper, tin, zinc, aluminum and electrum](docs/metals.png)
+![The Flickers and blazes of lead, platinum, gold, iron, dawnstone, silver, copper, tin, zinc, aluminum, electrum and nickel](docs/metals.png)
 
 These need a mod with molten metals. [Embers Re-Ignited](https://www.curseforge.com/minecraft/mc-mods/embers-re-ignited) has all of them, but any other mod does as well if its fluids have the usual tags, such as `#c:molten_copper`. Without molten metal, they only come from spawn eggs.
 
@@ -100,7 +100,7 @@ These need a mod with molten metals. [Embers Re-Ignited](https://www.curseforge.
 - **Blaze:** feed your Flicker 10 buckets of the same molten metal. It does not matter whether it has bathed before. A bucket of another metal, or of lava, starts the count anew.
 - **Back:** a bucket of water turns a metal blaze into a Flicker of the same metal. Sneak for that with your own [copper](#copper) one.
 
-They never turn up in the wild, and metal blazes do not cool down outside the Nether. Everything else about [taming](#taming-one) and the [cold](#cold) stays the same, except that [copper](#copper), [tin](#tin), [zinc](#zinc), [aluminum](#aluminum) and [electrum](#electrum) have their own ways.
+They never turn up in the wild, and metal blazes do not cool down outside the Nether. Everything else about [taming](#taming-one) and the [cold](#cold) stays the same, except that [copper](#copper), [tin](#tin), [zinc](#zinc), [aluminum](#aluminum), [electrum](#electrum) and [nickel](#nickel) have their own ways.
 
 ![An attack of each of them](docs/metal_attacks.png)
 
@@ -117,6 +117,7 @@ They never turn up in the wild, and metal blazes do not cool down outside the Ne
 | **Zinc** | 16 | Does not fight. It darts about, runs from players, and sits on top of a monster to protect it. |
 | **Aluminum** | 12 | Takes off like a helicopter and comes down on you like a dart for 5 damage. Then it stabs you for 2 and dances away. |
 | **Electrum** | 14 | Circles you and shoots lightning, 4 damage up to 14 blocks away. A shield does not stop it. Come too close, and it is somewhere else. |
+| **Nickel** | 14 | Stays far away and hits you with two of its rods, on magnetic tethers up to 24 blocks long. 3 damage each. If you hide behind a shield, they come from two sides at once. |
 
 | | Health | Blaze |
 |---|---|---|
@@ -131,6 +132,7 @@ They never turn up in the wild, and metal blazes do not cool down outside the Ne
 | **Zinc** | 26 | Locks you up between its rods, carries you off, and throws you into lava or off a cliff. No shot hits it. |
 | **Aluminum** | 22 | Swims through the air, shoots past you right above the ground for 7 damage, and tosses you up into the air. Shots bend away from it. |
 | **Electrum** | 22 | Shoots four rods into the ground and the ceiling around you and ties them together with lightning. Then all of them go through you at once, 4 damage each. |
+| **Nickel** | 26 | Pulls iron things and whole blocks to itself, keeps up to six of them in orbit, and shoots them at you. A sword hits as hard as it does in your hand, a block as hard as it is to mine. With nothing magnetic around it fights like the Flicker, with three rods. |
 
 Wild gold ones help the monsters around them, tamed ones help you and your pets.
 
@@ -224,9 +226,31 @@ Bosses, wardens, elder guardians, shulkers, and mobs that are too big for the ca
 
 **Find that rod and break it.** It takes a few blows, and falls out if you break the block. The blaze grows a new one in its place, but until that is hidden again it can die.
 
+### Nickel
+
+![A nickel Flicker sends out its arms, they catch somebody with a shield from two sides, a blaze collects things and blocks to throw, and one without any of those strikes with three arms](docs/nickel.png)
+
+**A Flicker lets its arms do the work.** It keeps 11 to 19 blocks away from you, and its two arms hover around you and strike in turn. Blue tethers push them out, red ones pull them back. They do not go through walls, so cover helps, and so does a bow.
+
+**Hit the arms.** That does not hurt the Flicker, but 9 damage to its arms make it take them back. Then it does a spin and starts over, which gives you about 3 seconds.
+
+**A shield makes it careful.** As long as you hold one up, one arm goes in front of you and the other one behind you, and they strike at the same moment.
+
+**A blaze collects everything magnetic.** That is what lies around within 14 blocks, and blocks within 7, which it rips out of the ground. It takes the best ones first, up to three at a time, and does not stop for that while it gets ready to throw.
+
+**Watch what is above its head.** That is what it throws next. A red ring runs up its body, and when it gets to the top, the thing flies. Enchantments of a weapon count, too.
+
+**Blocks go right through you.** They hit everyone in their way and are put on the ground behind them. Only a shield stops them, and then they come down in front of it.
+
+**Without anything magnetic around it fights like the Flicker,** but with three arms. They take 13.5 damage until it pulls them back. As soon as it gets hold of something, it goes back to throwing.
+
+**Nothing gets lost.** Things that are not blocks fall to the ground where they hit, so you can take the sword that was thrown at you, but the blaze may want it back. After the fight it puts blocks that it has not thrown back into their places. It leaves blocks alone that have something in them. With the game rule `mobGriefing` off it only has its arms.
+
+**Effects do nothing to either of them,** no matter whether they are good or bad. A shine runs over their body then, with a bright ping.
+
 ### Drops
 
-With [Create Vintage](https://modrinth.com/mod/create-vintage-unofficial-port) they drop the rods of their metal instead of Flickering Rods and blaze rods. Lead, silver, tin and zinc rods come from that mod itself, iron, gold, copper and electrum rods from [Create Crafts & Additions](https://modrinth.com/mod/createaddition). There is no dawnstone rod, and Create Vintage 1.6.5 has no platinum and aluminum rods yet, so those three drop their usual rods.
+With [Create Vintage](https://modrinth.com/mod/create-vintage-unofficial-port) they drop the rods of their metal instead of Flickering Rods and blaze rods. Lead, silver, tin, zinc and nickel rods come from that mod itself, iron, gold, copper and electrum rods from [Create Crafts & Additions](https://modrinth.com/mod/createaddition). There is no dawnstone rod, and Create Vintage 1.6.5 has no platinum and aluminum rods yet, so those three drop their usual rods.
 
 ## Settings
 
@@ -245,17 +269,19 @@ With a data pack you can change these tags:
 - `#the_brine:spawns_flickers` (biomes): where Flickers live, if there is natural lava. Biomes of any dimension can be added or left out.
 - `#the_brine:guarded_ruins` (structures): what Brines guard.
 - `#the_brine:ocean_monuments` (structures): where a Brine keeps helping you. Monuments from YUNG's Better Ocean Monuments are included.
+- `#the_brine:magnetic_items` and `#the_brine:magnetic_blocks`: what nickel blazes pull to themselves. These are the lists of Alex's Caves, and whatever is added to the ones of that mod, `#alexscaves:ferromagnetic_items` and `#alexscaves:ferromagnetic_blocks`, counts as well.
 
 To change what they drop, override the files in `data/the_brine/loot_table/entities`.
 
 ## Building
 
-`./gradlew build` writes the jar to `build/libs`. `./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests runMetalmoreTests runFluidsTests runPetsTests runCopperTests runTinTests runZincTests runAluminumTests runElectrumTests` checks behavior, world generation and spawning on test servers. `./gradlew runAlexscavesTests` checks the game with Alex's Caves, once that mod and Citadel are in `run/alexscaves-tests/mods`, and `./gradlew runSurvivalTests` the one with Legendary Survival Overhaul in `run/survival-tests/mods`. `./gradlew runEmbersTests` needs Embers Re-Ignited, Create, Create Vintage and Create Crafts & Additions in `run/embers-tests/mods`, and `./gradlew runBeyondTests` The Beyond in `run/beyond-tests/mods`. `./gradlew runShots`, `runFlickerShots` and `runMetalShots` take screenshots in a real client. `art` has the scripts that made the animations, the textures and sounds of the Flicker, the textures of the metal ones, the pile and the bonk of the copper ones, and the sounds of the tin ones.
+`./gradlew build` writes the jar to `build/libs`. `./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests runMetalmoreTests runFluidsTests runPetsTests runCopperTests runTinTests runZincTests runAluminumTests runElectrumTests runNickelTests` checks behavior, world generation and spawning on test servers. `./gradlew runAlexscavesTests` checks the game with Alex's Caves, once that mod and Citadel are in `run/alexscaves-tests/mods`, and `./gradlew runSurvivalTests` the one with Legendary Survival Overhaul in `run/survival-tests/mods`. `./gradlew runEmbersTests` needs Embers Re-Ignited, Create, Create Vintage and Create Crafts & Additions in `run/embers-tests/mods`, and `./gradlew runBeyondTests` The Beyond in `run/beyond-tests/mods`. `./gradlew runShots`, `runFlickerShots` and `runMetalShots` take screenshots in a real client. `art` has the scripts that made the animations, the textures and sounds of the Flicker, the textures of the metal ones, the pile and the bonk of the copper ones, and the sounds of the tin ones.
 
 ## Credits and license
 
 - Model, textures, sounds and the two idle animations of the Brine: JustaKiwii, from Kiwi's Elementals.
 - Combat, water bolt, wave and bubble, with their textures and sounds: AlexModGuy, from Alex's Caves. The ported files say so at the top.
+- The lists of what is magnetic, and the tethers after the ones of its Galena Gauntlet: AlexModGuy, from Alex's Caves.
 - Embers: from [Dry Twigs](https://github.com/AshrielV/dry-twigs) by AshrielV, with their sounds.
 - The molten metals, and the shots, rays and fireballs of the dawnstone ones: from Embers Re-Ignited (MIT). The mod uses them if it is installed and does not contain any of it.
 - How the lightning of the electrum ones wanders: from [Kismet Lite](https://github.com/AshrielV/kismet-lite), and before that from Kismet by Scouter456 and Crydigo ([MIT](licenses/kismet.txt)).

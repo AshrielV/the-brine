@@ -33,6 +33,7 @@ RAMPS = {
     'tin': ('1d1a16 3d3a33 66675f 87918b a5b0aa c4cfc9 e6eee9', '7a7b74 a3aeaa bfcac6 d6e0dc e8f0ec f6fbf8 ffffff'.split()),
     'aluminum': ('26283a 484c60 7c7686 bd8d86 e8a693 f7d0bb fff3e8', 'c97766 dd9585 eba993 f5bca6 fbd3c0 ffe8da fffaf2'.split()),
     'electrum': ('2a2a1c 55533a 8c8750 c8bb62 efe07a fff999 fdffd6', 'c9b65f e0cc66 f4e984 fff48f fffab0 ffffd8 ffffff'.split()),
+    'nickel': ('242219 48463a 737059 a8a270 cfcb9a e6e3c0 fbfae6', 'a8a270 b7b783 cdc994 dddaa6 ebecc6 f8f7e0 ffffff'.split()),
     'zinc': ('1c211b 3b423a 5e6356 868974 a3ab96 b5d1ba e4f7e2', '686c5d 999985 adbfa0 b5d1ba cfe8cf e6f8e2 ffffff'.split()),
 }
 # What copper looks like when it is exposed, weathered and oxidized, each from the dark parts to the bright ones.

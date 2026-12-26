@@ -70,7 +70,11 @@ public enum Move {
     /** Electrum: vanishes, and is somewhere else. */
     BLINK,
     /** Electrum blaze: rods all around somebody, tied together with lightning, that all come back at once. */
-    SNARE;
+    SNARE,
+    /** Nickel: strikes from far away with rods on magnetic tethers. */
+    REACH,
+    /** Nickel blaze: puts something above its head and shoots it. */
+    HEAVE;
 
     private static final Move[] ALL = values();
 

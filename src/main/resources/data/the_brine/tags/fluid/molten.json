@@ -44,6 +44,10 @@
     {
       "id": "#c:molten_electrum",
       "required": false
+    },
+    {
+      "id": "#c:molten_nickel",
+      "required": false
     }
   ]
 }

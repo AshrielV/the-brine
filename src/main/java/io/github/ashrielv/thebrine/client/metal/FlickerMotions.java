@@ -9,6 +9,7 @@ import io.github.ashrielv.thebrine.metal.IronFlicker;
 import io.github.ashrielv.thebrine.metal.LeadFlicker;
 import io.github.ashrielv.thebrine.metal.MetalFlicker;
 import io.github.ashrielv.thebrine.metal.Move;
+import io.github.ashrielv.thebrine.metal.NickelFlicker;
 import io.github.ashrielv.thebrine.metal.PlatinumFlicker;
 import io.github.ashrielv.thebrine.metal.SilverFlicker;
 import io.github.ashrielv.thebrine.metal.TinFlicker;
@@ -40,6 +41,7 @@ final class FlickerMotions {
             case ZincFlicker zinc -> ZincMotions.flicker(zinc, now);
             case AluminumFlicker aluminum -> AluminumMotions.flicker(aluminum, now);
             case ElectrumFlicker electrum -> ElectrumMotions.flicker(electrum, now);
+            case NickelFlicker nickel -> NickelMotions.reach(nickel.arms(), now);
             default -> {
             }
         }

@@ -17,6 +17,7 @@ import io.github.ashrielv.thebrine.metal.LeadFlicker;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.MetalBlaze;
 import io.github.ashrielv.thebrine.metal.Move;
+import io.github.ashrielv.thebrine.metal.NickelBlaze;
 import io.github.ashrielv.thebrine.metal.PlatinumBlaze;
 import io.github.ashrielv.thebrine.metal.PlatinumFlicker;
 import io.github.ashrielv.thebrine.metal.SilverBlaze;
@@ -39,6 +40,7 @@ final class Extras {
 
     static void render(LivingEntity mob, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
         float age = mob.tickCount + partialTick;
+        NickelMotions.sparkle(mob, partialTick, poseStack, buffers);
         switch (mob) {
             case LeadFlicker lead -> {
                 trails(poseStack, buffers, lead.spinner(), LeadFlicker.ARMS, LeadFlicker.armRadius(lead.spinner().pace()) * 0.875F / 16, 0.79F, partialTick);
@@ -62,6 +64,7 @@ final class Extras {
             case AluminumBlaze aluminum -> rotor(aluminum, partialTick, poseStack, buffers);
             case ElectrumFlicker electrum -> ElectrumMotions.extras(electrum, partialTick, poseStack, buffers);
             case ElectrumBlaze electrum -> ElectrumMotions.extras(electrum, partialTick, poseStack, buffers);
+            case NickelBlaze nickel -> NickelMotions.extras(nickel, partialTick, poseStack, buffers);
             default -> {
             }
         }

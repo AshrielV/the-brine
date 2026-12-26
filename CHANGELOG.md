@@ -10,6 +10,9 @@
 - Aluminum Blazes swim through the air, ram people in a low and very fast pass, and bend shots away from them. Breezes run from them.
 - Electrum Flickers, from molten electrum. They circle their target, shoot lightning that no shield stops, and are suddenly somewhere else when somebody gets too close.
 - Electrum Blazes shoot their rods into the ground and the ceiling around somebody, tie them together with lightning, and call them back right through their target. A hidden rod saves them from death once, unless somebody finds it.
+- Nickel Flickers, from molten nickel. They hit you from far away with two of their rods on magnetic tethers, from two sides at once if you hold up a shield. Hit the rods, and they take them back.
+- Nickel Blazes pull magnetic items and whole blocks to themselves and shoot them at you. Blocks go through you and are put on the ground behind you. With nothing magnetic around they fight like the Flicker, with three rods. What they can take is in two new tags, with the lists of Alex's Caves.
+- Effects do nothing to nickel ones. They shine and ping instead.
 - Copper Blazes can be filled with a bucket and emptied with an empty one, also with fluids that only exist in buckets. Sneak to shrink your own to a Flicker with a water bucket.
 - The stream of the Copper Blaze is drawn flat and in pixels, and splashes in the colors of its fluid where it hits.
 - Gold Flickers help friends up to 26 blocks away instead of 16. Before, they could do nothing for a friend on the other side of the player they were running from.

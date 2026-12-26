@@ -6,13 +6,15 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 import io.github.ashrielv.thebrine.TheBrine;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -214,7 +216,69 @@ final class Light extends RenderStateShard {
         }
     }
 
-    private static int fadeAlpha(int color, float alpha) {
+    /** The size of a pixel of the usual textures. */
+    static final float PIXEL = 1 / 16F;
+
+    /** What glows without adding to what is behind it, for those that draw their own shapes with it. */
+    static VertexConsumer solid(MultiBufferSource buffers) {
+        return buffers.getBuffer(SOLID);
+    }
+
+    /** A little cube around this point. */
+    private static void cube(VertexConsumer buffer, PoseStack.Pose pose, float x, float y, float z, float half, int color) {
+        for (int axis = 0; axis < 3; axis++) {
+            for (int side = -1; side <= 1; side += 2) {
+                for (int corner = 0; corner < 4; corner++) {
+                    float a = corner == 1 || corner == 2 ? half : -half, b = corner > 1 ? half : -half, c = side * half;
+                    buffer.addVertex(pose, x + (axis == 0 ? c : a), y + (axis == 1 ? c : axis == 0 ? a : b), z + (axis == 2 ? c : b)).setColor(color);
+                }
+            }
+        }
+    }
+
+    /** A level ring of glowing pixels. */
+    static void pixelRing(PoseStack poseStack, MultiBufferSource buffers, Vec3 middle, float radius, float thickness, int color, int core, float strength) {
+        if (strength <= 0.02F) return;
+        LongSet cells = new LongOpenHashSet();
+        int steps = Math.max(12, (int) (radius * 110));
+        for (int i = 0; i < steps; i++) {
+            float around = Mth.TWO_PI * i / steps;
+            cells.add(BlockPos.asLong(Math.round(Mth.cos(around) * radius / PIXEL), 0, Math.round(Mth.sin(around) * radius / PIXEL)));
+        }
+        PoseStack.Pose pose = poseStack.last();
+        for (int layer = 0; layer < 2; layer++) {
+            VertexConsumer buffer = buffers.getBuffer(layer == 0 ? BRIGHT : SOLID);
+            int tint = layer == 0 ? fadeAlpha(color, 0.3F * strength) : fadeAlpha(mix(color, core, 0.35F), strength);
+            for (long cell : cells) {
+                cube(buffer, pose, (float) middle.x + BlockPos.getX(cell) * PIXEL, (float) middle.y, (float) middle.z + BlockPos.getZ(cell) * PIXEL, PIXEL * thickness * (layer == 0 ? 1.1F : 0.5F), tint);
+            }
+        }
+    }
+
+    /** A star with four points, made of pixels, that faces the camera. */
+    static void star(PoseStack poseStack, MultiBufferSource buffers, Vec3 at, int length, int color, int core, float strength) {
+        if (strength <= 0.02F || length < 1) return;
+        poseStack.pushPose();
+        poseStack.translate(at.x, at.y, at.z);
+        poseStack.mulPose(Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation());
+        PoseStack.Pose pose = poseStack.last();
+        VertexConsumer buffer = buffers.getBuffer(SOLID);
+        for (int arm = 0; arm < 4; arm++) {
+            int dx = arm == 0 ? 1 : arm == 1 ? -1 : 0, dy = arm == 2 ? 1 : arm == 3 ? -1 : 0;
+            for (int i = arm == 0 ? 0 : 1; i <= length; i++) {
+                float share = i / (length + 1F), x = dx * i * PIXEL, y = dy * i * PIXEL, half = PIXEL / 2;
+                int tint = fadeAlpha(mix(core, color, share), strength * (1 - share * 0.7F));
+                buffer.addVertex(pose, x - half, y - half, 0).setColor(tint);
+                buffer.addVertex(pose, x + half, y - half, 0).setColor(tint);
+                buffer.addVertex(pose, x + half, y + half, 0).setColor(tint);
+                buffer.addVertex(pose, x - half, y + half, 0).setColor(tint);
+            }
+        }
+        poseStack.popPose();
+        glow(poseStack, buffers, at, length * PIXEL * 1.6F, color, strength * 0.5F);
+    }
+
+    static int fadeAlpha(int color, float alpha) {
         return FastColor.ARGB32.color((int) (255 * Mth.clamp(alpha, 0, 1)), color);
     }
 

@@ -24,6 +24,7 @@ public final class Strength {
             case ZINC -> flicker.add(Attributes.MAX_HEALTH, 16).add(Attributes.MOVEMENT_SPEED, 0.27);
             case ALUMINUM -> flicker.add(Attributes.MAX_HEALTH, 12).add(Attributes.MOVEMENT_SPEED, 0.3).add(Attributes.ATTACK_DAMAGE, 5).add(Attributes.FOLLOW_RANGE, 24);
             case ELECTRUM -> flicker.add(Attributes.MAX_HEALTH, 14).add(Attributes.MOVEMENT_SPEED, 0.29).add(Attributes.FOLLOW_RANGE, 24);
+            case NICKEL -> flicker.add(Attributes.MAX_HEALTH, 14).add(Attributes.MOVEMENT_SPEED, 0.27).add(Attributes.ATTACK_DAMAGE, 3).add(Attributes.FOLLOW_RANGE, 30);
         };
     }
 
@@ -41,6 +42,7 @@ public final class Strength {
             case ZINC -> blaze.add(Attributes.MAX_HEALTH, 26).add(Attributes.MOVEMENT_SPEED, 0.32).add(Attributes.ATTACK_DAMAGE, 5);
             case ALUMINUM -> blaze.add(Attributes.MAX_HEALTH, 22).add(Attributes.MOVEMENT_SPEED, 0.36).add(Attributes.ATTACK_DAMAGE, 7);
             case ELECTRUM -> blaze.add(Attributes.MAX_HEALTH, 22).add(Attributes.MOVEMENT_SPEED, 0.27);
+            case NICKEL -> blaze.add(Attributes.MAX_HEALTH, 26).add(Attributes.MOVEMENT_SPEED, 0.26).add(Attributes.ATTACK_DAMAGE, 3);
         };
     }
 }

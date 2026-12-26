@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.metal.ElectrumBlaze;
 import io.github.ashrielv.thebrine.metal.MetalMob;
+import io.github.ashrielv.thebrine.metal.NickelMob;
 import io.github.ashrielv.thebrine.metal.TinMob;
 import io.github.ashrielv.thebrine.metal.ZincFlicker;
 import net.minecraft.client.model.EntityModel;
@@ -63,6 +64,7 @@ class MetalModel<T extends LivingEntity & MetalMob> extends EntityModel<T> {
         if (mob instanceof TinMob tin) TinMotions.finish(tin, mob, moment);
         if (mob instanceof ZincFlicker zinc) ZincMotions.finish(zinc, moment);
         if (mob instanceof ElectrumBlaze electrum) ElectrumMotions.finish(electrum, moment);
+        if (mob instanceof NickelMob nickel) NickelMotions.finish(nickel.arms(), moment);
     }
 
     @Override

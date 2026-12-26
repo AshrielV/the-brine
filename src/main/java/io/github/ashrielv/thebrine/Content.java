@@ -34,9 +34,13 @@ import io.github.ashrielv.thebrine.metal.MetalBlaze;
 import io.github.ashrielv.thebrine.metal.MetalFlicker;
 import io.github.ashrielv.thebrine.metal.MoltenGlob;
 import io.github.ashrielv.thebrine.metal.Mote;
+import io.github.ashrielv.thebrine.metal.NickelBlaze;
+import io.github.ashrielv.thebrine.metal.NickelFlicker;
+import io.github.ashrielv.thebrine.metal.NickelRod;
 import io.github.ashrielv.thebrine.metal.OxidizedPile;
 import io.github.ashrielv.thebrine.metal.PlatinumBlaze;
 import io.github.ashrielv.thebrine.metal.PlatinumFlicker;
+import io.github.ashrielv.thebrine.metal.Scrap;
 import io.github.ashrielv.thebrine.metal.SilverBlaze;
 import io.github.ashrielv.thebrine.metal.SilverFlicker;
 import io.github.ashrielv.thebrine.metal.SilverSpike;
@@ -65,6 +69,7 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -128,6 +133,7 @@ public final class Content {
         metal(Metal.ZINC, ZincFlicker::new, ZincBlaze::new);
         metal(Metal.ALUMINUM, AluminumFlicker::new, AluminumBlaze::new);
         metal(Metal.ELECTRUM, ElectrumFlicker::new, ElectrumBlaze::new);
+        metal(Metal.NICKEL, NickelFlicker::new, NickelBlaze::new);
     }
 
     public static final DeferredHolder<EntityType<?>, EntityType<MoltenGlob>> MOLTEN_GLOB = projectile("molten_glob", MoltenGlob::new, 0.5F);
@@ -140,6 +146,11 @@ public final class Content {
     /** Seen from far away, as the lightning between them is. The one that its blaze flees to is saved, see there. */
     public static final DeferredHolder<EntityType<?>, EntityType<ElectrumRod>> ELECTRUM_ROD = ENTITIES.register("electrum_rod", id ->
             EntityType.Builder.<ElectrumRod>of(ElectrumRod::new, MobCategory.MISC).sized(0.5F, 0.5F).fireImmune().clientTrackingRange(8).updateInterval(1).noSummon().build(id.toString()));
+    /** Both are seen from far away, as the tethers are a part of them. */
+    public static final DeferredHolder<EntityType<?>, EntityType<NickelRod>> NICKEL_ROD = ENTITIES.register("nickel_rod", id ->
+            EntityType.Builder.<NickelRod>of(NickelRod::new, MobCategory.MISC).sized(0.6F, 0.6F).fireImmune().clientTrackingRange(8).updateInterval(1).noSummon().build(id.toString()));
+    public static final DeferredHolder<EntityType<?>, EntityType<Scrap>> SCRAP = ENTITIES.register("scrap", id ->
+            EntityType.Builder.<Scrap>of(Scrap::new, MobCategory.MISC).sized(0.7F, 0.7F).fireImmune().clientTrackingRange(8).updateInterval(1).noSummon().build(id.toString()));
 
     public static final DeferredItem<Item> BRINE_SPAWN_EGG = ITEMS.register("brine_spawn_egg", () ->
             new DeferredSpawnEggItem(BRINE, 0x03CDFF, 0x00CC99, new Item.Properties()));
@@ -258,6 +269,21 @@ public final class Content {
     public static final DeferredHolder<SoundEvent, SoundEvent> ELECTRUM_RETURN = sound("entity.metal_flicker.electrum_return");
     public static final DeferredHolder<SoundEvent, SoundEvent> ELECTRUM_HIDE = sound("entity.metal_flicker.electrum_hide");
     public static final DeferredHolder<SoundEvent, SoundEvent> ELECTRUM_BREAK = sound("entity.metal_flicker.electrum_break");
+    public static final DeferredHolder<SoundEvent, SoundEvent> NICKEL_CHARGE = sound("entity.metal_flicker.nickel_charge");
+    public static final DeferredHolder<SoundEvent, SoundEvent> NICKEL_REACH = sound("entity.metal_flicker.nickel_reach");
+    public static final DeferredHolder<SoundEvent, SoundEvent> NICKEL_WIND = sound("entity.metal_flicker.nickel_wind");
+    public static final DeferredHolder<SoundEvent, SoundEvent> NICKEL_STRIKE = sound("entity.metal_flicker.nickel_strike");
+    public static final DeferredHolder<SoundEvent, SoundEvent> NICKEL_HIT = sound("entity.metal_flicker.nickel_hit");
+    public static final DeferredHolder<SoundEvent, SoundEvent> NICKEL_CLANG = sound("entity.metal_flicker.nickel_clang");
+    public static final DeferredHolder<SoundEvent, SoundEvent> NICKEL_RETRACT = sound("entity.metal_flicker.nickel_retract");
+    public static final DeferredHolder<SoundEvent, SoundEvent> NICKEL_REJOIN = sound("entity.metal_flicker.nickel_rejoin");
+    public static final DeferredHolder<SoundEvent, SoundEvent> NICKEL_SPIN = sound("entity.metal_flicker.nickel_spin");
+    public static final DeferredHolder<SoundEvent, SoundEvent> NICKEL_PING = sound("entity.metal_flicker.nickel_ping");
+    public static final DeferredHolder<SoundEvent, SoundEvent> NICKEL_GRAB = sound("entity.metal_flicker.nickel_grab");
+    public static final DeferredHolder<SoundEvent, SoundEvent> NICKEL_TEAR = sound("entity.metal_flicker.nickel_tear");
+    public static final DeferredHolder<SoundEvent, SoundEvent> NICKEL_RING = sound("entity.metal_flicker.nickel_ring");
+    public static final DeferredHolder<SoundEvent, SoundEvent> NICKEL_HURL = sound("entity.metal_flicker.nickel_hurl");
+    public static final DeferredHolder<SoundEvent, SoundEvent> NICKEL_THUD = sound("entity.metal_flicker.nickel_thud");
 
     /** A bubble that also survives out of the water, unlike vanilla's. */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> BUBBLE = PARTICLES.register("bubble", () -> new SimpleParticleType(false));
@@ -310,6 +336,10 @@ public final class Content {
     public static final ResourceKey<DamageType> SHOCK = ResourceKey.create(Registries.DAMAGE_TYPE, TheBrine.id("shock"));
     public static final ResourceKey<DamageType> SKEWER = ResourceKey.create(Registries.DAMAGE_TYPE, TheBrine.id("skewer"));
 
+    /** The rods of a nickel Flicker, which can hit from two sides at once, and what a nickel blaze throws. */
+    public static final ResourceKey<DamageType> POMMEL = ResourceKey.create(Registries.DAMAGE_TYPE, TheBrine.id("pommel"));
+    public static final ResourceKey<DamageType> HURLED = ResourceKey.create(Registries.DAMAGE_TYPE, TheBrine.id("hurled"));
+
     /** What a zinc Flicker takes in for somebody else. */
     public static final ResourceKey<DamageType> STRAIN = ResourceKey.create(Registries.DAMAGE_TYPE, TheBrine.id("strain"));
 
@@ -317,6 +347,10 @@ public final class Content {
     public static final TagKey<EntityType<?>> TOO_BIG_TO_GUARD = TagKey.create(Registries.ENTITY_TYPE, TheBrine.id("too_big_to_guard"));
     public static final TagKey<EntityType<?>> CANNOT_BE_CAGED = TagKey.create(Registries.ENTITY_TYPE, TheBrine.id("cannot_be_caged"));
     public static final TagKey<EntityType<?>> CANNOT_BE_BATTED = TagKey.create(Registries.ENTITY_TYPE, TheBrine.id("cannot_be_batted"));
+
+    /** What a nickel blaze can pick up and tear out: the lists of Alex's Caves, and whatever anybody adds to those or to these. */
+    public static final TagKey<Item> MAGNETIC_ITEMS = TagKey.create(Registries.ITEM, TheBrine.id("magnetic_items"));
+    public static final TagKey<Block> MAGNETIC_BLOCKS = TagKey.create(Registries.BLOCK, TheBrine.id("magnetic_blocks"));
 
     public static final TagKey<Structure> GUARDED_RUINS = TagKey.create(Registries.STRUCTURE, TheBrine.id("guarded_ruins"));
     public static final TagKey<Structure> OCEAN_MONUMENTS = TagKey.create(Registries.STRUCTURE, TheBrine.id("ocean_monuments"));

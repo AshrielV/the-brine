@@ -51,6 +51,7 @@ final class Allies {
     }
 
     private static double need(LivingEntity friend, @Nullable LivingEntity enemy) {
+        if (friend instanceof NickelMob) return 0;
         double hurt = 1 - friend.getHealth() / friend.getMaxHealth();
         if (hurt > 0.3 && !friend.hasEffect(MobEffects.REGENERATION)) return 1 + hurt;
         boolean fights = friend instanceof Player || friend instanceof Mob mob && mob.getTarget() != null;

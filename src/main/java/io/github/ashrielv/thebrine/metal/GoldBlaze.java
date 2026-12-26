@@ -116,7 +116,7 @@ public class GoldBlaze extends MetalBlaze {
 
     private void nourish(LivingEntity friend) {
         if (friend.isOnFire()) friend.clearFire();
-        if (this.tickCount % 20 == 0) friend.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 60, 0, true, false, true), this);
+        if (this.tickCount % 20 == 0 && !(friend instanceof NickelMob)) friend.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 60, 0, true, false, true), this);
         if (this.tickCount % 8 != 0) return;
         if (friend.getHealth() < friend.getMaxHealth()) friend.heal(1);
         if (friend instanceof Player player) {

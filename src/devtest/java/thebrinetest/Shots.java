@@ -146,7 +146,7 @@ public final class Shots {
         if (has.test("lineup")) {
             List<String> summons = new ArrayList<>(List.of("tp @s 0.5 63 -7 0 4"));
             for (var metal : io.github.ashrielv.thebrine.metal.Metal.values()) {
-                double x = 9 - metal.ordinal() * 1.7;
+                double x = 9 - metal.ordinal() * 1.6;
                 summons.add("summon the_brine:%s_blaze %s 64.3 3 ".formatted(metal.getSerializedName(), x) + turned.formatted(180));
                 summons.add("summon the_brine:%s_flicker %s 63 0 ".formatted(metal.getSerializedName(), x) + turned.formatted(180));
             }
@@ -230,6 +230,7 @@ public final class Shots {
         this.planZinc(has);
         this.planAluminum(has);
         this.planElectrum(has);
+        this.planNickel(has);
         if (has.test("dawnstone_comet")) {
             this.wipe();
             this.add(null, 5, "tp @s -2.4 63.8 -5 0 -4");
@@ -567,6 +568,93 @@ public final class Shots {
                     if (first) metalMob(level, electrum, true).hurt(level.damageSources().mobAttack(golem(level)), 500);
                 });
             }
+        }
+    }
+
+    /** What only those of nickel do. */
+    private void planNickel(java.util.function.Predicate<String> has) {
+        var nickel = io.github.ashrielv.thebrine.metal.Metal.NICKEL;
+        String clean = "fill -16 63 -16 16 80 16 air replace smooth_stone", foe = "{NoAI:1b,Silent:1b,Rotation:[%sf,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900}]}";
+        for (String kind : List.of("day", "night")) if (has.test("nickel_shine_" + kind)) {
+            this.wipe();
+            this.add(null, 5, clean, "tp @s 0.5 63.3 -3.4 0 4", "time set " + (kind.equals("day") ? "6000" : "18000"));
+            this.add(null, 50, "summon the_brine:nickel_flicker 1.6 63 0.5 {NoAI:1b,Rotation:[160f,0f]}", "summon the_brine:nickel_blaze -0.8 63.4 0.5 {NoAI:1b,Rotation:[200f,0f]}");
+            this.series("nickel_shine_" + kind, 20, 1, level -> {
+                for (boolean blaze : new boolean[]{false, true}) metalMob(level, nickel, blaze).addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.POISON, 100));
+            });
+            this.add(null, 2, "time set 6000");
+        }
+        // The camera, the time, ticks between pictures, and whether it follows the Flicker.
+        for (Object[] scene : new Object[][]{{"nickel_reach", "tp @s 0.5 66 -11.5 0 12", "6000", 3, false}, {"nickel_reach_night", "tp @s 0.5 66 -11.5 0 12", "18000", 3, false}, {"nickel_reach_close", "", "6000", 1, true}, {"nickel_strike", "tp @s 4.6 64.2 -4 0 5", "6000", 1, false}}) {
+            if (!has.test((String) scene[0])) continue;
+            this.wipe();
+            this.add(null, 5, clean, "tp @s 0.5 66 -11.5 0 12", "time set " + scene[2]);
+            this.add(null, 5, "summon the_brine:nickel_flicker -8 63 0.5 {Rotation:[-90f,0f]}", "summon iron_golem 6 63 0.5 " + foe.formatted(90));
+            if (!((String) scene[1]).isEmpty()) this.add(null, 1, (String) scene[1]);
+            for (int i = 0; i < 60; i++) {
+                boolean first = i == 0;
+                this.add("%s_%03d".formatted(scene[0], i), (int) scene[3], level -> {
+                    var mob = metalMob(level, nickel, false);
+                    if (first) mob.setTarget(golem(level));
+                    if ((boolean) scene[4]) {
+                        var ahead = net.minecraft.world.phys.Vec3.directionFromRotation(0, mob.yHeadRot + 50).scale(2.6);
+                        level.players().get(0).teleportTo(level, mob.getX() + ahead.x, 62.5, mob.getZ() + ahead.z, mob.yHeadRot + 50 + 180, 4);
+                    }
+                });
+            }
+            this.add(null, 2, "time set 6000");
+        }
+        if (has.test("nickel_spin")) {
+            this.wipe();
+            this.add(null, 5, clean, "tp @s 0.5 66 -11.5 0 12");
+            this.add(null, 60, "summon the_brine:nickel_flicker -8 63 0.5 {Rotation:[-90f,0f]}", "summon iron_golem 6 63 0.5 " + foe.formatted(90));
+            this.add(null, 45, level -> metalMob(level, nickel, false).setTarget(golem(level)));
+            for (int i = 0; i < 64; i++) {
+                boolean first = i == 0;
+                this.add("nickel_spin_%03d".formatted(i), 1, level -> {
+                    var mob = metalMob(level, nickel, false);
+                    if (first) level.getEntities(Content.NICKEL_ROD.get(), rod -> true).forEach(rod -> rod.hurt(level.damageSources().mobAttack(golem(level)), 6));
+                    var ahead = net.minecraft.world.phys.Vec3.directionFromRotation(0, mob.yHeadRot + 40).scale(3);
+                    level.players().get(0).teleportTo(level, mob.getX() + ahead.x, 62.5, mob.getZ() + ahead.z, mob.yHeadRot + 40 + 180, 4);
+                });
+            }
+        }
+        if (has.test("nickel_pincer")) {
+            this.wipe();
+            this.add(null, 5, clean, "tp @s 4.5 66.5 -7 -8 22");
+            this.add(null, 5, "summon the_brine:nickel_flicker -8 63 0.5 {Rotation:[-90f,0f]}", "summon husk 6 63 0.5 {NoAI:1b,Silent:1b,Rotation:[90f,0f],HandItems:[{id:\"minecraft:shield\",count:1},{}],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900}]}");
+            for (int i = 0; i < 70; i++) this.add("nickel_pincer_%03d".formatted(i), 1, level -> {
+                var husk = level.getEntities(EntityType.HUSK, entity -> true).get(0);
+                if (!husk.isUsingItem()) husk.startUsingItem(net.minecraft.world.InteractionHand.MAIN_HAND);
+                metalMob(level, nickel, false).setTarget(husk);
+            });
+        }
+        // Things and blocks; the camera, the time, and whether it follows the blaze.
+        for (Object[] scene : new Object[][]{{"nickel_heave", "tp @s -1.5 65.6 -8 0 12", "6000", false}, {"nickel_heave_night", "tp @s -1.5 65.6 -8 0 12", "18000", false}, {"nickel_heave_close", "", "6000", true}, {"nickel_place", "tp @s 4.5 66 -9.5 0 14", "6000", false}, {"nickel_arms", "tp @s 0.5 66 -11.5 0 12", "6000", false}, {"nickel_arms_close", "", "6000", true}}) {
+            if (!has.test((String) scene[0])) continue;
+            this.wipe();
+            this.add(null, 5, clean, "tp @s -1.5 65.6 -8 0 12", "time set " + scene[2]);
+            boolean arms = ((String) scene[0]).startsWith("nickel_arms");
+            // What it has thrown in the scene before this one.
+            this.add(null, 1, "kill @e[type=item]", "kill @e[type=the_brine:scrap]");
+            this.add(null, 3, "kill @e[type=item]");
+            if (!arms) {
+                this.add(null, 5, "setblock -7 62 -2 iron_block", "setblock -6 62 -2 iron_ore", "setblock -3 62 3 basalt", "setblock -2 62 3 iron_block", "setblock -8 63 3 lantern", "setblock -5 62 -3 raw_iron_block",
+                        "summon item -6 63 3 {Item:{id:\"minecraft:iron_sword\",count:1}}", "summon item -3 63 -2 {Item:{id:\"minecraft:iron_axe\",count:1}}", "summon item -8 63 0 {Item:{id:\"minecraft:shield\",count:1}}", "summon item -4 63 4 {Item:{id:\"minecraft:netherite_sword\",count:1}}");
+            }
+            this.add(null, 5, "summon the_brine:nickel_blaze %s 63.4 0.5 {Rotation:[-90f,0f]}".formatted(arms ? -8 : -5), "summon iron_golem 4 63 0.5 " + foe.formatted(90));
+            for (int i = 0; i < 130; i++) {
+                boolean first = i == 0;
+                this.add("%s_%03d".formatted(scene[0], i), 1, level -> {
+                    var mob = metalMob(level, nickel, true);
+                    if (first) mob.setTarget(golem(level));
+                    if ((boolean) scene[3]) {
+                        var ahead = net.minecraft.world.phys.Vec3.directionFromRotation(0, mob.yHeadRot + 40).scale(4.2);
+                        level.players().get(0).teleportTo(level, mob.getX() + ahead.x, 62.8, mob.getZ() + ahead.z, mob.yHeadRot + 40 + 180, 0);
+                    }
+                });
+            }
+            this.add(null, 2, "time set 6000", "fill -16 62 -16 16 62 16 smooth_stone");
         }
     }
 

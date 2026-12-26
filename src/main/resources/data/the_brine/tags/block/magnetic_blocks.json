@@ -1,0 +1,123 @@
+{
+  "values": [
+    {
+      "id": "alexscaves:scrap_metal",
+      "required": false
+    },
+    {
+      "id": "alexscaves:scrap_metal_plate",
+      "required": false
+    },
+    {
+      "id": "alexscaves:metal_swarf",
+      "required": false
+    },
+    {
+      "id": "alexscaves:metal_scaffolding",
+      "required": false
+    },
+    {
+      "id": "alexscaves:metal_barrel",
+      "required": false
+    },
+    {
+      "id": "alexscaves:waste_drum",
+      "required": false
+    },
+    {
+      "id": "alexscaves:rusty_scrap_metal",
+      "required": false
+    },
+    {
+      "id": "alexscaves:rusty_scrap_metal_plate",
+      "required": false
+    },
+    {
+      "id": "alexscaves:rusty_barrel",
+      "required": false
+    },
+    {
+      "id": "alexscaves:rusty_scaffolding",
+      "required": false
+    },
+    {
+      "id": "alexscaves:metal_rebar",
+      "required": false
+    },
+    {
+      "id": "alexscaves:rusty_rebar",
+      "required": false
+    },
+    {
+      "id": "alexscaves:magnetic_activator",
+      "required": false
+    },
+    {
+      "id": "alexscaves:hologram_projector",
+      "required": false
+    },
+    {
+      "id": "alexscaves:magnetic_light",
+      "required": false
+    },
+    {
+      "id": "alexscaves:quarry",
+      "required": false
+    },
+    {
+      "id": "alexscaves:heart_of_iron",
+      "required": false
+    },
+    {
+      "id": "alexscaves:nuclear_siren",
+      "required": false
+    },
+    {
+      "id": "alexscaves:flood_basalt",
+      "required": false
+    },
+    {
+      "id": "#c:storage_blocks/raw_iron",
+      "required": false
+    },
+    {
+      "id": "#c:storage_blocks/iron",
+      "required": false
+    },
+    {
+      "id": "#c:storage_blocks/netherite",
+      "required": false
+    },
+    {
+      "id": "#c:ores/iron",
+      "required": false
+    },
+    {
+      "id": "#c:ores/netherite_scrap",
+      "required": false
+    },
+    "minecraft:cauldron",
+    "minecraft:chain",
+    "minecraft:hopper",
+    "minecraft:spawner",
+    "minecraft:iron_door",
+    "minecraft:iron_trapdoor",
+    "minecraft:iron_bars",
+    "minecraft:smithing_table",
+    "minecraft:lodestone",
+    "minecraft:stonecutter",
+    "#minecraft:rails",
+    "minecraft:heavy_weighted_pressure_plate",
+    "#minecraft:anvil",
+    "minecraft:tripwire_hook",
+    "minecraft:lantern",
+    "minecraft:soul_lantern",
+    "minecraft:basalt",
+    "minecraft:smooth_basalt",
+    "minecraft:polished_basalt",
+    {
+      "id": "#alexscaves:ferromagnetic_blocks",
+      "required": false
+    }
+  ]
+}

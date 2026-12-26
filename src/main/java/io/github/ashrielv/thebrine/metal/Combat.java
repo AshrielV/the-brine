@@ -45,7 +45,7 @@ final class Combat {
 
     /** Whether something flies there that this mob had better not get hit by. Those of its friends do not count, nor those of its kind that go past it anyway. */
     static boolean isThreat(Mob mob, Projectile shot) {
-        if (!shot.isAlive() || shot.getType().is(Content.CANNOT_BE_BATTED)) return false;
+        if (!shot.isAlive() || shot.getType().is(Content.CANNOT_BE_BATTED) || shot instanceof Scrap scrap && !scrap.isThrown()) return false;
         Entity shooter = shot.getOwner();
         return shooter == null || shooter != mob && !Bond.befriends(mob, shooter) && !(shooter instanceof MetalMob && spares(shooter, mob));
     }
