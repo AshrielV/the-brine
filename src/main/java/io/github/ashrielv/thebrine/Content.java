@@ -2,12 +2,33 @@ package io.github.ashrielv.thebrine;
 
 import com.mojang.serialization.Codec;
 import io.github.ashrielv.thebrine.effect.BubbledEffect;
+import io.github.ashrielv.thebrine.effect.PinnedEffect;
 import io.github.ashrielv.thebrine.entity.Brine;
 import io.github.ashrielv.thebrine.entity.Ember;
 import io.github.ashrielv.thebrine.entity.FlameWave;
 import io.github.ashrielv.thebrine.entity.Flicker;
 import io.github.ashrielv.thebrine.entity.WaterBolt;
 import io.github.ashrielv.thebrine.entity.Wave;
+import io.github.ashrielv.thebrine.metal.DawnstoneBlaze;
+import io.github.ashrielv.thebrine.metal.DawnstoneFlicker;
+import io.github.ashrielv.thebrine.metal.Glint;
+import io.github.ashrielv.thebrine.metal.GoldBlaze;
+import io.github.ashrielv.thebrine.metal.GoldFlicker;
+import io.github.ashrielv.thebrine.metal.HurledRod;
+import io.github.ashrielv.thebrine.metal.IronBlaze;
+import io.github.ashrielv.thebrine.metal.IronFlicker;
+import io.github.ashrielv.thebrine.metal.LeadBlaze;
+import io.github.ashrielv.thebrine.metal.LeadFlicker;
+import io.github.ashrielv.thebrine.metal.Metal;
+import io.github.ashrielv.thebrine.metal.MetalBlaze;
+import io.github.ashrielv.thebrine.metal.MetalFlicker;
+import io.github.ashrielv.thebrine.metal.MoltenGlob;
+import io.github.ashrielv.thebrine.metal.Mote;
+import io.github.ashrielv.thebrine.metal.PlatinumBlaze;
+import io.github.ashrielv.thebrine.metal.PlatinumFlicker;
+import io.github.ashrielv.thebrine.metal.SilverBlaze;
+import io.github.ashrielv.thebrine.metal.SilverFlicker;
+import io.github.ashrielv.thebrine.metal.SilverSpike;
 import io.github.ashrielv.thebrine.pet.Bond;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.Holder;
@@ -21,6 +42,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
@@ -33,6 +55,10 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
 import java.util.stream.LongStream;
 
 /** Everything the mod registers. */
@@ -58,6 +84,24 @@ public final class Content {
     public static final DeferredHolder<EntityType<?>, EntityType<Ember>> EMBER = ENTITIES.register("ember", id ->
             EntityType.Builder.<Ember>of(Ember::new, MobCategory.MISC).sized(0.125F, 0.125F).fireImmune().clientTrackingRange(6).updateInterval(2).noSummon().build(id.toString()));
 
+    private static final Map<Metal, DeferredHolder<EntityType<?>, EntityType<? extends MetalFlicker>>> METAL_FLICKERS = new EnumMap<>(Metal.class);
+    private static final Map<Metal, DeferredHolder<EntityType<?>, EntityType<? extends MetalBlaze>>> METAL_BLAZES = new EnumMap<>(Metal.class);
+    private static final Map<Metal, List<DeferredItem<Item>>> METAL_EGGS = new EnumMap<>(Metal.class);
+
+    static {
+        metal(Metal.LEAD, LeadFlicker::new, LeadBlaze::new);
+        metal(Metal.PLATINUM, PlatinumFlicker::new, PlatinumBlaze::new);
+        metal(Metal.GOLD, GoldFlicker::new, GoldBlaze::new);
+        metal(Metal.IRON, IronFlicker::new, IronBlaze::new);
+        metal(Metal.DAWNSTONE, DawnstoneFlicker::new, DawnstoneBlaze::new);
+        metal(Metal.SILVER, SilverFlicker::new, SilverBlaze::new);
+    }
+
+    public static final DeferredHolder<EntityType<?>, EntityType<MoltenGlob>> MOLTEN_GLOB = projectile("molten_glob", MoltenGlob::new, 0.5F);
+    public static final DeferredHolder<EntityType<?>, EntityType<HurledRod>> HURLED_ROD = projectile("hurled_rod", HurledRod::new, 0.3F);
+    public static final DeferredHolder<EntityType<?>, EntityType<Mote>> MOTE = projectile("mote", Mote::new, 0.25F);
+    public static final DeferredHolder<EntityType<?>, EntityType<SilverSpike>> SILVER_SPIKE = projectile("silver_spike", SilverSpike::new, 0.3F);
+
     public static final DeferredItem<Item> BRINE_SPAWN_EGG = ITEMS.register("brine_spawn_egg", () ->
             new DeferredSpawnEggItem(BRINE, 0x03CDFF, 0x00CC99, new Item.Properties()));
     /** Only a drop so far, it has no use yet. */
@@ -82,10 +126,47 @@ public final class Content {
     public static final DeferredHolder<SoundEvent, SoundEvent> FLICKER_SHOOT = sound("entity.flicker.shoot");
     public static final DeferredHolder<SoundEvent, SoundEvent> FLICKER_ERUPT = sound("entity.flicker.erupt");
 
+    public static final DeferredHolder<SoundEvent, SoundEvent> LEAD_WHIRL = sound("entity.metal_flicker.lead_whirl");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LEAD_SMACK = sound("entity.metal_flicker.lead_smack");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LEAD_GATHER = sound("entity.metal_flicker.lead_gather");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LEAD_SPIT = sound("entity.metal_flicker.lead_spit");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LEAD_SPLASH = sound("entity.metal_flicker.lead_splash");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LEAD_RAISE = sound("entity.metal_flicker.lead_raise");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LEAD_RATTLE = sound("entity.metal_flicker.lead_rattle");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LEAD_HURL = sound("entity.metal_flicker.lead_hurl");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LEAD_IMPACT = sound("entity.metal_flicker.lead_impact");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PLATINUM_SLAM = sound("entity.metal_flicker.platinum_slam");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PLATINUM_FLASH = sound("entity.metal_flicker.platinum_flash");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PLATINUM_UNFOLD = sound("entity.metal_flicker.platinum_unfold");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PLATINUM_SHINE = sound("entity.metal_flicker.platinum_shine");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GOLD_GATHER = sound("entity.metal_flicker.gold_gather");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GOLD_SEND = sound("entity.metal_flicker.gold_send");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GOLD_BLESS = sound("entity.metal_flicker.gold_bless");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GOLD_TETHER = sound("entity.metal_flicker.gold_tether");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GOLD_LASH = sound("entity.metal_flicker.gold_lash");
+    public static final DeferredHolder<SoundEvent, SoundEvent> IRON_CHARGE = sound("entity.metal_flicker.iron_charge");
+    public static final DeferredHolder<SoundEvent, SoundEvent> IRON_FLASH = sound("entity.metal_flicker.iron_flash");
+    public static final DeferredHolder<SoundEvent, SoundEvent> IRON_BREATH = sound("entity.metal_flicker.iron_breath");
+    public static final DeferredHolder<SoundEvent, SoundEvent> IRON_INHALE = sound("entity.metal_flicker.iron_inhale");
+    public static final DeferredHolder<SoundEvent, SoundEvent> IRON_BASH = sound("entity.metal_flicker.iron_bash");
+    public static final DeferredHolder<SoundEvent, SoundEvent> IRON_GUARD = sound("entity.metal_flicker.iron_guard");
+    public static final DeferredHolder<SoundEvent, SoundEvent> IRON_BLOCK = sound("entity.metal_flicker.iron_block");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DAWNSTONE_CHARGE = sound("entity.metal_flicker.dawnstone_charge");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SILVER_FORM = sound("entity.metal_flicker.silver_form");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SILVER_SHOOT = sound("entity.metal_flicker.silver_shoot");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SILVER_HIT = sound("entity.metal_flicker.silver_hit");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SILVER_VEIL = sound("entity.metal_flicker.silver_veil");
+
     /** A bubble that also survives out of the water, unlike vanilla's. */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> BUBBLE = PARTICLES.register("bubble", () -> new SimpleParticleType(false));
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> FOAM = PARTICLES.register("foam", () -> new SimpleParticleType(false));
 
+    /** In the colors of a metal: licks of fire, points of light, and the flames of a long breath. */
+    public static final DeferredHolder<ParticleType<?>, Glint.Type> METAL_FLAME = PARTICLES.register("metal_flame", Glint.Type::new);
+    public static final DeferredHolder<ParticleType<?>, Glint.Type> GLOW = PARTICLES.register("glow", Glint.Type::new);
+    public static final DeferredHolder<ParticleType<?>, Glint.Type> FIRE_BREATH = PARTICLES.register("fire_breath", Glint.Type::new);
+
+    public static final DeferredHolder<MobEffect, PinnedEffect> PINNED = EFFECTS.register("pinned", PinnedEffect::new);
     public static final DeferredHolder<MobEffect, BubbledEffect> BUBBLED = EFFECTS.register("bubbled", BubbledEffect::new);
     /** The original, which only exists while Alex's Caves is installed. */
     public static final DeferredHolder<MobEffect, MobEffect> ALEXS_BUBBLED = DeferredHolder.create(Registries.MOB_EFFECT,
@@ -110,6 +191,10 @@ public final class Content {
     /** The fire of a Flicker. */
     public static final ResourceKey<DamageType> SCORCH = ResourceKey.create(Registries.DAMAGE_TYPE, TheBrine.id("scorch"));
 
+    /** The beams of the platinum ones, and the spikes of the silver ones. */
+    public static final ResourceKey<DamageType> LIGHT = ResourceKey.create(Registries.DAMAGE_TYPE, TheBrine.id("light"));
+    public static final ResourceKey<DamageType> SILVER = ResourceKey.create(Registries.DAMAGE_TYPE, TheBrine.id("silver"));
+
     public static final TagKey<Structure> GUARDED_RUINS = TagKey.create(Registries.STRUCTURE, TheBrine.id("guarded_ruins"));
     public static final TagKey<Structure> OCEAN_MONUMENTS = TagKey.create(Registries.STRUCTURE, TheBrine.id("ocean_monuments"));
 
@@ -119,6 +204,37 @@ public final class Content {
     /** The effect that a Brine puts on others: the one from Alex's Caves if there is one. */
     public static Holder<MobEffect> bubbled() {
         return ALEXS_BUBBLED.isBound() ? ALEXS_BUBBLED : BUBBLED;
+    }
+
+    public static EntityType<? extends MetalFlicker> flicker(Metal metal) {
+        return METAL_FLICKERS.get(metal).get();
+    }
+
+    public static EntityType<? extends MetalBlaze> blaze(Metal metal) {
+        return METAL_BLAZES.get(metal).get();
+    }
+
+    /** The spawn eggs of the Flicker and the blaze of this metal. */
+    public static List<Item> eggs(Metal metal) {
+        return METAL_EGGS.get(metal).stream().map(Supplier::get).toList();
+    }
+
+    /** They only come from molten metal, never on their own. */
+    private static <F extends MetalFlicker, B extends MetalBlaze> void metal(Metal metal, EntityType.EntityFactory<F> flicker, EntityType.EntityFactory<B> blaze) {
+        String name = metal.getSerializedName();
+        DeferredHolder<EntityType<?>, EntityType<F>> flickerType = ENTITIES.register(name + "_flicker", id ->
+                EntityType.Builder.of(flicker, MobCategory.valueOf("THE_BRINE_LAVA")).sized(0.6F, 1.25F).eyeHeight(1.05F).fireImmune().clientTrackingRange(8).build(id.toString()));
+        DeferredHolder<EntityType<?>, EntityType<B>> blazeType = ENTITIES.register(name + "_blaze", id ->
+                EntityType.Builder.of(blaze, MobCategory.MONSTER).sized(0.6F, 1.8F).eyeHeight(1.53F).fireImmune().clientTrackingRange(8).build(id.toString()));
+        METAL_FLICKERS.put(metal, DeferredHolder.create(flickerType.getKey()));
+        METAL_BLAZES.put(metal, DeferredHolder.create(blazeType.getKey()));
+        METAL_EGGS.put(metal, List.of(
+                ITEMS.register(name + "_flicker_spawn_egg", () -> new DeferredSpawnEggItem(flickerType, 0x2A2220, metal.flame, new Item.Properties())),
+                ITEMS.register(name + "_blaze_spawn_egg", () -> new DeferredSpawnEggItem(blazeType, metal.dark, metal.light, new Item.Properties()))));
+    }
+
+    private static <T extends Entity> DeferredHolder<EntityType<?>, EntityType<T>> projectile(String name, EntityType.EntityFactory<T> factory, float size) {
+        return ENTITIES.register(name, id -> EntityType.Builder.of(factory, MobCategory.MISC).sized(size, size).fireImmune().clientTrackingRange(6).updateInterval(1).noSummon().build(id.toString()));
     }
 
     private static DeferredHolder<AttachmentType<?>, AttachmentType<LongOpenHashSet>> positions(String name) {

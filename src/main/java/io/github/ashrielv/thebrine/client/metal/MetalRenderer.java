@@ -1,0 +1,150 @@
+package io.github.ashrielv.thebrine.client.metal;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.TheBrine;
+import io.github.ashrielv.thebrine.entity.Flicker;
+import io.github.ashrielv.thebrine.metal.IronFlicker;
+import io.github.ashrielv.thebrine.metal.Metal;
+import io.github.ashrielv.thebrine.metal.MetalBlaze;
+import io.github.ashrielv.thebrine.metal.MetalFlicker;
+import io.github.ashrielv.thebrine.metal.MetalMob;
+import io.github.ashrielv.thebrine.metal.Move;
+import io.github.ashrielv.thebrine.metal.Veiled;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Mob;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.function.BiConsumer;
+
+/** Draws the Flickers and blazes of all metals. Only their textures and their animations differ. */
+public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, MetalModel<T>> {
+    private static final ResourceLocation DOUSED = TheBrine.id("textures/entity/flicker/flicker_doused.png");
+    private static final float FLICKER_SCALE = 0.875F;
+    private static final int FLICKER_LIGHT = 9;
+
+    private final ResourceLocation texture;
+    private final boolean flicker;
+
+    private MetalRenderer(EntityRendererProvider.Context context, Metal metal, boolean flicker, int rods, BiConsumer<T, Moment> animation) {
+        super(context, new MetalModel<>(context.bakeLayer(MetalModel.LAYER), rods, flicker ? 1 : -1, animation), flicker ? 0.35F : 0.5F);
+        String name = "textures/entity/metal/" + metal.getSerializedName() + (flicker ? "_flicker" : "_blaze");
+        this.texture = TheBrine.id(name + ".png");
+        this.flicker = flicker;
+        this.addLayer(new Fire<>(this, name));
+    }
+
+    public static void register(EntityRenderersEvent.RegisterRenderers event) {
+        for (Metal metal : Metal.values()) {
+            event.registerEntityRenderer(Content.flicker(metal), context -> new MetalRenderer<MetalFlicker>(context, metal, true, FlickerMotions.RODS, FlickerMotions::animate));
+            event.registerEntityRenderer(Content.blaze(metal), context -> new MetalRenderer<MetalBlaze>(context, metal, false, MetalBlaze.RODS, BlazeMotions::animate));
+        }
+        event.registerEntityRenderer(Content.MOLTEN_GLOB.get(), MoltenGlobRenderer::new);
+        event.registerEntityRenderer(Content.HURLED_ROD.get(), HurledRodRenderer::new);
+        event.registerEntityRenderer(Content.MOTE.get(), MoteRenderer::new);
+        event.registerEntityRenderer(Content.SILVER_SPIKE.get(), SilverSpikeRenderer::new);
+    }
+
+    public static void registerModel(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(MetalModel.LAYER, MetalModel::createLayer);
+    }
+
+    @Override
+    public ResourceLocation getTextureLocation(T mob) {
+        return isDoused(mob) ? DOUSED : this.texture;
+    }
+
+    private static boolean isDoused(Mob mob) {
+        return mob instanceof Flicker flicker && flicker.isDoused();
+    }
+
+    private static float presence(Mob mob, float partialTick) {
+        return mob instanceof Veiled veiled ? veiled.presence(partialTick, Minecraft.getInstance().player) : 1;
+    }
+
+    @Override
+    public void render(T mob, float yaw, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light) {
+        this.model.presence = presence(mob, partialTick);
+        super.render(mob, yaw, partialTick, poseStack, buffers, light);
+        if (mob.isAlive()) Extras.render(mob, partialTick, poseStack, buffers);
+    }
+
+    /** The ones that fade do that on their own terms, whether the game thinks that they are invisible or not. */
+    @Override
+    @Nullable
+    protected RenderType getRenderType(T mob, boolean visible, boolean translucent, boolean glowing) {
+        if (!(mob instanceof Veiled) || this.model.presence >= 1 && visible) return super.getRenderType(mob, visible, translucent, glowing);
+        if (this.model.presence > 0.02F) return RenderType.entityTranslucent(this.getTextureLocation(mob));
+        return glowing ? RenderType.outline(this.getTextureLocation(mob)) : null;
+    }
+
+    @Override
+    protected float getShadowRadius(T mob) {
+        return super.getShadowRadius(mob) * this.model.presence;
+    }
+
+    @Override
+    protected int getBlockLightLevel(T mob, BlockPos pos) {
+        if (!this.flicker) return 15;
+        int light = super.getBlockLightLevel(mob, pos);
+        return isDoused(mob) ? light : Math.max(light, mob.moves().idle() ? FLICKER_LIGHT : 13);
+    }
+
+    @Override
+    protected void scale(T mob, PoseStack poseStack, float partialTick) {
+        if (this.flicker) poseStack.scale(FLICKER_SCALE, FLICKER_SCALE, FLICKER_SCALE);
+    }
+
+    /** The iron Flicker flashes like a creeper just before its fire comes. */
+    @Override
+    protected float getWhiteOverlayProgress(T mob, float partialTick) {
+        if (!(mob instanceof IronFlicker) || !mob.moves().is(Move.BREATH) || mob.moves().phase() != 0) return 0;
+        float ticks = mob.moves().ticks(partialTick) - IronFlicker.FLASH;
+        return ticks < 0 ? 0 : Math.max(0, Mth.sin(ticks * Mth.TWO_PI / 5 - 0.6F)) * 0.9F;
+    }
+
+    /** What glows: the embers of a Flicker, the heat of an attack, and the rods that have gone cold. */
+    private static class Fire<T extends Mob & MetalMob> extends RenderLayer<T, MetalModel<T>> {
+        private final MetalRenderer<T> renderer;
+        private final RenderType heat;
+        @Nullable
+        private final RenderType embers, dull;
+
+        Fire(MetalRenderer<T> renderer, String name) {
+            super(renderer);
+            this.renderer = renderer;
+            this.heat = RenderType.entityTranslucentEmissive(TheBrine.id(name + "_heat.png"));
+            this.embers = renderer.flicker ? RenderType.eyes(TheBrine.id(name + "_glow.png")) : null;
+            this.dull = renderer.flicker ? null : RenderType.entityTranslucent(TheBrine.id(name + "_dull.png"));
+        }
+
+        @Override
+        public void render(PoseStack poseStack, MultiBufferSource buffers, int light, T mob, float limbSwing, float limbSwingAmount, float partialTick, float age, float headYaw, float headPitch) {
+            MetalModel<T> model = this.getParentModel();
+            if (isDoused(mob) || model.presence <= 0.02F || mob.isInvisible() && !(mob instanceof Veiled)) return;
+            int overlay = LivingEntityRenderer.getOverlayCoords(mob, this.renderer.getWhiteOverlayProgress(mob, partialTick));
+            if (this.dull != null) model.draw(poseStack, buffers.getBuffer(this.dull), light, overlay, -1, MetalModel.Pass.DULL);
+            model.draw(poseStack, buffers.getBuffer(this.heat), LightTexture.FULL_BRIGHT, overlay, -1, MetalModel.Pass.HEAT);
+            if (this.embers == null) return;
+            // Never quite still, like those of the plain Flicker.
+            float wobble = age + mob.getId() * 7;
+            float glow = 0.72F + 0.12F * Mth.sin(wobble * 0.13F) + 0.09F * Mth.sin(wobble * 0.41F) + 0.07F * Mth.sin(wobble * 1.07F);
+            int brightness = (int) (255 * Math.min(glow, 1) * model.presence);
+            model.draw(poseStack, buffers.getBuffer(this.embers), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, FastColor.ARGB32.color(255, brightness, brightness, brightness), MetalModel.Pass.NORMAL);
+        }
+    }
+}

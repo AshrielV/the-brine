@@ -1,0 +1,30 @@
+package io.github.ashrielv.thebrine.metal;
+
+import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.Tags;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+
+/** Who leaves whom alone: the metal ones their friends, and the undead the silver Flickers. */
+public final class Truce {
+    private Truce() {
+    }
+
+    public static void listen(IEventBus bus) {
+        // What they borrow from other mods hits everybody, so this sorts it out.
+        bus.addListener((LivingIncomingDamageEvent event) -> {
+            Entity attacker = event.getSource().getEntity();
+            if (attacker instanceof MetalMob && attacker != event.getEntity() && Combat.spares(attacker, event.getEntity())) event.setCanceled(true);
+        });
+        bus.addListener((EntityJoinLevelEvent event) -> {
+            if (event.getLevel().isClientSide || !(event.getEntity() instanceof PathfinderMob mob)) return;
+            EntityType<?> type = mob.getType();
+            if (type.is(EntityTypeTags.UNDEAD) && !type.is(Tags.EntityTypes.BOSSES)) mob.goalSelector.addGoal(1, new AvoidEntityGoal<>(mob, SilverFlicker.class, 9, 1, 1.25));
+        });
+    }
+}

@@ -1,6 +1,18 @@
 {
   "values": [
     "the_brine:brine",
-    "the_brine:flicker"
+    "the_brine:flicker",
+    "the_brine:lead_flicker",
+    "the_brine:lead_blaze",
+    "the_brine:platinum_flicker",
+    "the_brine:platinum_blaze",
+    "the_brine:gold_flicker",
+    "the_brine:gold_blaze",
+    "the_brine:iron_flicker",
+    "the_brine:iron_blaze",
+    "the_brine:dawnstone_flicker",
+    "the_brine:dawnstone_blaze",
+    "the_brine:silver_flicker",
+    "the_brine:silver_blaze"
   ]
 }

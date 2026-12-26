@@ -3,6 +3,9 @@ package io.github.ashrielv.thebrine.client;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.TheBrine;
+import io.github.ashrielv.thebrine.client.metal.GlintParticle;
+import io.github.ashrielv.thebrine.client.metal.MetalRenderer;
+import net.minecraft.client.player.Input;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
@@ -13,11 +16,13 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
+import net.neoforged.neoforge.common.NeoForge;
 
 import java.io.IOException;
 
@@ -31,6 +36,15 @@ public final class TheBrineClient {
         modBus.addListener(TheBrineClient::registerParticles);
         modBus.addListener(TheBrineClient::registerShaders);
         modBus.addListener((RegisterGuiLayersEvent event) -> event.registerBelowAll(TheBrine.id("inside_bubble"), BubbleOverlay::render));
+        NeoForge.EVENT_BUS.addListener(TheBrineClient::holdStill);
+    }
+
+    /** Someone who is nailed to a wall cannot get away, in the air neither. */
+    private static void holdStill(MovementInputUpdateEvent event) {
+        if (!event.getEntity().hasEffect(Content.PINNED)) return;
+        Input input = event.getInput();
+        input.leftImpulse = input.forwardImpulse = 0;
+        input.up = input.down = input.left = input.right = input.jumping = input.shiftKeyDown = false;
     }
 
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
@@ -40,12 +54,14 @@ public final class TheBrineClient {
         event.registerEntityRenderer(Content.FLICKER.get(), FlickerRenderer::new);
         event.registerEntityRenderer(Content.FLAME_WAVE.get(), FlameWaveRenderer::new);
         event.registerEntityRenderer(Content.EMBER.get(), EmberRenderer::new);
+        MetalRenderer.register(event);
     }
 
     private static void registerModels(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(WaterBoltRenderer.LAYER, WaterBoltRenderer::createModel);
         event.registerLayerDefinition(WaveRenderer.LAYER, WaveRenderer::createModel);
         event.registerLayerDefinition(FlickerModel.LAYER, FlickerModel::createBodyLayer);
+        MetalRenderer.registerModel(event);
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -62,6 +78,9 @@ public final class TheBrineClient {
     private static void registerParticles(RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(Content.BUBBLE.get(), BubbleParticle.Provider::new);
         event.registerSpriteSet(Content.FOAM.get(), FoamParticle.Provider::new);
+        event.registerSpriteSet(Content.METAL_FLAME.get(), sprites -> new GlintParticle.Provider(sprites, GlintParticle.Kind.FLAME));
+        event.registerSpriteSet(Content.GLOW.get(), sprites -> new GlintParticle.Provider(sprites, GlintParticle.Kind.GLOW));
+        event.registerSpriteSet(Content.FIRE_BREATH.get(), sprites -> new GlintParticle.Provider(sprites, GlintParticle.Kind.BREATH));
     }
 
     private static void registerShaders(RegisterShadersEvent event) {

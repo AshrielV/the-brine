@@ -9,10 +9,14 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.material.FluidState;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.function.Predicate;
 
 public final class LavaPools {
     private static final int RANGE = 16, HEIGHT = 8;
+    private static final Predicate<FluidState> LAVA = state -> state.is(FluidTags.LAVA);
 
     private LavaPools() {
     }
@@ -20,9 +24,14 @@ public final class LavaPools {
     /** The top of the lava at this position, if there is room for a head above it. */
     @Nullable
     public static BlockPos surface(BlockGetter level, BlockPos pos) {
-        if (!level.getFluidState(pos).is(FluidTags.LAVA)) return null;
+        return surface(level, pos, LAVA);
+    }
+
+    @Nullable
+    public static BlockPos surface(BlockGetter level, BlockPos pos, Predicate<FluidState> hot) {
+        if (!hot.test(level.getFluidState(pos))) return null;
         BlockPos.MutableBlockPos top = pos.mutable();
-        while (level.getFluidState(top.above()).is(FluidTags.LAVA)) top.move(0, 1, 0);
+        while (hot.test(level.getFluidState(top.above()))) top.move(0, 1, 0);
         return level.getBlockState(top.above()).isAir() ? top.immutable() : null;
     }
 
@@ -38,12 +47,12 @@ public final class LavaPools {
     }
 
     /**
-     * The closest surface of lava within 16 blocks, only looking at chunks that are loaded.
+     * The closest surface of lava, or whatever else counts, within 16 blocks, only looking at chunks that are loaded.
      * Every 16x16x16 section of the world keeps a list of the blocks in it, so all those without lava take no time.
      */
     @Nullable
-    public static BlockPos nearest(ServerLevel level, BlockPos center) {
-        BlockPos own = surface(level, center);
+    public static BlockPos nearest(ServerLevel level, BlockPos center, Predicate<FluidState> hot) {
+        BlockPos own = surface(level, center, hot);
         if (own != null) return own;
         BlockPos from = center.offset(-RANGE, -HEIGHT, -RANGE), to = center.offset(RANGE, HEIGHT, RANGE);
         BlockPos[] nearest = {null};
@@ -54,12 +63,12 @@ public final class LavaPools {
             int index = level.getSectionIndexFromSectionY(section.y());
             if (chunk == null || index < 0 || index >= chunk.getSectionsCount()) return;
             LevelChunkSection blocks = chunk.getSection(index);
-            if (blocks.hasOnlyAir() || !blocks.maybeHas(state -> state.getFluidState().is(FluidTags.LAVA))) return;
+            if (blocks.hasOnlyAir() || !blocks.maybeHas(state -> hot.test(state.getFluidState()))) return;
             for (BlockPos pos : BlockPos.betweenClosed(
                     Math.max(from.getX(), section.minBlockX()), Math.max(from.getY(), section.minBlockY()), Math.max(from.getZ(), section.minBlockZ()),
                     Math.min(to.getX(), section.maxBlockX()), Math.min(to.getY(), section.maxBlockY()), Math.min(to.getZ(), section.maxBlockZ()))) {
                 if (nearest[0] != null && pos.distSqr(center) >= nearest[0].distSqr(center)) continue;
-                if (chunk.getFluidState(pos).is(FluidTags.LAVA) && chunk.getBlockState(pos.above()).isAir()) nearest[0] = pos.immutable();
+                if (hot.test(chunk.getFluidState(pos)) && chunk.getBlockState(pos.above()).isAir()) nearest[0] = pos.immutable();
             }
         });
         return nearest[0];

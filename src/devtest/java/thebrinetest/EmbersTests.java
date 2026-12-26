@@ -1,0 +1,263 @@
+package thebrinetest;
+
+import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.entity.Flicker;
+import io.github.ashrielv.thebrine.metal.DawnstoneBlaze;
+import io.github.ashrielv.thebrine.metal.Metal;
+import io.github.ashrielv.thebrine.metal.MetalBlaze;
+import io.github.ashrielv.thebrine.metal.MetalFlicker;
+import io.github.ashrielv.thebrine.metal.Move;
+import io.github.ashrielv.thebrine.pet.Bond;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.monster.Blaze;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
+
+import static thebrinetest.Sea.YARD;
+
+/** With Embers Re-Ignited, Create Vintage and Create Crafts & Additions: molten metals, borrowed weapons and metal rods. */
+@GameTestHolder("the_brine_embers")
+@PrefixGameTestTemplate(false)
+public final class EmbersTests {
+    private EmbersTests() {
+    }
+
+    private static Item bucket(String metal) {
+        Item item = item("embers:molten_" + metal + "_bucket");
+        if (item == Items.AIR) throw new IllegalStateException("no bucket of " + metal);
+        return item;
+    }
+
+    private static Item item(String id) {
+        return BuiltInRegistries.ITEM.get(ResourceLocation.parse(id));
+    }
+
+    private static BlockState molten(String metal) {
+        BlockState state = BuiltInRegistries.FLUID.get(ResourceLocation.parse("embers:molten_" + metal)).defaultFluidState().createLegacyBlock();
+        if (state.isAir()) throw new IllegalStateException("no molten " + metal);
+        return state;
+    }
+
+    /** Turns the lava of the yard into something else. */
+    private static void fill(Sea sea, BlockState state) {
+        List<BlockPos> lava = new ArrayList<>();
+        BlockPos.betweenClosedStream(MetalTests.around(sea).deflate(30, 10, 30)).filter(pos -> sea.level.getFluidState(pos).isSource() && sea.level.getBlockState(pos).is(Blocks.LAVA)).forEach(pos -> lava.add(pos.immutable()));
+        sea.helper.assertTrue(!lava.isEmpty(), "no pool");
+        lava.forEach(pos -> sea.level.setBlock(pos, state, 2));
+    }
+
+    @GameTest(template = "pad", timeoutTicks = 500)
+    public static void leadBath(GameTestHelper helper) {
+        bathe(helper, 40, Metal.LEAD);
+    }
+
+    @GameTest(template = "pad", timeoutTicks = 500)
+    public static void platinumBath(GameTestHelper helper) {
+        bathe(helper, 41, Metal.PLATINUM);
+    }
+
+    @GameTest(template = "pad", timeoutTicks = 500)
+    public static void goldBath(GameTestHelper helper) {
+        bathe(helper, 42, Metal.GOLD);
+    }
+
+    @GameTest(template = "pad", timeoutTicks = 500)
+    public static void ironBath(GameTestHelper helper) {
+        bathe(helper, 43, Metal.IRON);
+    }
+
+    @GameTest(template = "pad", timeoutTicks = 500)
+    public static void dawnstoneBath(GameTestHelper helper) {
+        bathe(helper, 44, Metal.DAWNSTONE);
+    }
+
+    @GameTest(template = "pad", timeoutTicks = 500)
+    public static void silverBath(GameTestHelper helper) {
+        bathe(helper, 45, Metal.SILVER);
+    }
+
+    /** Takes on the metal it bathes in, keeps its owner and its name, and takes no harm. */
+    private static void bathe(GameTestHelper helper, int place, Metal metal) {
+        Sea sea = new Sea(helper, place);
+        sea.yard(20, 0, 0, 2, 2);
+        fill(sea, molten(metal.getSerializedName()));
+        ServerPlayer player = sea.player(8, YARD, 0);
+        Flicker flicker = sea.add(Content.FLICKER.get(), 0, YARD - 1.5, 0);
+        MetalTests.use(player, flicker, Items.WATER_BUCKET);
+        MetalTests.use(player, flicker, Items.LAVA_BUCKET);
+        helper.assertTrue(Bond.of(flicker) != null, "not tamed");
+        flicker.setCustomName(net.minecraft.network.chat.Component.literal("Wick"));
+        int[] turned = {0};
+        sea.run(450, tick -> {
+            List<MetalFlicker> all = sea.level.getEntitiesOfClass(MetalFlicker.class, MetalTests.around(sea));
+            if (all.isEmpty()) return false;
+            if (turned[0] == 0) {
+                turned[0] = tick;
+                DevTest.LOG.info("{} Flicker after {} ticks", metal, tick);
+            }
+            MetalFlicker now = all.get(0);
+            helper.assertTrue(now.metal() == metal && flicker.isRemoved(), "became " + now);
+            helper.assertTrue(Bond.of(now) != null && Bond.owner(now) == player, "forgot its owner");
+            helper.assertTrue(now.hasCustomName() && now.getCustomName().getString().equals("Wick"), "forgot its name");
+            helper.assertTrue(now.getHealth() == now.getMaxHealth() || tick < turned[0] + 5, "health " + now.getHealth() + " of " + now.getMaxHealth());
+            return tick > turned[0] + 60;
+        });
+    }
+
+    /** Copper is no home for anybody, and lava changes nothing. */
+    @GameTest(template = "pad", timeoutTicks = 400)
+    public static void otherBaths(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 46);
+        sea.yard(20, 0, 0, 2, 2);
+        Flicker flicker = sea.add(Content.FLICKER.get(), 0, YARD - 1.5, 0);
+        sea.run(300, tick -> {
+            helper.assertTrue(flicker.isAlive() && sea.level.getEntitiesOfClass(MetalFlicker.class, MetalTests.around(sea)).isEmpty(), "it changed");
+            if (tick == 120) fill(sea, molten("copper"));
+            return tick > 280;
+        });
+    }
+
+    /** Ten buckets of the same metal make a blaze of it. Another one starts the count anew. */
+    @GameTest(template = "pad", timeoutTicks = 400)
+    public static void tenBuckets(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 47);
+        sea.yard(20, 60, 60, 0, 0);
+        ServerPlayer player = sea.player(0, YARD, 0);
+        for (Metal metal : Metal.values()) {
+            for (boolean own : new boolean[]{false, true}) {
+                Flicker flicker = own ? sea.add(Content.flicker(metal), 2, YARD, 0) : sea.add(Content.FLICKER.get(), 2, YARD, 0);
+                MetalTests.use(player, flicker, Items.WATER_BUCKET);
+                MetalTests.use(player, flicker, Items.LAVA_BUCKET);
+                Item bucket = bucket(metal.getSerializedName()), other = bucket(metal == Metal.LEAD ? "iron" : "lead");
+                for (int i = 0; i < 3; i++) MetalTests.use(player, flicker, other);
+                for (int i = 0; i < 9; i++) helper.assertTrue(MetalTests.use(player, flicker, bucket).is(Items.BUCKET), "did not drink molten " + metal);
+                helper.assertTrue(flicker.isAlive() && Bond.of(flicker).lava() == 9 && Bond.of(flicker).feed().orElseThrow() == metal, "counts " + Bond.of(flicker));
+                MetalTests.use(player, flicker, bucket);
+                List<Blaze> blazes = sea.level.getEntitiesOfClass(Blaze.class, MetalTests.around(sea));
+                helper.assertTrue(flicker.isRemoved() && blazes.size() == 1 && blazes.get(0) instanceof MetalBlaze blaze && blaze.metal() == metal, metal + ": became " + blazes);
+                helper.assertTrue(Bond.owner(blazes.get(0)) == player && Bond.of(blazes.get(0)).lava() == 0, "forgot its owner");
+                // And back.
+                MetalTests.use(player, blazes.get(0), Items.WATER_BUCKET);
+                List<Flicker> small = sea.level.getEntitiesOfClass(Flicker.class, MetalTests.around(sea));
+                helper.assertTrue(small.size() == 1 && small.get(0) instanceof MetalFlicker again && again.metal() == metal && Bond.owner(again) == player, metal + ": water left " + small);
+                small.get(0).discard();
+            }
+        }
+        // One that nobody has tamed is not fed but tamed, if it is wet.
+        Flicker wild = sea.add(Content.FLICKER.get(), 2, YARD, 0);
+        helper.assertTrue(!MetalTests.use(player, wild, bucket("lead")).is(Items.BUCKET) && Bond.of(wild) == null, "tamed a dry one");
+        // Molten copper is nothing for them.
+        MetalTests.use(player, wild, Items.WATER_BUCKET);
+        MetalTests.use(player, wild, Items.LAVA_BUCKET);
+        MetalTests.use(player, wild, bucket("copper"));
+        helper.assertTrue(Bond.of(wild).lava() == 1 && Bond.of(wild).feed().isEmpty(), "counts copper");
+        sea.run(5, tick -> true);
+    }
+
+    /** It shoots like an Ancient Golem, and twice as fast in its own metal. */
+    @GameTest(template = "pad", timeoutTicks = 1300)
+    public static void golemShots(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 48);
+        sea.yard(26, 0, 0, 2, 2);
+        fill(sea, molten("dawnstone"));
+        IronGolem golem = sea.still(EntityType.IRON_GOLEM, 12, YARD, 0);
+        MetalFlicker[] flicker = {MetalTests.flicker(sea, Metal.DAWNSTONE, 5, 0)};
+        List<Integer> shots = new ArrayList<>(), dry = new ArrayList<>();
+        Set<String> projectiles = new TreeSet<>();
+        boolean[] shooting = {false};
+        sea.run(1200, tick -> {
+            flicker[0].setTarget(golem);
+            boolean now = flicker[0].moves().is(Move.SHOOT);
+            if (now && !shooting[0]) shots.add(tick);
+            shooting[0] = now;
+            collect(sea, projectiles);
+            if (dry.isEmpty()) {
+                if (shots.size() < 4) return false;
+                dry.addAll(shots);
+                shots.clear();
+                flicker[0].discard();
+                flicker[0] = sea.add(Content.flicker(Metal.DAWNSTONE), 0, YARD - 1, 0);
+                shooting[0] = false;
+                return false;
+            }
+            if (shots.size() < 6) return false;
+            int slow = (dry.get(3) - dry.get(0)) / 3, fast = (shots.get(5) - shots.get(2)) / 3;
+            DevTest.LOG.info("with Embers: every {} ticks, in molten dawnstone every {}, {}, the golem lost {}", slow, fast, projectiles, 100 - golem.getHealth());
+            helper.assertTrue(Math.abs(slow - 60) <= 3 && Math.abs(fast - 30) <= 2, "shoots every " + slow + " and " + fast + " ticks");
+            helper.assertTrue(golem.getHealth() < 100 && projectiles.stream().anyMatch(name -> name.startsWith("embers:")), "no shots of Embers hit: " + projectiles);
+            return true;
+        });
+    }
+
+    /** Blazing rays and now and then a cinder staff. */
+    @GameTest(template = "pad", timeoutTicks = 1500)
+    public static void raysAndComets(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 49);
+        sea.yard(26, 60, 60, 0, 0);
+        IronGolem golem = sea.still(EntityType.IRON_GOLEM, 12, YARD, 0);
+        DawnstoneBlaze blaze = MetalTests.blaze(sea, Metal.DAWNSTONE, 0, 0);
+        Set<String> projectiles = new TreeSet<>();
+        Set<Float> rays = new TreeSet<>(), comets = new TreeSet<>();
+        Move[] last = {Move.NONE};
+        sea.run(1400, tick -> {
+            blaze.setTarget(golem);
+            if (!blaze.moves().is(Move.NONE)) last[0] = blaze.moves().current();
+            float lost = golem.getMaxHealth() - golem.getHealth();
+            if (lost > 0) (last[0] == Move.COMET ? comets : rays).add(lost);
+            golem.setHealth(golem.getMaxHealth());
+            collect(sea, projectiles);
+            if (rays.isEmpty() || comets.isEmpty()) return false;
+            DevTest.LOG.info("with Embers: rays for {}, comets for {}, {}", rays, comets, projectiles);
+            return true;
+        });
+    }
+
+    private static void collect(Sea sea, Set<String> names) {
+        for (Entity entity : sea.level.getEntities((Entity) null, MetalTests.around(sea), entity -> !(entity instanceof Mob))) {
+            names.add(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString());
+        }
+    }
+
+    /** The rods of Create Vintage, or those of Create Crafts & Additions, which Vintage builds on for iron and gold. */
+    @GameTest(template = "pad", timeoutTicks = 600)
+    public static void metalRods(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 50);
+        sea.yard(20, 60, 60, 0, 0);
+        ServerPlayer player = sea.player(0, YARD, 0);
+        for (Metal metal : Metal.values()) {
+            for (Mob mob : List.<Mob>of(MetalTests.flicker(sea, metal, 3, 0), MetalTests.blaze(sea, metal, 3, 0))) {
+                Item rod = switch (metal) {
+                    case LEAD -> item("vintage:lead_rod");
+                    case SILVER -> item("vintage:silver_rod");
+                    case IRON -> item("createaddition:iron_rod");
+                    case GOLD -> item("createaddition:gold_rod");
+                    // Vintage 1.6.5 has a picture of a platinum rod, but not the rod.
+                    case PLATINUM, DAWNSTONE -> mob instanceof MetalFlicker ? Content.FLICKERING_ROD.get() : Items.BLAZE_ROD;
+                };
+                helper.assertTrue(rod != Items.AIR, "no rod of " + metal);
+                Set<Item> drops = new HashSet<>(MetalTests.drops(sea, player, mob));
+                helper.assertTrue(drops.equals(Set.of(rod)), mob.getType() + " dropped " + drops);
+            }
+        }
+        sea.run(5, tick -> true);
+    }
+}

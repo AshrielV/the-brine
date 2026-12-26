@@ -1,0 +1,185 @@
+package io.github.ashrielv.thebrine.client.metal;
+
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.math.Axis;
+import io.github.ashrielv.thebrine.TheBrine;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderStateShard;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+
+import net.minecraft.util.FastColor;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+
+/** Draws things that are made of light: flares, flames and beams. */
+final class Light extends RenderStateShard {
+    private static final int SIDES = 8, FLAME_FRAMES = 6;
+    private static final RenderType GLOW = RenderType.eyes(TheBrine.id("textures/particle/glow.png"));
+    private static final RenderType[] FLAMES = new RenderType[FLAME_FRAMES];
+    /** Adds to what is behind it, and covers it. */
+    private static final RenderType BRIGHT = create("the_brine_bright", LIGHTNING_TRANSPARENCY), SOLID = create("the_brine_solid", TRANSLUCENT_TRANSPARENCY);
+
+    static {
+        for (int i = 0; i < FLAME_FRAMES; i++) FLAMES[i] = RenderType.entityTranslucentEmissive(TheBrine.id("textures/particle/metal_flame_" + i + ".png"));
+    }
+
+    private Light() {
+        super("the_brine_light", () -> {
+        }, () -> {
+        });
+    }
+
+    private static RenderType create(String name, TransparencyStateShard transparency) {
+        return RenderType.create(name, DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1536, false, true, RenderType.CompositeState.builder()
+                .setShaderState(RENDERTYPE_LIGHTNING_SHADER)
+                .setTransparencyState(transparency)
+                .setCullState(NO_CULL)
+                .setWriteMaskState(COLOR_WRITE)
+                .createCompositeState(false));
+    }
+
+    static int fade(int color, float strength) {
+        strength = Mth.clamp(strength, 0, 1);
+        return FastColor.ARGB32.color(255, (int) ((color >> 16 & 255) * strength), (int) ((color >> 8 & 255) * strength), (int) ((color & 255) * strength));
+    }
+
+    static int mix(int from, int to, float share) {
+        return FastColor.ARGB32.lerp(Mth.clamp(share, 0, 1), 0xFF000000 | from, 0xFF000000 | to);
+    }
+
+    /** A soft glow that faces the camera. */
+    static void glow(PoseStack poseStack, MultiBufferSource buffers, Vec3 at, float size, int color, float strength) {
+        if (size <= 0.01F || strength <= 0.01F) return;
+        sprite(poseStack, buffers.getBuffer(GLOW), at, size, 0, fade(color, strength), 0, 1);
+    }
+
+    /** A flare: the glow, a hot core, and a cross of light that turns. */
+    static void flare(PoseStack poseStack, MultiBufferSource buffers, Vec3 at, float size, int color, int core, float age) {
+        glow(poseStack, buffers, at, size * 1.9F, color, 0.75F);
+        glow(poseStack, buffers, at, size * (0.95F + 0.1F * Mth.sin(age * 1.9F)), core, 1);
+        glow(poseStack, buffers, at, size * 0.55F, core, 1);
+        poseStack.pushPose();
+        poseStack.translate(at.x, at.y, at.z);
+        poseStack.mulPose(Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation());
+        poseStack.mulPose(Axis.ZP.rotation(age * 0.13F));
+        VertexConsumer buffer = buffers.getBuffer(BRIGHT);
+        for (int i = 0; i < 4; i++) {
+            poseStack.mulPose(Axis.ZP.rotation(Mth.HALF_PI));
+            float length = size * (0.85F + 0.25F * Mth.sin(age * 1.3F + i * 2)), width = size * 0.07F;
+            PoseStack.Pose pose = poseStack.last();
+            buffer.addVertex(pose, 0, -width, 0).setColor(core | 0xFF000000);
+            buffer.addVertex(pose, length, 0, 0).setColor(color & 0xFFFFFF);
+            buffer.addVertex(pose, length, 0, 0).setColor(color & 0xFFFFFF);
+            buffer.addVertex(pose, 0, width, 0).setColor(core | 0xFF000000);
+        }
+        poseStack.popPose();
+    }
+
+    /** A lick of fire. */
+    static void flame(PoseStack poseStack, MultiBufferSource buffers, Vec3 at, float size, int color, float age, float alpha) {
+        int frame = (int) (Mth.positiveModulo(age, 1) * FLAME_FRAMES);
+        sprite(poseStack, buffers.getBuffer(FLAMES[frame]), at, size, 0, FastColor.ARGB32.color((int) (255 * Mth.clamp(alpha, 0, 1)), color), 0, 1);
+    }
+
+    static void sprite(PoseStack poseStack, VertexConsumer buffer, Vec3 at, float size, float roll, int color, float v0, float v1) {
+        poseStack.pushPose();
+        poseStack.translate(at.x, at.y, at.z);
+        poseStack.mulPose(Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation());
+        if (roll != 0) poseStack.mulPose(Axis.ZP.rotation(roll));
+        poseStack.scale(size, size, size);
+        PoseStack.Pose pose = poseStack.last();
+        for (int i = 0; i < 4; i++) {
+            float x = i == 1 || i == 2 ? 1 : 0, y = i / 2;
+            buffer.addVertex(pose, x - 0.5F, y - 0.5F, 0).setColor(color).setUv(x, Mth.lerp(y, v1, v0)).setOverlay(OverlayTexture.NO_OVERLAY)
+                    .setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0, 1, 0);
+        }
+        poseStack.popPose();
+    }
+
+    /**
+     * A round beam with a white-hot core, two strands that wind around it, and flares at both ends. It is narrow at the mouth.
+     *
+     * @param width how thick the core is, in blocks
+     * @param power from 0 to 1, how much of the beam there is
+     */
+    static void beam(PoseStack poseStack, MultiBufferSource buffers, Vec3 from, Vec3 to, float width, int color, int core, float power, float age) {
+        Vec3 way = to.subtract(from);
+        float length = (float) way.length();
+        if (length < 0.05F || power <= 0) return;
+        Vec3 ahead = way.scale(1 / length), side = Math.abs(ahead.y) > 0.99 ? new Vec3(1, 0, 0) : ahead.cross(new Vec3(0, 1, 0)).normalize(), up = side.cross(ahead);
+        float pulse = width * (0.4F + 0.6F * power) * (1 + 0.07F * Mth.sin(age * 2.3F) + 0.05F * Mth.sin(age * 3.7F));
+        VertexConsumer bright = buffers.getBuffer(BRIGHT);
+        tube(poseStack, bright, from, ahead, side, up, length, pulse * 2.6F, fadeAlpha(color, 0.16F * power), age);
+        tube(poseStack, bright, from, ahead, side, up, length, pulse * 1.7F, fadeAlpha(color, 0.3F * power), age);
+        VertexConsumer solid = buffers.getBuffer(SOLID);
+        tube(poseStack, solid, from, ahead, side, up, length, pulse * 1.15F, fadeAlpha(mix(color, core, 0.5F), 0.6F * power), age);
+        tube(poseStack, solid, from, ahead, side, up, length, pulse * 0.7F, fadeAlpha(core, 0.96F * power), age);
+        bright = buffers.getBuffer(BRIGHT);
+        for (int strand = 0; strand < 2; strand++) helix(poseStack, bright, from, ahead, side, up, length, pulse * 1.75F, fadeAlpha(core, 0.75F * power), age, strand * Mth.PI);
+        flare(poseStack, buffers, from, width * 5 * power, color, core, age);
+        flare(poseStack, buffers, to.subtract(ahead.scale(0.08)), width * 6.5F * power, color, core, -age);
+    }
+
+    private static int fadeAlpha(int color, float alpha) {
+        return FastColor.ARGB32.color((int) (255 * Mth.clamp(alpha, 0, 1)), color);
+    }
+
+    private static void tube(PoseStack poseStack, VertexConsumer buffer, Vec3 from, Vec3 ahead, Vec3 side, Vec3 up, float length, float radius, int color, float age) {
+        // The mouth, where it widens, and then the rest of it.
+        float[] stops = {0, Math.min(0.5F, length * 0.3F), length}, sizes = {0.35F, 1, 1};
+        PoseStack.Pose pose = poseStack.last();
+        for (int part = 0; part < 2; part++) {
+            for (int i = 0; i < SIDES; i++) {
+                float a = Mth.TWO_PI * i / SIDES + age * 0.2F, b = a + Mth.TWO_PI / SIDES;
+                vertex(buffer, pose, ring(from, ahead, side, up, stops[part], a, radius * sizes[part]), color);
+                vertex(buffer, pose, ring(from, ahead, side, up, stops[part], b, radius * sizes[part]), color);
+                vertex(buffer, pose, ring(from, ahead, side, up, stops[part + 1], b, radius * sizes[part + 1]), color);
+                vertex(buffer, pose, ring(from, ahead, side, up, stops[part + 1], a, radius * sizes[part + 1]), color);
+            }
+        }
+    }
+
+    private static void helix(PoseStack poseStack, VertexConsumer buffer, Vec3 from, Vec3 ahead, Vec3 side, Vec3 up, float length, float radius, int color, float age, float phase) {
+        PoseStack.Pose pose = poseStack.last();
+        float step = 0.22F, width = 0.05F;
+        for (float d = 0; d < length; d += step) {
+            float end = Math.min(d + step, length);
+            float a = d * 2.4F - age * 1.1F + phase, b = end * 2.4F - age * 1.1F + phase;
+            float ra = radius * Math.min(1, 0.3F + d), rb = radius * Math.min(1, 0.3F + end);
+            vertex(buffer, pose, ring(from, ahead, side, up, d, a, ra), color);
+            vertex(buffer, pose, ring(from, ahead, side, up, d + width * 2, a + 0.12F, ra), color);
+            vertex(buffer, pose, ring(from, ahead, side, up, end + width * 2, b + 0.12F, rb), color);
+            vertex(buffer, pose, ring(from, ahead, side, up, end, b, rb), color);
+        }
+    }
+
+    private static Vec3 ring(Vec3 from, Vec3 ahead, Vec3 side, Vec3 up, float along, float angle, float radius) {
+        return from.add(ahead.scale(along)).add(side.scale(Mth.cos(angle) * radius)).add(up.scale(Mth.sin(angle) * radius));
+    }
+
+    private static void vertex(VertexConsumer buffer, PoseStack.Pose pose, Vec3 at, int color) {
+        buffer.addVertex(pose, (float) at.x, (float) at.y, (float) at.z).setColor(color);
+    }
+
+    /** What the eye still sees of a rod that whirls around: a sector of a ring that fades out behind it. Angles count like atan2(z, x). */
+    static void trail(PoseStack poseStack, MultiBufferSource buffers, float height, float inner, float outer, float angle, float span, int color, float strength) {
+        if (strength <= 0.01F || span <= 0.01F) return;
+        VertexConsumer buffer = buffers.getBuffer(BRIGHT);
+        PoseStack.Pose pose = poseStack.last();
+        int steps = 10;
+        for (int i = 0; i < steps; i++) {
+            float a = angle - span * i / steps, b = angle - span * (i + 1) / steps, sa = 1 - i / (float) steps, sb = 1 - (i + 1) / (float) steps;
+            int near = fadeAlpha(color, strength * sa * sa), far = fadeAlpha(color, strength * sb * sb);
+            vertex(buffer, pose, new Vec3(Mth.cos(a) * inner, height, Mth.sin(a) * inner), near & 0xFFFFFF | (near >>> 26) << 24);
+            vertex(buffer, pose, new Vec3(Mth.cos(a) * outer, height, Mth.sin(a) * outer), near);
+            vertex(buffer, pose, new Vec3(Mth.cos(b) * outer, height, Mth.sin(b) * outer), far);
+            vertex(buffer, pose, new Vec3(Mth.cos(b) * inner, height, Mth.sin(b) * inner), far & 0xFFFFFF | (far >>> 26) << 24);
+        }
+    }
+}

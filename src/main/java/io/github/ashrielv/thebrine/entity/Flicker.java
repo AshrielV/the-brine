@@ -8,10 +8,12 @@ import io.github.ashrielv.thebrine.entity.ai.flicker.LavaNavigation;
 import io.github.ashrielv.thebrine.entity.ai.flicker.LavaPools;
 import io.github.ashrielv.thebrine.entity.ai.flicker.ScorchGoal;
 import io.github.ashrielv.thebrine.entity.ai.flicker.SoakGoal;
+import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.pet.Bond;
 import io.github.ashrielv.thebrine.pet.DefendOwnerGoal;
 import io.github.ashrielv.thebrine.pet.FollowOwnerGoal;
 import io.github.ashrielv.thebrine.pet.StayGoal;
+import io.github.ashrielv.thebrine.pet.Taming;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -36,6 +38,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
@@ -48,6 +51,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -77,6 +81,8 @@ public class Flicker extends Monster {
     private static final float FRIGHTENED_AT = 0.35F, CALM_AT = 0.7F;
     /** How deep it sits in lava: only the head looks out. */
     private static final double SOAK_DEPTH = 0.8;
+    /** Ticks in a molten metal until it burns with the fire of that. */
+    private static final int BATH = 60;
     /** Two of them never spawn this close to each other. */
     private static final int SPACING = 40;
 
@@ -86,6 +92,7 @@ public class Flicker extends Monster {
     private boolean frightened;
     private int coolDown;
     private int attackTicks;
+    private int bathTicks;
     private float spin, spinO;
 
     public Flicker(EntityType<? extends Flicker> type, Level level) {
@@ -123,7 +130,7 @@ public class Flicker extends Monster {
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FleeToLavaGoal(this));
         this.goalSelector.addGoal(1, new StayGoal(this));
-        this.goalSelector.addGoal(2, new ScorchGoal(this));
+        this.goalSelector.addGoal(2, this.createFightGoal());
         this.goalSelector.addGoal(3, new FollowOwnerGoal(this));
         this.goalSelector.addGoal(4, new SoakGoal(this));
         this.goalSelector.addGoal(5, new MoveTowardsRestrictionGoal(this, 1));
@@ -133,6 +140,10 @@ public class Flicker extends Monster {
         this.targetSelector.addGoal(1, new DefendOwnerGoal(this));
         this.targetSelector.addGoal(2, new HurtByTargetGoal(this));
         this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, player -> this.isWild()));
+    }
+
+    protected Goal createFightGoal() {
+        return new ScorchGoal(this);
     }
 
     // Out or lit
@@ -171,10 +182,32 @@ public class Flicker extends Monster {
 
     // Its lava
 
+    /** What it can live in. */
+    public boolean isHome(FluidState state) {
+        return state.is(FluidTags.LAVA);
+    }
+
+    /** How deep it is in lava or molten metal, which feels just the same to it. */
+    private double bathDepth() {
+        double lava = this.getFluidHeight(FluidTags.LAVA);
+        FluidState state = this.level().getFluidState(this.blockPosition());
+        return state.is(Metal.MOLTEN) ? Math.max(lava, this.getFluidTypeHeight(state.getFluidType())) : lava;
+    }
+
+    public boolean isBathing() {
+        return this.bathDepth() > 0;
+    }
+
+    /** The metal whose fire it has, or null for ordinary fire. */
+    @Nullable
+    public Metal metal() {
+        return null;
+    }
+
     /** The surface of the lava it calls home, if there is any left nearby. */
     @Nullable
     public BlockPos lava() {
-        if (this.lava != null && !this.level().getFluidState(this.lava).is(FluidTags.LAVA)) this.lava = this.searchLava();
+        if (this.lava != null && !this.isHome(this.level().getFluidState(this.lava))) this.lava = this.searchLava();
         return this.lava;
     }
 
@@ -186,7 +219,7 @@ public class Flicker extends Monster {
 
     @Nullable
     private BlockPos searchLava() {
-        return this.level() instanceof ServerLevel level ? LavaPools.nearest(level, this.blockPosition()) : null;
+        return this.level() instanceof ServerLevel level ? LavaPools.nearest(level, this.blockPosition(), this::isHome) : null;
     }
 
     public boolean isFrightened() {
@@ -222,13 +255,18 @@ public class Flicker extends Monster {
         if (ATTACK.equals(data) && this.level().isClientSide) this.attackTicks = 0;
     }
 
+    /** Whether it is in the middle of an attack. */
+    public boolean isBusy() {
+        return this.getAttack() != Attack.NONE;
+    }
+
     public boolean canStartAttack() {
         return this.coolDown <= 0 && this.getAttack() == Attack.NONE && !this.isDoused();
     }
 
     public void startAttack(Attack attack) {
-        this.setAttack(attack, this.isInLava() ? HEAT_UP_IN_LAVA : HEAT_UP);
-        this.playSound(Content.FLICKER_CHARGE.get(), 1, this.isInLava() ? 1.8F : 1);
+        this.setAttack(attack, this.isBathing() ? HEAT_UP_IN_LAVA : HEAT_UP);
+        this.playSound(Content.FLICKER_CHARGE.get(), 1, this.isBathing() ? 1.8F : 1);
     }
 
     /** From 0 to 1 while it heats up, and back to 0 right after. */
@@ -278,27 +316,35 @@ public class Flicker extends Monster {
                 if (this.attackTicks == this.heatUpTicks()) this.release(level);
                 else if (this.attackTicks >= this.heatUpTicks() + UNWIND) {
                     this.setAttack(Attack.NONE, 0);
-                    this.coolDown = this.isInLava() ? COOL_DOWN_IN_LAVA : COOL_DOWN + this.random.nextInt(20);
+                    this.coolDown = this.isBathing() ? COOL_DOWN_IN_LAVA : COOL_DOWN + this.random.nextInt(20);
                 }
             }
         }
         if (this.level().isClientSide) {
             this.spinO = this.spin;
-            this.spin += this.isDoused() ? 0.1F : 1 - this.heat(1) * 0.6F;
+            this.spin += this.spinSpeed();
         }
     }
 
-    private void serverTick(ServerLevel level) {
+    /** How fast its rods circle, where 1 is normal. */
+    protected float spinSpeed() {
+        return this.isDoused() ? 0.1F : 1 - this.heat(1) * 0.6F;
+    }
+
+    protected void serverTick(ServerLevel level) {
         if (!this.searchedLava) {
             // One that spawned in a pool finds that one. Any other looks around once.
             this.searchedLava = true;
             this.lava = this.searchLava();
         }
         // The heat of the lava is there at once.
-        this.coolDown = this.isInLava() ? Math.min(this.coolDown - 1, COOL_DOWN_IN_LAVA) : this.coolDown - 1;
-        if (this.tickCount % HEAL_INTERVAL == 0 && this.isInLava() && !this.isDoused()) this.heal(1);
+        this.coolDown = this.isBathing() ? Math.min(this.coolDown - 1, COOL_DOWN_IN_LAVA) : this.coolDown - 1;
+        if (this.tickCount % HEAL_INTERVAL == 0 && this.isBathing() && !this.isDoused()) this.heal(1);
         if (this.frightened && this.getHealth() >= this.getMaxHealth() * CALM_AT) this.frightened = false;
         Cold.tick(this);
+        Metal bath = Metal.of(level.getFluidState(this.blockPosition()));
+        this.bathTicks = bath == null || bath == this.metal() || !this.isBathing() ? 0 : this.bathTicks + 1;
+        if (this.bathTicks > 0) Taming.soak(level, this, bath, this.bathTicks >= BATH);
     }
 
     @Override
@@ -309,7 +355,7 @@ public class Flicker extends Monster {
     }
 
     /** Mostly smoke, now and then a flame. */
-    private void smoke() {
+    protected void smoke() {
         if (this.isDoused()) {
             if (this.random.nextInt(9) == 0) this.addParticle(ParticleTypes.WHITE_SMOKE, 0.02);
             if (this.random.nextInt(12) == 0) this.addParticle(ParticleTypes.FALLING_WATER, 0);
@@ -322,10 +368,14 @@ public class Flicker extends Monster {
         float heat = this.heat(1);
         if (this.random.nextInt(5) != 0) this.addParticle(ParticleTypes.SMOKE, 0.02);
         if (this.random.nextInt(6) == 0) this.addParticle(ParticleTypes.LARGE_SMOKE, 0.01);
-        if (this.random.nextInt(14) == 0 || this.random.nextFloat() < heat) this.addParticle(ParticleTypes.SMALL_FLAME, 0.01 + heat * 0.03);
+        if (this.random.nextInt(14) == 0 || this.random.nextFloat() < heat) this.addParticle(this.flame(), 0.01 + heat * 0.03);
     }
 
-    private void addParticle(ParticleOptions particle, double rise) {
+    protected ParticleOptions flame() {
+        return ParticleTypes.SMALL_FLAME;
+    }
+
+    protected void addParticle(ParticleOptions particle, double rise) {
         this.level().addParticle(particle, this.getRandomX(0.6), this.getRandomY(), this.getRandomZ(0.6), 0, rise, 0);
     }
 
@@ -345,7 +395,7 @@ public class Flicker extends Monster {
     protected void customServerAiStep() {
         // Hovers up to whoever stands above it, like a blaze.
         LivingEntity target = this.getTarget();
-        if (target != null && !this.isInLava() && target.getEyeY() > this.getEyeY() + 1.5 && this.distanceToSqr(target) < 100 && this.canAttack(target)) {
+        if (target != null && !this.isBathing() && target.getEyeY() > this.getEyeY() + 1.5 && this.distanceToSqr(target) < 100 && this.canAttack(target)) {
             Vec3 movement = this.getDeltaMovement();
             this.setDeltaMovement(movement.add(0, (0.3 - movement.y) * 0.3, 0));
             this.hasImpulse = true;
@@ -355,14 +405,14 @@ public class Flicker extends Monster {
 
     @Override
     public void travel(Vec3 input) {
-        if (!this.isInLava() || !this.isControlledByLocalInstance()) {
+        if (!this.isBathing() || !this.isControlledByLocalInstance()) {
             super.travel(input);
             return;
         }
         // Swims as fast as it walks, and floats with its head out.
         this.moveRelative(this.getSpeed() * 0.45F, input);
         this.move(MoverType.SELF, this.getDeltaMovement());
-        double lift = Mth.clamp((this.getFluidHeight(FluidTags.LAVA) - SOAK_DEPTH) * 0.1, -0.03, 0.06);
+        double lift = Mth.clamp((this.bathDepth() - SOAK_DEPTH) * 0.1, -0.03, 0.06);
         Vec3 movement = this.getDeltaMovement().multiply(0.7, 0.8, 0.7).add(0, lift, 0);
         // Over the edge of the pool.
         boolean leaving = this.horizontalCollision && this.isFree(movement.x, 1, movement.z);

@@ -1,0 +1,67 @@
+package io.github.ashrielv.thebrine.metal;
+
+import io.github.ashrielv.thebrine.TheBrine;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.item.BucketItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.FluidState;
+import org.jetbrains.annotations.Nullable;
+
+/** The molten metals of Embers that a Flicker can take on. Found by their common tags, so the same metal from another mod works too. */
+public enum Metal implements StringRepresentable {
+    LEAD("lead", 0x8A76A6, 0xDACBF2, 0x453B50, 0xA08FBC),
+    PLATINUM("platinum", 0x9BD8E1, 0xF4FFFF, 0x3F6A70, 0xCDEAF6),
+    GOLD("gold", 0xFFC22A, 0xFFF9A6, 0x7A4A14, 0xFFED55),
+    IRON("iron", 0xD63A1E, 0xFFB67A, 0x4A0C08, 0xE8542E),
+    DAWNSTONE("dawnstone", 0xFF9C36, 0xFFEEB0, 0x7E3A10, 0xF8D378),
+    SILVER("silver", 0xA6C6DA, 0xF6FCFF, 0x4C6470, 0xD5E1ED);
+
+    public static final StringRepresentable.EnumCodec<Metal> CODEC = StringRepresentable.fromEnum(Metal::values);
+    /** Lava and every molten metal. Flickers feel at home in all of it. */
+    public static final TagKey<Fluid> MOLTEN = TagKey.create(Registries.FLUID, TheBrine.id("molten"));
+
+    private final String name;
+    private final TagKey<Fluid> fluid;
+    /** The color of its fire, of the hottest part of that, and the two colors of its spawn eggs. */
+    public final int flame, core, dark, light;
+
+    Metal(String name, int flame, int core, int dark, int light) {
+        this.name = name;
+        this.fluid = TagKey.create(Registries.FLUID, ResourceLocation.fromNamespaceAndPath("c", "molten_" + name));
+        this.flame = flame;
+        this.core = core;
+        this.dark = dark;
+        this.light = light;
+    }
+
+    @Override
+    public String getSerializedName() {
+        return this.name;
+    }
+
+    public Component molten() {
+        return Component.translatable("the_brine.molten." + this.name);
+    }
+
+    public boolean is(FluidState state) {
+        return state.is(this.fluid);
+    }
+
+    @Nullable
+    public static Metal of(FluidState state) {
+        if (state.isEmpty()) return null;
+        for (Metal metal : values()) if (metal.is(state)) return metal;
+        return null;
+    }
+
+    /** The metal in this bucket, if it is one. */
+    @Nullable
+    public static Metal in(ItemStack stack) {
+        return stack.getItem() instanceof BucketItem bucket ? of(bucket.content.defaultFluidState()) : null;
+    }
+}

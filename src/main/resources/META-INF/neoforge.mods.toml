@@ -43,3 +43,19 @@ type = "optional"
 versionRange = "[2.4,)"
 ordering = "AFTER"
 side = "BOTH"
+
+# Its molten metals make metal Flickers, and the dawnstone ones use its weapons.
+[[dependencies.${mod_id}]]
+modId = "embers"
+type = "optional"
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+# Metal Flickers and blazes drop its rods.
+[[dependencies.${mod_id}]]
+modId = "vintage"
+type = "optional"
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"

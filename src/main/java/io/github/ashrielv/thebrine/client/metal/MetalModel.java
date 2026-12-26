@@ -1,0 +1,87 @@
+package io.github.ashrielv.thebrine.client.metal;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.ashrielv.thebrine.TheBrine;
+import io.github.ashrielv.thebrine.metal.MetalMob;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.util.FastColor;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+
+import java.util.function.BiConsumer;
+
+/** A head and some rods that can go anywhere. What they do is up to the animations. */
+class MetalModel<T extends LivingEntity & MetalMob> extends EntityModel<T> {
+    static final ModelLayerLocation LAYER = new ModelLayerLocation(TheBrine.id("metal"), "main");
+    private static final int DESIGNS = 4;
+
+    /** What to draw of each part. */
+    enum Pass {
+        /** All that has not gone cold. */
+        NORMAL, HEAT, DULL
+    }
+
+    private final ModelPart head;
+    private final ModelPart[] rods = new ModelPart[DESIGNS];
+    private final BiConsumer<T, Moment> animation;
+    final Pose pose;
+    /** How visible it is in this frame. */
+    float presence = 1;
+
+    MetalModel(ModelPart root, int rods, int hot, BiConsumer<T, Moment> animation) {
+        this.head = root.getChild("head");
+        for (int i = 0; i < DESIGNS; i++) this.rods[i] = root.getChild("rod" + i);
+        this.pose = new Pose(rods, hot);
+        this.animation = animation;
+    }
+
+    static LayerDefinition createLayer() {
+        MeshDefinition mesh = new MeshDefinition();
+        mesh.getRoot().addOrReplaceChild("head", CubeListBuilder.create().texOffs(0, 0).addBox(-4, -4, -4, 8, 8, 8), PartPose.ZERO);
+        for (int i = 0; i < DESIGNS; i++) {
+            mesh.getRoot().addOrReplaceChild("rod" + i, CubeListBuilder.create().texOffs(8 * i, 16).addBox(-1, -4, -1, 2, 8, 2), PartPose.ZERO);
+        }
+        return LayerDefinition.create(mesh, 64, 32);
+    }
+
+    @Override
+    public void setupAnim(T mob, float limbSwing, float limbSwingAmount, float age, float headYaw, float headPitch) {
+        this.pose.reset();
+        Moment moment = new Moment(mob, this.pose, age, headYaw, headPitch);
+        this.animation.accept(mob, moment);
+        moment.motion.settle(this.pose, mob.moves().serial(), moment.blend);
+    }
+
+    @Override
+    public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int light, int overlay, int color) {
+        this.draw(poseStack, buffer, light, overlay, color, Pass.NORMAL);
+    }
+
+    void draw(PoseStack poseStack, VertexConsumer buffer, int light, int overlay, int color, Pass pass) {
+        for (int i = 0; i < this.pose.parts.length; i++) {
+            Pose.Part part = this.pose.parts[i];
+            float alpha = this.presence * switch (pass) {
+                case NORMAL -> part.dull >= 1 ? 0 : 1;
+                case HEAT -> part.heat * (1 - part.dull);
+                case DULL -> part.dull;
+            };
+            if (alpha < 0.02F || part.size < 0.02F) continue;
+            poseStack.pushPose();
+            poseStack.translate(part.at.x / 16, part.at.y / 16, part.at.z / 16);
+            poseStack.mulPose(part.turn);
+            // Just enough for what lies on top not to flicker.
+            float size = part.size * (pass == Pass.NORMAL ? 1 : 1.004F);
+            poseStack.scale(size, size, size);
+            (i == this.pose.rods ? this.head : this.rods[i % DESIGNS]).render(poseStack, buffer, light, overlay,
+                    FastColor.ARGB32.color((int) (Mth.clamp(alpha, 0, 1) * FastColor.ARGB32.alpha(color)), color));
+            poseStack.popPose();
+        }
+    }
+}

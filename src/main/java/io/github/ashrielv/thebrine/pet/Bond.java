@@ -3,6 +3,7 @@ package io.github.ashrielv.thebrine.pet;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.metal.Metal;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
@@ -16,15 +17,17 @@ import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Optional;
 import java.util.UUID;
 
 /**
  * What ties a tamed Flicker, or the blaze it grew into, to its player.
  *
  * @param post where it was told to stay or to wander
- * @param lava how many buckets of lava it has been fed since it was tamed, or since it was last a blaze
+ * @param lava how many buckets it has been fed since it was tamed, or since it was last a blaze
+ * @param feed what was in them: a molten metal, or lava if this is empty
  */
-public record Bond(UUID owner, Order order, BlockPos post, int lava) {
+public record Bond(UUID owner, Order order, BlockPos post, int lava, Optional<Metal> feed) {
     public enum Order implements StringRepresentable {
         FOLLOW("follow"), STAY("stay"), WANDER("wander");
 
@@ -46,10 +49,12 @@ public record Bond(UUID owner, Order order, BlockPos post, int lava) {
             UUIDUtil.CODEC.fieldOf("owner").forGetter(Bond::owner),
             Order.CODEC.fieldOf("order").forGetter(Bond::order),
             BlockPos.CODEC.fieldOf("post").forGetter(Bond::post),
-            Codec.INT.optionalFieldOf("lava", 0).forGetter(Bond::lava)
+            Codec.INT.optionalFieldOf("lava", 0).forGetter(Bond::lava),
+            Metal.CODEC.optionalFieldOf("feed").forGetter(Bond::feed)
     ).apply(fields, Bond::new));
     public static final StreamCodec<ByteBuf, Bond> STREAM_CODEC = StreamCodec.composite(
-            UUIDUtil.STREAM_CODEC, Bond::owner, Order.STREAM_CODEC, Bond::order, BlockPos.STREAM_CODEC, Bond::post, ByteBufCodecs.VAR_INT, Bond::lava, Bond::new);
+            UUIDUtil.STREAM_CODEC, Bond::owner, Order.STREAM_CODEC, Bond::order, BlockPos.STREAM_CODEC, Bond::post, ByteBufCodecs.VAR_INT, Bond::lava,
+            ByteBufCodecs.optional(ByteBufCodecs.idMapper(i -> Metal.values()[i], Metal::ordinal)), Bond::feed, Bond::new);
     /** How far it strays from its post when it wanders. */
     private static final int WANDER_RADIUS = 8;
 
@@ -72,11 +77,17 @@ public record Bond(UUID owner, Order order, BlockPos post, int lava) {
     }
 
     Bond withOrder(Order order, BlockPos post) {
-        return new Bond(this.owner, order, post, this.lava);
+        return new Bond(this.owner, order, post, this.lava, this.feed);
     }
 
-    Bond withLava(int lava) {
-        return new Bond(this.owner, this.order, this.post, lava);
+    /** One bucket more. Something else than last time starts the count over. */
+    Bond fed(@Nullable Metal metal) {
+        Optional<Metal> feed = Optional.ofNullable(metal);
+        return new Bond(this.owner, this.order, this.post, feed.equals(this.feed) ? this.lava + 1 : 1, feed);
+    }
+
+    Bond unfed() {
+        return new Bond(this.owner, this.order, this.post, 0, Optional.empty());
     }
 
     @Nullable

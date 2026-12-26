@@ -5,6 +5,9 @@ import io.github.ashrielv.thebrine.entity.Allegiance;
 import io.github.ashrielv.thebrine.entity.BlazeCooling;
 import io.github.ashrielv.thebrine.entity.Brine;
 import io.github.ashrielv.thebrine.entity.Flicker;
+import io.github.ashrielv.thebrine.metal.Metal;
+import io.github.ashrielv.thebrine.metal.Strength;
+import io.github.ashrielv.thebrine.metal.Truce;
 import io.github.ashrielv.thebrine.pet.Taming;
 import io.github.ashrielv.thebrine.ruin.RuinGuards;
 import net.minecraft.resources.ResourceLocation;
@@ -31,6 +34,10 @@ public final class TheBrine {
         modBus.addListener((EntityAttributeCreationEvent event) -> {
             event.put(Content.BRINE.get(), Brine.createAttributes().build());
             event.put(Content.FLICKER.get(), Flicker.createAttributes().build());
+            for (Metal metal : Metal.values()) {
+                event.put(Content.flicker(metal), Strength.ofFlicker(metal).build());
+                event.put(Content.blaze(metal), Strength.ofBlaze(metal).build());
+            }
         });
         modBus.addListener((RegisterSpawnPlacementsEvent event) -> {
             event.register(Content.BRINE.get(), SpawnPlacementTypes.IN_WATER,
@@ -42,6 +49,7 @@ public final class TheBrine {
             if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
                 event.accept(Content.BRINE_SPAWN_EGG.get());
                 event.accept(Content.FLICKER_SPAWN_EGG.get());
+                for (Metal metal : Metal.values()) Content.eggs(metal).forEach(event::accept);
             }
             if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
                 event.accept(Content.BRINE_ROD.get());
@@ -54,6 +62,7 @@ public final class TheBrine {
         BubbledEffect.listen(NeoForge.EVENT_BUS);
         Taming.listen(NeoForge.EVENT_BUS);
         BlazeCooling.listen(NeoForge.EVENT_BUS);
+        Truce.listen(NeoForge.EVENT_BUS);
     }
 
     public static ResourceLocation id(String path) {

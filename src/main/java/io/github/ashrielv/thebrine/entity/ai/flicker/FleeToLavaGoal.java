@@ -22,7 +22,7 @@ public class FleeToLavaGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        return this.flicker.isFrightened() && this.flicker.isWild() && !this.flicker.isInLava() && this.flicker.getAttack() == Flicker.Attack.NONE
+        return this.flicker.isFrightened() && this.flicker.isWild() && !this.flicker.isBathing() && !this.flicker.isBusy()
                 && this.flicker.lava() != null;
     }
 

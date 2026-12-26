@@ -50,8 +50,13 @@ public final class Shots {
         if (plan == null) return;
         if (plan.equals("shots")) this.plan();
         else if (plan.equals("flickerShots")) this.planFlicker();
+        else if (plan.equals("metalShots")) this.planMetals(List.of(System.getProperty("the_brine.scenes", "").split(",")));
         else this.planBubbles();
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> this.tick());
+        // A golem in flames would hide what is done to it.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.EntityTickEvent.Pre event) -> {
+            if (event.getEntity() instanceof IronGolem) event.getEntity().clearFire();
+        });
     }
 
     private void plan() {
@@ -129,6 +134,136 @@ public final class Shots {
         this.add("flicker_egg", 15, clear, "time set 5000", "gamemode creative", "give @s the_brine:flicker_spawn_egg", "give @s the_brine:flickering_rod", "give @s blaze_rod", "give @s the_brine:brine_rod", "give @s charcoal", "item replace entity @s weapon.offhand with the_brine:flickering_rod");
     }
 
+    /** Every attack of every metal, from the side, against a target that does not move. */
+    private void planMetals(List<String> wanted) {
+        String clear = "kill @e[type=!player]", turned = "{NoAI:1b,Rotation:[%sf,0f]}", foe = "{NoAI:1b,Silent:1b,Rotation:[90f,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900}]}";
+        this.add(null, 60, "gamerule doMobSpawning false", "gamerule doDaylightCycle false", "gamerule sendCommandFeedback false", "gamerule doMobLoot false", "gamerule doFireTick false",
+                "gamerule doWeatherCycle false", "time set 5000", "gamemode spectator", "tp @s 0.5 66 -6", "fill -16 58 -16 16 62 16 smooth_stone", "fill -16 63 9 16 72 9 gray_concrete",
+                "effect give @s night_vision infinite 0 true", clear);
+        java.util.function.Predicate<String> has = name -> wanted.contains("") || wanted.contains(name);
+        if (has.test("lineup")) {
+            List<String> summons = new ArrayList<>(List.of("tp @s 0.5 63 -6 0 4"));
+            for (var metal : io.github.ashrielv.thebrine.metal.Metal.values()) {
+                double x = 5.6 - metal.ordinal() * 2.1;
+                summons.add("summon the_brine:%s_blaze %s 64.3 3 ".formatted(metal.getSerializedName(), x) + turned.formatted(180));
+                summons.add("summon the_brine:%s_flicker %s 63 0 ".formatted(metal.getSerializedName(), x) + turned.formatted(180));
+            }
+            this.add("lineup", 60, summons.toArray(String[]::new));
+            this.wipe();
+        }
+        // Distance of the camera, name, distance to the target, ticks until the first picture, pictures, and ticks between them.
+        this.fight(has, "lead_flicker", 3, "whirl", 2, 30, 14, 6);
+        this.fight(has, "lead_flicker", 3.2, "lob", 13, 60, 25, 2);
+        this.fight(has, "lead_blaze", 3.4, "whirl", 2.5, 30, 14, 6);
+        this.fight(has, "lead_blaze", 4, "hurl", 11, 40, 30, 2);
+        this.fight(has, "platinum_flicker", 3.2, "beam", 9, 1, 24, 2);
+        this.fight(has, "platinum_blaze", 4.5, "beam", 9, 1, 34, 3);
+        this.fight(has, "gold_blaze", "2 64.2 -5.5 0 0", "lash", 5, 60, 20, 3);
+        this.fight(has, "platinum_blaze", "-1 63.3 -0.6 90 2", "front", 9, 1, 24, 4);
+        this.fight(has, "iron_blaze", "1.4 62.8 -0.4 84 3", "front", 6, 10, 9, 4);
+        this.fight(has, "silver_blaze", "0.2 63.8 -0.6 85 0", "front", 9, 2, 25, 3);
+        this.fight(has, "iron_flicker", 3.4, "breath", 5, 10, 24, 5);
+        this.fight(has, "iron_blaze", 3.4, "breath", 3, 1, 16, 3);
+        this.fight(has, "dawnstone_flicker", 3, "shoot", 8, 1, 14, 2);
+        this.fight(has, "dawnstone_blaze", 3.4, "ray", 9, 1, 24, 2);
+        this.fight(has, "silver_flicker", 3, "spike", 9, 1, 18, 2);
+        this.fight(has, "silver_blaze", 3.8, "halo", 9, 2, 30, 3);
+        if (has.test("gold_flicker")) {
+            this.wipe();
+            this.add(null, 5, "tp @s 0.5 62.8 -5.5 0 3");
+            this.add(null, 5, "summon the_brine:gold_flicker -2.5 63 0 {Rotation:[-90f,0f]}", "summon pillager 3 63 0 " + turned.formatted(90), "summon iron_golem -9 63 4 " + foe);
+            this.series("gold_flicker_bless", 26, 2, level -> {
+                var gold = (net.minecraft.world.entity.Mob) level.getEntities(Content.flicker(io.github.ashrielv.thebrine.metal.Metal.GOLD), mob -> true).get(0);
+                level.getEntities(EntityType.PILLAGER, mob -> true).get(0).setTarget(golem(level));
+                gold.setTarget(golem(level));
+            });
+        }
+        if (has.test("gold_tether")) {
+            this.wipe();
+            this.add(null, 5, "tp @s 0.5 63.2 -6 0 3");
+            this.add(null, 40, "summon the_brine:gold_blaze -3 65 0", "summon pillager 2 63 0 " + turned.formatted(90), "summon iron_golem 9 63 6 " + foe);
+            this.series("gold_tether", 14, 4, level -> level.getEntities(EntityType.PILLAGER, mob -> true).get(0).setTarget(golem(level)));
+        }
+        if (has.test("iron_shields")) {
+            this.fight(name -> true, "iron_blaze", 4.5, "guard", 6, 1, 10, 3);
+            this.series("iron_blaze_blocked", 12, 2, level -> blockOne(level));
+            for (int blow = 0; blow < 3; blow++) {
+                this.add(null, 14, Shots::blockOne);
+                this.add("iron_blaze_left_%d".formatted(3 - blow), 1);
+            }
+        }
+        if (has.test("lead_pin")) {
+            this.wipe();
+            this.add(null, 4, "fill 9 63 -5 9 69 6 stone_bricks", "tp @s 5.5 62.8 -4 0 3");
+            this.add(null, 4, "summon the_brine:lead_blaze -4 63.1 0.5 {Rotation:[-90f,0f]}", "summon villager 6.5 63 0.5 {Silent:1b,Rotation:[90f,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900},{id:\"minecraft:generic.movement_speed\",base:0}]}");
+            this.add(null, 74, level -> level.getEntities(Content.blaze(io.github.ashrielv.thebrine.metal.Metal.LEAD), mob -> true).get(0).setTarget(level.getEntities(EntityType.VILLAGER, mob -> true).get(0)));
+            this.series("lead_blaze_pin", 24, 2, level -> {
+            });
+            this.add(null, 2, "fill 9 63 -5 9 69 6 air");
+        }
+        if (has.test("silver_ghost")) {
+            this.wipe();
+            this.add(null, 5, "gamemode creative", "tp @s 0.5 63 -3 0 3", "summon the_brine:silver_blaze -0.6 63.4 0 " + turned.formatted(200), "summon the_brine:silver_blaze 1.6 63.4 0 " + turned.formatted(160));
+            this.add("silver_ghost", 60, level -> {
+                var pet = level.getEntities(Content.blaze(io.github.ashrielv.thebrine.metal.Metal.SILVER), mob -> mob.getX() < 0).get(0);
+                pet.setData(Content.BOND, new io.github.ashrielv.thebrine.pet.Bond(level.players().get(0).getUUID(), io.github.ashrielv.thebrine.pet.Bond.Order.FOLLOW, pet.blockPosition(), 0, java.util.Optional.empty()));
+            });
+            this.add(null, 2, "gamemode spectator");
+        }
+        if (has.test("dawnstone_comet")) {
+            this.wipe();
+            this.add(null, 5, "tp @s -2.4 63.8 -5 0 -4");
+            this.add(null, 5, "summon the_brine:dawnstone_blaze -3 63.5 0 {Rotation:[-90f,0f]}", "summon iron_golem 7 63 0 " + foe);
+            this.series("dawnstone_blaze_comet", 36, 4, level -> {
+                var blaze = (io.github.ashrielv.thebrine.metal.DawnstoneBlaze) level.getEntities(Content.blaze(io.github.ashrielv.thebrine.metal.Metal.DAWNSTONE), mob -> true).get(0);
+                try {
+                    var rest = blaze.getClass().getDeclaredField("cometRest");
+                    rest.setAccessible(true);
+                    rest.setInt(blaze, 0);
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalStateException(e);
+                }
+                blaze.setTarget(golem(level));
+            });
+        }
+    }
+
+    /** An arrow from the front knocks down a cross. */
+    private static void blockOne(ServerLevel level) {
+        var blaze = level.getEntities(Content.blaze(io.github.ashrielv.thebrine.metal.Metal.IRON), mob -> true).get(0);
+        blaze.invulnerableTime = 0;
+        blaze.hurt(level.damageSources().mobAttack(golem(level)), 3);
+    }
+
+    private void fight(java.util.function.Predicate<String> has, String mob, double away, String name, double distance, int before, int count, int interval) {
+        double x = -distance / 2;
+        this.fight(has, mob, "%s 62.7 %s 0 3".formatted(x + (distance > 4 ? 2.2 : 1), 0.5 - away), name, distance, before, count, interval);
+    }
+
+    private void fight(java.util.function.Predicate<String> has, String mob, String camera, String name, double distance, int before, int count, int interval) {
+        if (!has.test(mob) && !has.test(mob + "_" + name)) return;
+        double x = -distance / 2;
+        this.wipe();
+        this.add(null, 4, "fill -16 63 -16 16 66 8 air replace fire", "tp @s " + camera);
+        this.add(null, 4, "summon the_brine:%s %s 63.1 0.5 {Rotation:[-90f,0f]}".formatted(mob, x),
+                "summon iron_golem %s 63 0.5 {NoAI:1b,Silent:1b,Rotation:[90f,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900}]}".formatted(distance / 2));
+        this.add(null, before, level -> level.getAllEntities().forEach(entity -> {
+            if (entity instanceof net.minecraft.world.entity.Mob fighter && entity instanceof io.github.ashrielv.thebrine.metal.MetalMob) fighter.setTarget(golem(level));
+        }));
+        this.series(mob + "_" + name, count, interval, level -> {
+        });
+    }
+
+    /** Kill would leave a cloud and someone who takes a second to fall over. */
+    private void wipe() {
+        this.add(null, 2, level -> {
+            List<net.minecraft.world.entity.Entity> all = new ArrayList<>();
+            level.getAllEntities().forEach(all::add);
+            all.stream().filter(entity -> !(entity instanceof Player)).forEach(net.minecraft.world.entity.Entity::discard);
+        });
+        this.add("wipe", 2);
+    }
+
     private static Flicker flicker(ServerLevel level) {
         return level.getEntities(Content.FLICKER.get(), flicker -> true).get(0);
     }
@@ -157,7 +292,7 @@ public final class Shots {
     }
 
     private static IronGolem golem(ServerLevel level) {
-        return level.getEntities(EntityType.IRON_GOLEM, golem -> true).get(0);
+        return level.getEntities(EntityType.IRON_GOLEM, LivingEntity::isAlive).get(0);
     }
 
     private void cast(ServerLevel level) {
@@ -211,7 +346,8 @@ public final class Shots {
         MC.options.pauseOnLostFocus = false;
         if (this.next > 0) {
             Scene done = this.scenes.get(this.next - 1);
-            if (done.name != null) Screenshot.grab(MC.gameDirectory, done.name + ".png", MC.getMainRenderTarget(), message -> DevTest.LOG.info("SHOT {}", done.name));
+            if ("wipe".equals(done.name)) MC.particleEngine.setLevel(MC.level);
+            else if (done.name != null) Screenshot.grab(MC.gameDirectory, done.name + ".png", MC.getMainRenderTarget(), message -> DevTest.LOG.info("SHOT {}", done.name));
         }
         if (this.next == this.scenes.size()) {
             DevTest.LOG.info("SHOTS DONE");

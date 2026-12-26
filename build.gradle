@@ -41,26 +41,29 @@ neoForge {
         configureEach {
             loadedMods = [mods.the_brine]
         }
-        // ./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests: check behavior and world generation on test servers, then exit.
+        // ./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests: check behavior and world generation on test servers, then exit.
         // runAlexscavesTests does the same for a game with Alex's Caves. Put that mod and Citadel into run/alexscaves-tests/mods first.
         // runSurvivalTests needs Legendary Survival Overhaul in run/survival-tests/mods.
-        ['behavior', 'land', 'ocean', 'rarity', 'flicker', 'lavarity', 'alexscaves', 'survival'].each { group ->
+        // runEmbersTests needs Embers Re-Ignited, Create, Create Vintage and Create Crafts & Additions in run/embers-tests/mods.
+        ['behavior', 'land', 'ocean', 'rarity', 'flicker', 'lavarity', 'metal', 'alexscaves', 'survival', 'embers'].each { group ->
             create("${group}Tests") {
                 type = 'gameTestServer'
                 loadedMods = [mods.the_brine, mods.the_brine_devtest]
                 systemProperty 'neoforge.enabledGameTestNamespaces', "the_brine_${group}"
                 gameDirectory = file("run/${group}-tests")
-                jvmArguments.addAll group in ['alexscaves', 'survival'] ? '-Xmx1800M' : '-Xmx1100M', '-XX:+UseSerialGC'
+                jvmArguments.addAll group in ['alexscaves', 'survival', 'embers'] ? '-Xmx1800M' : '-Xmx1100M', '-XX:+UseSerialGC'
             }
         }
         // ./gradlew runShots: opens a world, takes screenshots of the Brine, then exits. runFlickerShots does that for the Flicker. runAlexscavesShots only looks at the bubbles,
-        // with Alex's Caves and Citadel in run/alexscaves-shots/mods.
-        ['shots', 'flickerShots', 'alexscavesShots'].each { run ->
+        // with Alex's Caves and Citadel in run/alexscaves-shots/mods. runMetalShots looks at the metal Flickers and blazes, with Embers in run/metal-shots/mods.
+        ['shots', 'flickerShots', 'metalShots', 'alexscavesShots'].each { run ->
             create(run) {
                 client()
                 loadedMods = [mods.the_brine, mods.the_brine_devtest]
                 systemProperty 'the_brine.shots', run
-                gameDirectory = file(run == 'alexscavesShots' ? 'run/alexscaves-shots' : 'run/shots')
+                gameDirectory = file([alexscavesShots: 'run/alexscaves-shots', metalShots: 'run/metal-shots'].getOrDefault(run, 'run/shots'))
+                // -Pscenes=lead,iron to look at some of them only.
+                if (run == 'metalShots') systemProperty 'the_brine.scenes', providers.gradleProperty('scenes').getOrElse('')
                 programArguments.addAll '--width', '1280', '--height', '720'
                 jvmArguments.addAll run == 'alexscavesShots' ? '-Xmx2000M' : '-Xmx1200M', '-XX:+UseSerialGC'
             }
@@ -72,10 +75,12 @@ dependencies {
     implementation "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
     // Only to compile against its temperature API, see Climate.
     compileOnly "maven.modrinth:legendary-survival-overhaul:${survival_overhaul_version}"
+    // The weapons that the dawnstone ones borrow, see Embers.
+    compileOnly "maven.modrinth:embers-re-ignited:${embers_version}"
 }
 
 // A test must not trip over what the last run left behind.
-['Behavior', 'Land', 'Ocean', 'Rarity', 'Flicker', 'Lavarity', 'Alexscaves', 'Survival'].each { group ->
+['Behavior', 'Land', 'Ocean', 'Rarity', 'Flicker', 'Lavarity', 'Metal', 'Alexscaves', 'Survival', 'Embers'].each { group ->
     tasks.matching { it.name == "run${group}Tests".toString() }.configureEach {
         def world = file("run/${group.toLowerCase()}-tests/world")
         doFirst { world.deleteDir() }

@@ -1,0 +1,262 @@
+"""Draws the textures of the metal Flickers and blazes: python art/metal_textures.py (needs Pillow)
+
+Every metal has a ramp from its cooled crust to its hottest glow, taken from the look of the molten metal in Embers, and another one for
+when it heats up for an attack. The Flickers are the ones of flicker_textures.py with other embers. The blazes have the shape and the eyes
+of vanilla's, but are drawn from scratch.
+<metal>_flicker.png, _flicker_glow.png, _flicker_heat.png  like those of the plain Flicker
+<metal>_blaze.png, _blaze_heat.png                         always at full brightness, and what is faded in over it
+<metal>_blaze_dull.png                                     a rod that is spent or was knocked down
+<metal>_glob.png                                           a drop of it
+"""
+import math
+import os
+import random
+
+from PIL import Image
+
+import flicker_textures as flicker
+
+OUT = os.path.join(flicker.OUT, 'entity/metal')
+PARTICLES = os.path.join(flicker.OUT, 'particle')
+rgb = flicker.rgb
+
+RAMPS = {
+    'lead': ('1c1524 3d3446 5a4e68 70637e 8f7fa6 b7a3d4 e6d9fc', flicker.CHERRY),
+    'platinum': ('12343a 2b666c 4f9aa0 83c9cf aedfea d8f3fa ffffff', '4fa3ab 83c9cf a8e0e8 c9f0f6 e2fafd f4ffff ffffff'.split()),
+    'gold': ('4a2408 8a4f12 cc8e27 f9c026 ffe04a fff47d feffd8', 'cc8e27 f9c026 ffd93a ffec5a fff68c fffbc0 ffffee'.split()),
+    'iron': ('2c0504 5a0b08 84170d b5260f de4a2a f58452 ffc79a', '6a0608 a00c0c d01a10 f0321a ff5a30 ff9050 ffd090'.split()),
+    'dawnstone': ('3a1608 7c360e c2651e ee8d1e f7b75a fbdc9a fff6dc', 'c2651e ee8d1e ffab3c ffc768 ffdf98 fff0c4 ffffee'.split()),
+    'silver': ('20272e 434f59 74858f 9fb3bf c3d6e5 e4eff7 ffffff', '74858f 9fb3bf bdd0de d6e6f1 ebf5fb ffffff ffffff'.split()),
+}
+EYES = {'W': 'ffffff', 'P': '310e0b'}
+
+# The front of a blaze, by hand: from 0 for the crust to 6 for the hottest part.
+FRONT = ['65666656',
+         '56655665',
+         '55566555',
+         '4WP45PW4',
+         '43344334',
+         '32233423',
+         '21322132',
+         '10211201']
+TOP = ['56655665',
+       '65666556',
+       '56656665',
+       '66565666',
+       '65666565',
+       '56665666',
+       '66556656',
+       '56656565']
+BOTTOM = ['10110201',
+          '01211010',
+          '11023110',
+          '02132201',
+          '10223120',
+          '01131011',
+          '10101201',
+          '01210010']
+
+
+def drips(rng, width, tall):
+    """The glow runs down from the top in uneven strands, and cools on the way."""
+    grid = [[0] * width for _ in range(8)]
+    for x in range(width):
+        length = tall[x % len(tall)]
+        for y in range(8):
+            level = 6 - y * 5.4 / length + rng.choice((-0.7, -0.3, 0, 0, 0.3, 0.6))
+            grid[y][x] = max(0, min(6, round(level)))
+    # A few bright beads that have not cooled yet.
+    for _ in range(width // 8):
+        x, y = rng.randrange(width), rng.randrange(5, 7)
+        grid[y][x] = min(6, grid[y][x] + 2)
+    return [''.join(map(str, row)) for row in grid]
+
+
+def blaze_sheet():
+    rng = random.Random(21)
+    sheet = {}
+
+    def put(x0, y0, rows):
+        for y, row in enumerate(rows):
+            for x, c in enumerate(row): sheet[x0 + x, y0 + y] = c
+
+    put(8, 0, TOP)
+    put(16, 0, BOTTOM)
+    put(0, 8, drips(rng, 32, (7, 8, 6, 7, 9, 6, 8, 7, 6, 9)))
+    put(8, 8, FRONT)
+    for rod in range(4):
+        x0 = rod * 8
+        put(x0 + 2, 16, (['66', '65'], ['56', '66'], ['65', '66'], ['66', '56'])[rod])
+        put(x0 + 4, 16, (['10', '01'], ['01', '10'], ['11', '00'], ['00', '11'])[rod])
+        put(x0, 18, drips(rng, 8, ((8, 9, 7, 8), (9, 7, 8, 8), (7, 8, 9, 7), (8, 7, 8, 9))[rod]))
+    return sheet
+
+
+def dull(color):
+    """Nearly colorless and dark, like metal that has gone cold."""
+    r, g, b = rgb(color)[:3]
+    gray = r * 0.35 + g * 0.45 + b * 0.2
+    return tuple(int((c * 0.12 + gray * 0.88) * 0.42 + 14) for c in (r, g, b)) + (255,)
+
+
+def save(image, name, folder=OUT):
+    os.makedirs(folder, exist_ok=True)
+    image.save(os.path.join(folder, name + '.png'))
+
+
+def draw(metal, ramp, heat):
+    # The Flicker: its embers are redrawn, its wood and its eyes stay.
+    colors = dict(zip(flicker.EMBER, ramp)) | dict(zip(flicker.CHERRY, heat))
+    folder = os.path.join(flicker.OUT, 'entity/flicker')
+    for part in ('', '_glow', '_heat'):
+        image = Image.open(os.path.join(folder, f'flicker{part}.png')).convert('RGBA')
+        table = {rgb(old)[:3]: rgb(new)[:3] for old, new in colors.items()}
+        for y in range(image.height):
+            for x in range(image.width):
+                *color, alpha = image.getpixel((x, y))
+                if alpha: image.putpixel((x, y), table.get(tuple(color), tuple(color)) + (alpha,))
+        save(image, f'{metal}_flicker{part}')
+
+    normal, hot, cold = (Image.new('RGBA', (64, 32)) for _ in range(3))
+    for at, c in SHEET.items():
+        if c in EYES:
+            normal.putpixel(at, rgb(EYES[c]))
+            hot.putpixel(at, rgb('fffaf0' if c == 'W' else EYES[c]))
+            cold.putpixel(at, rgb('8a8480' if c == 'W' else '1c0f0d'))
+        else:
+            level = int(c)
+            normal.putpixel(at, rgb(ramp[level]))
+            hot.putpixel(at, rgb(heat[min(6, level + 1)]))
+            cold.putpixel(at, dull(ramp[level]))
+    save(normal, f'{metal}_blaze')
+    save(hot, f'{metal}_blaze_heat')
+    save(cold, f'{metal}_blaze_dull')
+    glob(metal, ramp)
+
+
+def glob(metal, ramp):
+    """A round drop that boils: three frames above each other."""
+    rng = random.Random(5)
+    image = Image.new('RGBA', (16, 48))
+    for frame in range(3):
+        bubbles = [(rng.uniform(4, 11), rng.uniform(4, 11), rng.uniform(1.2, 2.6)) for _ in range(4)]
+        for y in range(16):
+            for x in range(16):
+                dx, dy = x - 7.5, y - 7.5
+                edge = 6.9 + 0.5 * math.sin(math.atan2(dy, dx) * 3 + frame * 2.1)
+                d = math.hypot(dx, dy)
+                if d > edge: continue
+                level = 5.2 - (d / edge) ** 2 * 3.6 - (dx + dy) * 0.12
+                for bx, by, r in bubbles:
+                    away = math.hypot(x - bx, y - by)
+                    if away < r: level += 1
+                    elif away < r + 1: level -= 0.8
+                image.putpixel((x, y + frame * 16), rgb(ramp[max(1, min(6, round(level)))]))
+    save(image, f'{metal}_glob')
+
+
+def spike():
+    """One column for each of the four sides of the spike, the tip at the top."""
+    ramp = RAMPS['silver'][0].split()
+    image = Image.new('RGBA', (16, 16))
+    for side, base in enumerate((5, 3, 4, 2)):
+        for y in range(16):
+            for x in range(4):
+                level = base + (1 if x == 1 else -1 if x == 3 else 0) + (1 if y < 5 else 0) - (1 if y > 12 else 0)
+                image.putpixel((side * 4 + x, y), rgb(ramp[max(1, min(6, level))]))
+    save(image, 'silver_spike')
+
+
+# Particles are gray and get their color in the game.
+
+def gray(value, alpha=255):
+    value = max(0, min(255, int(value)))
+    return value, value, value, max(0, min(255, int(alpha)))
+
+
+def glow():
+    """Also drawn as a flare at the ends of beams."""
+    image = Image.new('RGBA', (32, 32))
+    for y in range(32):
+        for x in range(32):
+            d = math.hypot(x - 15.5, y - 15.5) / 16
+            light = max(0, 1 - d) ** 2.2
+            light = round(light * 14) / 14
+            image.putpixel((x, y), gray(255 * light, 255 * min(1, light * 1.3)))
+    save(image, 'glow', PARTICLES)
+
+
+FLAME = ['...4....',
+         '...54...',
+         '..465...',
+         '..5664..',
+         '.456765.',
+         '.567776.',
+         '.4677765',
+         '..56654.']
+
+
+def flames():
+    """A lick of fire that burns down over six frames."""
+    for frame in range(6):
+        image = Image.new('RGBA', (8, 8))
+        for y, row in enumerate(FLAME):
+            for x, c in enumerate(row):
+                if c == '.': continue
+                level = int(c) - frame * 0.75 + (y - 4) * 0.12 * frame
+                if level < 2.6: continue
+                image.putpixel((x, y), gray(95 + level * 23))
+        save(image, f'metal_flame_{frame}', PARTICLES)
+
+
+def breath():
+    """Tongues of fire: dense and pointed at first, then they roll open, tear up from the inside and vanish over eight frames."""
+    rng = random.Random(21)
+    grid = [[rng.random() for _ in range(9)] for _ in range(9)]
+
+    def noise(x, y):
+        x, y = x % 8, y % 8
+        i, j, u, v = int(x), int(y), x % 1, y % 1
+        u, v = u * u * (3 - 2 * u), v * v * (3 - 2 * v)
+        at = lambda c, r: grid[r % 8][c % 8]
+        return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v
+
+    for frame in range(8):
+        image, age = Image.new('RGBA', (16, 16)), frame / 7
+        for y in range(16):
+            for x in range(16):
+                dx, dy = (x - 7.5) / 7.5, (y - 7.5) / 7.5
+                # Licks that point upwards, like those of a flame.
+                lick = noise(x * 0.5 + 3 * age, y * 0.3 + 5 + 4 * age) * 0.65 + noise(x * 0.95 + 11, y * 0.6 + 2 + 6 * age) * 0.35
+                body = 1.05 - math.hypot(dx * 1.12, dy * (1.0 if dy > 0 else 0.86))
+                heat = body + (lick - 0.5) * (0.9 + age * 0.9) - age * 0.42
+                if heat < 0.2: continue
+                step = min(4, int((heat - 0.2) / 0.17))
+                image.putpixel((x, y), gray((150, 186, 215, 238, 255)[step], (150, 205, 235, 250, 255)[step]))
+        save(image, f'fire_breath_{frame}', PARTICLES)
+
+
+def pinned():
+    """The icon of being nailed to a wall: a red-hot rod in a cracked stone."""
+    image = Image.new('RGBA', (18, 18))
+    stone = ['5c5c62', '6d6d74', '7d7d85', '8e8e96']
+    rng = random.Random(9)
+    for y in range(18):
+        for x in range(18):
+            if math.hypot(x - 8.5, y - 8.5) < 7.6 + 0.6 * math.sin(math.atan2(y - 8.5, x - 8.5) * 5): image.putpixel((x, y), rgb(rng.choice(stone)))
+    for x, y in ((8, 9), (7, 10), (6, 10), (5, 11), (4, 13), (9, 10), (10, 12), (11, 13), (11, 14), (6, 6), (5, 5), (4, 5), (7, 7)): image.putpixel((x, y), rgb('2c2c31'))
+    for i in range(9):
+        color = flicker.CHERRY[min(6, 1 + (9 - i) * 5 // 9)]
+        for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1)):
+            x, y = 8 + i + dx, 8 - i + dy
+            if 0 <= x < 18 and 0 <= y < 18: image.putpixel((x, y), rgb(color))
+    save(image, 'pinned', os.path.join(flicker.OUT, 'mob_effect'))
+
+
+SHEET = blaze_sheet()
+for name, (ramp, heat) in RAMPS.items(): draw(name, ramp.split(), heat)
+spike()
+glow()
+flames()
+breath()
+pinned()

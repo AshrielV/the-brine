@@ -55,7 +55,7 @@ public class ScorchGoal extends Goal {
             return;
         }
         // While it licks its wounds it only fights from the pool.
-        boolean hiding = this.flicker.isFrightened() && this.flicker.isInLava();
+        boolean hiding = this.flicker.isFrightened() && this.flicker.isBathing();
         if (hiding || sees && distance < COMFORTABLE) this.flicker.getNavigation().stop();
         else if (--this.nextPath <= 0) {
             this.nextPath = 10;

@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine.entity;
 
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.metal.MetalBlaze;
 import io.github.ashrielv.thebrine.pet.Bond;
 import io.github.ashrielv.thebrine.pet.Taming;
 import net.minecraft.server.level.ServerLevel;
@@ -34,9 +35,9 @@ public final class BlazeCooling {
         if (ticks > TICKS) Taming.shrink(level, blaze);
     }
 
-    /** One that was raised with lava stays as it is. */
+    /** One that was raised with lava stays as it is. Those of a metal never came from the Nether. */
     private static boolean isCooling(Blaze blaze) {
-        return !blaze.level().dimensionType().ultraWarm() && !blaze.isNoAi() && Bond.of(blaze) == null;
+        return !blaze.level().dimensionType().ultraWarm() && !blaze.isNoAi() && Bond.of(blaze) == null && !(blaze instanceof MetalBlaze);
     }
 
     /** Known on both sides. */
