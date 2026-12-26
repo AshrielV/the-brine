@@ -143,10 +143,9 @@ public class ZincBlaze extends MetalBlaze {
         Player charge = this.charge();
         boolean quiet = true;
         for (Projectile shot : level.getEntitiesOfClass(Projectile.class, this.getBoundingBox().inflate(12), this::isBattable)) {
-            // Those that are stuck somewhere may still think that they fly.
+            if (!Combat.flies(shot)) continue;
             Vec3 movement = shot.getDeltaMovement();
-            if (movement.lengthSqr() < 0.02 || shot.tickCount > 1 && shot.position().distanceToSqr(shot.xo, shot.yo, shot.zo) < 0.002) continue;
-            double toSelf = arrival(shot, movement, this), toCharge = charge == null ? Double.MAX_VALUE : arrival(shot, movement, charge);
+            double toSelf = Combat.arrival(shot, movement, this), toCharge = charge == null ? Double.MAX_VALUE : Combat.arrival(shot, movement, charge);
             double time = Math.min(toSelf, toCharge);
             if (time > LEAD) continue;
             quiet = false;
@@ -159,14 +158,6 @@ public class ZincBlaze extends MetalBlaze {
             } else if (this.expected.add(shot.getId())) this.send(at);
         }
         if (quiet) this.expected.clear();
-    }
-
-    /** Ticks until this would hit somebody if it went on like that, or far too many if it would miss. */
-    private static double arrival(Projectile shot, Vec3 movement, LivingEntity target) {
-        Vec3 way = Combat.center(target).subtract(shot.getBoundingBox().getCenter());
-        double time = way.dot(movement) / movement.lengthSqr(), reach = target.getBbHeight() / 2 + 0.35;
-        if (time <= 0 || way.subtract(movement.scale(time)).length() > reach) return Double.MAX_VALUE;
-        return Math.max(0, time - reach / movement.length());
     }
 
     /** Sends a rod there. */

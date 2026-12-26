@@ -147,6 +147,35 @@ final class Light extends RenderStateShard {
         }
     }
 
+    /**
+     * Rows of glowing pixels behind something fast that spins, one behind each of its tips. They get thinner and darker in steps.
+     *
+     * @param back  where they go, away from its movement
+     * @param twist how far they wind around that line, in radians per block
+     */
+    static void wake(PoseStack poseStack, MultiBufferSource buffers, Vec3 at, Vec3 back, float radius, float length, int strands, float phase, float twist, int color, float strength) {
+        if (strength <= 0.01F) return;
+        Vec3 side = Math.abs(back.y) > 0.99 ? new Vec3(1, 0, 0) : back.cross(new Vec3(0, 1, 0)).normalize(), up = side.cross(back);
+        VertexConsumer buffer = buffers.getBuffer(BRIGHT);
+        PoseStack.Pose pose = poseStack.last();
+        float step = 0.125F;
+        int steps = (int) (length / step);
+        for (int i = 0; i < steps; i++) {
+            float left = Mth.ceil((1 - i / (float) steps) * 4) / 4F, half = (left > 0.5F ? 1 : 0.5F) / 16;
+            int tint = fadeAlpha(color, strength * left);
+            for (int strand = 0; strand < strands; strand++) {
+                Vec3 middle = ring(at, back, side, up, i * step, phase + strand * Mth.TWO_PI / strands + i * step * twist, radius);
+                for (int face = 0; face < 4; face++) {
+                    float a = Mth.HALF_PI * face + Mth.PI / 4, b = a + Mth.HALF_PI, corner = half * Mth.SQRT_OF_TWO;
+                    vertex(buffer, pose, ring(middle, back, side, up, 0, a, corner), tint);
+                    vertex(buffer, pose, ring(middle, back, side, up, 0, b, corner), tint);
+                    vertex(buffer, pose, ring(middle, back, side, up, step, b, corner), tint);
+                    vertex(buffer, pose, ring(middle, back, side, up, step, a, corner), tint);
+                }
+            }
+        }
+    }
+
     /** A ring around this direction, brightest in the middle of its band. */
     static void ring(PoseStack poseStack, MultiBufferSource buffers, Vec3 at, Vec3 ahead, float radius, float width, int color, float strength) {
         if (strength <= 0.01F) return;

@@ -61,6 +61,7 @@ public abstract class MetalBlaze extends Blaze implements MetalMob {
             case COPPER -> 1.05F;
             case TIN -> 1.4F;
             case ZINC -> 1.1F;
+            case ALUMINUM -> 1.35F;
         };
     }
 
@@ -83,7 +84,7 @@ public abstract class MetalBlaze extends Blaze implements MetalMob {
         this.goalSelector.addGoal(2, new FightGoal<>(this));
         this.goalSelector.addGoal(4, this.createFollowGoal());
         this.goalSelector.addGoal(5, new MoveTowardsRestrictionGoal(this, 1));
-        this.goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 1, 0));
+        this.goalSelector.addGoal(7, this.createStrollGoal());
         this.goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8));
         this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
         this.targetSelector.addGoal(1, this.createDefendGoal());
@@ -93,6 +94,11 @@ public abstract class MetalBlaze extends Blaze implements MetalMob {
 
     protected Goal createFollowGoal() {
         return new FollowOwnerGoal(this);
+    }
+
+    /** What it does when there is nothing to do. */
+    protected Goal createStrollGoal() {
+        return new WaterAvoidingRandomStrollGoal(this, 1, 0);
     }
 
     protected Goal createDefendGoal() {

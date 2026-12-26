@@ -5,6 +5,7 @@ import io.github.ashrielv.thebrine.entity.Allegiance;
 import io.github.ashrielv.thebrine.entity.BlazeCooling;
 import io.github.ashrielv.thebrine.entity.Brine;
 import io.github.ashrielv.thebrine.entity.Flicker;
+import io.github.ashrielv.thebrine.metal.AluminumBlaze;
 import io.github.ashrielv.thebrine.metal.CopperBlaze;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.Strength;
@@ -72,6 +73,7 @@ public final class TheBrine {
         CopperBlaze.listen(NeoForge.EVENT_BUS);
         ZincFlicker.listen(NeoForge.EVENT_BUS);
         ZincBlaze.listen(NeoForge.EVENT_BUS);
+        AluminumBlaze.listen(NeoForge.EVENT_BUS);
     }
 
     public static ResourceLocation id(String path) {

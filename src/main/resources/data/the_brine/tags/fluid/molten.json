@@ -36,6 +36,10 @@
     {
       "id": "#c:molten_zinc",
       "required": false
+    },
+    {
+      "id": "#c:molten_aluminum",
+      "required": false
     }
   ]
 }

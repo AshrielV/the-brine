@@ -43,6 +43,33 @@ final class Combat {
         return spares(shooter != null ? shooter : shot, entity);
     }
 
+    /** Whether something flies there that this mob had better not get hit by. Those of its friends do not count, nor those of its kind that go past it anyway. */
+    static boolean isThreat(Mob mob, Projectile shot) {
+        if (!shot.isAlive() || shot.getType().is(Content.CANNOT_BE_BATTED)) return false;
+        Entity shooter = shot.getOwner();
+        return shooter == null || shooter != mob && !Bond.befriends(mob, shooter) && !(shooter instanceof MetalMob && spares(shooter, mob));
+    }
+
+    /** Those that are stuck somewhere may still think that they fly. */
+    static boolean flies(Projectile shot) {
+        return shot.getDeltaMovement().lengthSqr() >= 0.02 && (shot.tickCount <= 1 || shot.position().distanceToSqr(shot.xo, shot.yo, shot.zo) >= 0.002);
+    }
+
+    /** Ticks until this would hit somebody if it went on like that, or far too many if it would miss. */
+    static double arrival(Projectile shot, Vec3 movement, LivingEntity target) {
+        Vec3 way = Combat.center(target).subtract(shot.getBoundingBox().getCenter());
+        double time = way.dot(movement) / movement.lengthSqr(), reach = target.getBbHeight() / 2 + 0.35;
+        if (time <= 0 || way.subtract(movement.scale(time)).length() > reach) return Double.MAX_VALUE;
+        return Math.max(0, time - reach / movement.length());
+    }
+
+    /** Whether something that has just moved this far touched another one on its way, or came this close to it. A box around all of the way would be much too big if it is a slanted one. */
+    static boolean brushes(Entity mover, Vec3 moved, Entity other, double margin) {
+        Vec3 to = center(mover), from = to.subtract(moved);
+        AABB box = other.getBoundingBox().inflate(mover.getBbWidth() / 2 + margin, mover.getBbHeight() / 2, mover.getBbWidth() / 2 + margin);
+        return box.contains(to) || box.contains(from) || box.clip(from, to).isPresent();
+    }
+
     static Vec3 center(Entity entity) {
         return entity.getBoundingBox().getCenter();
     }

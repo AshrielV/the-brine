@@ -9,6 +9,8 @@ import io.github.ashrielv.thebrine.entity.FlameWave;
 import io.github.ashrielv.thebrine.entity.Flicker;
 import io.github.ashrielv.thebrine.entity.WaterBolt;
 import io.github.ashrielv.thebrine.entity.Wave;
+import io.github.ashrielv.thebrine.metal.AluminumBlaze;
+import io.github.ashrielv.thebrine.metal.AluminumFlicker;
 import io.github.ashrielv.thebrine.metal.CopperBlaze;
 import io.github.ashrielv.thebrine.metal.CopperFlicker;
 import io.github.ashrielv.thebrine.metal.DawnstoneBlaze;
@@ -120,6 +122,7 @@ public final class Content {
         metal(Metal.COPPER, CopperFlicker::new, CopperBlaze::new);
         metal(Metal.TIN, TinFlicker::new, TinBlaze::new);
         metal(Metal.ZINC, ZincFlicker::new, ZincBlaze::new);
+        metal(Metal.ALUMINUM, AluminumFlicker::new, AluminumBlaze::new);
     }
 
     public static final DeferredHolder<EntityType<?>, EntityType<MoltenGlob>> MOLTEN_GLOB = projectile("molten_glob", MoltenGlob::new, 0.5F);
@@ -224,6 +227,16 @@ public final class Content {
     public static final DeferredHolder<SoundEvent, SoundEvent> ZINC_CAGE = sound("entity.metal_flicker.zinc_cage");
     public static final DeferredHolder<SoundEvent, SoundEvent> ZINC_SWING = sound("entity.metal_flicker.zinc_swing");
     public static final DeferredHolder<SoundEvent, SoundEvent> ZINC_TOSS = sound("entity.metal_flicker.zinc_toss");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ALUMINUM_WIND = sound("entity.metal_flicker.aluminum_wind");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ALUMINUM_DART = sound("entity.metal_flicker.aluminum_dart");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ALUMINUM_LAND = sound("entity.metal_flicker.aluminum_land");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ALUMINUM_JAB = sound("entity.metal_flicker.aluminum_jab");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ALUMINUM_DANCE = sound("entity.metal_flicker.aluminum_dance");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ALUMINUM_WHEEL = sound("entity.metal_flicker.aluminum_wheel");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ALUMINUM_ROTOR = sound("entity.metal_flicker.aluminum_rotor");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ALUMINUM_COIL = sound("entity.metal_flicker.aluminum_coil");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ALUMINUM_PASS = sound("entity.metal_flicker.aluminum_pass");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ALUMINUM_HIT = sound("entity.metal_flicker.aluminum_hit");
 
     /** A bubble that also survives out of the water, unlike vanilla's. */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> BUBBLE = PARTICLES.register("bubble", () -> new SimpleParticleType(false));

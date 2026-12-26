@@ -6,6 +6,8 @@
 - Tin Blazes have a shriek that weakens players and makes their rods twice as fast. Tame ones send out their rods to fetch items for their owner.
 - Zinc Flickers, from molten zinc. They sit on monsters, or on their owner, and protect them like a suit of armor. They run from players and hide in lava.
 - Zinc Blazes bat away everything that is shot at them or their owner, and carry off whoever comes too close in a cage of their rods.
+- Aluminum Flickers, from molten aluminum. They leap high into the air, dive at their target, and do cartwheels out of the way of shots.
+- Aluminum Blazes swim through the air, ram people in a low and very fast pass, and bend shots away from them. Breezes run from them.
 - Copper Blazes can be filled with a bucket and emptied with an empty one, also with fluids that only exist in buckets. Sneak to shrink your own to a Flicker with a water bucket.
 - The stream of the Copper Blaze is drawn flat and in pixels, and splashes in the colors of its fluid where it hits.
 

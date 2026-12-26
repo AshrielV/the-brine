@@ -92,7 +92,7 @@ With [Legendary Survival Overhaul](https://www.curseforge.com/minecraft/mc-mods/
 
 ## Metal Flickers and blazes
 
-![The Flickers and blazes of lead, platinum, gold, iron, dawnstone, silver, copper, tin and zinc](docs/metals.png)
+![The Flickers and blazes of lead, platinum, gold, iron, dawnstone, silver, copper, tin, zinc and aluminum](docs/metals.png)
 
 These need a mod with molten metals. [Embers Re-Ignited](https://www.curseforge.com/minecraft/mc-mods/embers-re-ignited) has all of them, but any other mod does as well if its fluids have the usual tags, such as `#c:molten_copper`. Without molten metal, they only come from spawn eggs.
 
@@ -100,7 +100,7 @@ These need a mod with molten metals. [Embers Re-Ignited](https://www.curseforge.
 - **Blaze:** feed your Flicker 10 buckets of the same molten metal. It does not matter whether it has bathed before. A bucket of another metal, or of lava, starts the count anew.
 - **Back:** a bucket of water turns a metal blaze into a Flicker of the same metal. Sneak for that with your own [copper](#copper) one.
 
-They never turn up in the wild, and metal blazes do not cool down outside the Nether. Everything else about [taming](#taming-one) and the [cold](#cold) stays the same, except that [copper](#copper), [tin](#tin) and [zinc](#zinc) have their own ways.
+They never turn up in the wild, and metal blazes do not cool down outside the Nether. Everything else about [taming](#taming-one) and the [cold](#cold) stays the same, except that [copper](#copper), [tin](#tin), [zinc](#zinc) and [aluminum](#aluminum) have their own ways.
 
 ![An attack of each of them](docs/metal_attacks.png)
 
@@ -115,6 +115,7 @@ They never turn up in the wild, and metal blazes do not cool down outside the Ne
 | **Copper** | 20 | Kicks a rod out at you from up to 4.5 blocks away. That does only 2 damage, but sends you flying. |
 | **Tin** | 14 | Stands back and hurls its rods at you in high arcs, 2 damage each. They roll back to it on their own. |
 | **Zinc** | 16 | Does not fight. It darts about, runs from players, and sits on top of a monster to protect it. |
+| **Aluminum** | 12 | Takes off like a helicopter and comes down on you like a dart for 5 damage. Then it stabs you for 2 and dances away. |
 
 | | Health | Blaze |
 |---|---|---|
@@ -127,6 +128,7 @@ They never turn up in the wild, and metal blazes do not cool down outside the Ne
 | **Copper** | 28 | Kicks with rods from all three rings in turn, twice a second and up to 6 blocks far. Hurt it, and it washes you away with the fluid in its heart. |
 | **Tin** | 22 | Spins four rods above its head and slings them, 3 damage each. With enough of them on the ground, it shrieks: you get Weakness for 8 seconds, and its rods come back twice as fast for 6. |
 | **Zinc** | 26 | Locks you up between its rods, carries you off, and throws you into lava or off a cliff. No shot hits it. |
+| **Aluminum** | 22 | Swims through the air, shoots past you right above the ground for 7 damage, and tosses you up into the air. Shots bend away from it. |
 
 Wild gold ones help the monsters around them, tamed ones help you and your pets.
 
@@ -186,9 +188,27 @@ A wild one still turns into a Flicker if you use a water bucket on it. Your own 
 
 Bosses, wardens, elder guardians, shulkers, and mobs that are too big for the cage get hit with a rod instead.
 
+### Aluminum
+
+![An aluminum Flicker takes off, does a pirouette, and does a cartwheel, and a blaze shoots past somebody](docs/aluminum.png)
+
+**A Flicker is an acrobat.** Its rods spread into a fan that carries it up to 6 blocks high. At the top it points them over its head, does a pirouette, and falls on you. It picks the spot just before it falls, so step aside when the pirouette ends. The fall does not hurt it.
+
+**Hit it when it lands.** It needs a second to get its breath back. If you hit it in that time, it leaves right away. If you do not, it stabs you first. Under a low ceiling it cannot take off, and only stabs.
+
+**It does cartwheels.** It rolls out of the way of arrows, fireballs and other projectiles, but not in the middle of a leap, and not right after the last cartwheel.
+
+**A blaze swims through the air.** The rods in its middle are a rotor, and it lies along the line on which it flies. It does not turn around to go back. Its head slips through its rods and comes out at the other end.
+
+**It rams you.** It pulls itself together until the fire shoots out of it, and dives. Whoever it hits flies about 5 blocks up, and nobody knows in which direction.
+
+**Shots bend away from it.** They need some distance for that, so shoot from close by, or use a sword. Those of its owner fly straight.
+
+**Breezes are afraid of it.** They forget about you and get away from it as soon as it is within 14 blocks.
+
 ### Drops
 
-With [Create Vintage](https://modrinth.com/mod/create-vintage-unofficial-port) they drop the rods of their metal instead of Flickering Rods and blaze rods. Lead, silver, tin and zinc rods come from that mod itself, iron, gold and copper rods from [Create Crafts & Additions](https://modrinth.com/mod/createaddition). There is no dawnstone rod, and Create Vintage 1.6.5 has no platinum rod yet, so those two drop their usual rods.
+With [Create Vintage](https://modrinth.com/mod/create-vintage-unofficial-port) they drop the rods of their metal instead of Flickering Rods and blaze rods. Lead, silver, tin and zinc rods come from that mod itself, iron, gold and copper rods from [Create Crafts & Additions](https://modrinth.com/mod/createaddition). There is no dawnstone rod, and Create Vintage 1.6.5 has no platinum and aluminum rods yet, so those three drop their usual rods.
 
 ## Settings
 
@@ -212,7 +232,7 @@ To change what they drop, override the files in `data/the_brine/loot_table/entit
 
 ## Building
 
-`./gradlew build` writes the jar to `build/libs`. `./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests runMetalmoreTests runFluidsTests runPetsTests runCopperTests runTinTests runZincTests` checks behavior, world generation and spawning on test servers. `./gradlew runAlexscavesTests` checks the game with Alex's Caves, once that mod and Citadel are in `run/alexscaves-tests/mods`, and `./gradlew runSurvivalTests` the one with Legendary Survival Overhaul in `run/survival-tests/mods`. `./gradlew runEmbersTests` needs Embers Re-Ignited, Create, Create Vintage and Create Crafts & Additions in `run/embers-tests/mods`, and `./gradlew runBeyondTests` The Beyond in `run/beyond-tests/mods`. `./gradlew runShots`, `runFlickerShots` and `runMetalShots` take screenshots in a real client. `art` has the scripts that made the animations, the textures and sounds of the Flicker, the textures of the metal ones, the pile and the bonk of the copper ones, and the sounds of the tin ones.
+`./gradlew build` writes the jar to `build/libs`. `./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests runMetalmoreTests runFluidsTests runPetsTests runCopperTests runTinTests runZincTests runAluminumTests` checks behavior, world generation and spawning on test servers. `./gradlew runAlexscavesTests` checks the game with Alex's Caves, once that mod and Citadel are in `run/alexscaves-tests/mods`, and `./gradlew runSurvivalTests` the one with Legendary Survival Overhaul in `run/survival-tests/mods`. `./gradlew runEmbersTests` needs Embers Re-Ignited, Create, Create Vintage and Create Crafts & Additions in `run/embers-tests/mods`, and `./gradlew runBeyondTests` The Beyond in `run/beyond-tests/mods`. `./gradlew runShots`, `runFlickerShots` and `runMetalShots` take screenshots in a real client. `art` has the scripts that made the animations, the textures and sounds of the Flicker, the textures of the metal ones, the pile and the bonk of the copper ones, and the sounds of the tin ones.
 
 ## Credits and license
 

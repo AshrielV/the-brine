@@ -11,12 +11,12 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /** Floats above the ground at the height that the blaze prefers, or at the one it was told. */
-final class HoverControl extends MoveControl {
+class HoverControl extends MoveControl {
     /** Blocks per tick for each point of its speed, about as fast as it would walk. */
     private static final double PACE = 0.6;
     private static final int SEARCH_DEPTH = 10;
     private static final double CLEARANCE = 0.8;
-    private final MetalBlaze blaze;
+    protected final MetalBlaze blaze;
     @Nullable
     private Vec3 direction;
     private double pace;
@@ -55,6 +55,11 @@ final class HoverControl extends MoveControl {
         this.grip = grip;
         this.blaze.getNavigation().stop();
         this.operation = Operation.WAIT;
+    }
+
+    /** Whether somebody has told it how to fly in this tick. */
+    protected boolean isDriven() {
+        return this.drive != null;
     }
 
     /** Rises or sinks to this height for a tick, or as close to it as its path allows. */
@@ -103,7 +108,7 @@ final class HoverControl extends MoveControl {
         this.blaze.setDeltaMovement(Mth.lerp(0.14, movement.x, wish.x), Mth.lerp(0.2, movement.y, rise), Mth.lerp(0.14, movement.z, wish.z));
     }
 
-    private void face(Vec3 way) {
+    protected void face(Vec3 way) {
         this.blaze.setYRot(this.rotlerp(this.blaze.getYRot(), (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90, 20));
         this.blaze.yBodyRot = this.blaze.getYRot();
     }

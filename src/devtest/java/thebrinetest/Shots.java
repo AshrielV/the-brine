@@ -144,7 +144,7 @@ public final class Shots {
         if (has.test("lineup")) {
             List<String> summons = new ArrayList<>(List.of("tp @s 0.5 63 -7 0 4"));
             for (var metal : io.github.ashrielv.thebrine.metal.Metal.values()) {
-                double x = 7.7 - metal.ordinal() * 1.8;
+                double x = 8.6 - metal.ordinal() * 1.8;
                 summons.add("summon the_brine:%s_blaze %s 64.3 3 ".formatted(metal.getSerializedName(), x) + turned.formatted(180));
                 summons.add("summon the_brine:%s_flicker %s 63 0 ".formatted(metal.getSerializedName(), x) + turned.formatted(180));
             }
@@ -226,6 +226,7 @@ public final class Shots {
         this.planCopper(has);
         this.planTin(has);
         this.planZinc(has);
+        this.planAluminum(has);
         if (has.test("dawnstone_comet")) {
             this.wipe();
             this.add(null, 5, "tp @s -2.4 63.8 -5 0 -4");
@@ -417,6 +418,83 @@ public final class Shots {
 
     private static io.github.ashrielv.thebrine.metal.ZincFlicker zincFlicker(ServerLevel level) {
         return (io.github.ashrielv.thebrine.metal.ZincFlicker) level.getEntities(Content.flicker(io.github.ashrielv.thebrine.metal.Metal.ZINC), mob -> true).get(0);
+    }
+
+    /** What only those of aluminum do. */
+    private void planAluminum(java.util.function.Predicate<String> has) {
+        var aluminum = io.github.ashrielv.thebrine.metal.Metal.ALUMINUM;
+        String clean = "fill -16 63 -16 16 72 8 air replace fire", foe = "{NoAI:1b,Silent:1b,Rotation:[90f,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900}]}";
+        if (has.test("aluminum_idle")) {
+            this.wipe();
+            this.add(null, 5, clean, "tp @s 0.5 63.3 -4 0 4");
+            this.add(null, 50, "summon the_brine:aluminum_flicker 2 63 0.5 {NoAI:1b,Rotation:[160f,0f]}", "summon the_brine:aluminum_blaze -1 63.6 0.5 {NoAI:1b,Rotation:[200f,0f]}");
+            this.series("aluminum_idle", 8, 3, level -> {
+            });
+        }
+        // From the side, and with the camera going along: which one, how far away the target is, how far away the camera is, and pictures.
+        for (Object[] scene : new Object[][]{{"aluminum_leap", false, 7.0, 0.0, 100}, {"aluminum_leap_close", false, 7.0, 2.6, 100}, {"aluminum_pass", true, 9.0, 0.0, 120}, {"aluminum_pass_close", true, 9.0, 3.4, 120}}) {
+            String name = (String) scene[0];
+            boolean blaze = (boolean) scene[1];
+            double distance = (double) scene[2], close = (double) scene[3];
+            if (!has.test(name)) continue;
+            this.wipe();
+            this.add(null, 5, clean, blaze ? "tp @s 0.5 65.5 -11 0 6" : "tp @s -0.5 65.6 -8 0 3");
+            this.add(null, blaze ? 25 : 10, "summon the_brine:aluminum_%s %s %s 0.5 {Rotation:[-90f,0f]}".formatted(blaze ? "blaze" : "flicker", -distance / 2, blaze ? 67 : 63), "summon iron_golem %s 63 0.5 ".formatted(distance / 2) + foe);
+            for (int i = 0; i < (int) scene[4]; i++) {
+                boolean first = i == 0;
+                this.add("%s_%03d".formatted(name, i), 1, level -> {
+                    var mob = metalMob(level, aluminum, blaze);
+                    if (first) mob.setTarget(golem(level));
+                    if (close > 0) level.players().get(0).teleportTo(level, mob.getX(), Math.max(mob.getY() - 0.8, 62.2), mob.getZ() - close, 0, 0);
+                });
+            }
+        }
+        if (has.test("aluminum_slip")) {
+            this.wipe();
+            this.add(null, 5, clean, "tp @s 0.5 64.4 -3 0 0");
+            this.add(null, 5, "summon the_brine:aluminum_blaze -1.5 64.4 0.5 {NoAI:1b,Rotation:[-90f,0f]}");
+            double[] state = {-3.5, 0.26};
+            for (int i = 0; i < 46; i++) {
+                int tick = i;
+                this.add("aluminum_slip_%02d".formatted(i), 1, level -> {
+                    // It turns back as quickly as it does by itself.
+                    state[1] += ((tick < 14 ? 0.26 : -0.26) - state[1]) * 0.12;
+                    metalMob(level, aluminum, true).setPos(state[0] += state[1], 64.4, 0.5);
+                });
+            }
+        }
+        if (has.test("aluminum_swim")) {
+            this.wipe();
+            this.add(null, 5, clean, "tp @s 0.5 65 -5 0 0");
+            this.add(null, 30, "summon the_brine:aluminum_blaze 0.5 65 0.5 {Rotation:[-90f,0f]}");
+            for (int i = 0; i < 80; i++) this.add("aluminum_swim_%03d".formatted(i), 2, level -> {
+                var mob = metalMob(level, aluminum, true);
+                level.players().get(0).teleportTo(level, mob.getX(), Math.max(mob.getY() - 0.8, 62.2), mob.getZ() - 3.4, 0, 0);
+            });
+        }
+        for (boolean blaze : new boolean[]{false, true}) {
+            String name = blaze ? "aluminum_bend" : "aluminum_wheel";
+            if (!has.test(name)) continue;
+            this.wipe();
+            this.add(null, 5, clean, blaze ? "tp @s 0.5 66 -9 0 12" : "tp @s 4 63.2 0.5 90 0");
+            this.add(null, 20, "summon the_brine:aluminum_%s 0.5 63.4 0.5 {Rotation:[90f,0f]}".formatted(blaze ? "blaze" : "flicker"));
+            this.series(name, blaze ? 24 : 22, 1, level -> {
+                var mob = metalMob(level, aluminum, blaze);
+                for (int i = 0; i < (blaze ? 6 : 1); i++) {
+                    var arrow = new net.minecraft.world.entity.projectile.Arrow(EntityType.ARROW, level);
+                    var from = mob.getBoundingBox().getCenter().add(-14 - i * 0.6, 0.6, blaze ? (i - 2.5) * 0.25 : 0);
+                    arrow.setPos(from);
+                    arrow.setDeltaMovement(mob.getBoundingBox().getCenter().add(0, 0.3, blaze ? (i - 2.5) * 0.2 : 0).subtract(from).normalize().scale(1.6));
+                    level.addFreshEntity(arrow);
+                }
+            });
+        }
+    }
+
+    /** The mob types are not there yet when the scenes are planned. */
+    private static net.minecraft.world.entity.Mob metalMob(ServerLevel level, io.github.ashrielv.thebrine.metal.Metal metal, boolean blaze) {
+        EntityType<? extends net.minecraft.world.entity.Mob> type = blaze ? Content.blaze(metal) : Content.flicker(metal);
+        return level.getEntities(type, entity -> true).get(0);
     }
 
     /** What only those of copper do. */

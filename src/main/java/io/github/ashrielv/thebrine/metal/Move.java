@@ -54,7 +54,17 @@ public enum Move {
     /** Zinc blaze: hits somebody with a rod like with a bat. */
     SWAT,
     /** Zinc blaze: takes somebody away in a cage of rods and throws them where it hurts. */
-    CAGE;
+    CAGE,
+    /** Aluminum Flicker: up like a helicopter, a pirouette, down like a dart, and a moment to get its breath back. */
+    LEAP,
+    /** Aluminum Flicker: a quick stab with one rod. */
+    JAB,
+    /** Aluminum Flicker: twirls away in two hops. */
+    DANCE,
+    /** Aluminum Flicker: a cartwheel out of the way of something. */
+    WHEEL,
+    /** Aluminum blaze: pulls itself together and shoots past somebody, right above the ground. */
+    PASS;
 
     private static final Move[] ALL = values();
 

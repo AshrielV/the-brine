@@ -115,6 +115,11 @@ public final class EmbersTests {
         bathe(helper, 55, Metal.ZINC);
     }
 
+    @GameTest(template = "pad", timeoutTicks = 500)
+    public static void aluminumBath(GameTestHelper helper) {
+        bathe(helper, 56, Metal.ALUMINUM);
+    }
+
     /** The stream burns like the molten metal in it, which is up to Embers. */
     @GameTest(template = "pad", timeoutTicks = 400)
     public static void moltenStream(GameTestHelper helper) {
@@ -188,7 +193,7 @@ public final class EmbersTests {
         });
     }
 
-    /** Aluminum is no home for anybody yet, and lava changes nothing. */
+    /** Nickel is no home for anybody yet, and lava changes nothing. */
     @GameTest(template = "pad", timeoutTicks = 400)
     public static void otherBaths(GameTestHelper helper) {
         Sea sea = new Sea(helper, 46);
@@ -196,7 +201,7 @@ public final class EmbersTests {
         Flicker flicker = sea.add(Content.FLICKER.get(), 0, YARD - 1.5, 0);
         sea.run(300, tick -> {
             helper.assertTrue(flicker.isAlive() && sea.level.getEntitiesOfClass(MetalFlicker.class, MetalTests.around(sea)).isEmpty(), "it changed");
-            if (tick == 120) fill(sea, molten("aluminum"));
+            if (tick == 120) fill(sea, molten("nickel"));
             return tick > 280;
         });
     }
@@ -233,11 +238,11 @@ public final class EmbersTests {
         // One that nobody has tamed is not fed but tamed, if it is wet.
         Flicker wild = sea.add(Content.FLICKER.get(), 2, YARD, 0);
         helper.assertTrue(!MetalTests.use(player, wild, bucket("lead")).is(Items.BUCKET) && Bond.of(wild) == null, "tamed a dry one");
-        // Molten aluminum is nothing for them.
+        // Molten nickel is nothing for them.
         MetalTests.use(player, wild, Items.WATER_BUCKET);
         MetalTests.use(player, wild, Items.LAVA_BUCKET);
-        MetalTests.use(player, wild, bucket("aluminum"));
-        helper.assertTrue(Bond.of(wild).lava() == 1 && Bond.of(wild).feed().isEmpty(), "counts aluminum");
+        MetalTests.use(player, wild, bucket("nickel"));
+        helper.assertTrue(Bond.of(wild).lava() == 1 && Bond.of(wild).feed().isEmpty(), "counts nickel");
         sea.run(5, tick -> true);
     }
 
@@ -321,8 +326,8 @@ public final class EmbersTests {
                     case COPPER -> item("createaddition:copper_rod");
                     case TIN -> item("vintage:tin_rod");
                     case ZINC -> item("vintage:zinc_rod");
-                    // Vintage 1.6.5 has a picture of a platinum rod, but not the rod.
-                    case PLATINUM, DAWNSTONE -> mob instanceof MetalFlicker ? Content.FLICKERING_ROD.get() : Items.BLAZE_ROD;
+                    // Vintage 1.6.5 has pictures of a platinum and an aluminum rod, but not the rods.
+                    case PLATINUM, ALUMINUM, DAWNSTONE -> mob instanceof MetalFlicker ? Content.FLICKERING_ROD.get() : Items.BLAZE_ROD;
                 };
                 helper.assertTrue(rod != Items.AIR, "no rod of " + metal);
                 Set<Item> drops = new HashSet<>(MetalTests.drops(sea, player, mob));

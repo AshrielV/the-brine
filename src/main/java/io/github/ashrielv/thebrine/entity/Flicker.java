@@ -150,6 +150,11 @@ public class Flicker extends Monster {
         return false;
     }
 
+    /** Whether it sinks slowly instead of falling. */
+    protected boolean floatsDown() {
+        return true;
+    }
+
     protected Goal createFollowGoal() {
         return new FollowOwnerGoal(this);
     }
@@ -385,7 +390,7 @@ public class Flicker extends Monster {
 
     @Override
     public void aiStep() {
-        if (!this.onGround() && this.getDeltaMovement().y < 0 && !(this.dives() && this.isInWater())) this.setDeltaMovement(this.getDeltaMovement().multiply(1, 0.6, 1));
+        if (this.floatsDown() && !this.onGround() && this.getDeltaMovement().y < 0 && !(this.dives() && this.isInWater())) this.setDeltaMovement(this.getDeltaMovement().multiply(1, 0.6, 1));
         if (this.level().isClientSide) this.smoke();
         super.aiStep();
     }

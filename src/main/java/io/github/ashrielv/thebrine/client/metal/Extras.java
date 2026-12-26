@@ -2,6 +2,8 @@ package io.github.ashrielv.thebrine.client.metal;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ashrielv.thebrine.TheBrine;
+import io.github.ashrielv.thebrine.metal.AluminumBlaze;
+import io.github.ashrielv.thebrine.metal.AluminumFlicker;
 import io.github.ashrielv.thebrine.metal.CopperBlaze;
 import io.github.ashrielv.thebrine.metal.CopperFlicker;
 import io.github.ashrielv.thebrine.metal.DawnstoneBlaze;
@@ -54,6 +56,8 @@ final class Extras {
             case TinBlaze tin -> shriek(tin, partialTick, poseStack, buffers);
             case ZincFlicker zinc -> ward(zinc, partialTick, poseStack, buffers);
             case ZincBlaze zinc -> cage(zinc, partialTick, age, poseStack, buffers);
+            case AluminumFlicker aluminum -> fan(aluminum, partialTick, poseStack, buffers);
+            case AluminumBlaze aluminum -> rotor(aluminum, partialTick, poseStack, buffers);
             default -> {
             }
         }
@@ -228,6 +232,47 @@ final class Extras {
             Light.glow(poseStack, buffers, middle, 2 + (1 - burst) * 2, Metal.ZINC.core, burst * 0.8F);
             Light.ring(poseStack, buffers, middle, new Vec3(0, 1, 0), 0.4F + (1 - burst) * 2.4F, 0.3F, Metal.ZINC.flame, burst * 0.9F);
         }
+    }
+
+    /** The blur of the fan, a tail of light behind the dart, and a ring on the ground where it came down. */
+    private static void fan(AluminumFlicker aluminum, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
+        if (!aluminum.moves().is(Move.LEAP)) return;
+        float t = aluminum.moves().ticks(partialTick);
+        Vec3 middle = new Vec3(0, 0.82, 0), heading = aluminum.heading();
+        switch (aluminum.moves().phase()) {
+            case 0 -> blur(poseStack, buffers, new Vec3(0, 0.62, 0), new Vec3(0, 1, 0), 0.62F, Ease.part(t, 5, AluminumFlicker.WIND) * 0.4F);
+            case 1 -> {
+                float share = t / AluminumFlicker.RISE;
+                Vec3 way = AluminumFlicker.slope(heading, share);
+                blur(poseStack, buffers, middle, way, 0.66F, 0.4F);
+                Light.wake(poseStack, buffers, middle, way.scale(-1), 0.6F, 1.6F * (1 - share), 4, t * 1.15F, 1.6F, Metal.ALUMINUM.flame, 0.5F);
+            }
+            case 2 -> blur(poseStack, buffers, middle, new Vec3(0, 1, 0), 0.66F, 0.4F * (1 - Ease.part(t, 0, 5)));
+            case 3 -> Light.wake(poseStack, buffers, middle.subtract(heading.scale(0.5)), heading.scale(-1), 0.42F, Math.min(t * 0.5F, 3), 4, t * 0.6F, 0.4F, Metal.ALUMINUM.flame, 0.55F);
+            default -> {
+                float fresh = Ease.hit(t, 0, 9);
+                Light.ring(poseStack, buffers, new Vec3(0, 0.06, 0), new Vec3(0, 1, 0), 0.3F + (1 - fresh) * 1.3F, 0.22F, Metal.ALUMINUM.flame, fresh * 0.9F);
+            }
+        }
+    }
+
+    /** What the eye makes of blades that turn too fast for it. */
+    private static void blur(PoseStack poseStack, MultiBufferSource buffers, Vec3 middle, Vec3 axis, float radius, float strength) {
+        Light.ring(poseStack, buffers, middle, axis, radius, 0.09F, Metal.ALUMINUM.flame, strength);
+        Light.ring(poseStack, buffers, middle, axis, radius * 0.6F, 0.24F, Metal.ALUMINUM.flame, strength * 0.4F);
+    }
+
+    /** Its rotor, and what it leaves in the air when it shoots past somebody. */
+    private static void rotor(AluminumBlaze aluminum, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
+        Vec3 middle = new Vec3(0, 0.9, 0), axis = aluminum.axis(partialTick), front = axis.scale(aluminum.slip(partialTick) < 0 ? -1 : 1);
+        blur(poseStack, buffers, middle.add(axis.scale(0.075)), axis, 0.6F, 0.14F + 0.14F * Math.min(aluminum.haste(partialTick), 1));
+        if (!aluminum.moves().is(Move.PASS)) return;
+        float t = aluminum.moves().ticks(partialTick);
+        if (aluminum.moves().phase() == 1) {
+            Light.wake(poseStack, buffers, middle, front.scale(-1), 0.75F, Math.min(t * 0.9F, 4.5F), 4, aluminum.rotor(partialTick), 0.8F, Metal.ALUMINUM.flame, 0.55F);
+            float burst = Ease.hit(t, 0, 7);
+            Light.ring(poseStack, buffers, middle.subtract(front.scale(t * 1.1)), front, 0.4F + (1 - burst) * 1.5F, 0.3F, Metal.ALUMINUM.core, burst * 0.9F);
+        } else if (aluminum.moves().phase() == 0) Light.glow(poseStack, buffers, middle, 1.6F, Metal.ALUMINUM.core, Ease.in(t, 0, AluminumBlaze.COIL) * 0.6F);
     }
 
     /** Where the middle of another entity is, seen from the feet of this one. */

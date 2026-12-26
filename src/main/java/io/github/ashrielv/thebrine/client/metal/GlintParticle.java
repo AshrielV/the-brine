@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine.client.metal;
 
 import io.github.ashrielv.thebrine.metal.Glint;
+import io.github.ashrielv.thebrine.metal.Metal;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
@@ -62,9 +63,12 @@ public class GlintParticle extends TextureSheetParticle {
     }
 
     private int burn(float age) {
-        if (age < 0.2F) return Light.mix(this.core, YELLOW, age * 5);
-        if (age < 0.42F) return Light.mix(YELLOW, ORANGE, (age - 0.2F) * 4.5F);
-        if (age < 0.7F) return Light.mix(ORANGE, this.color, (age - 0.42F) * 3.6F);
+        // Only that of iron looks like any other fire.
+        boolean iron = this.color == Metal.IRON.flame;
+        int hot = iron ? YELLOW : Light.mix(this.core, this.color, 0.4F), warm = iron ? ORANGE : this.color;
+        if (age < 0.2F) return Light.mix(this.core, hot, age * 5);
+        if (age < 0.42F) return Light.mix(hot, warm, (age - 0.2F) * 4.5F);
+        if (age < 0.7F) return Light.mix(warm, this.color, (age - 0.42F) * 3.6F);
         return Light.mix(this.color, SOOT, (age - 0.7F) * 2.6F);
     }
 
