@@ -179,7 +179,8 @@ public class AluminumBlaze extends MetalBlaze {
                 this.along = 0;
                 this.rammed.clear();
                 this.moves.nextPhase();
-                this.playSound(Content.ALUMINUM_PASS.get(), 1.4F, 1);
+                // From where it circles, it is loudest when it gets there.
+                level.playSound(null, this, Content.ALUMINUM_PASS.get(), this.getSoundSource(), 1.6F, 1);
                 this.rush();
             }
             case 1 -> {

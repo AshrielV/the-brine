@@ -263,5 +263,6 @@ To change what they drop, override the files in `data/the_brine/loot_table/entit
 - Bonk of the copper rods: made from a CC0 [recording](https://freesound.org/s/466202) by Harrisando.
 - Tin rods: made from two CC0 recordings, [one](https://freesound.org/s/489767) by nickronk123 for the rolling and [one](https://freesound.org/s/874532) by BenParamoreAudio for falling apart. The shriek of the tin blaze is made from scratch.
 - Zinc: made from four CC0 recordings. [A horse](https://freesound.org/s/479792) by craigsmith and [a pan](https://freesound.org/s/568786) by tomwilkinson for the snort, [two pipes](https://freesound.org/s/271170) by Zott820 for batting, and [a gate](https://freesound.org/s/571419) by FartMuffin for the cage.
+- Aluminum: made from four CC0 recordings. [A whirled tube](https://freesound.org/s/577327) by TRP for the take-off, [a stick](https://freesound.org/s/802461) by Sadiquecat for the dive, and [a pipe](https://freesound.org/s/327512) by DavidFrbr and [another stick](https://freesound.org/s/802449) by Sadiquecat for the pass.
 
 [GPL-3.0](LICENSE), like both of those mods.

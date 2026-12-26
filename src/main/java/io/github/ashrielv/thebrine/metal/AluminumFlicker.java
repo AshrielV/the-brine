@@ -168,7 +168,8 @@ public class AluminumFlicker extends MetalFlicker {
         if (target != null && this.moves.phase() != 3) this.watch(target);
         switch (this.moves.phase()) {
             case 0 -> {
-                if (ticks == 1) this.playSound(Content.ALUMINUM_WIND.get(), 0.8F, 1);
+                // It is loudest on the way up, and goes along with it.
+                if (ticks == 1) level.playSound(null, this, Content.ALUMINUM_WIND.get(), this.getSoundSource(), 1.1F, 1);
                 if (ticks < WIND) return;
                 Vec3 rise = target == null ? null : this.summit(target);
                 if (rise == null) {
@@ -178,7 +179,6 @@ public class AluminumFlicker extends MetalFlicker {
                 this.from = this.position();
                 this.headFor(rise);
                 this.moves.nextPhase();
-                this.playSound(Content.ALUMINUM_WIND.get(), 1, 1.4F);
                 this.fly(climb(rise, 1.0 / RISE));
             }
             case 1 -> {
@@ -197,7 +197,7 @@ public class AluminumFlicker extends MetalFlicker {
                 this.headFor(aim);
                 this.struck = false;
                 this.moves.nextPhase();
-                this.playSound(Content.ALUMINUM_DART.get(), 1, 1);
+                this.playSound(Content.ALUMINUM_DART.get(), 1.2F, 1);
                 this.fly(aim.scale(DIVE));
             }
             case 3 -> this.dive(level, target, ticks);

@@ -53,6 +53,8 @@ public final class Shots {
         else if (plan.equals("metalShots")) this.planMetals(List.of(System.getProperty("the_brine.scenes", "").split(",")));
         else this.planBubbles();
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> this.tick());
+        // It is muted, so this is the only way to know what would be heard, and whether the game can read it.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.sound.PlaySoundEvent event) -> this.hear(event.getOriginalSound()));
         // A golem in flames would hide what is done to it.
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.EntityTickEvent.Pre event) -> {
             if (event.getEntity() instanceof IronGolem) event.getEntity().clearFire();
@@ -768,6 +770,16 @@ String shown = "summon item_display %s 64.6 0.5 {item:{id:\"the_brine:%s\",count
         for (int i = 0; i < count; i++) {
             if (i == 0) this.add("%s_%02d".formatted(name, i), interval, action, commands);
             else this.add("%s_%02d".formatted(name, i), interval);
+        }
+    }
+
+    private void hear(net.minecraft.client.resources.sounds.SoundInstance sound) {
+        if (MC.level == null || !sound.getLocation().getNamespace().equals("the_brine") || sound.resolve(MC.getSoundManager()) == null || !sound.getSound().getLocation().getNamespace().equals("the_brine")) return;
+        try (var stream = new net.minecraft.client.sounds.JOrbisAudioStream(MC.getResourceManager().open(sound.getSound().getPath()))) {
+            float seconds = stream.readAll().remaining() / 2F / stream.getFormat().getSampleRate() / stream.getFormat().getChannels();
+            DevTest.LOG.info("HEARD at {}: {} from {}, {} s, volume {}, pitch {}, {}", MC.level.getGameTime(), sound.getLocation().getPath(), sound.getSound().getPath().getPath(), seconds, sound.getVolume(), sound.getPitch(), sound.getClass().getSimpleName());
+        } catch (java.io.IOException e) {
+            DevTest.LOG.error("Cannot read {}", sound.getSound().getPath(), e);
         }
     }
 
