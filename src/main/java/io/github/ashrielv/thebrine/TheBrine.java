@@ -6,8 +6,11 @@ import io.github.ashrielv.thebrine.entity.BlazeCooling;
 import io.github.ashrielv.thebrine.entity.Brine;
 import io.github.ashrielv.thebrine.entity.Flicker;
 import io.github.ashrielv.thebrine.metal.AluminumBlaze;
+import io.github.ashrielv.thebrine.metal.BoneBlaze;
 import io.github.ashrielv.thebrine.metal.CopperBlaze;
 import io.github.ashrielv.thebrine.metal.Metal;
+import io.github.ashrielv.thebrine.metal.Orders;
+import io.github.ashrielv.thebrine.metal.Raised;
 import io.github.ashrielv.thebrine.metal.Strength;
 import io.github.ashrielv.thebrine.metal.TinRod;
 import io.github.ashrielv.thebrine.metal.Truce;
@@ -40,6 +43,7 @@ public final class TheBrine {
             event.put(Content.BRINE.get(), Brine.createAttributes().build());
             event.put(Content.FLICKER.get(), Flicker.createAttributes().build());
             event.put(Content.TIN_ROD.get(), TinRod.createAttributes().build());
+            event.put(Content.BONE_BLAZE.get(), BoneBlaze.createAttributes().build());
             for (Metal metal : Metal.values()) {
                 event.put(Content.flicker(metal), Strength.ofFlicker(metal).build());
                 event.put(Content.blaze(metal), Strength.ofBlaze(metal).build());
@@ -74,6 +78,8 @@ public final class TheBrine {
         ZincFlicker.listen(NeoForge.EVENT_BUS);
         ZincBlaze.listen(NeoForge.EVENT_BUS);
         AluminumBlaze.listen(NeoForge.EVENT_BUS);
+        Orders.listen(NeoForge.EVENT_BUS);
+        Raised.listen(NeoForge.EVENT_BUS);
     }
 
     public static ResourceLocation id(String path) {

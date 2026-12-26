@@ -92,7 +92,7 @@ With [Legendary Survival Overhaul](https://www.curseforge.com/minecraft/mc-mods/
 
 ## Metal Flickers and blazes
 
-![The Flickers and blazes of lead, platinum, gold, iron, dawnstone, silver, copper, tin, zinc, aluminum, electrum and nickel](docs/metals.png)
+![The Flickers and blazes of lead, platinum, gold, iron, dawnstone, silver, copper, tin, zinc, aluminum, electrum, nickel and bronze](docs/metals.png)
 
 These need a mod with molten metals. [Embers Re-Ignited](https://www.curseforge.com/minecraft/mc-mods/embers-re-ignited) has all of them, but any other mod does as well if its fluids have the usual tags, such as `#c:molten_copper`. Without molten metal, they only come from spawn eggs.
 
@@ -100,7 +100,7 @@ These need a mod with molten metals. [Embers Re-Ignited](https://www.curseforge.
 - **Blaze:** feed your Flicker 10 buckets of the same molten metal. It does not matter whether it has bathed before. A bucket of another metal, or of lava, starts the count anew.
 - **Back:** a bucket of water turns a metal blaze into a Flicker of the same metal. Sneak for that with your own [copper](#copper) one.
 
-They never turn up in the wild, and metal blazes do not cool down outside the Nether. Everything else about [taming](#taming-one) and the [cold](#cold) stays the same, except that [copper](#copper), [tin](#tin), [zinc](#zinc), [aluminum](#aluminum), [electrum](#electrum) and [nickel](#nickel) have their own ways.
+They never turn up in the wild, and metal blazes do not cool down outside the Nether. Everything else about [taming](#taming-one) and the [cold](#cold) stays the same, except that [copper](#copper), [tin](#tin), [zinc](#zinc), [aluminum](#aluminum), [electrum](#electrum), [nickel](#nickel) and [bronze](#bronze) have their own ways.
 
 ![An attack of each of them](docs/metal_attacks.png)
 
@@ -118,6 +118,7 @@ They never turn up in the wild, and metal blazes do not cool down outside the Ne
 | **Aluminum** | 12 | Takes off like a helicopter and comes down on you like a dart for 5 damage. Then it stabs you for 2 and dances away. |
 | **Electrum** | 14 | Circles you and shoots lightning, 4 damage up to 14 blocks away. A shield does not stop it. Come too close, and it is somewhere else. |
 | **Nickel** | 14 | Stays far away and hits you with two of its rods, on magnetic tethers up to 24 blocks long. 3 damage each. If you hide behind a shield, they come from two sides at once. |
+| **Bronze** | 20 | Waits behind a cross of two rods and stops every blow from the front. Then no weapon of yours is ready for 3 seconds, and it slams you away for 4 damage, and 4 more if you hit a wall. |
 
 | | Health | Blaze |
 |---|---|---|
@@ -133,6 +134,7 @@ They never turn up in the wild, and metal blazes do not cool down outside the Ne
 | **Aluminum** | 22 | Swims through the air, shoots past you right above the ground for 7 damage, and tosses you up into the air. Shots bend away from it. |
 | **Electrum** | 22 | Shoots four rods into the ground and the ceiling around you and ties them together with lightning. Then all of them go through you at once, 4 damage each. |
 | **Nickel** | 26 | Pulls iron things and whole blocks to itself, keeps up to six of them in orbit, and shoots them at you. A sword hits as hard as it does in your hand, a block as hard as it is to mine. With nothing magnetic around it fights like the Flicker, with three rods. |
+| **Bronze** | 28 | Does not fight. It sends all monsters around it at you and keeps them from hurting each other. If there are fewer than 10, skeletons rise from the ground. |
 
 Wild gold ones help the monsters around them, tamed ones help you and your pets.
 
@@ -248,6 +250,26 @@ Bosses, wardens, elder guardians, shulkers, and mobs that are too big for the ca
 
 **Effects do nothing to either of them,** no matter whether they are good or bad. A shine runs over their body then, with a bright ping.
 
+### Bronze
+
+![A bronze Flicker stops a blow, four of them advance in a line, skeletons rise around the rods of a blaze, and bone blazes fight for the owner of a tame one](docs/bronze.png)
+
+**A Flicker lets you strike first.** It circles you slowly with only its eyes above the cross, and likes to have a wall behind it. A blow from the front does nothing but take your weapon out of the fight for 3 seconds, no matter which one you switch to. Its answer is a slam that throws you far back. Look away, and it slams you right away.
+
+**Then it stays on you.** It throws the cross at you again and again, 3 damage each, and catches it on its way back. Hit it, and it goes back to waiting. It is open from behind, and while the cross is in the air.
+
+**Several enemies make it nervous.** With three or more around it, it backs off with clanging snorts and sweeps the cross all the way around itself, up to 3.6 blocks far. Then it leaps on the weakest one and does not let go until that one is dead.
+
+**Shields make it angry.** After three blocked throws it snorts and attacks without a pause, and never goes back to waiting in that fight.
+
+**A blaze commands.** It strikes two rods together, and the sound flies to all monsters within 24 blocks. A bronze flame burns above those that heard it. They go for the target of the blaze and cannot hurt each other: arrows and explosions of the others only make the flame flash white. The blaze itself stays far away from you and a little higher up.
+
+**The dead fill the ranks.** With fewer than 10 monsters it tolls like a bell and sends out a rod for each one that is missing. A skeleton rises where a rod lands, every second one with a sword and a shield. The rod only returns when its skeleton is gone, so a blaze with a large army has few rods left. Without the blaze they all crumble. They drop nothing.
+
+**Flickers under its command fight together.** They walk toward you side by side with their crosses in front, and leap on the same weak target at the same moment.
+
+**A tame blaze scares monsters away** with the same sound. They run for 4 to 6 seconds, but about one in seven does not care. Its rods raise bone blazes that fight for you: 12 health, the skull of a skeleton, and rods of charred bone. Each fires a blue fire charge every 3 seconds, for 4 damage and 4 seconds of fire. With [Soul Fire'd](https://www.curseforge.com/minecraft/mc-mods/soul-fire-d) that is real soul fire. They crumble 5 seconds after the fight.
+
 ### Drops
 
 If any mod adds a rod of their metal, they drop that instead of Flickering Rods and blaze rods. They go by the common tag `c:rods/<metal>`, such as `c:rods/nickel`, so it does not matter which mod it is. If several mods have one, it is always the first one in the tag. Without any, they drop their usual rods.
@@ -274,12 +296,13 @@ With a data pack you can change these tags:
 - `#the_brine:guarded_ruins` (structures): what Brines guard.
 - `#the_brine:ocean_monuments` (structures): where a Brine keeps helping you. Monuments from YUNG's Better Ocean Monuments are included.
 - `#the_brine:magnetic_items` and `#the_brine:magnetic_blocks`: what nickel blazes pull to themselves. These are the lists of Alex's Caves, and whatever is added to the ones of that mod, `#alexscaves:ferromagnetic_items` and `#alexscaves:ferromagnetic_blocks`, counts as well.
+- `#the_brine:cannot_be_commanded` (entity types): who does not listen to bronze blazes. Bosses are in it, and Wardens and Elder Guardians.
 
 To change what they drop, override the files in `data/the_brine/loot_table/entities`.
 
 ## Building
 
-`./gradlew build` writes the jar to `build/libs`. `./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests runMetalmoreTests runFluidsTests runPetsTests runCopperTests runTinTests runZincTests runAluminumTests runElectrumTests runNickelTests` checks behavior, world generation and spawning on test servers. `./gradlew runAlexscavesTests` checks the game with Alex's Caves, once that mod and Citadel are in `run/alexscaves-tests/mods`, and `./gradlew runSurvivalTests` the one with Legendary Survival Overhaul in `run/survival-tests/mods`. `./gradlew runEmbersTests` needs Embers Re-Ignited, Create, Create Vintage and Create Crafts & Additions in `run/embers-tests/mods`, and `./gradlew runBeyondTests` The Beyond in `run/beyond-tests/mods`. `./gradlew runShots`, `runFlickerShots` and `runMetalShots` take screenshots in a real client. `art` has the scripts that made the animations, the textures and sounds of the Flicker, the textures of the metal ones, the pile and the bonk of the copper ones, and the sounds of the tin ones.
+`./gradlew build` writes the jar to `build/libs`. `./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests runMetalmoreTests runFluidsTests runPetsTests runCopperTests runTinTests runZincTests runAluminumTests runElectrumTests runNickelTests runBronzeTests` checks behavior, world generation and spawning on test servers. `./gradlew runAlexscavesTests` checks the game with Alex's Caves, once that mod and Citadel are in `run/alexscaves-tests/mods`, and `./gradlew runSurvivalTests` the one with Legendary Survival Overhaul in `run/survival-tests/mods`. `./gradlew runEmbersTests` needs Embers Re-Ignited, Create, Create Vintage, Create Crafts & Additions, and Soul Fire'd with Prometheus and Cobweb in `run/embers-tests/mods`, and `./gradlew runBeyondTests` The Beyond in `run/beyond-tests/mods`. `./gradlew runShots`, `runFlickerShots` and `runMetalShots` take screenshots in a real client. `art` has the scripts that made the animations, the textures and sounds of the Flicker, the textures of the metal ones, the pile and the bonk of the copper ones, and the sounds of the tin ones.
 
 ## Credits and license
 
@@ -288,6 +311,7 @@ To change what they drop, override the files in `data/the_brine/loot_table/entit
 - The lists of what is magnetic, and the tethers after the ones of its Galena Gauntlet: AlexModGuy, from Alex's Caves.
 - Embers: from [Dry Twigs](https://github.com/AshrielV/dry-twigs) by AshrielV, with their sounds.
 - The molten metals, and the shots, rays and fireballs of the dawnstone ones: from Embers Re-Ignited (MIT). The mod uses them if it is installed and does not contain any of it.
+- The soul fire of the bone blazes: from Soul Fire'd by Crystal Nest. The mod uses it if it is installed and does not contain any of it.
 - How the lightning of the electrum ones wanders: from [Kismet Lite](https://github.com/AshrielV/kismet-lite), and before that from Kismet by Scouter456 and Crydigo ([MIT](licenses/kismet.txt)).
 - Sounds of the Flicker: made from two CC0 recordings, [Fire Staff Sound Effects](https://opengameart.org/content/fire-staff-sound-effects) by LEGIT Audio and [Torch 3](https://freesound.org/s/848457) by lfyaudio.
 - Bonk of the copper rods: made from a CC0 [recording](https://freesound.org/s/466202) by Harrisando.

@@ -26,6 +26,9 @@
     "the_brine:electrum_blaze",
     "the_brine:nickel_flicker",
     "the_brine:nickel_blaze",
+    "the_brine:bronze_flicker",
+    "the_brine:bronze_blaze",
+    "the_brine:bone_blaze",
     "the_brine:tin_rod"
   ]
 }

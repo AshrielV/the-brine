@@ -13,6 +13,9 @@
 - Nickel Flickers, from molten nickel. They hit you from far away with two of their rods on magnetic tethers, from two sides at once if you hold up a shield. Hit the rods, and they take them back.
 - Nickel Blazes pull magnetic items and whole blocks to themselves and shoot them at you. Blocks go through you and are put on the ground behind you. With nothing magnetic around they fight like the Flicker, with three rods. What they can take is in two new tags, with the lists of Alex's Caves.
 - Effects do nothing to nickel ones. They shine and ping instead.
+- Bronze Flickers, from molten bronze. They wait behind a cross of two rods, stop your blow, slam you away, and stay on you until you hit them. They sweep away crowds, and shields make them furious.
+- Bronze Blazes command all monsters around them, which then cannot hurt each other, and raise skeletons if there are too few. Bronze Flickers under their command advance in a line of shields.
+- Tame Bronze Blazes scare monsters away and raise bone blazes, which fire blue fire charges. With Soul Fire'd these set real soul fire.
 - Copper Blazes can be filled with a bucket and emptied with an empty one, also with fluids that only exist in buckets. Sneak to shrink your own to a Flicker with a water bucket.
 - The stream of the Copper Blaze is drawn flat and in pixels, and splashes in the colors of its fluid where it hits.
 - Flickers and blazes drop the rod of their metal from any mod that has one, by its tag `c:rods/<metal>`, not only from Create Vintage and Create Crafts & Additions.

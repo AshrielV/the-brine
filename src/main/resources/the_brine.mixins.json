@@ -8,6 +8,7 @@
     "EntityMixin",
     "LevelMixin",
     "LivingEntityMixin",
+    "MobMixin",
     "MonsterMixin",
     "PlayerMixin",
     "StructureStartMixin"

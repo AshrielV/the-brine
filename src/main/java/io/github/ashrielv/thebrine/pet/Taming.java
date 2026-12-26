@@ -2,6 +2,7 @@ package io.github.ashrielv.thebrine.pet;
 
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.entity.Flicker;
+import io.github.ashrielv.thebrine.metal.BoneBlaze;
 import io.github.ashrielv.thebrine.metal.CopperBlaze;
 import io.github.ashrielv.thebrine.metal.Glint;
 import io.github.ashrielv.thebrine.metal.Metal;
@@ -50,7 +51,7 @@ public final class Taming {
 
     public static void listen(IEventBus bus) {
         bus.addListener((PlayerInteractEvent.EntityInteract event) -> {
-            if (!(event.getTarget() instanceof Mob mob) || !(mob instanceof Flicker || mob instanceof Blaze) || !mob.isAlive() || event.getEntity().isSpectator()) return;
+            if (!(event.getTarget() instanceof Mob mob) || !(mob instanceof Flicker || mob instanceof Blaze) || mob instanceof BoneBlaze || !mob.isAlive() || event.getEntity().isSpectator()) return;
             if (!interact(event.getEntity(), mob, event.getHand())) return;
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide));

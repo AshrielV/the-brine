@@ -48,6 +48,10 @@
     {
       "id": "#c:molten_nickel",
       "required": false
+    },
+    {
+      "id": "#c:molten_bronze",
+      "required": false
     }
   ]
 }

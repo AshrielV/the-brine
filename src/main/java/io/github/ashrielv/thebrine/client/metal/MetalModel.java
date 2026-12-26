@@ -3,6 +3,8 @@ package io.github.ashrielv.thebrine.client.metal;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.ashrielv.thebrine.TheBrine;
+import io.github.ashrielv.thebrine.metal.BronzeBlaze;
+import io.github.ashrielv.thebrine.metal.BronzeFlicker;
 import io.github.ashrielv.thebrine.metal.ElectrumBlaze;
 import io.github.ashrielv.thebrine.metal.MetalMob;
 import io.github.ashrielv.thebrine.metal.NickelMob;
@@ -24,12 +26,16 @@ import java.util.function.BiConsumer;
 /** A head and some rods that can go anywhere. What they do is up to the animations. */
 class MetalModel<T extends LivingEntity & MetalMob> extends EntityModel<T> {
     static final ModelLayerLocation LAYER = new ModelLayerLocation(TheBrine.id("metal"), "main");
+    /** The same with bones: they have knobs at both ends. */
+    static final ModelLayerLocation BONES = new ModelLayerLocation(TheBrine.id("metal"), "bones");
     private static final int DESIGNS = 4;
 
     /** What to draw of each part. */
     enum Pass {
         /** All that has not gone cold. */
-        NORMAL, HEAT, DULL
+        NORMAL, HEAT, DULL,
+        /** Only the head. */
+        HEAD
     }
 
     private final ModelPart head;
@@ -44,6 +50,17 @@ class MetalModel<T extends LivingEntity & MetalMob> extends EntityModel<T> {
         for (int i = 0; i < DESIGNS; i++) this.rods[i] = root.getChild("rod" + i);
         this.pose = new Pose(rods, hot);
         this.animation = animation;
+    }
+
+    static LayerDefinition createBones() {
+        MeshDefinition mesh = new MeshDefinition();
+        mesh.getRoot().addOrReplaceChild("head", CubeListBuilder.create().texOffs(0, 0).addBox(-4, -4, -4, 8, 8, 8), PartPose.ZERO);
+        for (int i = 0; i < DESIGNS; i++) {
+            int knobs = i % 2 * 5;
+            mesh.getRoot().addOrReplaceChild("rod" + i, CubeListBuilder.create().texOffs(8 * i, 16).addBox(-1, -4, -1, 2, 8, 2)
+                    .texOffs(32, 16 + knobs).addBox(-1.5F, -5, -1.5F, 3, 2, 3).texOffs(32, 21 - knobs).addBox(-1.5F, 3, -1.5F, 3, 2, 3), PartPose.ZERO);
+        }
+        return LayerDefinition.create(mesh, 64, 32);
     }
 
     static LayerDefinition createLayer() {
@@ -65,6 +82,8 @@ class MetalModel<T extends LivingEntity & MetalMob> extends EntityModel<T> {
         if (mob instanceof ZincFlicker zinc) ZincMotions.finish(zinc, moment);
         if (mob instanceof ElectrumBlaze electrum) ElectrumMotions.finish(electrum, moment);
         if (mob instanceof NickelMob nickel) NickelMotions.finish(nickel.arms(), moment);
+        if (mob instanceof BronzeFlicker bronze) BronzeMotions.finish(bronze, moment);
+        if (mob instanceof BronzeBlaze bronze) BronzeMotions.finish(bronze, moment);
     }
 
     @Override
@@ -77,6 +96,7 @@ class MetalModel<T extends LivingEntity & MetalMob> extends EntityModel<T> {
             Pose.Part part = this.pose.parts[i];
             float alpha = this.presence * switch (pass) {
                 case NORMAL -> part.dull >= 1 ? 0 : 1;
+                case HEAD -> i == this.pose.rods ? 1 : 0;
                 case HEAT -> part.heat * (1 - part.dull);
                 case DULL -> part.dull;
             };

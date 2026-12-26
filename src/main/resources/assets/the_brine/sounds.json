@@ -1071,5 +1071,236 @@
         "pitch": 1.1
       }
     ]
+  },
+  "entity.metal_flicker.bronze_clang": {
+    "subtitle": "subtitles.the_brine.metal_flicker.bronze_clang",
+    "sounds": [
+      {
+        "name": "minecraft:block.bell.use",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.6
+      }
+    ]
+  },
+  "entity.metal_flicker.bronze_slam": {
+    "subtitle": "subtitles.the_brine.metal_flicker.bronze_slam",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.strong",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.metal_flicker.bronze_hit": {
+    "subtitle": "subtitles.the_brine.metal_flicker.bronze_hit",
+    "sounds": [
+      {
+        "name": "minecraft:item.shield.block",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.metal_flicker.bronze_crash": {
+    "subtitle": "subtitles.the_brine.metal_flicker.bronze_crash",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.big_fall",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "entity.metal_flicker.bronze_throw": {
+    "subtitle": "subtitles.the_brine.metal_flicker.bronze_throw",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.throw",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "entity.metal_flicker.bronze_bounce": {
+    "subtitle": "subtitles.the_brine.metal_flicker.bronze_bounce",
+    "sounds": [
+      {
+        "name": "minecraft:block.anvil.land",
+        "type": "event",
+        "volume": 0.25,
+        "pitch": 1.8
+      }
+    ]
+  },
+  "entity.metal_flicker.bronze_catch": {
+    "subtitle": "subtitles.the_brine.metal_flicker.bronze_catch",
+    "sounds": [
+      {
+        "name": "minecraft:block.copper.place",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 1.1
+      }
+    ]
+  },
+  "entity.metal_flicker.bronze_snort": {
+    "subtitle": "subtitles.the_brine.metal_flicker.bronze_snort",
+    "sounds": [
+      {
+        "name": "minecraft:entity.horse.breathe",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.metal_flicker.bronze_swoop": {
+    "subtitle": "subtitles.the_brine.metal_flicker.bronze_swoop",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.sweep",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.metal_flicker.bronze_leap": {
+    "subtitle": "subtitles.the_brine.metal_flicker.bronze_leap",
+    "sounds": [
+      {
+        "name": "minecraft:entity.goat.long_jump",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 0.9
+      }
+    ]
+  },
+  "entity.metal_flicker.bronze_strike": {
+    "subtitle": "subtitles.the_brine.metal_flicker.bronze_strike",
+    "sounds": [
+      {
+        "name": "minecraft:item.mace.smash_air",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.3
+      }
+    ]
+  },
+  "entity.metal_flicker.bronze_call": {
+    "subtitle": "subtitles.the_brine.metal_flicker.bronze_call",
+    "sounds": [
+      {
+        "name": "minecraft:block.bell.use",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "entity.metal_flicker.bronze_toll": {
+    "subtitle": "subtitles.the_brine.metal_flicker.bronze_toll",
+    "sounds": [
+      {
+        "name": "minecraft:block.bell.use",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.metal_flicker.bronze_ward": {
+    "subtitle": "subtitles.the_brine.metal_flicker.bronze_ward",
+    "sounds": [
+      {
+        "name": "minecraft:block.bell.use",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 1.9
+      }
+    ]
+  },
+  "entity.metal_flicker.bronze_send": {
+    "subtitle": "subtitles.the_brine.metal_flicker.bronze_send",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.riptide_1",
+        "type": "event",
+        "volume": 0.4,
+        "pitch": 1.4
+      }
+    ]
+  },
+  "entity.metal_flicker.bronze_plant": {
+    "subtitle": "subtitles.the_brine.metal_flicker.bronze_plant",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.hit_ground",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.metal_flicker.bronze_light": {
+    "subtitle": "subtitles.the_brine.metal_flicker.bronze_light",
+    "sounds": [
+      {
+        "name": "minecraft:item.firecharge.use",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 1.3
+      }
+    ]
+  },
+  "entity.bone_blaze.rasp": {
+    "subtitle": "subtitles.the_brine.bone_blaze.rasp",
+    "sounds": [
+      {
+        "name": "minecraft:entity.skeleton.ambient",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.bone_blaze.hurt": {
+    "subtitle": "subtitles.the_brine.bone_blaze.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.skeleton.hurt",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.75
+      }
+    ]
+  },
+  "entity.bone_blaze.crumble": {
+    "subtitle": "subtitles.the_brine.bone_blaze.crumble",
+    "sounds": [
+      {
+        "name": "minecraft:entity.skeleton.death",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.75
+      }
+    ]
+  },
+  "entity.bone_blaze.puff": {
+    "subtitle": "subtitles.the_brine.bone_blaze.puff",
+    "sounds": [
+      {
+        "name": "minecraft:entity.blaze.shoot",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.6
+      }
+    ]
   }
 }

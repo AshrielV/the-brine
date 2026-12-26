@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.entity.Flicker;
+import io.github.ashrielv.thebrine.metal.BoneBlaze;
 import io.github.ashrielv.thebrine.metal.CopperMob;
 import io.github.ashrielv.thebrine.metal.ElectrumFlicker;
 import io.github.ashrielv.thebrine.metal.IronFlicker;
@@ -14,6 +15,7 @@ import io.github.ashrielv.thebrine.metal.MetalMob;
 import io.github.ashrielv.thebrine.metal.Move;
 import io.github.ashrielv.thebrine.metal.Veiled;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -41,17 +43,29 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
     private static final int FLICKER_LIGHT = 9;
 
     private final ResourceLocation texture;
-    private final boolean flicker;
+    private final boolean flicker, embers;
 
     private MetalRenderer(EntityRendererProvider.Context context, Metal metal, boolean flicker, int rods, BiConsumer<T, Moment> animation) {
-        super(context, new MetalModel<>(context.bakeLayer(MetalModel.LAYER), rods, flicker ? 1 : -1, animation), flicker ? 0.35F : 0.5F);
+        this(context, MetalModel.LAYER, metal.getSerializedName() + (flicker ? "_flicker" : "_blaze"), flicker, flicker, rods, animation);
         String name = "textures/entity/metal/" + metal.getSerializedName() + (flicker ? "_flicker" : "_blaze");
-        this.texture = TheBrine.id(name + ".png");
-        this.flicker = flicker;
-        this.addLayer(new Fire<>(this, name));
         if (metal == Metal.COPPER) this.addLayer(new Patina<>(this, name));
         if (metal == Metal.NICKEL) this.addLayer(new Shine<>(this));
         if (metal == Metal.ZINC && flicker) RidingBars.bake(context.bakeLayer(MetalModel.LAYER));
+    }
+
+    /** @param embers whether it glows only here and there, and not all over */
+    private MetalRenderer(EntityRendererProvider.Context context, ModelLayerLocation model, String name, boolean flicker, boolean embers, int rods, BiConsumer<T, Moment> animation) {
+        super(context, new MetalModel<>(context.bakeLayer(model), rods, flicker ? 1 : -1, animation), flicker ? 0.35F : 0.5F);
+        this.texture = TheBrine.id("textures/entity/metal/" + name + ".png");
+        this.flicker = flicker;
+        this.embers = embers;
+        this.addLayer(new Fire<>(this, "textures/entity/metal/" + name));
+    }
+
+    private static MetalRenderer<BoneBlaze> bones(EntityRendererProvider.Context context) {
+        MetalRenderer<BoneBlaze> renderer = new MetalRenderer<>(context, MetalModel.BONES, "bone_blaze", false, true, MetalBlaze.RODS, BlazeMotions::animate);
+        renderer.addLayer(new Skull(renderer));
+        return renderer;
     }
 
     public static void register(EntityRenderersEvent.RegisterRenderers event) {
@@ -67,10 +81,15 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
         event.registerEntityRenderer(Content.ELECTRUM_ROD.get(), ElectrumRodRenderer::new);
         event.registerEntityRenderer(Content.NICKEL_ROD.get(), NickelRodRenderer::new);
         event.registerEntityRenderer(Content.SCRAP.get(), ScrapRenderer::new);
+        event.registerEntityRenderer(Content.BRONZE_CROSS.get(), BronzeCrossRenderer::new);
+        event.registerEntityRenderer(Content.BRONZE_ROD.get(), BronzeRodRenderer::new);
+        event.registerEntityRenderer(Content.BONE_BLAZE.get(), MetalRenderer::bones);
+        event.registerEntityRenderer(Content.SOUL_CHARGE.get(), SoulChargeRenderer::new);
     }
 
     public static void registerModel(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(MetalModel.LAYER, MetalModel::createLayer);
+        event.registerLayerDefinition(MetalModel.BONES, MetalModel::createBones);
     }
 
     /** To be called when the player leaves a world. */
@@ -124,8 +143,9 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
 
     @Override
     protected int getBlockLightLevel(T mob, BlockPos pos) {
-        if (!this.flicker) return 15;
+        if (!this.embers) return 15;
         int light = super.getBlockLightLevel(mob, pos);
+        if (mob instanceof BoneBlaze) return Math.max(light, mob.moves().idle() ? 5 : 9);
         return isDoused(mob) ? light : Math.max(light, (int) ((mob.moves().idle() ? FLICKER_LIGHT : 13) * brightness(mob, 1)));
     }
 
@@ -166,6 +186,20 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
         }
     }
 
+    /** The head of a bone blaze is that of a skeleton, however those look in the resource pack at hand. */
+    private static class Skull extends RenderLayer<BoneBlaze, MetalModel<BoneBlaze>> {
+        private static final RenderType SKELETON = RenderType.entityCutoutNoCull(ResourceLocation.withDefaultNamespace("textures/entity/skeleton/skeleton.png"));
+
+        Skull(MetalRenderer<BoneBlaze> renderer) {
+            super(renderer);
+        }
+
+        @Override
+        public void render(PoseStack poseStack, MultiBufferSource buffers, int light, BoneBlaze mob, float limbSwing, float limbSwingAmount, float partialTick, float age, float headYaw, float headPitch) {
+            if (!mob.isInvisible()) this.getParentModel().draw(poseStack, buffers.getBuffer(SKELETON), light, LivingEntityRenderer.getOverlayCoords(mob, 0), -1, MetalModel.Pass.HEAD);
+        }
+    }
+
     /** What glows: the embers of a Flicker, the heat of an attack, and the rods that have gone cold. */
     private static class Fire<T extends Mob & MetalMob> extends RenderLayer<T, MetalModel<T>> {
         private final MetalRenderer<T> renderer;
@@ -177,8 +211,8 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
             super(renderer);
             this.renderer = renderer;
             this.heat = RenderType.entityTranslucentEmissive(TheBrine.id(name + "_heat.png"));
-            this.embers = renderer.flicker ? RenderType.eyes(TheBrine.id(name + "_glow.png")) : null;
-            this.dull = renderer.flicker ? null : RenderType.entityTranslucent(TheBrine.id(name + "_dull.png"));
+            this.embers = renderer.embers ? RenderType.eyes(TheBrine.id(name + "_glow.png")) : null;
+            this.dull = renderer.embers ? null : RenderType.entityTranslucent(TheBrine.id(name + "_dull.png"));
         }
 
         @Override

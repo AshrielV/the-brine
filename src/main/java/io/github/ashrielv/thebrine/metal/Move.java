@@ -74,7 +74,25 @@ public enum Move {
     /** Nickel: strikes from far away with rods on magnetic tethers. */
     REACH,
     /** Nickel blaze: puts something above its head and shoots it. */
-    HEAVE;
+    HEAVE,
+    /** Bronze Flicker: beats a blow aside with its cross. */
+    PARRY,
+    /** Bronze Flicker: rams somebody with the cross, who flies away. */
+    SLAM,
+    /** Bronze Flicker: throws the cross, which bounces back. */
+    TOSS,
+    /** Bronze Flicker: beats its rods together and snorts. */
+    CLANGOR,
+    /** Bronze Flicker: swings the cross all the way around itself. */
+    SWOOP,
+    /** Bronze Flicker: leaps on somebody and does not let go of them. */
+    POUNCE,
+    /** Bronze blaze: claps two rods together, and everybody hears it. */
+    CALL,
+    /** Bronze blaze: rings like a bell and sends out rods that raise the dead. */
+    TOLL,
+    /** Bone blaze: one quick charge of blue fire. */
+    PUFF;
 
     private static final Move[] ALL = values();
 

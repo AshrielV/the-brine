@@ -146,7 +146,7 @@ public final class Shots {
         if (has.test("lineup")) {
             List<String> summons = new ArrayList<>(List.of("tp @s 0.5 63 -7 0 4"));
             for (var metal : io.github.ashrielv.thebrine.metal.Metal.values()) {
-                double x = 9 - metal.ordinal() * 1.6;
+                double x = 9.6 - metal.ordinal() * 1.5;
                 summons.add("summon the_brine:%s_blaze %s 64.3 3 ".formatted(metal.getSerializedName(), x) + turned.formatted(180));
                 summons.add("summon the_brine:%s_flicker %s 63 0 ".formatted(metal.getSerializedName(), x) + turned.formatted(180));
             }
@@ -158,8 +158,9 @@ public final class Shots {
         if (has.test("eggs")) {
             for (String kind : List.of("flicker", "blaze")) {
                 List<String> items = new ArrayList<>(List.of("gamemode creative", "clear @s"));
+                // There are only nine slots, so the newest ones win.
                 for (var metal : io.github.ashrielv.thebrine.metal.Metal.values())
-                    items.add("item replace entity @s hotbar.%d with the_brine:%s_%s_spawn_egg".formatted(metal.ordinal(), metal.getSerializedName(), kind));
+                    items.add("item replace entity @s hotbar.%d with the_brine:%s_%s_spawn_egg".formatted(Math.floorMod(metal.ordinal() - 5, 9), metal.getSerializedName(), kind));
                 this.add("eggs_" + kind, 30, items.toArray(String[]::new));
             }
             this.add(null, 5, "clear @s", "gamemode spectator");
@@ -231,6 +232,7 @@ public final class Shots {
         this.planAluminum(has);
         this.planElectrum(has);
         this.planNickel(has);
+        this.planBronze(has);
         if (has.test("dawnstone_comet")) {
             this.wipe();
             this.add(null, 5, "tp @s -2.4 63.8 -5 0 -4");
@@ -655,6 +657,102 @@ public final class Shots {
                 });
             }
             this.add(null, 2, "time set 6000", "fill -16 62 -16 16 62 16 smooth_stone");
+        }
+    }
+
+    /** What only those of bronze do. */
+    private void planBronze(java.util.function.Predicate<String> has) {
+        var bronze = io.github.ashrielv.thebrine.metal.Metal.BRONZE;
+        String clean = "fill -16 63 -16 16 80 16 air replace smooth_stone", foe = "{NoAI:1b,Silent:1b,Rotation:[%sf,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900}]}";
+        if (has.test("bronze_look")) {
+            this.wipe();
+            this.add(null, 5, clean, "tp @s 0.5 63.3 -3.4 0 4", "time set 6000");
+            this.add("bronze_look", 30, "summon the_brine:bronze_flicker 2 63 0.5 {NoAI:1b,Rotation:[160f,0f]}", "summon the_brine:bronze_blaze 0.4 63.4 0.5 {NoAI:1b,Rotation:[180f,0f]}", "summon the_brine:bone_blaze -1.4 63.4 0.5 {NoAI:1b,Rotation:[200f,0f]}");
+            this.add("bronze_look_night", 10, "time set 18000");
+            this.add(null, 2, "time set 6000");
+        }
+        // One move at a time, seen from the front and from the side.
+        for (String name : List.of("guard", "parry", "slam", "toss", "clangor", "swoop", "pounce")) for (boolean front : new boolean[]{true, false}) {
+            String scene = "bronze_" + name + (front ? "_front" : "_side");
+            if (!has.test(scene) && !has.test("bronze_" + name)) continue;
+            this.wipe();
+            double away = name.equals("pounce") ? 5 : name.equals("swoop") ? 5.5 : 2.2;
+            this.add(null, 5, clean, "tp @s 0.5 66 -11.5 0 12", "time set 6000");
+            this.add(null, 25, "summon the_brine:bronze_flicker 0 63 0.5 {Rotation:[-90f,0f]}", "summon iron_golem %s 63 0.5 ".formatted(2.4 + (name.equals("pounce") || name.equals("toss") ? 4 : 0)) + foe.formatted(90));
+            for (int i = 0; i < 44; i++) {
+                int shot = i;
+                this.add("%s_%03d".formatted(scene, i), 1, level -> {
+                    var mob = metalMob(level, bronze, false);
+                    mob.setTarget(golem(level));
+                    if (shot == 8 && !name.equals("guard")) {
+                        if (name.equals("parry")) mob.hurt(level.damageSources().mobAttack(golem(level)), 3);
+                        else force((io.github.ashrielv.thebrine.metal.MetalMob) mob, io.github.ashrielv.thebrine.metal.Move.valueOf(name.toUpperCase(java.util.Locale.ROOT)));
+                    }
+                    float yaw = mob.yHeadRot + (front ? 28 : 90);
+                    var ahead = net.minecraft.world.phys.Vec3.directionFromRotation(0, yaw).scale(away);
+                    level.players().get(0).teleportTo(level, mob.getX() + ahead.x, name.equals("swoop") ? 64.2 : 62.4, mob.getZ() + ahead.z, yaw + 180, name.equals("swoop") ? 22 : 6);
+                });
+            }
+        }
+        // The camera, ticks until the first picture, pictures, ticks between them, others that are there, and what is forced on the blaze.
+        for (Object[] scene : new Object[][]{{"bronze_call", "tp @s 0.5 67 -10.5 0 16", 1, 60, 1, 5, "CALL", false}, {"bronze_toll", "tp @s 0.5 67.5 -11.5 0 20", 1, 130, 2, 0, "TOLL", false}, {"bronze_toll_night", "tp @s 0.5 67.5 -11.5 0 20", 1, 130, 2, 0, "TOLL", false}, {"bronze_call_close", "", 1, 34, 1, 0, "CALL", false},
+                {"bronze_toll_close", "", 1, 90, 1, 0, "TOLL", false}, {"bronze_conduct_close", "", 60, 44, 1, 5, "CALL", false}, {"bronze_bones", "tp @s 0.5 67.5 -11.5 0 20", 1, 130, 2, 0, "TOLL", true}}) {
+            String name = (String) scene[0];
+            if (!has.test(name)) continue;
+            boolean close = ((String) scene[1]).isEmpty(), tame = (boolean) scene[7];
+            this.wipe();
+            this.add(null, 5, clean, "tp @s 0.5 66 -11.5 0 12", "time set " + (name.endsWith("night") ? 18000 : 6000));
+            List<String> summons = new ArrayList<>(List.of("summon iron_golem 9 63 0.5 " + foe.formatted(90)));
+            for (int i = 0; i < (int) scene[5]; i++) summons.add("summon %s %s 63 %s {Rotation:[-90f,0f],Silent:1b}".formatted(List.of("husk", "skeleton", "creeper", "zombie", "spider").get(i), -6 + i * 1.6, i % 2 * 5 - 2));
+            this.add(null, 2, summons.toArray(String[]::new));
+            this.add(null, (int) scene[2], level -> {
+                var blaze = Content.blaze(bronze).create(level);
+                blaze.moveTo(-3, 63.5, 1, -90, 0);
+                if (tame) blaze.setData(Content.BOND, new io.github.ashrielv.thebrine.pet.Bond(java.util.UUID.randomUUID(), io.github.ashrielv.thebrine.pet.Bond.Order.FOLLOW, blaze.blockPosition(), 0, java.util.Optional.empty()));
+                level.addFreshEntity(blaze);
+                blaze.setTarget(golem(level));
+            });
+            for (int i = 0; i < (int) scene[3]; i++) {
+                boolean first = i == 0 && !name.equals("bronze_conduct_close");
+                this.add("%s_%03d".formatted(name, i), (int) scene[4], level -> {
+                    var mob = metalMob(level, bronze, true);
+                    mob.setTarget(golem(level));
+                    if (first) force((io.github.ashrielv.thebrine.metal.MetalMob) mob, io.github.ashrielv.thebrine.metal.Move.valueOf((String) scene[6]));
+                    if (!close) return;
+                    var ahead = net.minecraft.world.phys.Vec3.directionFromRotation(0, mob.yHeadRot + 20).scale(3.4);
+                    level.players().get(0).teleportTo(level, mob.getX() + ahead.x, mob.getY() - 0.7, mob.getZ() + ahead.z, mob.yHeadRot + 20 + 180, 0);
+                });
+            }
+            this.add(null, 2, "time set 6000");
+        }
+        if (has.test("bronze_puff")) {
+            this.wipe();
+            this.add(null, 5, clean, "tp @s 0.5 64.5 -5 0 6", "time set 6000");
+            this.add(null, 5, "summon the_brine:bone_blaze -3 63.4 0.5 {Rotation:[-90f,0f]}", "summon iron_golem 5 63 0.5 " + foe.formatted(90));
+            for (int i = 0; i < 40; i++) this.add("bronze_puff_%03d".formatted(i), 1, level -> level.getEntities(Content.BONE_BLAZE.get(), mob -> true).get(0).setTarget(golem(level)));
+        }
+        if (has.test("bronze_flash")) {
+            // The sound on its way to them, and what happens when one of them hits another.
+            this.wipe();
+            this.add(null, 5, clean, "tp @s -0.6 64 -5 0 2", "time set 18000");
+            this.add(null, 5, "summon iron_golem 9 63 0.5 " + foe.formatted(90), "summon husk 0 63 0.5 {Silent:1b,Rotation:[180f,0f],attributes:[{id:\"minecraft:generic.movement_speed\",base:0}]}", "summon creeper 2 63 0.5 {Silent:1b,Rotation:[180f,0f],attributes:[{id:\"minecraft:generic.movement_speed\",base:0}]}", "summon the_brine:bronze_blaze -4.5 63.5 1 {Rotation:[-90f,0f]}");
+            for (int i = 0; i < 60; i++) {
+                int shot = i;
+                this.add("bronze_flash_%03d".formatted(i), 1, level -> {
+                    var blaze = metalMob(level, bronze, true);
+                    blaze.setTarget(golem(level));
+                    if (shot == 0) force((io.github.ashrielv.thebrine.metal.MetalMob) blaze, io.github.ashrielv.thebrine.metal.Move.CALL);
+                    var husk = level.getEntities(EntityType.HUSK, entity -> true).get(0);
+                    if (shot == 40) husk.hurt(level.damageSources().mobAttack(level.getEntities(EntityType.CREEPER, entity -> true).get(0)), 3);
+                });
+            }
+            this.add(null, 2, "time set 6000");
+        }
+        for (String name : List.of("bronze_line", "bronze_line_low")) if (has.test(name)) {
+            this.wipe();
+            this.add(null, 5, clean, name.endsWith("low") ? "tp @s 5.5 62.6 -3 55 0" : "tp @s 0.5 67.5 -10.5 0 24", "time set 6000");
+            this.add(null, 20, "summon iron_golem 7 63 0.5 " + foe.formatted(90), "summon the_brine:bronze_blaze -9 63.4 0.5 {Rotation:[-90f,0f]}", "summon the_brine:bronze_flicker -6 63 -3 {Rotation:[-90f,0f]}", "summon the_brine:bronze_flicker -7 63 0 {Rotation:[-90f,0f]}", "summon the_brine:bronze_flicker -6 63 3 {Rotation:[-90f,0f]}", "summon the_brine:bronze_flicker -8 63 5 {Rotation:[-90f,0f]}");
+            for (int i = 0; i < 90; i++) this.add("%s_%03d".formatted(name, i), 3, level -> metalMob(level, bronze, true).setTarget(golem(level)));
         }
     }
 

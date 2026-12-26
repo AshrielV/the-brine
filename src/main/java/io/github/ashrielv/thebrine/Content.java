@@ -12,6 +12,12 @@ import io.github.ashrielv.thebrine.entity.Wave;
 import io.github.ashrielv.thebrine.metal.AluminumBlaze;
 import io.github.ashrielv.thebrine.metal.AluminumFlicker;
 import io.github.ashrielv.thebrine.metal.Arc;
+import io.github.ashrielv.thebrine.metal.BoneBlaze;
+import io.github.ashrielv.thebrine.metal.BronzeBlaze;
+import io.github.ashrielv.thebrine.metal.BronzeCross;
+import io.github.ashrielv.thebrine.metal.BronzeFlicker;
+import io.github.ashrielv.thebrine.metal.BronzeRod;
+import io.github.ashrielv.thebrine.metal.Chime;
 import io.github.ashrielv.thebrine.metal.CopperBlaze;
 import io.github.ashrielv.thebrine.metal.CopperFlicker;
 import io.github.ashrielv.thebrine.metal.DawnstoneBlaze;
@@ -38,13 +44,17 @@ import io.github.ashrielv.thebrine.metal.Mote;
 import io.github.ashrielv.thebrine.metal.NickelBlaze;
 import io.github.ashrielv.thebrine.metal.NickelFlicker;
 import io.github.ashrielv.thebrine.metal.NickelRod;
+import io.github.ashrielv.thebrine.metal.Orders;
 import io.github.ashrielv.thebrine.metal.OxidizedPile;
 import io.github.ashrielv.thebrine.metal.PlatinumBlaze;
 import io.github.ashrielv.thebrine.metal.PlatinumFlicker;
+import io.github.ashrielv.thebrine.metal.Raised;
+import io.github.ashrielv.thebrine.metal.Rattled;
 import io.github.ashrielv.thebrine.metal.Scrap;
 import io.github.ashrielv.thebrine.metal.SilverBlaze;
 import io.github.ashrielv.thebrine.metal.SilverFlicker;
 import io.github.ashrielv.thebrine.metal.SilverSpike;
+import io.github.ashrielv.thebrine.metal.SoulCharge;
 import io.github.ashrielv.thebrine.metal.TinBlaze;
 import io.github.ashrielv.thebrine.metal.TinFlicker;
 import io.github.ashrielv.thebrine.metal.TinRod;
@@ -137,6 +147,7 @@ public final class Content {
         metal(Metal.ALUMINUM, AluminumFlicker::new, AluminumBlaze::new);
         metal(Metal.ELECTRUM, ElectrumFlicker::new, ElectrumBlaze::new);
         metal(Metal.NICKEL, NickelFlicker::new, NickelBlaze::new);
+        metal(Metal.BRONZE, BronzeFlicker::new, BronzeBlaze::new);
     }
 
     public static final DeferredHolder<EntityType<?>, EntityType<MoltenGlob>> MOLTEN_GLOB = projectile("molten_glob", MoltenGlob::new, 0.5F);
@@ -154,6 +165,15 @@ public final class Content {
             EntityType.Builder.<NickelRod>of(NickelRod::new, MobCategory.MISC).sized(0.6F, 0.6F).fireImmune().clientTrackingRange(8).updateInterval(1).noSummon().build(id.toString()));
     public static final DeferredHolder<EntityType<?>, EntityType<Scrap>> SCRAP = ENTITIES.register("scrap", id ->
             EntityType.Builder.<Scrap>of(Scrap::new, MobCategory.MISC).sized(0.7F, 0.7F).fireImmune().clientTrackingRange(8).updateInterval(1).noSummon().build(id.toString()));
+
+    /** Spinning flat through the air. */
+    public static final DeferredHolder<EntityType<?>, EntityType<BronzeCross>> BRONZE_CROSS = projectile("bronze_cross", BronzeCross::new, 0.5F);
+    public static final DeferredHolder<EntityType<?>, EntityType<BronzeRod>> BRONZE_ROD = ENTITIES.register("bronze_rod", id ->
+            EntityType.Builder.<BronzeRod>of(BronzeRod::new, MobCategory.MISC).sized(0.4F, 0.8F).fireImmune().clientTrackingRange(8).updateInterval(1).noSummon().build(id.toString()));
+    /** Only a tame bronze blaze raises them, and they are gone when that has no use for them any more. */
+    public static final DeferredHolder<EntityType<?>, EntityType<BoneBlaze>> BONE_BLAZE = ENTITIES.register("bone_blaze", id ->
+            EntityType.Builder.of(BoneBlaze::new, MobCategory.MONSTER).sized(0.6F, 1.8F).eyeHeight(1.53F).fireImmune().clientTrackingRange(8).build(id.toString()));
+    public static final DeferredHolder<EntityType<?>, EntityType<SoulCharge>> SOUL_CHARGE = projectile("soul_charge", SoulCharge::new, 0.35F);
 
     public static final DeferredItem<Item> BRINE_SPAWN_EGG = ITEMS.register("brine_spawn_egg", () ->
             new DeferredSpawnEggItem(BRINE, 0x03CDFF, 0x00CC99, new Item.Properties()));
@@ -287,6 +307,27 @@ public final class Content {
     public static final DeferredHolder<SoundEvent, SoundEvent> NICKEL_RING = sound("entity.metal_flicker.nickel_ring");
     public static final DeferredHolder<SoundEvent, SoundEvent> NICKEL_HURL = sound("entity.metal_flicker.nickel_hurl");
     public static final DeferredHolder<SoundEvent, SoundEvent> NICKEL_THUD = sound("entity.metal_flicker.nickel_thud");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BRONZE_CLANG = sound("entity.metal_flicker.bronze_clang");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BRONZE_SLAM = sound("entity.metal_flicker.bronze_slam");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BRONZE_HIT = sound("entity.metal_flicker.bronze_hit");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BRONZE_CRASH = sound("entity.metal_flicker.bronze_crash");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BRONZE_THROW = sound("entity.metal_flicker.bronze_throw");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BRONZE_BOUNCE = sound("entity.metal_flicker.bronze_bounce");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BRONZE_CATCH = sound("entity.metal_flicker.bronze_catch");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BRONZE_SNORT = sound("entity.metal_flicker.bronze_snort");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BRONZE_SWOOP = sound("entity.metal_flicker.bronze_swoop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BRONZE_LEAP = sound("entity.metal_flicker.bronze_leap");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BRONZE_STRIKE = sound("entity.metal_flicker.bronze_strike");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BRONZE_CALL = sound("entity.metal_flicker.bronze_call");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BRONZE_TOLL = sound("entity.metal_flicker.bronze_toll");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BRONZE_WARD = sound("entity.metal_flicker.bronze_ward");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BRONZE_SEND = sound("entity.metal_flicker.bronze_send");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BRONZE_PLANT = sound("entity.metal_flicker.bronze_plant");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BRONZE_LIGHT = sound("entity.metal_flicker.bronze_light");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BONE_RASP = sound("entity.bone_blaze.rasp");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BONE_HURT = sound("entity.bone_blaze.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BONE_CRUMBLE = sound("entity.bone_blaze.crumble");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BONE_PUFF = sound("entity.bone_blaze.puff");
 
     /** A bubble that also survives out of the water, unlike vanilla's. */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> BUBBLE = PARTICLES.register("bubble", () -> new SimpleParticleType(false));
@@ -300,6 +341,8 @@ public final class Content {
     public static final DeferredHolder<ParticleType<?>, Droplet.Type> DROPLET = PARTICLES.register("droplet", Droplet.Type::new);
     /** The lightning of the electrum ones. */
     public static final DeferredHolder<ParticleType<?>, Arc.Type> ARC = PARTICLES.register("arc", Arc.Type::new);
+    /** The sound of a bronze blaze, on its way to somebody. */
+    public static final DeferredHolder<ParticleType<?>, Chime.Type> CHIME = PARTICLES.register("chime", Chime.Type::new);
 
     public static final DeferredHolder<MobEffect, PinnedEffect> PINNED = EFFECTS.register("pinned", PinnedEffect::new);
     public static final DeferredHolder<MobEffect, BubbledEffect> BUBBLED = EFFECTS.register("bubbled", BubbledEffect::new);
@@ -324,6 +367,24 @@ public final class Content {
             AttachmentType.<Drench>builder(() -> {
                 throw new IllegalStateException("dry");
             }).sync(Drench.STREAM_CODEC).build());
+    /** On players whose blow a bronze Flicker has beaten aside. Never ask for it without checking, there is no default. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Rattled>> RATTLED = ATTACHMENTS.register("rattled", () ->
+            AttachmentType.<Rattled>builder(() -> {
+                throw new IllegalStateException("steady");
+            }).sync(Rattled.STREAM_CODEC).build());
+    /** On those under the command of a bronze blaze. Not saved, as neither is the command. Never ask for it without checking, there is no default. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Orders>> ORDERS = ATTACHMENTS.register("orders", () ->
+            AttachmentType.<Orders>builder(() -> {
+                throw new IllegalStateException("on its own");
+            }).sync(Orders.STREAM_CODEC).build());
+    /** On what a bronze blaze has raised. Never ask for it without checking, there is no default. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Raised>> RAISED = ATTACHMENTS.register("raised", () ->
+            AttachmentType.<Raised>builder(() -> {
+                throw new IllegalStateException("born");
+            }).serialize(Raised.CODEC).sync(Raised.STREAM_CODEC).build());
+    /** On monsters that run from a tame bronze blaze: until when. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> AFRAID = ATTACHMENTS.register("afraid", () ->
+            AttachmentType.builder(() -> 0L).build());
     /** On blazes: for how many ticks they have been away from the Nether. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> COOLING = ATTACHMENTS.register("cooling", () ->
             AttachmentType.builder(() -> 0).serialize(Codec.INT).build());
@@ -346,6 +407,10 @@ public final class Content {
     public static final ResourceKey<DamageType> POMMEL = ResourceKey.create(Registries.DAMAGE_TYPE, TheBrine.id("pommel"));
     public static final ResourceKey<DamageType> HURLED = ResourceKey.create(Registries.DAMAGE_TYPE, TheBrine.id("hurled"));
 
+    /** A wall in the way of somebody whom a bronze Flicker has sent flying, and the blue fire of a bone blaze. */
+    public static final ResourceKey<DamageType> SLAMMED = ResourceKey.create(Registries.DAMAGE_TYPE, TheBrine.id("slammed"));
+    public static final ResourceKey<DamageType> SOUL_CHARGE_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, TheBrine.id("soul_charge"));
+
     /** What a zinc Flicker takes in for somebody else. */
     public static final ResourceKey<DamageType> STRAIN = ResourceKey.create(Registries.DAMAGE_TYPE, TheBrine.id("strain"));
 
@@ -353,6 +418,8 @@ public final class Content {
     public static final TagKey<EntityType<?>> TOO_BIG_TO_GUARD = TagKey.create(Registries.ENTITY_TYPE, TheBrine.id("too_big_to_guard"));
     public static final TagKey<EntityType<?>> CANNOT_BE_CAGED = TagKey.create(Registries.ENTITY_TYPE, TheBrine.id("cannot_be_caged"));
     public static final TagKey<EntityType<?>> CANNOT_BE_BATTED = TagKey.create(Registries.ENTITY_TYPE, TheBrine.id("cannot_be_batted"));
+    /** Who does not care what a bronze blaze wants, and is not afraid of it either. */
+    public static final TagKey<EntityType<?>> CANNOT_BE_COMMANDED = TagKey.create(Registries.ENTITY_TYPE, TheBrine.id("cannot_be_commanded"));
 
     /** What a nickel blaze can pick up and tear out: the lists of Alex's Caves, and whatever anybody adds to those or to these. */
     public static final TagKey<Item> MAGNETIC_ITEMS = TagKey.create(Registries.ITEM, TheBrine.id("magnetic_items"));

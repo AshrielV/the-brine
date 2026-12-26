@@ -9,6 +9,9 @@ of vanilla's, but are drawn from scratch.
 <metal>_glob.png                                           a drop of it
 copper_<kind>_patina_1.png to _8.png                       the green that grows on copper under water, drawn on top
 copper_<kind>_blank.png                                    its eyes without pupils, for when it lies in pieces
+bone_blaze.png, _glow.png, _heat.png                       the charred bones of a dead one, the blue embers in them, and all of it when it
+                                                           spits fire. Its skull comes from the game, so only its glow is in here
+soul_charge.png                                            the fire that it spits, in four frames
 """
 import math
 import os
@@ -34,6 +37,7 @@ RAMPS = {
     'aluminum': ('26283a 484c60 7c7686 bd8d86 e8a693 f7d0bb fff3e8', 'c97766 dd9585 eba993 f5bca6 fbd3c0 ffe8da fffaf2'.split()),
     'electrum': ('2a2a1c 55533a 8c8750 c8bb62 efe07a fff999 fdffd6', 'c9b65f e0cc66 f4e984 fff48f fffab0 ffffd8 ffffff'.split()),
     'nickel': ('242219 48463a 737059 a8a270 cfcb9a e6e3c0 fbfae6', 'a8a270 b7b783 cdc994 dddaa6 ebecc6 f8f7e0 ffffff'.split()),
+    'bronze': ('2a1b0d 543818 82592a ad7c39 cf9c52 e8c27e f8e6bd', 'b0742c cf9140 e6ab57 f4c67a fadca0 fff0cc fffbee'.split()),
     'zinc': ('1c211b 3b423a 5e6356 868974 a3ab96 b5d1ba e4f7e2', '686c5d 999985 adbfa0 b5d1ba cfe8cf e6f8e2 ffffff'.split()),
 }
 # What copper looks like when it is exposed, weathered and oxidized, each from the dark parts to the bright ones.
@@ -298,6 +302,93 @@ def pinned():
     save(image, 'pinned', os.path.join(flicker.OUT, 'mob_effect'))
 
 
+def chime():
+    """The sound of a bronze blaze: rings of pixels that spread from a bright middle, one after the other."""
+    ramp = RAMPS['bronze'][0].split()
+    for frame in range(6):
+        image = Image.new('RGBA', (16, 16))
+        for y in range(16):
+            for x in range(16):
+                d = math.hypot(x - 7.5, y - 7.5)
+                if d < 1.6: image.putpixel((x, y), rgb(ramp[6]))
+                for ring in range(2):
+                    radius = 2.2 + (frame / 6 + ring) * 2.7
+                    if abs(d - radius) < 0.56:
+                        # The outer ones are cooler, and have gaps.
+                        level = 6 - round((radius - 2) * 0.62)
+                        if radius > 5.4 and (x * 3 + y * 5) % 4 == 0: continue
+                        image.putpixel((x, y), rgb(ramp[max(3, level)]))
+        save(image, f'chime_{frame}', PARTICLES)
+
+
+SOUL = '0b2a33 0f5560 12868c 1fc3c9 6fe6e4 b9fbf6 f3ffff'.split()
+
+
+def bones():
+    """Charred in the middle and pale at the ends, with embers in the cracks. Each rod is a shaft at (8 * i, 16) with two knobs of (3, 2, 3) at (32, 16 + 5 * k)."""
+    rng = random.Random(14)
+    char, bone = ['0f0d0e', '191617', '252122', '332d2c'], ['5e564c', '7e7566', '9d937f', 'b8ae98']
+    image, glow_image, heat = (Image.new('RGBA', (64, 32)) for _ in range(3))
+    for rod in range(4):
+        x0 = rod * 8
+        # One crack that winds around the shaft.
+        crack = {}
+        x = rng.randrange(8)
+        for y in range(18, 26):
+            crack[x0 + x % 8, y] = 1
+            x += rng.choice((-1, 0, 1, 1))
+            if rng.random() < 0.4: crack[x0 + x % 8, y] = 1
+        for y in range(16, 26):
+            for i in range(8):
+                if y < 18 and not 2 <= i < 6: continue
+                end = min(y - 18, 25 - y) if y >= 18 else 0
+                burnt = end + rng.random() * 1.6 > 1.3
+                at = x0 + i, y
+                image.putpixel(at, rgb(rng.choice(char if burnt else bone[:2])))
+                level = 2
+                if at in crack and burnt:
+                    image.putpixel(at, rgb(SOUL[2]))
+                    glow_image.putpixel(at, rgb(SOUL[3 if rng.random() < 0.6 else 4]))
+                    level = 6
+                elif burnt and rng.random() < 0.3: level = 3
+                heat.putpixel(at, rgb(SOUL[min(6, level + (1 if burnt else 0))]))
+    for knob in range(2):
+        x0, y0 = 32, 16 + knob * 5
+        for y in range(5):
+            for x in range(12):
+                if y < 3 and not 3 <= x < 9: continue
+                soot = rng.random() < 0.28
+                image.putpixel((x0 + x, y0 + y), rgb(rng.choice(char[2:] if soot else bone[1:])))
+                heat.putpixel((x0 + x, y0 + y), rgb(SOUL[3 if soot else 4]))
+    # The skull of the game has its eyes in the fifth row, its nose below them, and its teeth in the seventh one.
+    for x in (9, 10, 13, 14):
+        glow_image.putpixel((x, 12), rgb(SOUL[5 if x in (10, 13) else 3]))
+        heat.putpixel((x, 12), rgb(SOUL[6]))
+    for x in (11, 12): heat.putpixel((x, 13), rgb(SOUL[4]))
+    for x in range(9, 15): heat.putpixel((x, 14), rgb(SOUL[4 if x % 2 else 5]))
+    save(image, 'bone_blaze')
+    save(glow_image, 'bone_blaze_glow')
+    save(heat, 'bone_blaze_heat')
+
+
+def soul_charge():
+    """A dark lump with blue fire around it, which flickers."""
+    image = Image.new('RGBA', (16, 64))
+    for frame in range(4):
+        rng = random.Random(30 + frame)
+        for y in range(16):
+            for x in range(16):
+                dx, dy = x - 7.5, y - 8.5
+                d, around = math.hypot(dx, dy), math.atan2(dy, dx)
+                edge = 5.6 + 1.1 * math.sin(around * 5 + frame * math.pi / 2) + (1.4 if dy < -2 and abs(dx) < 3 else 0)
+                if d > edge: continue
+                if d < 2.7: level = 0 if (x + y + frame) % 3 else 1
+                else: level = 6 - (d - 2.7) / (edge - 2.7) * 4 + rng.uniform(-0.5, 0.5)
+                color = ['15262b', '1f4249'][level] if d < 2.7 else SOUL[max(1, min(6, round(level)))]
+                image.putpixel((x, y + frame * 16), rgb(color))
+    save(image, 'soul_charge')
+
+
 SHEET = blaze_sheet()
 for name, (ramp, heat) in RAMPS.items(): draw(name, ramp.split(), heat)
 patina()
@@ -306,3 +397,6 @@ glow()
 flames()
 breath()
 pinned()
+chime()
+bones()
+soul_charge()
