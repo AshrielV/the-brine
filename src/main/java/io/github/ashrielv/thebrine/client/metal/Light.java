@@ -130,6 +130,23 @@ final class Light extends RenderStateShard {
         flare(poseStack, buffers, to.subtract(ahead.scale(0.08)), width * 6.5F * power, color, core, -age);
     }
 
+    /** What is left in the air behind something fast: nothing where it came from, and more and more towards where it is. */
+    static void streak(PoseStack poseStack, MultiBufferSource buffers, Vec3 from, Vec3 to, float width, int color, float strength) {
+        Vec3 way = to.subtract(from);
+        float length = (float) way.length();
+        if (length < 0.05F || strength <= 0.01F) return;
+        Vec3 ahead = way.scale(1 / length), side = Math.abs(ahead.y) > 0.99 ? new Vec3(1, 0, 0) : ahead.cross(new Vec3(0, 1, 0)).normalize(), up = side.cross(ahead);
+        VertexConsumer buffer = buffers.getBuffer(BRIGHT);
+        PoseStack.Pose pose = poseStack.last();
+        for (int i = 0; i < SIDES; i++) {
+            float a = Mth.TWO_PI * i / SIDES, b = a + Mth.TWO_PI / SIDES;
+            vertex(buffer, pose, ring(from, ahead, side, up, 0, a, width * 0.25F), fadeAlpha(color, 0));
+            vertex(buffer, pose, ring(from, ahead, side, up, 0, b, width * 0.25F), fadeAlpha(color, 0));
+            vertex(buffer, pose, ring(from, ahead, side, up, length, b, width), fadeAlpha(color, strength));
+            vertex(buffer, pose, ring(from, ahead, side, up, length, a, width), fadeAlpha(color, strength));
+        }
+    }
+
     private static int fadeAlpha(int color, float alpha) {
         return FastColor.ARGB32.color((int) (255 * Mth.clamp(alpha, 0, 1)), color);
     }

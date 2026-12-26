@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.client.metal;
 
+import io.github.ashrielv.thebrine.metal.CopperFlicker;
 import io.github.ashrielv.thebrine.metal.DawnstoneFlicker;
 import io.github.ashrielv.thebrine.metal.GoldFlicker;
 import io.github.ashrielv.thebrine.metal.IronFlicker;
@@ -30,6 +31,7 @@ final class FlickerMotions {
             case IronFlicker iron -> iron(now);
             case DawnstoneFlicker dawnstone -> dawnstone(now);
             case SilverFlicker silver -> silver(now);
+            case CopperFlicker copper -> CopperMotions.flicker(copper, now);
             default -> {
             }
         }

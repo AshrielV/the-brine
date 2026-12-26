@@ -3,7 +3,7 @@
 Two elementals for Minecraft 1.21.1 on NeoForge.
 
 - The **Brine** is a water elemental. Some wander the ocean and fight guardians at your side. Others guard ocean ruins from you.
-- The **[Flicker](#flickers)** is a blaze that has nearly burnt out. It sits in lava pools of the Overworld, and you can tame it and raise it into a blaze. With Embers Re-Ignited there are [six more kinds](#metal-flickers-and-blazes) of both.
+- The **[Flicker](#flickers)** is a blaze that has nearly burnt out. It sits in lava pools of the Overworld, and you can tame it and raise it into a blaze. With Embers Re-Ignited there are [seven more kinds](#metal-flickers-and-blazes) of both.
 
 ![Brines](docs/brine.png)
 
@@ -92,7 +92,7 @@ With [Legendary Survival Overhaul](https://www.curseforge.com/minecraft/mc-mods/
 
 ## Metal Flickers and blazes
 
-![The Flickers and blazes of lead, platinum, gold, iron, dawnstone and silver](docs/metals.png)
+![The Flickers and blazes of lead, platinum, gold, iron, dawnstone, silver and copper](docs/metals.png)
 
 These need the molten metals of [Embers Re-Ignited](https://www.curseforge.com/minecraft/mc-mods/embers-re-ignited). Without it, they only come from spawn eggs.
 
@@ -100,7 +100,7 @@ These need the molten metals of [Embers Re-Ignited](https://www.curseforge.com/m
 - **Blaze:** feed your Flicker 10 buckets of the same molten metal. It does not matter whether it has bathed before. A bucket of another metal, or of lava, starts the count anew.
 - **Back:** a bucket of water turns a metal blaze into a Flicker of the same metal.
 
-They never turn up in the wild, and metal blazes do not cool down outside the Nether. Everything else about [taming](#taming-one) and the [cold](#cold) stays the same.
+They never turn up in the wild, and metal blazes do not cool down outside the Nether. Everything else about [taming](#taming-one) and the [cold](#cold) stays the same, except that [copper](#copper) has its own ways.
 
 ![An attack of each of them](docs/metal_attacks.png)
 
@@ -111,7 +111,8 @@ They never turn up in the wild, and metal blazes do not cool down outside the Ne
 | **Gold** | 10 | Quick, and runs from a fight. It sends motes of light to its allies that give them Strength, Regeneration or Resistance. The undead get the effect that heals them. |
 | **Iron** | 24 | Heats up for 4 seconds, flashes white, and then breathes a cone of fire for 3.5 seconds. Bumps into you if you are too close. |
 | **Dawnstone** | 22 | Fires the shot of an Ancient Golem every 3 seconds, or twice as often while it is in lava or molten dawnstone. |
-| **Silver** | 14 | Keeps its distance, circles you, and vanishes for 3 seconds at a time. Its spikes take 10% of your maximum health, or 5 from bosses. The undead are afraid of it. |
+| **Silver** | 14 | Keeps its distance, circles you, and vanishes for 3 seconds at a time. Its spikes take 10% of your maximum health, or 5 from bosses, less what your armor, enchantments and effects keep off. The undead are afraid of it. |
+| **Copper** | 20 | Kicks a rod out at you from up to 4.5 blocks away. That does only 2 damage, but sends you flying. |
 
 | | Health | Blaze |
 |---|---|---|
@@ -120,11 +121,32 @@ They never turn up in the wild, and metal blazes do not cool down outside the Ne
 | **Gold** | 14 | Quick, and hovers two blocks up. It ties itself to an ally with a cord of golden fire that heals, feeds, and protects from fire. With nobody to look after, it floats above its target and lashes down with up to four arms of the same fire. |
 | **Iron** | 30 | Breathes fire at anyone within 5 blocks, without ever stopping. Its rods lock into four crosses that it turns toward its attacker. Each takes one blow and is back after 5 seconds, or after 10 if you used an axe. |
 | **Dawnstone** | 26 | Raises a rod next to its head and fires a Blazing Ray with it. The rod then stays gray for 20 seconds. Now and then it backs off, spreads its rods, and calls down the largest fireball of a Cinder Staff. |
-| **Silver** | 20 | Nobody sees it before it attacks, except its owner, who sees it faintly. It fans out 3 to 5 spikes above its head and fires them one after the other. Each takes 10% of your maximum health, or 8 from bosses. |
+| **Silver** | 20 | Nobody sees it before it attacks, except its owner, who sees it faintly. It fans out 3 to 5 spikes above its head and fires them one after the other. Each takes 10% of your maximum health, or 8 from bosses. Armor helps here too. |
+| **Copper** | 28 | Kicks with rods from all three rings in turn, twice a second and up to 6 blocks far. Hurt it, and it washes you away with the fluid in its heart. |
 
 Wild gold ones help the monsters around them, tamed ones help you and your pets.
 
-**Drops.** With [Create Vintage](https://modrinth.com/mod/create-vintage-unofficial-port) they drop the rods of their metal instead of Flickering Rods and blaze rods. Lead and silver rods come from that mod itself, iron and gold rods from [Create Crafts & Additions](https://modrinth.com/mod/createaddition). There is no dawnstone rod, and Create Vintage 1.6.5 has no platinum rod yet, so those two drop their usual rods.
+### Copper
+
+![A copper Flicker kicks, a blaze drinks and sprays, and what is left of them after too long under water](docs/copper.png)
+
+**It can dive.** Copper ones follow you under water, fight there, and give off bubbles instead of smoke. But the water turns them green, and the greener they are, the slower they get. After 5 minutes under water they fall to pieces, and an **Oxidized Copper Pile** is all that is left. The green burns off again in the air, in half that time, and much faster in lava or molten copper.
+
+**An axe brings it back.** Scrape the pile, and a Flicker gets up that is out and shivers, still yours and with its old name. A bucket of molten copper lights it. A bucket of lava does too, but makes an ordinary Flicker of it. You can also mine the pile and carry it somewhere else first.
+
+**It is a bodyguard.** A tame one stays close to you and goes for whatever enemy is closest to you, no matter whom you hit yourself. It goes up to 12 blocks away from you for that, and less far the more enemies there are.
+
+**Copper Flickers are afraid of Brines.** They never fight one.
+
+**Copper blazes drink.** They take up fluids nearby, up to 10 buckets of one kind, by dipping their rings into it one after the other. A small cube of it then turns in their heart. When somebody hurts the blaze or its owner, its rings fold out of the way, and it sprays the attacker until they are 15 blocks away or the fluid runs out. That uses half a bucket per second.
+
+The stream does whatever the fluid does to those who stand in it. Lava burns, water puts fires out, and fluids from other mods do what they do there. With Legendary Survival Overhaul, water makes you wet.
+
+They only drink the fluid without using it up if `mobGriefing` is off, and not at all while they are told to stay.
+
+### Drops
+
+With [Create Vintage](https://modrinth.com/mod/create-vintage-unofficial-port) they drop the rods of their metal instead of Flickering Rods and blaze rods. Lead and silver rods come from that mod itself, iron, gold and copper rods from [Create Crafts & Additions](https://modrinth.com/mod/createaddition). There is no dawnstone rod, and Create Vintage 1.6.5 has no platinum rod yet, so those two drop their usual rods.
 
 ## Settings
 
@@ -148,7 +170,7 @@ To change what they drop, override the files in `data/the_brine/loot_table/entit
 
 ## Building
 
-`./gradlew build` writes the jar to `build/libs`. `./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests runPetsTests` checks behavior, world generation and spawning on test servers. `./gradlew runAlexscavesTests` checks the game with Alex's Caves, once that mod and Citadel are in `run/alexscaves-tests/mods`, and `./gradlew runSurvivalTests` the one with Legendary Survival Overhaul in `run/survival-tests/mods`. `./gradlew runEmbersTests` needs Embers Re-Ignited, Create, Create Vintage and Create Crafts & Additions in `run/embers-tests/mods`. `./gradlew runShots`, `runFlickerShots` and `runMetalShots` take screenshots in a real client. `art` has the scripts that made the animations, the textures and sounds of the Flicker, and the textures of the metal ones.
+`./gradlew build` writes the jar to `build/libs`. `./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests runPetsTests runCopperTests` checks behavior, world generation and spawning on test servers. `./gradlew runAlexscavesTests` checks the game with Alex's Caves, once that mod and Citadel are in `run/alexscaves-tests/mods`, and `./gradlew runSurvivalTests` the one with Legendary Survival Overhaul in `run/survival-tests/mods`. `./gradlew runEmbersTests` needs Embers Re-Ignited, Create, Create Vintage and Create Crafts & Additions in `run/embers-tests/mods`, and `./gradlew runBeyondTests` The Beyond in `run/beyond-tests/mods`. `./gradlew runShots`, `runFlickerShots` and `runMetalShots` take screenshots in a real client. `art` has the scripts that made the animations, the textures and sounds of the Flicker, the textures of the metal ones, and the pile and the bonk of the copper ones.
 
 ## Credits and license
 
@@ -157,5 +179,6 @@ To change what they drop, override the files in `data/the_brine/loot_table/entit
 - Embers: from [Dry Twigs](https://github.com/AshrielV/dry-twigs) by AshrielV, with their sounds.
 - The molten metals, and the shots, rays and fireballs of the dawnstone ones: from Embers Re-Ignited (MIT). The mod uses them if it is installed and does not contain any of it.
 - Sounds of the Flicker: made from two CC0 recordings, [Fire Staff Sound Effects](https://opengameart.org/content/fire-staff-sound-effects) by LEGIT Audio and [Torch 3](https://freesound.org/s/848457) by lfyaudio.
+- Bonk of the copper rods: made from a CC0 [recording](https://freesound.org/s/466202) by Harrisando.
 
 [GPL-3.0](LICENSE), like both of those mods.

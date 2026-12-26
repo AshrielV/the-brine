@@ -19,6 +19,7 @@ public final class Strength {
             case IRON -> flicker.add(Attributes.MAX_HEALTH, 24).add(Attributes.ATTACK_DAMAGE, 2);
             case DAWNSTONE -> flicker.add(Attributes.MAX_HEALTH, 22).add(Attributes.FOLLOW_RANGE, 24);
             case SILVER -> flicker.add(Attributes.MOVEMENT_SPEED, 0.27).add(Attributes.FOLLOW_RANGE, 26);
+            case COPPER -> flicker.add(Attributes.MAX_HEALTH, 20).add(Attributes.MOVEMENT_SPEED, 0.27).add(Attributes.ATTACK_DAMAGE, 2);
         };
     }
 
@@ -31,6 +32,7 @@ public final class Strength {
             case IRON -> blaze.add(Attributes.MAX_HEALTH, 30).add(Attributes.MOVEMENT_SPEED, 0.23);
             case DAWNSTONE -> blaze.add(Attributes.MAX_HEALTH, 26).add(Attributes.MOVEMENT_SPEED, 0.24);
             case SILVER -> blaze.add(Attributes.MAX_HEALTH, 20).add(Attributes.MOVEMENT_SPEED, 0.28);
+            case COPPER -> blaze.add(Attributes.MAX_HEALTH, 28).add(Attributes.MOVEMENT_SPEED, 0.28).add(Attributes.ATTACK_DAMAGE, 2);
         };
     }
 }

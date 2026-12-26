@@ -98,7 +98,9 @@ public final class Taming {
             if (!(mob instanceof Flicker flicker) || !(owned || bond == null && doused)) return false;
             if (mob.level() instanceof ServerLevel level) {
                 empty(player, hand, stack);
-                feed(level, flicker, player, metal);
+                // While it is out, one of copper forgets what it was made of.
+                boolean plain = metal == null && doused && flicker.metal() == Metal.COPPER;
+                feed(level, plain ? revert(level, flicker) : flicker, player, metal);
             }
             return true;
         }
@@ -133,6 +135,7 @@ public final class Taming {
         if (grows) bond = bond.fed(metal);
         Bond.set(flicker, bond);
         flicker.setDoused(false);
+        flicker.onFed(metal);
         flicker.heal(LAVA_HEALING);
         flicker.playSound(SoundEvents.BUCKET_EMPTY_LAVA, 0.7F, 1.1F);
         flicker.playSound(Content.FLICKER_SHOOT.get(), 0.8F, 1.3F);
@@ -147,6 +150,18 @@ public final class Taming {
         String state = tamed ? "the_brine.tamed" : "the_brine.fed";
         player.displayClientMessage(grows ? Component.translatable(state, name, bond.lava(), LAVA_TO_MATURE, food)
                 : Component.translatable(state + ".lava", name, flicker.metal().molten()), true);
+    }
+
+    /** Makes an ordinary Flicker of one that burnt with a metal. */
+    private static Flicker revert(ServerLevel level, Flicker flicker) {
+        if (!EventHooks.canLivingConvert(flicker, Content.FLICKER.get(), timer -> {
+        })) return flicker;
+        Bond bond = Bond.of(flicker);
+        Flicker plain = flicker.convertTo(Content.FLICKER.get(), false);
+        if (plain == null) return flicker;
+        if (bond != null) Bond.set(plain, bond);
+        EventHooks.onLivingConvert(flicker, plain);
+        return plain;
     }
 
     private static ParticleOptions fire(@Nullable Metal metal) {

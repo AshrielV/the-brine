@@ -221,6 +221,9 @@ public final class Shots {
             });
             this.add(null, 2, "gamemode spectator");
         }
+        this.fight(has, "copper_flicker", 3, "kick", 4.5, 1, 20, 2);
+        this.fight(has, "copper_blaze", 3.4, "kick", 5.5, 1, 26, 1);
+        this.planCopper(has);
         if (has.test("dawnstone_comet")) {
             this.wipe();
             this.add(null, 5, "tp @s -2.4 63.8 -5 0 -4");
@@ -235,6 +238,88 @@ public final class Shots {
                     throw new IllegalStateException(e);
                 }
                 blaze.setTarget(golem(level));
+            });
+        }
+    }
+
+    /** What only those of copper do. */
+    private void planCopper(java.util.function.Predicate<String> has) {
+        String turned = "{NoAI:1b,Rotation:[%sf,0f]}", foe = "{NoAI:1b,Silent:1b,Rotation:[90f,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900}]}";
+        String clean = "fill -16 63 -16 16 66 8 air replace fire";
+        if (has.test("copper_stages")) {
+            this.wipe();
+            this.add(null, 5, "tp @s 0.5 62.9 -5.2 0 2");
+            List<String> summons = new ArrayList<>();
+            for (int i = 0; i < 6; i++) {
+                summons.add("summon the_brine:copper_flicker %s 63 0 {NoAI:1b,Rotation:[180f,0f],Oxidation:%d}".formatted(4.5 - i * 1.6, i * 1190));
+                summons.add("summon the_brine:copper_blaze %s 64.3 2.5 {NoAI:1b,Rotation:[180f,0f],Oxidation:%d}".formatted(5.0 - i * 1.8, i * 1190));
+            }
+            this.add("copper_stages", 12, summons.toArray(String[]::new));
+        }
+        for (String kind : List.of("flicker", "blaze")) {
+            if (has.test("copper_" + kind + "_collapse")) {
+                this.wipe();
+                this.add(null, 5, clean, "tp @s 0.5 62.6 -2.6 0 12");
+                this.add(null, 5, "summon the_brine:copper_%s 0.5 63 0.5 {Rotation:[180f,0f],Oxidation:5990}".formatted(kind));
+                this.series("copper_" + kind + "_collapse", 27, 3, level -> level.getEntities((net.minecraft.world.entity.Entity) null, new net.minecraft.world.phys.AABB(-5, 60, -5, 5, 68, 5),
+                        mob -> mob instanceof io.github.ashrielv.thebrine.metal.CopperMob).forEach(mob -> {
+                            // Out of the water it would never happen, but there it is hard to see.
+                            CopperTests.edit(mob, tag -> tag.putInt("Oxidation", 6000));
+                            force((io.github.ashrielv.thebrine.metal.MetalMob) mob, io.github.ashrielv.thebrine.metal.Move.COLLAPSE);
+                        }));
+                this.add("copper_" + kind + "_pile", 5);
+                this.series("copper_" + kind + "_awaken", 18, 3, level -> {
+                    try {
+                        var awaken = io.github.ashrielv.thebrine.metal.OxidizedPile.class.getDeclaredMethod("awaken", ServerLevel.class, net.minecraft.core.BlockPos.class, net.minecraft.world.level.block.state.BlockState.class);
+                        awaken.setAccessible(true);
+                        var pos = new net.minecraft.core.BlockPos(0, 63, 0);
+                        awaken.invoke(null, level, pos, level.getBlockState(pos));
+                    } catch (ReflectiveOperationException e) {
+                        throw new IllegalStateException(e);
+                    }
+                });
+            }
+        }
+        if (has.test("copper_piles")) {
+            this.wipe();
+            List<String> blocks = new ArrayList<>(List.of("tp @s 0.5 63.2 -3.6 0 22"));
+            String[] facing = {"north", "east", "south", "west"};
+            for (int i = 0; i < 4; i++) for (boolean blaze : new boolean[]{false, true}) blocks.add("setblock %d 63 %d the_brine:oxidized_copper_pile[facing=%s,blaze=%s]".formatted(2 - i * 2 + (blaze ? 1 : 0), blaze ? 2 : 0, facing[i], blaze));
+            this.add("copper_piles", 15, blocks.toArray(String[]::new));
+String shown = "summon item_display %s 64.6 0.5 {item:{id:\"the_brine:%s\",count:1},item_display:\"%s\",Rotation:[180f,0f]}";
+            this.add("copper_pile_item", 15, shown.formatted(2.5, "oxidized_copper_pile", "gui"), shown.formatted(1.2, "oxidized_copper_pile", "ground"), shown.formatted(0, "copper_flicker_spawn_egg", "gui"), shown.formatted(-1.3, "copper_blaze_spawn_egg", "gui"));
+            this.add(null, 3, "kill @e[type=item_display]", "fill -8 63 -2 8 63 4 air");
+        }
+        if (has.test("copper_drink")) {
+            this.wipe();
+            for (String fluid : List.of("water", "lava")) {
+                this.add(null, 5, clean, "tp @s 0.5 62.9 -3.4 0 8", "setblock 0 62 0 " + fluid);
+                this.add(null, 1, "summon the_brine:copper_blaze 0.5 63.2 0.5 {Rotation:[180f,0f]}");
+                this.series("copper_drink_" + fluid, 30, 3, level -> {
+                });
+                this.wipe();
+                this.add(null, 2, "setblock 0 62 0 smooth_stone");
+            }
+        }
+        for (String fluid : List.of("water", "lava", "milk")) {
+            if (!has.test("copper_jet") && !has.test("copper_jet_" + fluid)) continue;
+            String id = fluid.equals("milk") ? "the_beyond:gellid_void" : "minecraft:" + fluid;
+            this.wipe();
+            this.add(null, 5, clean, "tp @s 0.5 63.3 -5.6 0 6");
+            this.add(null, 12, "summon the_brine:copper_blaze -4 63.4 0.5 {Rotation:[-90f,0f],Fluid:\"%s\",FluidAmount:400}".formatted(id), "summon iron_golem 5 63 0.5 " + foe);
+            this.series("copper_jet_" + fluid, 16, 2, level -> level.getEntities(Content.blaze(io.github.ashrielv.thebrine.metal.Metal.COPPER), mob -> true).get(0).hurt(level.damageSources().mobAttack(golem(level)), 1));
+            this.add("copper_jet_" + fluid + "_close", 4, "tp @s -3.2 63.4 -3 10 8");
+        }
+        if (has.test("copper_scared")) {
+            this.wipe();
+            this.add("copper_scared_before", 25, clean, "tp @s 0.5 62.8 -2.8 0 5", "summon the_brine:copper_flicker 0.5 63 0 " + turned.formatted(180));
+            this.series("copper_scared", 6, 5, level -> {
+            }, "summon the_brine:brine 4 63 1 " + turned.formatted(90));
+        }
+        if (has.test("copper_diving")) {
+            this.wipe();
+            this.add(null, 10, "tp @s 0.5 50.2 -24.5 0 0", "summon the_brine:copper_flicker -0.7 50.6 -20 {Rotation:[180f,0f]}", "summon the_brine:copper_blaze 1.4 50.5 -20 " + turned.formatted(180));
+            this.series("copper_diving", 6, 8, level -> {
             });
         }
     }
@@ -355,6 +440,15 @@ public final class Shots {
     }
 
     private void tick() {
+        if (MC.level != null) MC.level.entitiesForRendering().forEach(entity -> {
+            if (entity instanceof io.github.ashrielv.thebrine.metal.CopperMob copper && !copper.moves().idle()) {
+                int[] hurt = {0};
+                MC.level.entitiesForRendering().forEach(other -> {
+                    if (other instanceof IronGolem golem) hurt[0] = golem.hurtTime;
+                });
+                DevTest.LOG.info("CLIENT {} {} {} tick {}, golem hurt {}, y {}", MC.level.getGameTime(), entity.getType(), copper.moves().current(), copper.moves().ticks(), hurt[0], entity.getY());
+            }
+        });
         if (MC.player == null || MC.level == null) {
             if (!this.creating && MC.screen instanceof TitleScreen && MC.getOverlay() == null) {
                 this.creating = true;

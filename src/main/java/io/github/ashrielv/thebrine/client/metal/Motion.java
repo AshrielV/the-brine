@@ -87,6 +87,7 @@ final class Motion {
                 rest.at.set(old.at).sub(now.at);
                 rest.turn.set(old.turn).mul(new Quaternionf(now.turn).conjugate());
                 rest.size = old.size - now.size;
+                rest.stretch = old.stretch - now.stretch;
                 rest.heat = old.heat - now.heat;
                 rest.dull = old.dull - now.dull;
             }
@@ -100,6 +101,7 @@ final class Motion {
                 part.at.add(new Vector3f(rest.at).mul(left));
                 part.turn.premul(new Quaternionf().slerp(rest.turn, left));
                 part.size += rest.size * left;
+                part.stretch += rest.stretch * left;
                 part.heat += rest.heat * left;
                 part.dull += rest.dull * left;
             }

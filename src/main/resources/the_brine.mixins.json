@@ -5,7 +5,9 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "BlazeMixin",
+    "EntityMixin",
     "LevelMixin",
+    "LivingEntityMixin",
     "MonsterMixin",
     "StructureStartMixin"
   ],

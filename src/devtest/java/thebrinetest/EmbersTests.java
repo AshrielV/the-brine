@@ -2,6 +2,7 @@ package thebrinetest;
 
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.entity.Flicker;
+import io.github.ashrielv.thebrine.metal.CopperBlaze;
 import io.github.ashrielv.thebrine.metal.DawnstoneBlaze;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.MetalBlaze;
@@ -15,6 +16,10 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.IronGolem;
@@ -95,6 +100,56 @@ public final class EmbersTests {
         bathe(helper, 45, Metal.SILVER);
     }
 
+    @GameTest(template = "pad", timeoutTicks = 500)
+    public static void copperBath(GameTestHelper helper) {
+        bathe(helper, 51, Metal.COPPER);
+    }
+
+    /** The stream burns like the molten metal in it, which is up to Embers. */
+    @GameTest(template = "pad", timeoutTicks = 400)
+    public static void moltenStream(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 52);
+        sea.yard(26, 60, 60, 0, 0);
+        var fluid = molten("tin").getFluidState().getType();
+        CopperBlaze blaze = CopperTests.fill(MetalTests.blaze(sea, Metal.COPPER, 0, 0), fluid, 2);
+        Husk husk = MetalTests.dummy(sea, 9, 0, 200);
+        husk.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+        Set<String> sources = new TreeSet<>();
+        java.util.function.Consumer<LivingDamageEvent.Post> record = event -> {
+            if (event.getEntity() == husk) sources.add(event.getSource().getMsgId() + " " + event.getNewDamage());
+        };
+        NeoForge.EVENT_BUS.addListener(record);
+        boolean[] sprayed = {false};
+        sea.run(380, tick -> {
+            husk.moveTo(sea.origin.add(9, YARD, 0));
+            if (tick == 5) blaze.hurt(sea.level.damageSources().mobAttack(husk), 1);
+            sprayed[0] |= blaze.moves().is(Move.JET);
+            helper.assertTrue(tick < 60 || sprayed[0], "no stream");
+            if (!sprayed[0] || blaze.moves().is(Move.JET)) return false;
+            DevTest.LOG.info("EMBERS: the stream of {} did {}", fluid, sources);
+            helper.assertTrue(husk.isOnFire() && sources.stream().anyMatch(source -> source.startsWith("lava")), "did " + sources);
+            NeoForge.EVENT_BUS.unregister(record);
+            return true;
+        });
+    }
+
+    /** One that is out can be lit with its own metal, which it stays true to. */
+    @GameTest(template = "pad", timeoutTicks = 200)
+    public static void copperRelights(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 53);
+        sea.yard(20, 60, 60, 0, 0);
+        ServerPlayer player = sea.player(0, YARD, 0);
+        MetalFlicker flicker = MetalTests.flicker(sea, Metal.COPPER, 2, 0);
+        flicker.setDoused(true);
+        MetalTests.use(player, flicker, bucket("copper"));
+        helper.assertTrue(flicker.isAlive() && !flicker.isDoused() && Bond.owner(flicker) == player && Bond.of(flicker).lava() == 1, "not lit: " + Bond.of(flicker));
+        flicker.setDoused(true);
+        MetalTests.use(player, flicker, Items.LAVA_BUCKET);
+        List<Flicker> all = sea.level.getEntitiesOfClass(Flicker.class, MetalTests.around(sea));
+        helper.assertTrue(all.size() == 1 && all.get(0).metal() == null && Bond.owner(all.get(0)) == player, "lava made " + all);
+        sea.run(5, tick -> true);
+    }
+
     /** Takes on the metal it bathes in, keeps its owner and its name, and takes no harm. */
     private static void bathe(GameTestHelper helper, int place, Metal metal) {
         Sea sea = new Sea(helper, place);
@@ -123,7 +178,7 @@ public final class EmbersTests {
         });
     }
 
-    /** Copper is no home for anybody, and lava changes nothing. */
+    /** Tin is no home for anybody, and lava changes nothing. */
     @GameTest(template = "pad", timeoutTicks = 400)
     public static void otherBaths(GameTestHelper helper) {
         Sea sea = new Sea(helper, 46);
@@ -131,7 +186,7 @@ public final class EmbersTests {
         Flicker flicker = sea.add(Content.FLICKER.get(), 0, YARD - 1.5, 0);
         sea.run(300, tick -> {
             helper.assertTrue(flicker.isAlive() && sea.level.getEntitiesOfClass(MetalFlicker.class, MetalTests.around(sea)).isEmpty(), "it changed");
-            if (tick == 120) fill(sea, molten("copper"));
+            if (tick == 120) fill(sea, molten("tin"));
             return tick > 280;
         });
     }
@@ -146,7 +201,8 @@ public final class EmbersTests {
             for (boolean own : new boolean[]{false, true}) {
                 Flicker flicker = own ? sea.add(Content.flicker(metal), 2, YARD, 0) : sea.add(Content.FLICKER.get(), 2, YARD, 0);
                 MetalTests.use(player, flicker, Items.WATER_BUCKET);
-                MetalTests.use(player, flicker, Items.LAVA_BUCKET);
+                // Lava would make an ordinary one of copper.
+                MetalTests.use(player, flicker, own && metal == Metal.COPPER ? bucket("copper") : Items.LAVA_BUCKET);
                 Item bucket = bucket(metal.getSerializedName()), other = bucket(metal == Metal.LEAD ? "iron" : "lead");
                 for (int i = 0; i < 3; i++) MetalTests.use(player, flicker, other);
                 for (int i = 0; i < 9; i++) helper.assertTrue(MetalTests.use(player, flicker, bucket).is(Items.BUCKET), "did not drink molten " + metal);
@@ -165,11 +221,11 @@ public final class EmbersTests {
         // One that nobody has tamed is not fed but tamed, if it is wet.
         Flicker wild = sea.add(Content.FLICKER.get(), 2, YARD, 0);
         helper.assertTrue(!MetalTests.use(player, wild, bucket("lead")).is(Items.BUCKET) && Bond.of(wild) == null, "tamed a dry one");
-        // Molten copper is nothing for them.
+        // Molten tin is nothing for them.
         MetalTests.use(player, wild, Items.WATER_BUCKET);
         MetalTests.use(player, wild, Items.LAVA_BUCKET);
-        MetalTests.use(player, wild, bucket("copper"));
-        helper.assertTrue(Bond.of(wild).lava() == 1 && Bond.of(wild).feed().isEmpty(), "counts copper");
+        MetalTests.use(player, wild, bucket("tin"));
+        helper.assertTrue(Bond.of(wild).lava() == 1 && Bond.of(wild).feed().isEmpty(), "counts tin");
         sea.run(5, tick -> true);
     }
 
@@ -250,6 +306,7 @@ public final class EmbersTests {
                     case SILVER -> item("vintage:silver_rod");
                     case IRON -> item("createaddition:iron_rod");
                     case GOLD -> item("createaddition:gold_rod");
+                    case COPPER -> item("createaddition:copper_rod");
                     // Vintage 1.6.5 has a picture of a platinum rod, but not the rod.
                     case PLATINUM, DAWNSTONE -> mob instanceof MetalFlicker ? Content.FLICKERING_ROD.get() : Items.BLAZE_ROD;
                 };

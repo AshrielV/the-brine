@@ -13,6 +13,8 @@ final class Pose {
         final Vector3f at = new Vector3f();
         final Quaternionf turn = new Quaternionf();
         float size = 1;
+        /** How much longer than usual it is. */
+        float stretch = 1;
         /** How red-hot and how cold it is, on top of its usual look. */
         float heat, dull;
         /** Which end is the hot one: 1 for the lower, -1 for the upper. */
@@ -26,6 +28,7 @@ final class Pose {
             this.at.set(other.at);
             this.turn.set(other.turn);
             this.size = other.size;
+            this.stretch = other.stretch;
             this.heat = other.heat;
             this.dull = other.dull;
         }
@@ -57,6 +60,7 @@ final class Pose {
             this.at.lerp(other.at, share);
             this.turn.slerp(other.turn, share);
             this.size = Mth.lerp(share, this.size, other.size);
+            this.stretch = Mth.lerp(share, this.stretch, other.stretch);
             return this;
         }
     }
@@ -83,7 +87,7 @@ final class Pose {
         for (Part part : this.parts) {
             part.at.zero();
             part.turn.identity();
-            part.size = 1;
+            part.size = part.stretch = 1;
             part.heat = part.dull = 0;
         }
     }

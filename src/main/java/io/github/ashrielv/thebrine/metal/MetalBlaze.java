@@ -4,6 +4,7 @@ import io.github.ashrielv.thebrine.pet.Bond;
 import io.github.ashrielv.thebrine.pet.DefendOwnerGoal;
 import io.github.ashrielv.thebrine.pet.FollowOwnerGoal;
 import io.github.ashrielv.thebrine.pet.StayGoal;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -13,6 +14,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
@@ -56,6 +58,7 @@ public abstract class MetalBlaze extends Blaze implements MetalMob {
             case PLATINUM -> 1.12F;
             case GOLD -> 1.2F;
             case SILVER -> 1.3F;
+            case COPPER -> 1.05F;
         };
     }
 
@@ -76,14 +79,36 @@ public abstract class MetalBlaze extends Blaze implements MetalMob {
     protected void registerGoals() {
         this.goalSelector.addGoal(1, new StayGoal(this));
         this.goalSelector.addGoal(2, new FightGoal<>(this));
-        this.goalSelector.addGoal(4, new FollowOwnerGoal(this));
+        this.goalSelector.addGoal(4, this.createFollowGoal());
         this.goalSelector.addGoal(5, new MoveTowardsRestrictionGoal(this, 1));
         this.goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 1, 0));
         this.goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8));
         this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
-        this.targetSelector.addGoal(1, new DefendOwnerGoal(this));
-        this.targetSelector.addGoal(2, new HurtByTargetGoal(this));
+        this.targetSelector.addGoal(1, this.createDefendGoal());
+        this.targetSelector.addGoal(2, this.createRevengeGoal());
         this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, player -> this.isWild()));
+    }
+
+    protected Goal createFollowGoal() {
+        return new FollowOwnerGoal(this);
+    }
+
+    protected Goal createDefendGoal() {
+        return new DefendOwnerGoal(this);
+    }
+
+    protected Goal createRevengeGoal() {
+        return new HurtByTargetGoal(this);
+    }
+
+    /** Whether to show a particle that it could show now. */
+    public boolean smolders() {
+        return this.presence(1) > 0.6F;
+    }
+
+    /** Whether it is as much at home under water as above it. */
+    protected boolean dives() {
+        return false;
     }
 
     @Override
@@ -167,8 +192,9 @@ public abstract class MetalBlaze extends Blaze implements MetalMob {
             this.spinO = this.spin;
             this.spin += this.spinSpeed();
             this.jolt.tick(0);
-            if (this.presence(1) > 0.6F && this.random.nextInt(3) == 0) {
-                this.level().addParticle(Glint.flame(this.metal, 0.8F), this.getRandomX(0.6), this.getRandomY(), this.getRandomZ(0.6), 0, 0.03, 0);
+            if (this.smolders() && this.random.nextInt(3) == 0) {
+                boolean wet = this.isInWater() && this.dives();
+                this.level().addParticle(wet ? ParticleTypes.BUBBLE : Glint.flame(this.metal, 0.8F), this.getRandomX(0.6), this.getRandomY(), this.getRandomZ(0.6), 0, wet ? 0.08 : 0.03, 0);
             }
             this.show();
         }

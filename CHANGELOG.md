@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0
+
+- Copper Flickers and Copper Blazes, from the molten copper of Embers Re-Ignited. They kick their enemies away, can dive, and guard their owner.
+- Copper Blazes drink up to 10 buckets of a fluid and spray it at whoever hurts them or their owner. The stream has the real effect of that fluid, also of fluids from other mods.
+- Copper ones turn green under water and in the end fall to pieces. An axe brings the pile back to life.
+- The spikes of silver Flickers and blazes no longer ignore armor, enchantments and effects.
+
 ## 1.3.0
 
 - Flickers and blazes of six molten metals from Embers Re-Ignited: lead, platinum, gold, iron, dawnstone and silver. Each of the twelve has its own look, attacks and animations.

@@ -2,6 +2,8 @@ package io.github.ashrielv.thebrine.client.metal;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ashrielv.thebrine.TheBrine;
+import io.github.ashrielv.thebrine.metal.CopperBlaze;
+import io.github.ashrielv.thebrine.metal.CopperFlicker;
 import io.github.ashrielv.thebrine.metal.DawnstoneBlaze;
 import io.github.ashrielv.thebrine.metal.DawnstoneFlicker;
 import io.github.ashrielv.thebrine.metal.GoldBlaze;
@@ -43,6 +45,8 @@ final class Extras {
             case DawnstoneBlaze dawnstone -> rifle(dawnstone, partialTick, age, poseStack, buffers);
             case SilverFlicker silver -> arrow(silver, partialTick, poseStack, buffers);
             case SilverBlaze silver -> halo(silver, partialTick, poseStack, buffers);
+            case CopperFlicker copper -> Liquid.streak(copper, copper.getBbHeight() / 2, partialTick, poseStack, buffers);
+            case CopperBlaze copper -> Liquid.render(copper, partialTick, age, poseStack, buffers);
             default -> {
             }
         }

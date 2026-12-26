@@ -69,9 +69,11 @@ final class HoverControl extends MoveControl {
         this.direction = null;
         this.altitude = Double.NaN;
 
-        if (Double.isNaN(y)) y = this.ground() + this.blaze.hoverHeight();
+        boolean diving = this.blaze.isInWater() && this.blaze.dives();
+        // Down there it stays at the depth it is at.
+        if (Double.isNaN(y)) y = diving ? this.blaze.getY() : this.ground() + this.blaze.hoverHeight();
         double rise = Mth.clamp((y + bob - this.blaze.getY()) * 0.16, -0.16, 0.22);
-        if (this.blaze.isInWater()) rise = 0.15;
+        if (this.blaze.isInWater() && !diving) rise = 0.15;
         Vec3 movement = this.blaze.getDeltaMovement();
         // Slowly enough that it can still be knocked about.
         this.blaze.setDeltaMovement(Mth.lerp(0.14, movement.x, wish.x), Mth.lerp(0.2, movement.y, rise), Mth.lerp(0.14, movement.z, wish.z));

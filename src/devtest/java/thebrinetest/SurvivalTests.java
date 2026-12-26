@@ -4,19 +4,25 @@ import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.compat.Climate;
 import io.github.ashrielv.thebrine.entity.BlazeCooling;
 import io.github.ashrielv.thebrine.entity.Flicker;
+import io.github.ashrielv.thebrine.metal.CopperBlaze;
+import io.github.ashrielv.thebrine.metal.Metal;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.commands.FillBiomeCommand;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Blaze;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.material.Fluids;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import sfiomn.legendarysurvivaloverhaul.api.temperature.TemperatureUtil;
+import sfiomn.legendarysurvivaloverhaul.api.wetness.WetnessUtil;
+import sfiomn.legendarysurvivaloverhaul.util.AttachmentUtil;
 
 import static thebrinetest.Sea.YARD;
 
@@ -25,6 +31,36 @@ import static thebrinetest.Sea.YARD;
 @PrefixGameTestTemplate(false)
 public final class SurvivalTests {
     private SurvivalTests() {
+    }
+
+    /** The stream of a copper blaze makes players wet if it is water, and dries them if it is lava. */
+    @GameTest(template = "pad", timeoutTicks = 500)
+    public static void waterStreamMakesWet(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 1);
+        sea.yard(26, 60, 60, 0, 0);
+        // Only one of them gets hit.
+        ServerPlayer player = sea.player(6, YARD, 0), other = sea.player(6, YARD, 6);
+        CopperBlaze blaze = CopperTests.fill(MetalTests.blaze(sea, Metal.COPPER, -1, 0), Fluids.WATER, 5);
+        int[] wet = {-1};
+        sea.run(450, tick -> {
+            if (tick == 70) sea.hit(player, blaze);
+            player.setHealth(20);
+            other.setHealth(20);
+            int now = AttachmentUtil.getWetnessAttachment(player).getWetness(), dry = AttachmentUtil.getWetnessAttachment(other).getWetness();
+            helper.assertTrue(tick >= 70 || now == 0, "wet before");
+            helper.assertTrue(dry == 0, "the other one is wet");
+            if (wet[0] < 0) {
+                if (now < 40) return false;
+                DevTest.LOG.info("SURVIVAL the stream made a player {} wet by tick {}, active {}, in water {}", now, tick, WetnessUtil.isWetnessActive(player), player.isInWater());
+                wet[0] = now;
+                CopperTests.fill(blaze, Fluids.LAVA, 5);
+                return false;
+            }
+            if (now >= wet[0] - 20) return false;
+            DevTest.LOG.info("SURVIVAL and lava dried them to {} by tick {}, on fire {}", now, tick, player.isOnFire());
+            helper.assertTrue(player.isOnFire(), "does not burn");
+            return true;
+        });
     }
 
     /** One stands in the snow, which is cold by day and freezing in a snowfall at night, one in the snow next to a lot of lava, one where it is mild. */

@@ -9,8 +9,11 @@ import io.github.ashrielv.thebrine.entity.FlameWave;
 import io.github.ashrielv.thebrine.entity.Flicker;
 import io.github.ashrielv.thebrine.entity.WaterBolt;
 import io.github.ashrielv.thebrine.entity.Wave;
+import io.github.ashrielv.thebrine.metal.CopperBlaze;
+import io.github.ashrielv.thebrine.metal.CopperFlicker;
 import io.github.ashrielv.thebrine.metal.DawnstoneBlaze;
 import io.github.ashrielv.thebrine.metal.DawnstoneFlicker;
+import io.github.ashrielv.thebrine.metal.Drench;
 import io.github.ashrielv.thebrine.metal.Glint;
 import io.github.ashrielv.thebrine.metal.GoldBlaze;
 import io.github.ashrielv.thebrine.metal.GoldFlicker;
@@ -24,6 +27,7 @@ import io.github.ashrielv.thebrine.metal.MetalBlaze;
 import io.github.ashrielv.thebrine.metal.MetalFlicker;
 import io.github.ashrielv.thebrine.metal.MoltenGlob;
 import io.github.ashrielv.thebrine.metal.Mote;
+import io.github.ashrielv.thebrine.metal.OxidizedPile;
 import io.github.ashrielv.thebrine.metal.PlatinumBlaze;
 import io.github.ashrielv.thebrine.metal.PlatinumFlicker;
 import io.github.ashrielv.thebrine.metal.SilverBlaze;
@@ -32,6 +36,7 @@ import io.github.ashrielv.thebrine.metal.SilverSpike;
 import io.github.ashrielv.thebrine.pet.Bond;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.Registries;
@@ -45,11 +50,19 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
+import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -64,6 +77,9 @@ import java.util.stream.LongStream;
 /** Everything the mod registers. */
 public final class Content {
     private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, TheBrine.MODID);
+    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(TheBrine.MODID);
+    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, TheBrine.MODID);
+    private static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, TheBrine.MODID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(TheBrine.MODID);
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, TheBrine.MODID);
     private static final DeferredRegister<ParticleType<?>> PARTICLES = DeferredRegister.create(Registries.PARTICLE_TYPE, TheBrine.MODID);
@@ -95,6 +111,7 @@ public final class Content {
         metal(Metal.IRON, IronFlicker::new, IronBlaze::new);
         metal(Metal.DAWNSTONE, DawnstoneFlicker::new, DawnstoneBlaze::new);
         metal(Metal.SILVER, SilverFlicker::new, SilverBlaze::new);
+        metal(Metal.COPPER, CopperFlicker::new, CopperBlaze::new);
     }
 
     public static final DeferredHolder<EntityType<?>, EntityType<MoltenGlob>> MOLTEN_GLOB = projectile("molten_glob", MoltenGlob::new, 0.5F);
@@ -110,6 +127,17 @@ public final class Content {
             new DeferredSpawnEggItem(FLICKER, 0x2A2220, 0xF0701A, new Item.Properties()));
     /** Burns three times as long as coal, see data/neoforge/data_maps/item/furnace_fuels.json. */
     public static final DeferredItem<Item> FLICKERING_ROD = ITEMS.registerSimpleItem("flickering_rod");
+
+    /** What is left of a copper Flicker or blaze after too much time under water. */
+    public static final DeferredBlock<OxidizedPile> OXIDIZED_PILE = BLOCKS.registerBlock("oxidized_copper_pile", OxidizedPile::new, BlockBehaviour.Properties.of()
+            .mapColor(MapColor.WARPED_NYLIUM).strength(1.5F, 6).sound(SoundType.COPPER).noOcclusion().pushReaction(PushReaction.BLOCK));
+    /** It is somebody, so there are no stacks of it. */
+    public static final DeferredItem<BlockItem> OXIDIZED_PILE_ITEM = ITEMS.registerSimpleBlockItem(OXIDIZED_PILE, new Item.Properties().stacksTo(1));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<OxidizedPile.Remains>> REMAINS_ENTITY = BLOCK_ENTITIES.register("oxidized_copper_pile", () ->
+            BlockEntityType.Builder.of(OxidizedPile.Remains::new, OXIDIZED_PILE.get()).build(null));
+    /** On the item of such a pile: who it was. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> REMAINS = COMPONENTS.registerComponentType("remains", builder ->
+            builder.persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).cacheEncoding());
 
     public static final DeferredHolder<SoundEvent, SoundEvent> BRINE_AMBIENT = sound("entity.brine.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> BRINE_HURT = sound("entity.brine.hurt");
@@ -156,6 +184,14 @@ public final class Content {
     public static final DeferredHolder<SoundEvent, SoundEvent> SILVER_SHOOT = sound("entity.metal_flicker.silver_shoot");
     public static final DeferredHolder<SoundEvent, SoundEvent> SILVER_HIT = sound("entity.metal_flicker.silver_hit");
     public static final DeferredHolder<SoundEvent, SoundEvent> SILVER_VEIL = sound("entity.metal_flicker.silver_veil");
+    public static final DeferredHolder<SoundEvent, SoundEvent> COPPER_BONK = sound("entity.metal_flicker.copper_bonk");
+    public static final DeferredHolder<SoundEvent, SoundEvent> COPPER_COCK = sound("entity.metal_flicker.copper_cock");
+    public static final DeferredHolder<SoundEvent, SoundEvent> COPPER_KICK = sound("entity.metal_flicker.copper_kick");
+    public static final DeferredHolder<SoundEvent, SoundEvent> COPPER_DIP = sound("entity.metal_flicker.copper_dip");
+    public static final DeferredHolder<SoundEvent, SoundEvent> COPPER_OPEN = sound("entity.metal_flicker.copper_open");
+    public static final DeferredHolder<SoundEvent, SoundEvent> COPPER_JET = sound("entity.metal_flicker.copper_jet");
+    public static final DeferredHolder<SoundEvent, SoundEvent> COPPER_GROAN = sound("entity.metal_flicker.copper_groan");
+    public static final DeferredHolder<SoundEvent, SoundEvent> COPPER_CLATTER = sound("entity.metal_flicker.copper_clatter");
 
     /** A bubble that also survives out of the water, unlike vanilla's. */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> BUBBLE = PARTICLES.register("bubble", () -> new SimpleParticleType(false));
@@ -184,6 +220,11 @@ public final class Content {
             AttachmentType.<Bond>builder(() -> {
                 throw new IllegalStateException("not tamed");
             }).serialize(Bond.CODEC).sync(Bond.STREAM_CODEC).build());
+    /** On whoever is being hosed down by a copper blaze. Never ask for it without checking, there is no default. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Drench>> DRENCHED = ATTACHMENTS.register("drenched", () ->
+            AttachmentType.<Drench>builder(() -> {
+                throw new IllegalStateException("dry");
+            }).sync(Drench.STREAM_CODEC).build());
     /** On blazes: for how many ticks they have been away from the Nether. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> COOLING = ATTACHMENTS.register("cooling", () ->
             AttachmentType.builder(() -> 0).serialize(Codec.INT).build());
@@ -249,6 +290,9 @@ public final class Content {
 
     static void register(IEventBus modBus) {
         ENTITIES.register(modBus);
+        BLOCKS.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
+        COMPONENTS.register(modBus);
         ITEMS.register(modBus);
         SOUNDS.register(modBus);
         PARTICLES.register(modBus);

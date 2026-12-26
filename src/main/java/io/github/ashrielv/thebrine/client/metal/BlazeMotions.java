@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.client.metal;
 
+import io.github.ashrielv.thebrine.metal.CopperBlaze;
 import io.github.ashrielv.thebrine.metal.DawnstoneBlaze;
 import io.github.ashrielv.thebrine.metal.GoldBlaze;
 import io.github.ashrielv.thebrine.metal.IronBlaze;
@@ -31,6 +32,7 @@ final class BlazeMotions {
             case IronBlaze iron -> iron(iron, now);
             case DawnstoneBlaze dawnstone -> dawnstone(dawnstone, now);
             case SilverBlaze silver -> silver(silver, now);
+            case CopperBlaze copper -> CopperMotions.blaze(copper, now);
             default -> {
             }
         }

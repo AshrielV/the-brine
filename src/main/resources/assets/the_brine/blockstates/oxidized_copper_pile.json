@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "blaze=false,facing=north": {
+      "model": "the_brine:block/oxidized_copper_pile"
+    },
+    "blaze=false,facing=east": {
+      "model": "the_brine:block/oxidized_copper_pile",
+      "y": 90
+    },
+    "blaze=false,facing=south": {
+      "model": "the_brine:block/oxidized_copper_pile",
+      "y": 180
+    },
+    "blaze=false,facing=west": {
+      "model": "the_brine:block/oxidized_copper_pile",
+      "y": 270
+    },
+    "blaze=true,facing=north": {
+      "model": "the_brine:block/oxidized_copper_pile_blaze"
+    },
+    "blaze=true,facing=east": {
+      "model": "the_brine:block/oxidized_copper_pile_blaze",
+      "y": 90
+    },
+    "blaze=true,facing=south": {
+      "model": "the_brine:block/oxidized_copper_pile_blaze",
+      "y": 180
+    },
+    "blaze=true,facing=west": {
+      "model": "the_brine:block/oxidized_copper_pile_blaze",
+      "y": 270
+    }
+  }
+}

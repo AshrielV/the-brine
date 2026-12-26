@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.entity.Flicker;
+import io.github.ashrielv.thebrine.metal.CopperMob;
 import io.github.ashrielv.thebrine.metal.IronFlicker;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.MetalBlaze;
@@ -12,6 +13,7 @@ import io.github.ashrielv.thebrine.metal.MetalMob;
 import io.github.ashrielv.thebrine.metal.Move;
 import io.github.ashrielv.thebrine.metal.Veiled;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -46,6 +48,7 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
         this.texture = TheBrine.id(name + ".png");
         this.flicker = flicker;
         this.addLayer(new Fire<>(this, name));
+        if (metal == Metal.COPPER) this.addLayer(new Patina<>(this, name));
     }
 
     public static void register(EntityRenderersEvent.RegisterRenderers event) {
@@ -77,6 +80,11 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
         return mob instanceof Flicker flicker && flicker.isDoused();
     }
 
+    /** The more of it is green, the less of it glows. */
+    private static float oxidation(Mob mob) {
+        return mob instanceof CopperMob copper ? copper.oxidation() : 0;
+    }
+
     private static float presence(Mob mob, float partialTick) {
         return mob instanceof Veiled veiled ? veiled.presence(partialTick, Minecraft.getInstance().player) : 1;
     }
@@ -106,7 +114,7 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
     protected int getBlockLightLevel(T mob, BlockPos pos) {
         if (!this.flicker) return 15;
         int light = super.getBlockLightLevel(mob, pos);
-        return isDoused(mob) ? light : Math.max(light, mob.moves().idle() ? FLICKER_LIGHT : 13);
+        return isDoused(mob) ? light : Math.max(light, (int) ((mob.moves().idle() ? FLICKER_LIGHT : 13) * (1 - oxidation(mob))));
     }
 
     @Override
@@ -120,6 +128,30 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
         if (!(mob instanceof IronFlicker) || !mob.moves().is(Move.BREATH) || mob.moves().phase() != 0) return 0;
         float ticks = mob.moves().ticks(partialTick) - IronFlicker.FLASH;
         return ticks < 0 ? 0 : Math.max(0, Mth.sin(ticks * Mth.TWO_PI / 5 - 0.6F)) * 0.9F;
+    }
+
+    /** The green on copper, which spreads until nothing else is left. It does not glow. */
+    private static class Patina<T extends Mob & MetalMob> extends RenderLayer<T, MetalModel<T>> {
+        private static final int STAGES = 8;
+        private final RenderType[] stages = new RenderType[STAGES];
+        private final RenderType blank;
+
+        Patina(MetalRenderer<T> renderer, String name) {
+            super(renderer);
+            for (int i = 0; i < STAGES; i++) this.stages[i] = RenderType.entityTranslucent(TheBrine.id(name + "_patina_" + (i + 1) + ".png"));
+            this.blank = RenderType.entityCutoutNoCull(TheBrine.id(name + "_blank.png"));
+        }
+
+        @Override
+        public void render(PoseStack poseStack, MultiBufferSource buffers, int light, T mob, float limbSwing, float limbSwingAmount, float partialTick, float age, float headYaw, float headPitch) {
+            float stage = oxidation(mob) * STAGES;
+            if (stage <= 0 || mob.isInvisible()) return;
+            int real = LevelRenderer.getLightColor(mob.level(), BlockPos.containing(mob.getEyePosition(partialTick))), overlay = LivingEntityRenderer.getOverlayCoords(mob, 0), full = (int) stage;
+            if (full > 0) this.getParentModel().draw(poseStack, buffers.getBuffer(this.stages[full - 1]), real, overlay, -1, MetalModel.Pass.NORMAL);
+            // The next spots fade in.
+            if (full < STAGES) this.getParentModel().draw(poseStack, buffers.getBuffer(this.stages[full]), real, overlay, FastColor.ARGB32.color((int) (255 * (stage - full)), -1), MetalModel.Pass.NORMAL);
+            if (CopperMotions.isBlank(mob)) this.getParentModel().draw(poseStack, buffers.getBuffer(this.blank), real, overlay, -1, MetalModel.Pass.NORMAL);
+        }
     }
 
     /** What glows: the embers of a Flicker, the heat of an attack, and the rods that have gone cold. */
@@ -148,7 +180,7 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
             // Never quite still, like those of the plain Flicker.
             float wobble = age + mob.getId() * 7;
             float glow = 0.72F + 0.12F * Mth.sin(wobble * 0.13F) + 0.09F * Mth.sin(wobble * 0.41F) + 0.07F * Mth.sin(wobble * 1.07F);
-            int brightness = (int) (255 * Math.min(glow, 1) * model.presence);
+            int brightness = (int) (255 * Math.min(glow, 1) * model.presence * (1 - oxidation(mob)));
             model.draw(poseStack, buffers.getBuffer(this.embers), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, FastColor.ARGB32.color(255, brightness, brightness, brightness), MetalModel.Pass.NORMAL);
         }
     }

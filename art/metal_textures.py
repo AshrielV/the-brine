@@ -7,6 +7,8 @@ of vanilla's, but are drawn from scratch.
 <metal>_blaze.png, _blaze_heat.png                         always at full brightness, and what is faded in over it
 <metal>_blaze_dull.png                                     a rod that is spent or was knocked down
 <metal>_glob.png                                           a drop of it
+copper_<kind>_patina_1.png to _8.png                       the green that grows on copper under water, drawn on top
+copper_<kind>_blank.png                                    its eyes without pupils, for when it lies in pieces
 """
 import math
 import os
@@ -27,7 +29,15 @@ RAMPS = {
     'iron': ('2c0504 5a0b08 84170d b5260f de4a2a f58452 ffc79a', '6a0608 a00c0c d01a10 f0321a ff5a30 ff9050 ffd090'.split()),
     'dawnstone': ('3a1608 7c360e c2651e ee8d1e f7b75a fbdc9a fff6dc', 'c2651e ee8d1e ffab3c ffc768 ffdf98 fff0c4 ffffee'.split()),
     'silver': ('20272e 434f59 74858f 9fb3bf c3d6e5 e4eff7 ffffff', '74858f 9fb3bf bdd0de d6e6f1 ebf5fb ffffff ffffff'.split()),
+    'copper': ('3a160c 7a3418 b8542a e07a44 f09a68 fbc09a ffe9d6', 'b8542a e07a44 f59060 ffad82 ffc9a8 ffe2cf fff4ea'.split()),
 }
+# What copper looks like when it is exposed, weathered and oxidized, each from the dark parts to the bright ones.
+PATINA = ['4a2f22 6b4a38 8a5f49 a87762 ba8277 ce8d83 dca49a'.split(),
+          '26382f 3b5446 497164 64a077 6c975c 7ab799 94cba9'.split(),
+          '1d352d 2c5046 3b6655 4c9484 4fab90 59b292 7fd6b0'.split()]
+# The white of each eye and the pupil next to it.
+EYE_PIXELS = {(9, 11): (10, 11), (14, 11): (13, 11)}
+STAGES = 8
 EYES = {'W': 'ffffff', 'P': '310e0b'}
 
 # The front of a blaze, by hand: from 0 for the crust to 6 for the hottest part.
@@ -155,6 +165,36 @@ def glob(metal, ramp):
     save(image, f'{metal}_glob')
 
 
+def patina():
+    """It starts in a few spots, spreads from there, and each spot goes from brown to green. The wood and the eyes stay as they are."""
+    for kind in ('flicker', 'blaze'):
+        source = Image.open(os.path.join(OUT, f'copper_{kind}.png')).convert('RGBA')
+        levels = {rgb(color)[:3]: level for level, color in enumerate(RAMPS['copper'][0].split())}
+        rng = random.Random(12)
+        spots = [(rng.uniform(0, 64), rng.uniform(0, 32)) for _ in range(70)]
+        molten = {}
+        for y in range(source.height):
+            for x in range(source.width):
+                *color, alpha = source.getpixel((x, y))
+                if alpha and tuple(color) in levels: molten[x, y] = levels[tuple(color)]
+        away = {at: min(math.hypot(at[0] - x, at[1] - y) for x, y in spots) + rng.uniform(0, 1.3) for at in molten}
+        order = {at: i / len(molten) for i, at in enumerate(sorted(molten, key=away.get))}
+        for stage in range(1, STAGES + 1):
+            image = Image.new('RGBA', source.size)
+            for at, level in molten.items():
+                age = (stage / STAGES - order[at] * 0.7) / 0.3
+                if age > 0: image.putpixel(at, rgb(PATINA[min(2, int(age * 3))][level]))
+            save(image, f'copper_{kind}_patina_{stage}')
+        # What lies in the pile: no fire left, and green all over.
+        base = Image.open(os.path.join(flicker.OUT, 'entity/flicker/flicker_doused.png')).convert('RGBA') if kind == 'flicker' else source
+        pile, blank = Image.alpha_composite(base, image), Image.new('RGBA', source.size)
+        for white, pupil in EYE_PIXELS.items():
+            for at in white, pupil:
+                blank.putpixel(at, base.getpixel(white))
+        save(blank, f'copper_{kind}_blank')
+        save(Image.alpha_composite(pile, blank), 'oxidized_copper_pile' + ('_blaze' if kind == 'blaze' else ''), os.path.join(flicker.OUT, 'block'))
+
+
 def spike():
     """One column for each of the four sides of the spike, the tip at the top."""
     ramp = RAMPS['silver'][0].split()
@@ -255,6 +295,7 @@ def pinned():
 
 SHEET = blaze_sheet()
 for name, (ramp, heat) in RAMPS.items(): draw(name, ramp.split(), heat)
+patina()
 spike()
 glow()
 flames()

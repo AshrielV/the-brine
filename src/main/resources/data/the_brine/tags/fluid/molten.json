@@ -24,6 +24,10 @@
     {
       "id": "#c:molten_silver",
       "required": false
+    },
+    {
+      "id": "#c:molten_copper",
+      "required": false
     }
   ]
 }

@@ -8,6 +8,9 @@ import net.minecraft.network.syncher.SynchedEntityData;
  * so that the damage lands when the animation says so.
  */
 public final class Moves {
+    /** How many bits the move and its phase take up. The rest is for the number. */
+    private static final int MOVE = 6, PHASE = 4, COUNT = MOVE + PHASE;
+
     private final SynchedEntityData data;
     /** The move, its phase, and a number that is different each time, so that clients notice when the same move starts again. */
     private final EntityDataAccessor<Integer> key;
@@ -19,7 +22,7 @@ public final class Moves {
     }
 
     public Move current() {
-        return Move.at(this.data.get(this.key) & 15);
+        return Move.at(this.data.get(this.key) & (1 << MOVE) - 1);
     }
 
     public boolean is(Move move) {
@@ -31,7 +34,12 @@ public final class Moves {
     }
 
     public int phase() {
-        return this.data.get(this.key) >> 4 & 15;
+        return this.data.get(this.key) >> MOVE & (1 << PHASE) - 1;
+    }
+
+    /** How many moves it has made. Doing nothing in between counts as well. */
+    public int count() {
+        return this.data.get(this.key) >> COUNT;
     }
 
     /** Different for every phase of every move. */
@@ -40,11 +48,11 @@ public final class Moves {
     }
 
     void start(Move move) {
-        this.set(move, 0, (this.data.get(this.key) >> 8) + 1);
+        this.set(move, 0, (this.data.get(this.key) >> COUNT) + 1);
     }
 
     void nextPhase() {
-        this.set(this.current(), this.phase() + 1, this.data.get(this.key) >> 8);
+        this.set(this.current(), this.phase() + 1, this.data.get(this.key) >> COUNT);
     }
 
     void end() {
@@ -52,7 +60,7 @@ public final class Moves {
     }
 
     private void set(Move move, int phase, int count) {
-        this.data.set(this.key, move.ordinal() | phase << 4 | (count & 0x3FFFFF) << 8);
+        this.data.set(this.key, move.ordinal() | phase << MOVE | (count & (1 << 31 - COUNT) - 1) << COUNT);
         this.check();
     }
 
@@ -60,7 +68,7 @@ public final class Moves {
     void check() {
         int now = this.data.get(this.key);
         if (now == this.seen) return;
-        if (now >> 8 != this.seen >> 8) this.total = 0;
+        if (now >> COUNT != this.seen >> COUNT) this.total = 0;
         this.ticks = 0;
         this.seen = now;
     }

@@ -78,7 +78,7 @@ class MetalModel<T extends LivingEntity & MetalMob> extends EntityModel<T> {
             poseStack.mulPose(part.turn);
             // Just enough for what lies on top not to flicker.
             float size = part.size * (pass == Pass.NORMAL ? 1 : 1.004F);
-            poseStack.scale(size, size, size);
+            poseStack.scale(size, size * part.stretch, size);
             (i == this.pose.rods ? this.head : this.rods[i % DESIGNS]).render(poseStack, buffer, light, overlay,
                     FastColor.ARGB32.color((int) (Mth.clamp(alpha, 0, 1) * FastColor.ARGB32.alpha(color)), color));
             poseStack.popPose();

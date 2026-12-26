@@ -5,6 +5,7 @@ import io.github.ashrielv.thebrine.entity.Allegiance;
 import io.github.ashrielv.thebrine.entity.BlazeCooling;
 import io.github.ashrielv.thebrine.entity.Brine;
 import io.github.ashrielv.thebrine.entity.Flicker;
+import io.github.ashrielv.thebrine.metal.CopperBlaze;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.Strength;
 import io.github.ashrielv.thebrine.metal.Truce;
@@ -51,6 +52,7 @@ public final class TheBrine {
                 event.accept(Content.FLICKER_SPAWN_EGG.get());
                 for (Metal metal : Metal.values()) Content.eggs(metal).forEach(event::accept);
             }
+            if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) event.accept(Content.OXIDIZED_PILE_ITEM.get());
             if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
                 event.accept(Content.BRINE_ROD.get());
                 event.accept(Content.FLICKERING_ROD.get());
@@ -63,6 +65,7 @@ public final class TheBrine {
         Taming.listen(NeoForge.EVENT_BUS);
         BlazeCooling.listen(NeoForge.EVENT_BUS);
         Truce.listen(NeoForge.EVENT_BUS);
+        CopperBlaze.listen(NeoForge.EVENT_BUS);
     }
 
     public static ResourceLocation id(String path) {

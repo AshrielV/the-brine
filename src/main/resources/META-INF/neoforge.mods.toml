@@ -15,6 +15,9 @@ enumExtensions = "META-INF/enumextensions.json"
 [[mixins]]
 config = "the_brine.mixins.json"
 
+[[mixins]]
+config = "the_brine.compat.mixins.json"
+
 [[dependencies.${mod_id}]]
 modId = "neoforge"
 type = "required"

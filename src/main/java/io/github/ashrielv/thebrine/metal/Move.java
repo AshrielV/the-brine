@@ -26,7 +26,17 @@ public enum Move {
     /** Silver Flicker. */
     SPIKE,
     /** Silver blaze: a fan of spikes. */
-    HALO;
+    HALO,
+    /** Copper: kicks out a rod. */
+    KICK,
+    /** Copper blaze: dips its rings into a fluid, one after the other, and takes it up. */
+    DRINK,
+    /** Copper blaze: hoses someone down with what it drank. */
+    JET,
+    /** Copper: green all over, it sinks to the ground and falls to pieces. */
+    COLLAPSE,
+    /** Copper: the pieces rise again. */
+    AWAKEN;
 
     private static final Move[] ALL = values();
 

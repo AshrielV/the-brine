@@ -1,0 +1,11 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "io.github.ashrielv.thebrine.mixin.compat",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [],
+  "injectors": {
+    "defaultRequire": 0
+  },
+  "plugin": "io.github.ashrielv.thebrine.mixin.compat.Wanted"
+}

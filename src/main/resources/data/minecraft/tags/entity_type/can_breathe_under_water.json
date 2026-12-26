@@ -1,1 +1,7 @@
-{ "values": ["the_brine:brine"] }
+{
+  "values": [
+    "the_brine:brine",
+    "the_brine:copper_flicker",
+    "the_brine:copper_blaze"
+  ]
+}

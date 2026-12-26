@@ -130,19 +130,40 @@ public class Flicker extends Monster {
         this.goalSelector.addGoal(0, new FleeToLavaGoal(this));
         this.goalSelector.addGoal(1, new StayGoal(this));
         this.goalSelector.addGoal(2, this.createFightGoal());
-        this.goalSelector.addGoal(3, new FollowOwnerGoal(this));
+        this.goalSelector.addGoal(3, this.createFollowGoal());
         this.goalSelector.addGoal(4, new SoakGoal(this));
         this.goalSelector.addGoal(5, new MoveTowardsRestrictionGoal(this, 1));
         this.goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 1, 0));
         this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
-        this.targetSelector.addGoal(1, new DefendOwnerGoal(this));
-        this.targetSelector.addGoal(2, new HurtByTargetGoal(this));
+        this.targetSelector.addGoal(1, this.createDefendGoal());
+        this.targetSelector.addGoal(2, this.createRevengeGoal());
         this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, player -> this.isWild()));
     }
 
     protected Goal createFightGoal() {
         return new ScorchGoal(this);
+    }
+
+    /** Whether it swims under water instead of floating up. */
+    public boolean dives() {
+        return false;
+    }
+
+    protected Goal createFollowGoal() {
+        return new FollowOwnerGoal(this);
+    }
+
+    protected Goal createDefendGoal() {
+        return new DefendOwnerGoal(this);
+    }
+
+    protected Goal createRevengeGoal() {
+        return new HurtByTargetGoal(this);
+    }
+
+    /** Somebody has poured a bucket over it: of this metal, or of lava if it is null. */
+    public void onFed(@Nullable Metal metal) {
     }
 
     // Out or lit
@@ -348,7 +369,7 @@ public class Flicker extends Monster {
 
     @Override
     public void aiStep() {
-        if (!this.onGround() && this.getDeltaMovement().y < 0) this.setDeltaMovement(this.getDeltaMovement().multiply(1, 0.6, 1));
+        if (!this.onGround() && this.getDeltaMovement().y < 0 && !(this.dives() && this.isInWater())) this.setDeltaMovement(this.getDeltaMovement().multiply(1, 0.6, 1));
         if (this.level().isClientSide) this.smoke();
         super.aiStep();
     }

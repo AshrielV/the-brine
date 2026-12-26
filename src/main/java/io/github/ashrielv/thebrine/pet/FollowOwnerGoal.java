@@ -11,15 +11,26 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumSet;
 
-/** Follows like a wolf does, except that nothing gets it to follow someone into water. */
+/** Follows like a wolf does, except that nothing gets it to follow someone into water, unless it likes water. */
 public class FollowOwnerGoal extends Goal {
     private static final double START = 6, STOP = 3, TELEPORT = 14;
+    private final double start, stop;
     private final Mob mob;
     @Nullable
     private Player owner;
     private int nextPath;
 
     public FollowOwnerGoal(Mob mob) {
+        this(mob, START, STOP);
+    }
+
+    /**
+     * @param start how far away its owner has to be for it to follow
+     * @param stop  how close it comes to them
+     */
+    public FollowOwnerGoal(Mob mob, double start, double stop) {
+        this.start = start;
+        this.stop = stop;
         this.mob = mob;
         this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
@@ -28,18 +39,18 @@ public class FollowOwnerGoal extends Goal {
         Bond bond = Bond.of(this.mob);
         if (bond == null || bond.order() != Bond.Order.FOLLOW || this.mob.isPassenger()) return false;
         this.owner = Bond.owner(this.mob);
-        return this.owner != null && this.owner.isAlive() && !this.owner.isSpectator() && !this.owner.isInWaterOrBubble()
+        return this.owner != null && this.owner.isAlive() && !this.owner.isSpectator() && (this.dives() || !this.owner.isInWaterOrBubble())
                 && this.mob.distanceToSqr(this.owner) > distance * distance;
     }
 
     @Override
     public boolean canUse() {
-        return this.shouldFollow(START);
+        return this.shouldFollow(this.start);
     }
 
     @Override
     public boolean canContinueToUse() {
-        return this.shouldFollow(STOP);
+        return this.shouldFollow(this.stop);
     }
 
     @Override
@@ -62,6 +73,10 @@ public class FollowOwnerGoal extends Goal {
         else this.mob.getNavigation().moveTo(this.owner, 1.2);
     }
 
+    private boolean dives() {
+        return this.mob.getPathfindingMalus(PathType.WATER) >= 0;
+    }
+
     private void catchUp() {
         RandomSource random = this.mob.getRandom();
         for (int i = 0; i < 10; i++) {
@@ -75,7 +90,7 @@ public class FollowOwnerGoal extends Goal {
 
     private boolean isSafe(BlockPos pos) {
         PathType type = WalkNodeEvaluator.getPathTypeStatic(this.mob, pos);
-        return (type == PathType.WALKABLE || type == PathType.DANGER_FIRE || type == PathType.DAMAGE_FIRE)
+        return (type == PathType.WALKABLE || type == PathType.DANGER_FIRE || type == PathType.DAMAGE_FIRE || type == PathType.WATER && this.dives())
                 && this.mob.level().noCollision(this.mob, this.mob.getBoundingBox().move(pos.getBottomCenter().subtract(this.mob.position())));
     }
 }

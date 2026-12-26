@@ -22,8 +22,11 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.CombatRules;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -35,6 +38,7 @@ import net.minecraft.world.entity.monster.Pillager;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -560,9 +564,40 @@ public final class MetalTests {
         });
     }
 
-    /** A tenth of the maximum health for everyone, and five for bosses. */
+    /** Its strength is against those without armor. Everything that helps against other weapons helps against silver too. */
+    @GameTest(template = "pad", timeoutTicks = 200)
+    public static void armorHelpsAgainstSilver(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 21);
+        sea.yard(YARD_SIZE, 60, 60, 0, 0);
+        Husk bare = dummy(sea, 0, 0, 100), armored = dummy(sea, 3, 0, 100), enchanted = dummy(sea, 6, 0, 100), resistant = dummy(sea, 9, 0, 100);
+        var protection = sea.level.registryAccess().holderOrThrow(Enchantments.PROTECTION);
+        EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+        Item[] armor = {Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS};
+        for (int i = 0; i < 4; i++) {
+            armored.setItemSlot(slots[i], new ItemStack(armor[i]));
+            ItemStack better = new ItemStack(armor[i]);
+            better.enchant(protection, 4);
+            enchanted.setItemSlot(slots[i], better);
+        }
+        resistant.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 1000, 1));
+        sea.run(180, tick -> {
+            if (tick < 5) return false;
+            float[] lost = new float[4];
+            Husk[] husks = {bare, armored, enchanted, resistant};
+            for (int i = 0; i < 4; i++) {
+                float base = husks[i].getArmorValue();
+                husks[i].hurt(sea.level.damageSources().source(Content.SILVER), 10);
+                lost[i] = 100 - husks[i].getHealth();
+                DevTest.LOG.info("SILVER: a spike of 10 does {} against {} armor, {}", lost[i], base, husks[i].getActiveEffects());
+            }
+            helper.assertTrue(lost[0] > 9 && lost[1] < 5 && lost[2] < lost[1] * 0.5 && Math.abs(lost[3] - lost[0] * 0.6) < 0.01, "lost " + java.util.Arrays.toString(lost));
+            return true;
+        });
+    }
+
+    /** A tenth of the maximum health for everyone, and five for bosses, less what armor and effects keep off: the wither has four points of armor. */
     @GameTest(template = "pad", timeoutTicks = 1500)
-    public static void silverFlickerPierces(GameTestHelper helper) {
+    public static void silverFlickerHitsHard(GameTestHelper helper) {
         Sea sea = new Sea(helper, 15);
         sea.yard(YARD_SIZE, 60, 60, 0, 0);
         IronGolem golem = sea.still(EntityType.IRON_GOLEM, 10, YARD, 0);
@@ -579,7 +614,7 @@ public final class MetalTests {
             blows.check(victim, tick);
             if (blows.ticks.size() < 3) return false;
             DevTest.LOG.info("silver Flicker against {}: {} at {}, unseen for {} ticks, never closer than {}", victim.getType(), blows.amounts, blows.ticks, unseen[0], closest[0]);
-            float expected = wither[0] == null ? 10 : 5;
+            float expected = wither[0] == null ? 10 : CombatRules.getDamageAfterAbsorb(wither[0], 5, sea.level.damageSources().generic(), 4, 0);
             helper.assertTrue(blows.amounts.stream().allMatch(amount -> Math.abs(amount - expected) < 0.01), "wrong damage: " + blows.amounts);
             if (wither[0] == null) {
                 wither[0] = sea.still(EntityType.WITHER, 10, YARD, 0);
@@ -650,8 +685,10 @@ public final class MetalTests {
             use(player, blaze, Items.WATER_BUCKET);
             List<MetalFlicker> small = sea.level.getEntitiesOfClass(MetalFlicker.class, around(sea));
             helper.assertTrue(blaze.isRemoved() && small.size() == 1 && small.get(0).metal() == metal, metal + ": water left " + small);
-            MetalFlicker flicker = tame(sea, player, small.get(0));
-            for (int i = 0; i < 12; i++) helper.assertTrue(use(player, flicker, Items.LAVA_BUCKET).is(Items.BUCKET), "did not drink");
+            // Copper cannot be lit with lava without turning into an ordinary one, see CopperTests.
+            if (metal == Metal.COPPER) small.get(0).setData(Content.BOND, new Bond(player.getUUID(), Bond.Order.FOLLOW, player.blockPosition(), 0, java.util.Optional.empty()));
+            MetalFlicker flicker = metal == Metal.COPPER ? small.get(0) : tame(sea, player, small.get(0));
+            if (metal != Metal.COPPER) for (int i = 0; i < 12; i++) helper.assertTrue(use(player, flicker, Items.LAVA_BUCKET).is(Items.BUCKET), "did not drink");
             helper.assertTrue(flicker.isAlive() && Bond.of(flicker) != null && Bond.of(flicker).lava() == 0, metal + ": lava counts");
             flicker.discard();
             for (Mob mob : List.<Mob>of(flicker(sea, metal, 3, 0), blaze(sea, metal, 3, 0))) {
