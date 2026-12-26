@@ -167,7 +167,7 @@ public class BronzeBlaze extends MetalBlaze {
             // Each stroke is a little louder.
             if (ticks % STROKE == STROKE / 2 && ticks < STROKE * STROKES) {
                 int stroke = ticks / STROKE;
-                this.playSound(Content.BRONZE_TOLL.get(), 2 + stroke * 0.5F, 1 - stroke * 0.02F);
+                this.playSound(Content.BRONZE_TOLL.get(), 2 + stroke * 0.5F, 1);
                 this.jolt();
             }
             if (ticks == RELEASE) this.quota = this.missing();

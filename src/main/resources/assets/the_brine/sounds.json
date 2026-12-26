@@ -1075,12 +1075,7 @@
   "entity.metal_flicker.bronze_clang": {
     "subtitle": "subtitles.the_brine.metal_flicker.bronze_clang",
     "sounds": [
-      {
-        "name": "minecraft:block.bell.use",
-        "type": "event",
-        "volume": 0.8,
-        "pitch": 1.6
-      }
+      "the_brine:entity/bronze_clang"
     ]
   },
   "entity.metal_flicker.bronze_slam": {
@@ -1152,12 +1147,7 @@
   "entity.metal_flicker.bronze_snort": {
     "subtitle": "subtitles.the_brine.metal_flicker.bronze_snort",
     "sounds": [
-      {
-        "name": "minecraft:entity.horse.breathe",
-        "type": "event",
-        "volume": 1,
-        "pitch": 0.7
-      }
+      "the_brine:entity/bronze_snort"
     ]
   },
   "entity.metal_flicker.bronze_swoop": {
@@ -1196,22 +1186,16 @@
   "entity.metal_flicker.bronze_call": {
     "subtitle": "subtitles.the_brine.metal_flicker.bronze_call",
     "sounds": [
-      {
-        "name": "minecraft:block.bell.use",
-        "type": "event",
-        "volume": 1,
-        "pitch": 0.8
-      }
+      "the_brine:entity/bronze_call"
     ]
   },
   "entity.metal_flicker.bronze_toll": {
     "subtitle": "subtitles.the_brine.metal_flicker.bronze_toll",
     "sounds": [
       {
-        "name": "minecraft:block.bell.use",
-        "type": "event",
-        "volume": 1,
-        "pitch": 0.5
+        "name": "the_brine:entity/bronze_toll",
+        "volume": 0.285,
+        "attenuation_distance": 56
       }
     ]
   },
@@ -1219,10 +1203,8 @@
     "subtitle": "subtitles.the_brine.metal_flicker.bronze_ward",
     "sounds": [
       {
-        "name": "minecraft:block.bell.use",
-        "type": "event",
-        "volume": 0.5,
-        "pitch": 1.9
+        "name": "the_brine:entity/bronze_ward",
+        "volume": 0.8
       }
     ]
   },
@@ -1372,12 +1354,7 @@
   "entity.bone_blaze.rasp": {
     "subtitle": "subtitles.the_brine.bone_blaze.rasp",
     "sounds": [
-      {
-        "name": "minecraft:entity.skeleton.ambient",
-        "type": "event",
-        "volume": 0.9,
-        "pitch": 0.6
-      }
+      "the_brine:entity/bone_rasp"
     ]
   },
   "entity.bone_blaze.hurt": {
