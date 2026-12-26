@@ -36,7 +36,15 @@ public enum Move {
     /** Copper: green all over, it sinks to the ground and falls to pieces. */
     COLLAPSE,
     /** Copper: the pieces rise again. */
-    AWAKEN;
+    AWAKEN,
+    /** Tin Flicker: throws a rod over its head. */
+    THROW,
+    /** Tin blaze: whirls rods around its head and lets go of them. */
+    SLING,
+    /** Tin blaze: a shriek that weakens those who hear it. */
+    SHRIEK,
+    /** Tin: knocked to pieces by what would have killed it. */
+    SCATTER;
 
     private static final Move[] ALL = values();
 

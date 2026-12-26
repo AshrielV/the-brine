@@ -60,6 +60,7 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
         event.registerEntityRenderer(Content.HURLED_ROD.get(), HurledRodRenderer::new);
         event.registerEntityRenderer(Content.MOTE.get(), MoteRenderer::new);
         event.registerEntityRenderer(Content.SILVER_SPIKE.get(), SilverSpikeRenderer::new);
+        event.registerEntityRenderer(Content.TIN_ROD.get(), TinRodRenderer::new);
     }
 
     public static void registerModel(EntityRenderersEvent.RegisterLayerDefinitions event) {

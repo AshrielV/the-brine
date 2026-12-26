@@ -144,7 +144,7 @@ public final class Shots {
         if (has.test("lineup")) {
             List<String> summons = new ArrayList<>(List.of("tp @s 0.5 63 -6 0 4"));
             for (var metal : io.github.ashrielv.thebrine.metal.Metal.values()) {
-                double x = 5.0 - metal.ordinal() * 1.8;
+                double x = 6.8 - metal.ordinal() * 1.8;
                 summons.add("summon the_brine:%s_blaze %s 64.3 3 ".formatted(metal.getSerializedName(), x) + turned.formatted(180));
                 summons.add("summon the_brine:%s_flicker %s 63 0 ".formatted(metal.getSerializedName(), x) + turned.formatted(180));
             }
@@ -224,6 +224,7 @@ public final class Shots {
         this.fight(has, "copper_flicker", 3, "kick", 4.5, 1, 20, 2);
         this.fight(has, "copper_blaze", 3.4, "kick", 5.5, 1, 26, 1);
         this.planCopper(has);
+        this.planTin(has);
         if (has.test("dawnstone_comet")) {
             this.wipe();
             this.add(null, 5, "tp @s -2.4 63.8 -5 0 -4");
@@ -239,6 +240,75 @@ public final class Shots {
                 }
                 blaze.setTarget(golem(level));
             });
+        }
+    }
+
+    /** What only those of tin do. */
+    private void planTin(java.util.function.Predicate<String> has) {
+        String foe = "{NoAI:1b,Silent:1b,Rotation:[90f,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900}]}", clean = "fill -16 63 -16 16 66 8 air replace fire";
+        for (String kind : List.of("flicker", "blaze")) {
+            int rods = kind.equals("flicker") ? 8 : 12;
+            String mob = "tin_" + kind;
+            if (has.test(mob + "_wobble")) {
+                // From whole to nearly nothing.
+                this.wipe();
+                List<String> summons = new ArrayList<>(List.of(clean, "tp @s 0.5 62.9 -4.6 0 2"));
+                int[] left = rods == 8 ? new int[]{8, 6, 4, 2, 1} : new int[]{12, 8, 5, 2, 1};
+                for (int i = 0; i < 5; i++) summons.add("summon the_brine:%s %s 63.1 0.5 {NoAI:1b,Rotation:[180f,0f],Rods:%d}".formatted(mob, 4.3 - i * 1.9, (1 << rods) - (1 << rods - left[i])));
+                this.add(null, 30, summons.toArray(String[]::new));
+                this.series(mob + "_wobble", 8, 3, level -> {
+                });
+            }
+            if (has.test(mob + "_scatter")) {
+                this.wipe();
+                this.add(null, 5, clean, "tp @s 1.5 63.6 -5.6 0 14");
+                this.add(null, 14, "summon the_brine:%s 0.5 63.1 0.5 {Rotation:[90f,0f]}".formatted(mob), "summon iron_golem -3.5 63 0.5 " + foe.replace("90f", "-90f"));
+                this.series(mob + "_scatter", 40, 3, level -> level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(-5, 60, -5, 5, 68, 5),
+                        one -> one instanceof io.github.ashrielv.thebrine.metal.TinMob).forEach(one -> one.hurt(level.damageSources().mobAttack(golem(level)), 90)));
+            }
+        }
+        this.fight(has, "tin_flicker", 4.2, "throw", 7, 26, 30, 2);
+        this.fight(has, "tin_blaze", 4.6, "sling", 7, 20, 30, 2);
+        if (has.test("tin_blaze_shriek")) {
+            this.wipe();
+            this.add(null, 5, clean, "tp @s 0.2 63.4 -4.4 0 6");
+            this.add(null, 10, "summon the_brine:tin_blaze -2.5 63.4 0.5 {Rotation:[-90f,0f],Rods:4081}", "summon iron_golem 4.5 63 0.5 " + foe);
+            this.series("tin_blaze_shriek", 24, 2, level -> {
+                var blaze = level.getEntities(Content.blaze(io.github.ashrielv.thebrine.metal.Metal.TIN), mob -> true).get(0);
+                blaze.setTarget(golem(level));
+                force(blaze, io.github.ashrielv.thebrine.metal.Move.SHRIEK);
+            });
+        }
+        if (has.test("tin_roll")) {
+            // Along the camera, so that one can see them turn.
+            this.wipe();
+            this.add(null, 5, clean, "tp @s 0.5 62.2 -3.2 0 10");
+            this.add(null, 12, "summon the_brine:tin_flicker 7 63 0.5 {NoAI:1b,Rotation:[90f,0f]}", "setblock 2 63 0 stone_slab");
+            this.series("tin_roll", 30, 1, level -> {
+                var flicker = (io.github.ashrielv.thebrine.metal.TinFlicker) level.getEntities(Content.flicker(io.github.ashrielv.thebrine.metal.Metal.TIN), mob -> true).get(0);
+                try {
+                    var launch = io.github.ashrielv.thebrine.metal.Rods.class.getDeclaredMethod("launch", ServerLevel.class, int.class, net.minecraft.world.phys.Vec3.class, net.minecraft.world.phys.Vec3.class, float.class, int.class);
+                    launch.setAccessible(true);
+                    for (int i = 0; i < 6; i++) launch.invoke(flicker.rods(), level, i, new net.minecraft.world.phys.Vec3(-3 - i * 0.9, 63.3, i % 2 * 0.8), net.minecraft.world.phys.Vec3.ZERO, 0F, 0);
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalStateException(e);
+                }
+            });
+        }
+        if (has.test("tin_fetch")) {
+            this.wipe();
+            this.add(null, 5, clean, "gamemode survival", "tp @s 0.5 63 -5 0 8");
+            this.add(null, 5, level -> {
+                var blaze = Content.blaze(io.github.ashrielv.thebrine.metal.Metal.TIN).create(level);
+                blaze.moveTo(-1.5, 63.6, 0.5, 180, 0);
+                blaze.setData(Content.BOND, new io.github.ashrielv.thebrine.pet.Bond(level.players().get(0).getUUID(), io.github.ashrielv.thebrine.pet.Bond.Order.STAY, blaze.blockPosition(), 0, java.util.Optional.empty()));
+                level.addFreshEntity(blaze);
+                String[] things = {"diamond", "emerald", "iron_pickaxe", "blaze_rod"};
+                for (int i = 0; i < 4; i++) level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, 0.5 + i * 1.3, 63.2, 1.5 + i % 2 * 2, new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.withDefaultNamespace(things[i])))));
+            });
+            this.series("tin_fetch", 30, 4, level -> {
+            });
+            this.add(null, 2, "clear @s", "gamemode spectator");
         }
     }
 

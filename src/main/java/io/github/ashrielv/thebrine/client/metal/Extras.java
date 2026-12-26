@@ -17,6 +17,7 @@ import io.github.ashrielv.thebrine.metal.PlatinumFlicker;
 import io.github.ashrielv.thebrine.metal.SilverBlaze;
 import io.github.ashrielv.thebrine.metal.SilverFlicker;
 import io.github.ashrielv.thebrine.metal.Spinner;
+import io.github.ashrielv.thebrine.metal.TinBlaze;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.Mth;
@@ -47,6 +48,7 @@ final class Extras {
             case SilverBlaze silver -> halo(silver, partialTick, poseStack, buffers);
             case CopperFlicker copper -> Liquid.streak(copper, copper.getBbHeight() / 2, partialTick, poseStack, buffers);
             case CopperBlaze copper -> Liquid.render(copper, partialTick, age, poseStack, buffers);
+            case TinBlaze tin -> shriek(tin, partialTick, poseStack, buffers);
             default -> {
             }
         }
@@ -163,6 +165,19 @@ final class Extras {
             at = at.add(0, Mth.sin((silver.tickCount + partialTick) * 0.14F + spike) * 0.025, 0);
             SilverSpikeRenderer.draw(poseStack, buffers.getBuffer(SPIKE), at, way, size, Math.min(size, 1));
             Light.glow(poseStack, buffers, at, size * 0.8F, Metal.SILVER.flame, 0.45F);
+        }
+    }
+
+    /** Rings of sound that leave its face one after the other and get wider. */
+    private static void shriek(TinBlaze tin, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
+        if (!tin.moves().is(Move.SHRIEK)) return;
+        float t = tin.moves().ticks(partialTick);
+        Vec3 look = tin.getViewVector(partialTick), mouth = eyes(tin, 1.5F, 0.5, partialTick);
+        Light.glow(poseStack, buffers, mouth, Ease.hit(t, TinBlaze.SHRIEK, 9) * 3, Metal.TIN.core, 0.9F);
+        for (float start = TinBlaze.SHRIEK; start < TinBlaze.HUSH; start += 3) {
+            float age = (t - start) / 11;
+            if (age <= 0 || age >= 1) continue;
+            Light.ring(poseStack, buffers, mouth.add(look.scale(0.4 + age * 6.5)), look, 0.35F + age * 2.6F, 0.1F + age * 0.22F, Metal.TIN.flame, (1 - age) * (1 - age) * 0.75F);
         }
     }
 

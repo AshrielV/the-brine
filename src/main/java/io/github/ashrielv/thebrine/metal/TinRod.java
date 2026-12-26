@@ -1,0 +1,597 @@
+package io.github.ashrielv.thebrine.metal;
+
+import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.pet.Bond;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.MoveControl;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionf;
+
+import java.util.UUID;
+
+/**
+ * A tin rod on its own. It flies in an arc, and then it tumbles back to where it belongs, end over end, over steps and up walls.
+ * It can be struck down on the way. The one of a tame blaze also carries things to its owner.
+ */
+public class TinRod extends PathfinderMob {
+    public enum State {
+        FLYING, RESTING, ROLLING, LEAPING, LIMP
+    }
+
+    private static final EntityDataAccessor<Byte> STATE = SynchedEntityData.defineId(TinRod.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Integer> MASTER = SynchedEntityData.defineId(TinRod.class, EntityDataSerializers.INT);
+    /** Its place around its mob, plus 16 if that is a blaze. */
+    private static final EntityDataAccessor<Byte> SLOT = SynchedEntityData.defineId(TinRod.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Boolean> HASTY = SynchedEntityData.defineId(TinRod.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<ItemStack> LOAD = SynchedEntityData.defineId(TinRod.class, EntityDataSerializers.ITEM_STACK);
+
+    /** Ticks until one that does not find back is gone. */
+    static final int LIFE = 60 * 20;
+    static final double GRAVITY = 0.075;
+    /** Blocks per tick, and how high it can jump into its place. */
+    private static final double PACE = 0.28, LEAP_FROM = 2.4, LEAP_HEIGHT = 8;
+    private static final int FLICKER_HEALTH = 3, BLAZE_HEALTH = 5;
+    /** For how long it tries to get hold of a thing. */
+    private static final int ERRAND = 400;
+    /** Half the length and half the thickness of a rod, in blocks, and how far it gets with a quarter turn. */
+    private static final float LONG = 0.25F, THIN = 0.0625F, STRIDE = LONG + THIN;
+
+    @Nullable
+    private UUID master;
+    private float damage;
+    private int rest, age, stage, hasty;
+    private boolean orphaned;
+    /** The thing it is after. */
+    @Nullable
+    private ItemEntity prey;
+    /** Where it goes if there is no path. */
+    @Nullable
+    private Vec3 straight;
+    // Clients: which way it goes, and how far it has turned. At 0 it lies flat, a quarter turn later it stands.
+    private float course, courseO, roll, rollO;
+    private final Fade air = new Fade(0.34F, 1);
+    private boolean fresh = true;
+
+    public TinRod(EntityType<? extends TinRod> type, Level level) {
+        super(type, level);
+        this.moveControl = new RollControl(this);
+        this.setPathfindingMalus(PathType.WATER, 0);
+        this.setPathfindingMalus(PathType.LAVA, 0);
+        this.setPathfindingMalus(PathType.DANGER_FIRE, 0);
+        this.setPathfindingMalus(PathType.DAMAGE_FIRE, 0);
+        this.setPathfindingMalus(PathType.DANGER_OTHER, 0);
+    }
+
+    /**
+     * @param damage what it does to whoever it hits before it touches the ground
+     * @param rest   ticks for which it lies there
+     */
+    TinRod(Mob master, int slot, Vec3 from, Vec3 movement, float damage, int rest) {
+        this(Content.TIN_ROD.get(), master.level());
+        boolean big = master instanceof MetalBlaze;
+        this.master = master.getUUID();
+        this.damage = damage;
+        this.rest = rest;
+        this.entityData.set(MASTER, master.getId());
+        this.entityData.set(SLOT, (byte) (slot | (big ? 16 : 0)));
+        if (big) {
+            this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(BLAZE_HEALTH);
+            this.setHealth(BLAZE_HEALTH);
+        }
+        Bond bond = Bond.of(master);
+        if (bond != null) this.setData(Content.BOND, bond);
+        this.moveTo(from.x, from.y - this.getBbHeight() / 2, from.z, 0, 0);
+        this.setDeltaMovement(movement);
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, FLICKER_HEALTH).add(Attributes.MOVEMENT_SPEED, PACE).add(Attributes.FOLLOW_RANGE, 32).add(Attributes.STEP_HEIGHT, 1);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(STATE, (byte) 0);
+        builder.define(MASTER, -1);
+        builder.define(SLOT, (byte) 0);
+        builder.define(HASTY, false);
+        builder.define(LOAD, ItemStack.EMPTY);
+    }
+
+    public State state() {
+        return State.values()[this.entityData.get(STATE)];
+    }
+
+    private void setState(State state) {
+        this.entityData.set(STATE, (byte) state.ordinal());
+        this.stage = 0;
+        this.getNavigation().stop();
+        this.straight = null;
+    }
+
+    public int slot() {
+        return this.entityData.get(SLOT) & 15;
+    }
+
+    public boolean isOfBlaze() {
+        return (this.entityData.get(SLOT) & 16) != 0;
+    }
+
+    /** Which of the four kinds of rods it looks like. */
+    public int design() {
+        return this.slot() & 3;
+    }
+
+    /** Whether it moves twice as fast at the moment. */
+    public boolean isHasty() {
+        return this.entityData.get(HASTY);
+    }
+
+    void hasten(int ticks) {
+        this.hasty = ticks;
+        this.entityData.set(HASTY, true);
+    }
+
+    /** What it carries. */
+    public ItemStack load() {
+        return this.entityData.get(LOAD);
+    }
+
+    /** Sends it to get this for its owner. */
+    void fetch(ItemEntity item) {
+        this.prey = item;
+    }
+
+    @Nullable
+    ItemEntity prey() {
+        return this.prey;
+    }
+
+    /** The one it belongs to. On clients this only works while that is around. */
+    @Nullable
+    public Mob master() {
+        Entity entity = this.level() instanceof ServerLevel level ? this.master == null ? null : level.getEntity(this.master) : this.level().getEntity(this.entityData.get(MASTER));
+        return entity instanceof Mob mob && mob instanceof TinMob ? mob : null;
+    }
+
+    // What it does
+
+    @Override
+    protected void customServerAiStep() {
+        ServerLevel level = (ServerLevel) this.level();
+        Mob master = this.master();
+        this.stage++;
+        if (this.hasty > 0 && --this.hasty == 0) this.entityData.set(HASTY, false);
+        if (++this.age > LIFE || this.state() == State.LIMP && this.stage > this.rest) {
+            this.crumble(level);
+            return;
+        }
+        if (this.state() != State.LIMP && (this.orphaned || master != null && !master.isAlive())) this.fallLimp();
+        if (master != null && this.entityData.get(MASTER) != master.getId()) this.entityData.set(MASTER, master.getId());
+        switch (this.state()) {
+            case FLYING -> {
+                if (this.damage > 0) this.strike(level, master);
+                if (this.stage > 100) this.setState(State.RESTING);
+            }
+            case RESTING -> {
+                if (this.stage >= this.rest && master != null) this.setState(State.ROLLING);
+            }
+            case ROLLING -> this.roll(level, master);
+            case LEAPING -> this.leap(master);
+            default -> {
+            }
+        }
+    }
+
+    private void strike(ServerLevel level, @Nullable Mob master) {
+        Vec3 movement = this.getDeltaMovement(), from = this.getBoundingBox().getCenter();
+        EntityHitResult hit = ProjectileUtil.getEntityHitResult(level, this, from, from.add(movement), this.getBoundingBox().expandTowards(movement).inflate(0.4),
+                other -> other instanceof LivingEntity && !(other instanceof TinRod) && other.isPickable() && !Combat.spares(master != null ? master : this, other), 0.15F);
+        if (hit == null) return;
+        hit.getEntity().hurt(this.damageSources().mobProjectile(this, master), this.damage);
+        this.damage = 0;
+        this.playSound(Content.TIN_LAND.get(), 1, 1.1F + this.random.nextFloat() * 0.3F);
+        this.setDeltaMovement(movement.x * -0.25 + this.random.nextGaussian() * 0.06, 0.22, movement.z * -0.25 + this.random.nextGaussian() * 0.06);
+    }
+
+    /** Where it is needed: at the thing it was sent for, with its owner, or where it belongs. */
+    @Nullable
+    private Entity destination(@Nullable Mob master) {
+        if (!this.load().isEmpty()) {
+            Player owner = Bond.owner(this);
+            if (owner != null && owner.isAlive() && !owner.isSpectator() && this.stage < ERRAND * 2) return owner;
+        } else if (this.prey != null) {
+            if (this.prey.isAlive() && this.stage < ERRAND && this.distanceToSqr(this.prey) < 32 * 32) return this.prey;
+            this.prey = null;
+        }
+        return master;
+    }
+
+    private void roll(ServerLevel level, @Nullable Mob master) {
+        Entity to = this.destination(master);
+        if (to == null) {
+            this.setState(State.RESTING);
+            return;
+        }
+        Vec3 way = to.position().subtract(this.position());
+        double distance = way.horizontalDistance();
+        if (to == this.prey) {
+            if (distance < 0.7 && Math.abs(way.y) < 1.2) {
+                this.take(this.prey);
+                return;
+            }
+        } else if (to == master) {
+            if (distance < LEAP_FROM && way.y > -2 && way.y < LEAP_HEIGHT && Combat.isClear(this, Combat.center(this), Combat.center(master))) {
+                this.setState(State.LEAPING);
+                this.setDeltaMovement(way.x * 0.05, 0.3 + Math.max(0, way.y) * 0.06, way.z * 0.05);
+                return;
+            }
+        } else if (distance < 1.1 && way.y > -2.5 && way.y < 2) {
+            this.deliver(level, (Player) to);
+            return;
+        }
+        if (this.straight == null && this.getNavigation().isDone() || (this.tickCount + this.getId()) % 8 == 0) this.seek(level, to);
+        if (this.straight != null) this.straight = to.position();
+    }
+
+    /** Along a path if there is one, and otherwise straight on and up whatever is in the way. */
+    private void seek(ServerLevel level, Entity to) {
+        BlockPos ground = to.blockPosition();
+        for (int i = 0; i < LEAP_HEIGHT && level.getBlockState(ground.below()).getCollisionShape(level, ground.below()).isEmpty(); i++) ground = ground.below();
+        Path path = this.getNavigation().createPath(ground, 1);
+        boolean good = path != null && path.getNodeCount() > 0 && (path.canReach() || path.getDistToTarget() < LEAP_FROM);
+        if (good && this.getNavigation().moveTo(path, 1)) this.straight = null;
+        else {
+            this.getNavigation().stop();
+            this.straight = to.position();
+        }
+    }
+
+    private void leap(@Nullable Mob master) {
+        if (master == null || this.stage > 45) {
+            this.setState(State.RESTING);
+            return;
+        }
+        Vec3 way = master.position().add(0, master.getBbHeight() * 0.5, 0).subtract(Combat.center(this));
+        double distance = way.length();
+        if (distance < 0.8) {
+            this.putDown();
+            if (((TinMob) master).rods().rejoin(this)) this.discard();
+            else this.fallLimp();
+            return;
+        }
+        double pace = Math.min(0.2 + this.stage * 0.04, 0.75);
+        this.setDeltaMovement(this.getDeltaMovement().lerp(way.scale(Math.min(pace, distance) / distance), 0.35));
+    }
+
+    private void take(ItemEntity item) {
+        this.entityData.set(LOAD, item.getItem().copy());
+        item.discard();
+        this.prey = null;
+        this.setState(State.ROLLING);
+        this.playSound(Content.TIN_PICK.get(), 0.7F, 1.2F);
+    }
+
+    /** Lays it at their feet and lets them pick it up, so that this counts like any other thing they pick up. */
+    private void deliver(ServerLevel level, Player owner) {
+        ItemEntity item = new ItemEntity(level, owner.getX(), owner.getY() + 0.2, owner.getZ(), this.load(), 0, 0, 0);
+        item.setNoPickUpDelay();
+        this.entityData.set(LOAD, ItemStack.EMPTY);
+        level.addFreshEntity(item);
+        item.playerTouch(owner);
+        this.setState(State.ROLLING);
+    }
+
+    private void putDown() {
+        if (this.load().isEmpty()) return;
+        this.spawnAtLocation(this.load(), 0.1F);
+        this.entityData.set(LOAD, ItemStack.EMPTY);
+    }
+
+    /** There is nothing left to go back to. */
+    void fallLimp() {
+        this.orphaned = true;
+        this.damage = 0;
+        this.setState(State.LIMP);
+        this.rest = 25 + this.random.nextInt(35);
+        this.putDown();
+    }
+
+    private void crumble(ServerLevel level) {
+        this.putDown();
+        level.sendParticles(ParticleTypes.POOF, this.getX(), this.getY(0.5), this.getZ(), 4, 0.1, 0.1, 0.1, 0.02);
+        if (this.master() instanceof TinMob tin) tin.rods().lose(this);
+        this.discard();
+    }
+
+    // Getting struck
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        // Those who belong together do not hit it by accident.
+        if (source.getEntity() != null && Bond.befriends(this, source.getEntity())) return false;
+        boolean hurt = super.hurt(source, amount);
+        if (hurt && !this.level().isClientSide && source.getEntity() instanceof LivingEntity attacker && this.master() instanceof Mob master && master.getTarget() == null
+                && master.canAttack(attacker) && !Combat.spares(master, attacker)) master.setTarget(attacker);
+        return hurt;
+    }
+
+    /** It is light, and flies far. */
+    @Override
+    public void knockback(double strength, double x, double z) {
+        super.knockback(strength * 1.4, x, z);
+        if (this.state() == State.LIMP) return;
+        this.damage = 0;
+        this.rest = 6;
+        this.setState(State.FLYING);
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        if (this.level().isClientSide) return;
+        this.putDown();
+        if (this.master() instanceof TinMob tin) tin.rods().lose(this);
+    }
+
+    @Override
+    protected void tickDeath() {
+        if (!(this.level() instanceof ServerLevel level) || this.isRemoved()) return;
+        level.sendParticles(Glint.flame(Metal.TIN, 0.8F), this.getX(), this.getY(0.5), this.getZ(), 9, 0.12, 0.12, 0.12, 0.08);
+        level.sendParticles(ParticleTypes.CRIT, this.getX(), this.getY(0.5), this.getZ(), 7, 0.1, 0.1, 0.1, 0.25);
+        this.remove(RemovalReason.KILLED);
+    }
+
+    // Moving
+
+    private double pace() {
+        // Not all in step.
+        return PACE * (0.9 + 0.07 * (this.slot() * 5 % 4)) * (this.isHasty() ? 2 : 1);
+    }
+
+    @Override
+    public void travel(Vec3 input) {
+        if (!this.isControlledByLocalInstance()) return;
+        Vec3 movement = this.getDeltaMovement();
+        this.move(MoverType.SELF, movement);
+        State state = this.state();
+        if (state == State.LEAPING) return;
+        Vec3 now = this.getDeltaMovement();
+        if (state == State.FLYING) {
+            if (this.verticalCollisionBelow) {
+                this.damage = 0;
+                this.playSound(Content.TIN_LAND.get(), 0.6F, 1 + this.random.nextFloat() * 0.4F);
+                if (movement.y < -0.3) {
+                    this.setDeltaMovement(movement.x * 0.5, movement.y * -0.35, movement.z * 0.5);
+                    return;
+                }
+                this.setState(State.RESTING);
+            } else if (this.horizontalCollision) now = new Vec3(now.x == 0 ? movement.x * -0.3 : now.x, now.y, now.z == 0 ? movement.z * -0.3 : now.z);
+        }
+        boolean wet = this.isInWater() || this.isInLava();
+        double grip = state == State.FLYING ? 1 : state == State.ROLLING ? 0.9 : 0.55, sink = wet ? 0.8 : 1;
+        this.setDeltaMovement(now.x * grip * sink, (now.y - (wet ? 0.02 : GRAVITY)) * sink, now.z * grip * sink);
+    }
+
+    /** Along the path or straight on. The turns and tumbles are only for show. */
+    private static final class RollControl extends MoveControl {
+        private final TinRod rod;
+
+        RollControl(TinRod rod) {
+            super(rod);
+            this.rod = rod;
+        }
+
+        @Override
+        public void tick() {
+            boolean led = this.operation == Operation.MOVE_TO;
+            this.operation = Operation.WAIT;
+            if (this.rod.state() != State.ROLLING) return;
+            Vec3 to = led ? new Vec3(this.wantedX, this.wantedY, this.wantedZ) : this.rod.straight;
+            if (to == null) return;
+            Vec3 way = to.subtract(this.rod.position()).multiply(1, 0, 1), movement = this.rod.getDeltaMovement();
+            double distance = way.length(), pace = this.rod.pace();
+            // The game looks at this to see whether it is stuck.
+            this.rod.setSpeed((float) pace);
+            Vec3 wish = distance < 0.02 ? Vec3.ZERO : way.scale(Math.min(pace, distance) / distance);
+            boolean climbs = this.rod.horizontalCollision && distance > 0.1;
+            this.rod.setDeltaMovement(Mth.lerp(0.5, movement.x, wish.x), climbs ? Math.max(movement.y, pace) : movement.y, Mth.lerp(0.5, movement.z, wish.z));
+        }
+    }
+
+    @Override
+    public int getMaxFallDistance() {
+        return 16;
+    }
+
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    protected void pushEntities() {
+    }
+
+    @Override
+    public boolean isPushedByFluid() {
+        return false;
+    }
+
+    // Tumbling, on clients
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!this.level().isClientSide) return;
+        this.courseO = this.course;
+        this.rollO = this.roll;
+        Vec3 step = this.position().subtract(this.xo, this.yo, this.zo);
+        double flat = step.horizontalDistance();
+        State state = this.state();
+        boolean flies = state == State.FLYING || state == State.LEAPING;
+        this.air.tick(flies ? 1 : 0);
+        if (flat > 0.02) {
+            float course = (float) Mth.atan2(step.x, step.z);
+            if (this.fresh) this.course = this.courseO = course;
+            // It turns while it stands on its end.
+            float turn = course - this.course, upright = Mth.abs(Mth.sin(this.roll));
+            turn -= Mth.TWO_PI * Math.round(turn / Mth.TWO_PI);
+            this.course += turn * (flies ? 0.3F : 0.15F + 0.85F * upright * upright);
+            this.fresh = false;
+        }
+        if (flies) this.roll += state == State.LEAPING ? 0.6F : 0.95F;
+        else if (state == State.ROLLING) {
+            float before = this.roll;
+            // On the way up a wall it counts how far up it gets.
+            this.roll += (float) (Math.max(flat, Math.abs(step.y) * 0.8) / (STRIDE * this.scale())) * Mth.HALF_PI;
+            if ((int) (before / Mth.PI) != (int) (this.roll / Mth.PI) && this.random.nextInt(this.isHasty() ? 4 : 2) == 0 && !this.isSilent()) {
+                this.level().playLocalSound(this.getX(), this.getY(), this.getZ(), Content.TIN_ROLL.get(), this.getSoundSource(), 0.22F, 1.1F + this.random.nextFloat() * 0.5F, false);
+            }
+        } else {
+            // It falls over.
+            float lying = Math.round(this.roll / Mth.PI) * Mth.PI;
+            this.roll += Mth.clamp(lying - this.roll, -0.5F, 0.5F);
+        }
+        if (this.isHasty() ? this.random.nextInt(2) == 0 : this.random.nextInt(9) == 0) {
+            this.level().addParticle(Glint.flame(Metal.TIN, this.isHasty() ? 0.6F : 0.4F), this.getRandomX(0.5), this.getRandomY(), this.getRandomZ(0.5), 0, 0.01, 0);
+        }
+    }
+
+    public float scale() {
+        return this.isOfBlaze() ? 1 : 0.875F;
+    }
+
+    /** How far it has turned, the way it is shown: on the ground each quarter turn starts slowly and ends with a smack. */
+    private float shownRoll(float partialTick) {
+        float roll = Mth.lerp(partialTick, this.rollO, this.roll), quarter = Mth.floor(roll / Mth.HALF_PI), share = roll / Mth.HALF_PI - quarter;
+        return Mth.lerp(this.air.get(partialTick), (quarter + (float) Math.pow(share, 1.6)) * Mth.HALF_PI, roll);
+    }
+
+    /** Which way it points. Turns the rod as it is in the model into the world. */
+    public Quaternionf turn(float partialTick) {
+        float turn = this.course - this.courseO;
+        turn -= Mth.TWO_PI * Math.round(turn / Mth.TWO_PI);
+        return new Quaternionf().rotationY(this.courseO + turn * partialTick).rotateX(this.shownRoll(partialTick) - Mth.HALF_PI);
+    }
+
+    /** Where its middle is, seen from its feet. On the ground it turns around the edge it stands on, so that nothing slides or sinks in. */
+    public Vec3 middle(float partialTick) {
+        float air = this.air.get(partialTick), shown = this.shownRoll(partialTick), real = Mth.lerp(partialTick, this.rollO, this.roll), size = this.scale();
+        float height = (LONG * Mth.abs(Mth.sin(shown)) + THIN * Mth.abs(Mth.cos(shown))) * size, quarters = shown / Mth.HALF_PI, quarter = Mth.floor(quarters);
+        boolean rises = Mth.positiveModulo((int) quarter, 2) == 0;
+        float angle = (quarters - quarter) * Mth.HALF_PI, front = rises ? LONG : THIN, other = rises ? THIN : LONG;
+        float ahead = (front - front * Mth.cos(angle) + other * Mth.sin(angle) - (real / Mth.HALF_PI - quarter) * STRIDE) * size * (1 - air);
+        return new Vec3(Mth.sin(this.course) * ahead, Mth.lerp(air, height, this.getBbHeight() / 2), Mth.cos(this.course) * ahead);
+    }
+
+    /** It goes over into the hands of its mob without a jump. */
+    @Override
+    public void onClientRemoval() {
+        super.onClientRemoval();
+        if (this.state() == State.LEAPING && !this.isDeadOrDying() && this.master() instanceof TinMob tin) tin.rods().arrive(this.slot(), this.position().add(this.middle(1)), this.turn(1));
+    }
+
+    // What it is not
+
+    @Override
+    public boolean removeWhenFarAway(double distance) {
+        return false;
+    }
+
+    @Override
+    public boolean requiresCustomPersistence() {
+        return true;
+    }
+
+    @Override
+    public boolean canBeAffected(MobEffectInstance effect) {
+        return false;
+    }
+
+    @Override
+    public boolean isAffectedByPotions() {
+        return false;
+    }
+
+    @Override
+    public boolean canBeLeashed() {
+        return false;
+    }
+
+    @Override
+    protected boolean canRide(Entity vehicle) {
+        return false;
+    }
+
+    @Override
+    protected boolean shouldDropLoot() {
+        return false;
+    }
+
+    @Override
+    public boolean shouldDropExperience() {
+        return false;
+    }
+
+    @Override
+    @Nullable
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return Content.TIN_LAND.get();
+    }
+
+    @Override
+    @Nullable
+    protected SoundEvent getDeathSound() {
+        return Content.TIN_BREAK.get();
+    }
+
+    // Saving
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (this.master != null) tag.putUUID("Master", this.master);
+        tag.putByte("Slot", this.entityData.get(SLOT));
+        tag.putInt("Out", this.age);
+        tag.putBoolean("Orphaned", this.orphaned);
+        if (!this.load().isEmpty()) tag.put("Load", this.load().save(this.registryAccess()));
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.hasUUID("Master")) this.master = tag.getUUID("Master");
+        this.entityData.set(SLOT, tag.getByte("Slot"));
+        this.age = tag.getInt("Out");
+        this.orphaned = tag.getBoolean("Orphaned");
+        if (tag.contains("Load")) this.entityData.set(LOAD, ItemStack.parseOptional(this.registryAccess(), tag.getCompound("Load")));
+    }
+}

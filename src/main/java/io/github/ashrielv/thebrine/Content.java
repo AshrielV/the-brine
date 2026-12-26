@@ -33,6 +33,9 @@ import io.github.ashrielv.thebrine.metal.PlatinumFlicker;
 import io.github.ashrielv.thebrine.metal.SilverBlaze;
 import io.github.ashrielv.thebrine.metal.SilverFlicker;
 import io.github.ashrielv.thebrine.metal.SilverSpike;
+import io.github.ashrielv.thebrine.metal.TinBlaze;
+import io.github.ashrielv.thebrine.metal.TinFlicker;
+import io.github.ashrielv.thebrine.metal.TinRod;
 import io.github.ashrielv.thebrine.pet.Bond;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.Holder;
@@ -112,12 +115,16 @@ public final class Content {
         metal(Metal.DAWNSTONE, DawnstoneFlicker::new, DawnstoneBlaze::new);
         metal(Metal.SILVER, SilverFlicker::new, SilverBlaze::new);
         metal(Metal.COPPER, CopperFlicker::new, CopperBlaze::new);
+        metal(Metal.TIN, TinFlicker::new, TinBlaze::new);
     }
 
     public static final DeferredHolder<EntityType<?>, EntityType<MoltenGlob>> MOLTEN_GLOB = projectile("molten_glob", MoltenGlob::new, 0.5F);
     public static final DeferredHolder<EntityType<?>, EntityType<HurledRod>> HURLED_ROD = projectile("hurled_rod", HurledRod::new, 0.3F);
     public static final DeferredHolder<EntityType<?>, EntityType<Mote>> MOTE = projectile("mote", Mote::new, 0.25F);
     public static final DeferredHolder<EntityType<?>, EntityType<SilverSpike>> SILVER_SPIKE = projectile("silver_spike", SilverSpike::new, 0.3F);
+    /** Saved, as it may carry something, and larger than it looks, as somebody has to hit it. */
+    public static final DeferredHolder<EntityType<?>, EntityType<TinRod>> TIN_ROD = ENTITIES.register("tin_rod", id ->
+            EntityType.Builder.<TinRod>of(TinRod::new, MobCategory.MISC).sized(0.45F, 0.5F).eyeHeight(0.25F).fireImmune().clientTrackingRange(6).updateInterval(1).noSummon().build(id.toString()));
 
     public static final DeferredItem<Item> BRINE_SPAWN_EGG = ITEMS.register("brine_spawn_egg", () ->
             new DeferredSpawnEggItem(BRINE, 0x03CDFF, 0x00CC99, new Item.Properties()));
@@ -192,6 +199,18 @@ public final class Content {
     public static final DeferredHolder<SoundEvent, SoundEvent> COPPER_JET = sound("entity.metal_flicker.copper_jet");
     public static final DeferredHolder<SoundEvent, SoundEvent> COPPER_GROAN = sound("entity.metal_flicker.copper_groan");
     public static final DeferredHolder<SoundEvent, SoundEvent> COPPER_CLATTER = sound("entity.metal_flicker.copper_clatter");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIN_THROW = sound("entity.metal_flicker.tin_throw");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIN_WHIRL = sound("entity.metal_flicker.tin_whirl");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIN_LAND = sound("entity.metal_flicker.tin_land");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIN_ROLL = sound("entity.metal_flicker.tin_roll");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIN_REJOIN = sound("entity.metal_flicker.tin_rejoin");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIN_GROW = sound("entity.metal_flicker.tin_grow");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIN_BREAK = sound("entity.metal_flicker.tin_break");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIN_SCATTER = sound("entity.metal_flicker.tin_scatter");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIN_REFORM = sound("entity.metal_flicker.tin_reform");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIN_INHALE = sound("entity.metal_flicker.tin_inhale");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIN_SHRIEK = sound("entity.metal_flicker.tin_shriek");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIN_PICK = sound("entity.metal_flicker.tin_pick");
 
     /** A bubble that also survives out of the water, unlike vanilla's. */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> BUBBLE = PARTICLES.register("bubble", () -> new SimpleParticleType(false));

@@ -147,6 +147,24 @@ final class Light extends RenderStateShard {
         }
     }
 
+    /** A ring around this direction, brightest in the middle of its band. */
+    static void ring(PoseStack poseStack, MultiBufferSource buffers, Vec3 at, Vec3 ahead, float radius, float width, int color, float strength) {
+        if (strength <= 0.01F) return;
+        Vec3 side = Math.abs(ahead.y) > 0.99 ? new Vec3(1, 0, 0) : ahead.cross(new Vec3(0, 1, 0)).normalize(), up = side.cross(ahead);
+        VertexConsumer buffer = buffers.getBuffer(BRIGHT);
+        PoseStack.Pose pose = poseStack.last();
+        int steps = 28, none = fadeAlpha(color, 0), full = fadeAlpha(color, strength);
+        for (int i = 0; i < steps; i++) {
+            float a = Mth.TWO_PI * i / steps, b = a + Mth.TWO_PI / steps;
+            for (int half = -1; half <= 1; half += 2) {
+                vertex(buffer, pose, ring(at, ahead, side, up, 0, a, radius), full);
+                vertex(buffer, pose, ring(at, ahead, side, up, 0, b, radius), full);
+                vertex(buffer, pose, ring(at, ahead, side, up, 0, b, radius + width * half), none);
+                vertex(buffer, pose, ring(at, ahead, side, up, 0, a, radius + width * half), none);
+            }
+        }
+    }
+
     private static int fadeAlpha(int color, float alpha) {
         return FastColor.ARGB32.color((int) (255 * Mth.clamp(alpha, 0, 1)), color);
     }

@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "the_brine_devtest:hot_stuff",
+      "required": false
+    },
+    {
+      "id": "the_brine_devtest:flowing_hot_stuff",
+      "required": false
+    }
+  ]
+}

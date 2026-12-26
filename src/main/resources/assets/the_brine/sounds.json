@@ -485,5 +485,137 @@
         "type": "event"
       }
     ]
+  },
+  "entity.metal_flicker.tin_throw": {
+    "subtitle": "subtitles.the_brine.metal_flicker.tin_throw",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.sweep",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.6
+      }
+    ]
+  },
+  "entity.metal_flicker.tin_whirl": {
+    "subtitle": "subtitles.the_brine.metal_flicker.tin_whirl",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.riptide_1",
+        "type": "event",
+        "volume": 0.35,
+        "pitch": 1.6
+      }
+    ]
+  },
+  "entity.metal_flicker.tin_land": {
+    "subtitle": "subtitles.the_brine.metal_flicker.tin_land",
+    "sounds": [
+      {
+        "name": "minecraft:block.lantern.fall",
+        "type": "event",
+        "volume": 1,
+        "pitch": 1.3
+      }
+    ]
+  },
+  "entity.metal_flicker.tin_roll": {
+    "subtitle": "subtitles.the_brine.metal_flicker.tin_roll",
+    "sounds": [
+      {
+        "name": "minecraft:block.lantern.step",
+        "type": "event",
+        "volume": 1,
+        "pitch": 1.4
+      }
+    ]
+  },
+  "entity.metal_flicker.tin_rejoin": {
+    "subtitle": "subtitles.the_brine.metal_flicker.tin_rejoin",
+    "sounds": [
+      {
+        "name": "minecraft:block.lantern.place",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.5
+      }
+    ]
+  },
+  "entity.metal_flicker.tin_grow": {
+    "subtitle": "subtitles.the_brine.metal_flicker.tin_grow",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.5
+      }
+    ]
+  },
+  "entity.metal_flicker.tin_break": {
+    "subtitle": "subtitles.the_brine.metal_flicker.tin_break",
+    "sounds": [
+      {
+        "name": "minecraft:entity.item.break",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 1.5
+      }
+    ]
+  },
+  "entity.metal_flicker.tin_scatter": {
+    "subtitle": "subtitles.the_brine.metal_flicker.tin_scatter",
+    "sounds": [
+      {
+        "name": "minecraft:block.chain.break",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "entity.metal_flicker.tin_reform": {
+    "subtitle": "subtitles.the_brine.metal_flicker.tin_reform",
+    "sounds": [
+      {
+        "name": "minecraft:item.armor.equip_chain",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "entity.metal_flicker.tin_inhale": {
+    "subtitle": "subtitles.the_brine.metal_flicker.tin_inhale",
+    "sounds": [
+      {
+        "name": "minecraft:entity.breeze.inhale",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 1.2
+      }
+    ]
+  },
+  "entity.metal_flicker.tin_shriek": {
+    "subtitle": "subtitles.the_brine.metal_flicker.tin_shriek",
+    "sounds": [
+      {
+        "name": "minecraft:entity.vex.charge",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.metal_flicker.tin_pick": {
+    "subtitle": "subtitles.the_brine.metal_flicker.tin_pick",
+    "sounds": [
+      {
+        "name": "minecraft:block.lantern.hit",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.3
+      }
+    ]
   }
 }

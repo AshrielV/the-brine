@@ -2,6 +2,7 @@ package io.github.ashrielv.thebrine.client.metal;
 
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -35,6 +36,13 @@ final class Motion {
         ALL.clear();
     }
 
+    /** How a part of this mob was posed in the last frame, or null if it has not been drawn. */
+    @Nullable
+    static Pose.Part shown(LivingEntity mob, int part) {
+        Motion motion = ALL.get(mob);
+        return motion == null || motion.fresh || part >= motion.shown.parts.length ? null : motion.shown.parts[part];
+    }
+
     /** Call this once per frame, before anything else. */
     static Motion of(LivingEntity mob, int rods, float time) {
         Motion motion = ALL.get(mob);
@@ -65,6 +73,12 @@ final class Motion {
     float turn(int slot, float goal, float rate) {
         float value = this.values[slot];
         return this.values[slot] = Float.isNaN(value) ? goal : value + wrap(goal - value) * (1 - (float) Math.exp(-rate * this.passed));
+    }
+
+    /** A number that grows by this much per tick. */
+    float run(int slot, float perTick) {
+        float value = this.values[slot];
+        return this.values[slot] = Float.isNaN(value) ? 0 : value + perTick * this.passed;
     }
 
     /** Ticks since this was last false. */

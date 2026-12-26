@@ -1,6 +1,7 @@
 package thebrinetest;
 
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.entity.Flicker;
 import io.github.ashrielv.thebrine.metal.DawnstoneBlaze;
 import io.github.ashrielv.thebrine.metal.GoldBlaze;
 import io.github.ashrielv.thebrine.metal.GoldFlicker;
@@ -10,6 +11,7 @@ import io.github.ashrielv.thebrine.metal.LeadBlaze;
 import io.github.ashrielv.thebrine.metal.LeadFlicker;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.MetalBlaze;
+import io.github.ashrielv.thebrine.metal.TinMob;
 import io.github.ashrielv.thebrine.metal.MetalFlicker;
 import io.github.ashrielv.thebrine.metal.MetalMob;
 import io.github.ashrielv.thebrine.metal.MoltenGlob;
@@ -86,7 +88,7 @@ public final class MetalTests {
     }
 
     /** Water shrinks a blaze and puts out what is left, lava wins it over. */
-    static <T extends MetalFlicker> T tame(Sea sea, ServerPlayer owner, T flicker) {
+    static <T extends Flicker> T tame(Sea sea, ServerPlayer owner, T flicker) {
         use(owner, flicker, Items.WATER_BUCKET);
         use(owner, flicker, Items.LAVA_BUCKET);
         sea.helper.assertTrue(Bond.of(flicker) != null && !flicker.isDoused(), "not tamed");
@@ -396,7 +398,7 @@ public final class MetalTests {
     }
 
     /** Takes much longer than others to heat up, and then burns everything in front of it for seconds. In between it bumps into people. */
-    @GameTest(template = "pad", timeoutTicks = 900)
+    @GameTest(templateNamespace = "the_brine_metalmore", template = "pad", timeoutTicks = 900)
     public static void ironFlickerBreathes(GameTestHelper helper) {
         Sea sea = new Sea(helper, 10);
         sea.yard(YARD_SIZE, 60, 60, 0, 0);
@@ -426,7 +428,7 @@ public final class MetalTests {
     }
 
     /** Four crosses take four blows. They come back after five seconds, or after ten if it was an axe. */
-    @GameTest(template = "pad", timeoutTicks = 1200)
+    @GameTest(templateNamespace = "the_brine_metalmore", template = "pad", timeoutTicks = 1200)
     public static void ironBlazeGuards(GameTestHelper helper) {
         Sea sea = new Sea(helper, 11);
         sea.yard(YARD_SIZE, 60, 60, 0, 0);
@@ -474,7 +476,7 @@ public final class MetalTests {
     }
 
     /** Breathes for as long as somebody is there. */
-    @GameTest(template = "pad", timeoutTicks = 900)
+    @GameTest(templateNamespace = "the_brine_metalmore", template = "pad", timeoutTicks = 900)
     public static void ironBlazeBreathes(GameTestHelper helper) {
         Sea sea = new Sea(helper, 12);
         sea.yard(YARD_SIZE, 60, 60, 0, 0);
@@ -495,7 +497,7 @@ public final class MetalTests {
     }
 
     /** Shoots every three seconds, and twice as often in lava. */
-    @GameTest(template = "pad", timeoutTicks = 1300)
+    @GameTest(templateNamespace = "the_brine_metalmore", template = "pad", timeoutTicks = 1300)
     public static void dawnstoneFlickerShoots(GameTestHelper helper) {
         Sea sea = new Sea(helper, 13);
         sea.yard(YARD_SIZE, 0, 0, 2, 2);
@@ -528,7 +530,7 @@ public final class MetalTests {
     }
 
     /** Every shot takes the color of a rod for twenty seconds. */
-    @GameTest(template = "pad", timeoutTicks = 1500)
+    @GameTest(templateNamespace = "the_brine_metalmore", template = "pad", timeoutTicks = 1500)
     public static void dawnstoneBlazeSpendsRods(GameTestHelper helper) {
         Sea sea = new Sea(helper, 14);
         sea.yard(YARD_SIZE, 60, 60, 0, 0);
@@ -565,7 +567,7 @@ public final class MetalTests {
     }
 
     /** Its strength is against those without armor. Everything that helps against other weapons helps against silver too. */
-    @GameTest(template = "pad", timeoutTicks = 200)
+    @GameTest(templateNamespace = "the_brine_metalmore", template = "pad", timeoutTicks = 200)
     public static void armorHelpsAgainstSilver(GameTestHelper helper) {
         Sea sea = new Sea(helper, 21);
         sea.yard(YARD_SIZE, 60, 60, 0, 0);
@@ -596,7 +598,7 @@ public final class MetalTests {
     }
 
     /** A tenth of the maximum health for everyone, and five for bosses, less what armor and effects keep off: the wither has four points of armor. */
-    @GameTest(template = "pad", timeoutTicks = 1500)
+    @GameTest(templateNamespace = "the_brine_metalmore", template = "pad", timeoutTicks = 1500)
     public static void silverFlickerHitsHard(GameTestHelper helper) {
         Sea sea = new Sea(helper, 15);
         sea.yard(YARD_SIZE, 60, 60, 0, 0);
@@ -631,7 +633,7 @@ public final class MetalTests {
     }
 
     /** The undead keep away from it. */
-    @GameTest(template = "pad", timeoutTicks = 500)
+    @GameTest(templateNamespace = "the_brine_metalmore", template = "pad", timeoutTicks = 500)
     public static void undeadFearSilver(GameTestHelper helper) {
         Sea sea = new Sea(helper, 16);
         sea.yard(YARD_SIZE, 60, 60, 0, 0);
@@ -642,7 +644,7 @@ public final class MetalTests {
     }
 
     /** Nobody sees it before its first attack. Then three to five spikes fly, and every single one of them counts. */
-    @GameTest(template = "pad", timeoutTicks = 1200)
+    @GameTest(templateNamespace = "the_brine_metalmore", template = "pad", timeoutTicks = 1200)
     public static void silverBlazeFansOut(GameTestHelper helper) {
         Sea sea = new Sea(helper, 17);
         sea.yard(YARD_SIZE, 60, 60, 0, 0);
@@ -675,7 +677,7 @@ public final class MetalTests {
     }
 
     /** Without the other mods they drop what plain ones drop, water shrinks a blaze to a Flicker of its metal, and lava does not make it grow. */
-    @GameTest(template = "pad", timeoutTicks = 600)
+    @GameTest(templateNamespace = "the_brine_metalmore", template = "pad", timeoutTicks = 600)
     public static void dropsAndShrinks(GameTestHelper helper) {
         Sea sea = new Sea(helper, 18);
         sea.yard(YARD_SIZE, 60, 60, 0, 0);
@@ -715,6 +717,11 @@ public final class MetalTests {
                 sea.level.addFreshEntity(victim);
             }
             victim.hurt(sea.level.damageSources().playerAttack(killer), 1000);
+            if (victim instanceof TinMob tin && tin.isApart()) {
+                // It takes a second one.
+                victim.invulnerableTime = 0;
+                victim.hurt(sea.level.damageSources().playerAttack(killer), 1000);
+            }
             helperAssertDead(sea, victim);
             victim.discard();
         }
@@ -726,7 +733,7 @@ public final class MetalTests {
     }
 
     /** Nobody hurts their owner or the owner's other pets, whatever they do. */
-    @GameTest(template = "pad", timeoutTicks = 900)
+    @GameTest(templateNamespace = "the_brine_metalmore", template = "pad", timeoutTicks = 900)
     public static void petsSpareFriends(GameTestHelper helper) {
         Sea sea = new Sea(helper, 19);
         sea.yard(YARD_SIZE, 60, 60, 0, 0);

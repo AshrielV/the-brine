@@ -30,6 +30,7 @@ RAMPS = {
     'dawnstone': ('3a1608 7c360e c2651e ee8d1e f7b75a fbdc9a fff6dc', 'c2651e ee8d1e ffab3c ffc768 ffdf98 fff0c4 ffffee'.split()),
     'silver': ('20272e 434f59 74858f 9fb3bf c3d6e5 e4eff7 ffffff', '74858f 9fb3bf bdd0de d6e6f1 ebf5fb ffffff ffffff'.split()),
     'copper': ('3a160c 7a3418 b8542a e07a44 f09a68 fbc09a ffe9d6', 'b8542a e07a44 f59060 ffad82 ffc9a8 ffe2cf fff4ea'.split()),
+    'tin': ('1d1a16 3d3a33 66675f 87918b a5b0aa c4cfc9 e6eee9', '7a7b74 a3aeaa bfcac6 d6e0dc e8f0ec f6fbf8 ffffff'.split()),
 }
 # What copper looks like when it is exposed, weathered and oxidized, each from the dark parts to the bright ones.
 PATINA = ['4a2f22 6b4a38 8a5f49 a87762 ba8277 ce8d83 dca49a'.split(),

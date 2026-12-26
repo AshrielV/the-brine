@@ -28,6 +28,10 @@
     {
       "id": "#c:molten_copper",
       "required": false
+    },
+    {
+      "id": "#c:molten_tin",
+      "required": false
     }
   ]
 }

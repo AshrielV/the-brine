@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Tin Flickers and Tin Blazes, from molten tin. They throw their rods, which roll back to them on their own, and fall to pieces instead of dying as long as they have more than one rod.
+- Tin Blazes have a shriek that weakens players and makes their rods twice as fast. Tame ones send out their rods to fetch items for their owner.
+
 ## 1.4.0
 
 - Copper Flickers and Copper Blazes, from the molten copper of Embers Re-Ignited. They kick their enemies away, can dive, and guard their owner.

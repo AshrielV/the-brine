@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.metal.MetalMob;
+import io.github.ashrielv.thebrine.metal.TinMob;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -57,6 +58,7 @@ class MetalModel<T extends LivingEntity & MetalMob> extends EntityModel<T> {
         Moment moment = new Moment(mob, this.pose, age, headYaw, headPitch);
         this.animation.accept(mob, moment);
         moment.motion.settle(this.pose, mob.moves().serial(), moment.blend);
+        if (mob instanceof TinMob tin) TinMotions.finish(tin, mob, moment);
     }
 
     @Override

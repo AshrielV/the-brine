@@ -92,15 +92,15 @@ With [Legendary Survival Overhaul](https://www.curseforge.com/minecraft/mc-mods/
 
 ## Metal Flickers and blazes
 
-![The Flickers and blazes of lead, platinum, gold, iron, dawnstone, silver and copper](docs/metals.png)
+![The Flickers and blazes of lead, platinum, gold, iron, dawnstone, silver, copper and tin](docs/metals.png)
 
-These need the molten metals of [Embers Re-Ignited](https://www.curseforge.com/minecraft/mc-mods/embers-re-ignited). Without it, they only come from spawn eggs.
+These need a mod with molten metals. [Embers Re-Ignited](https://www.curseforge.com/minecraft/mc-mods/embers-re-ignited) has all of them, but any other mod does as well if its fluids have the usual tags, such as `#c:molten_copper`. Without molten metal, they only come from spawn eggs.
 
 - **Flicker:** let any Flicker bathe in a molten metal for 3 seconds. It takes on that metal and stays yours if you had tamed it.
 - **Blaze:** feed your Flicker 10 buckets of the same molten metal. It does not matter whether it has bathed before. A bucket of another metal, or of lava, starts the count anew.
 - **Back:** a bucket of water turns a metal blaze into a Flicker of the same metal.
 
-They never turn up in the wild, and metal blazes do not cool down outside the Nether. Everything else about [taming](#taming-one) and the [cold](#cold) stays the same, except that [copper](#copper) has its own ways.
+They never turn up in the wild, and metal blazes do not cool down outside the Nether. Everything else about [taming](#taming-one) and the [cold](#cold) stays the same, except that [copper](#copper) and [tin](#tin) have their own ways.
 
 ![An attack of each of them](docs/metal_attacks.png)
 
@@ -113,6 +113,7 @@ They never turn up in the wild, and metal blazes do not cool down outside the Ne
 | **Dawnstone** | 22 | Fires the shot of an Ancient Golem every 3 seconds, or twice as often while it is in lava or molten dawnstone. |
 | **Silver** | 14 | Keeps its distance, circles you, and vanishes for 3 seconds at a time. Its spikes take 10% of your maximum health, or 5 from bosses, less what your armor, enchantments and effects keep off. The undead are afraid of it. |
 | **Copper** | 20 | Kicks a rod out at you from up to 4.5 blocks away. That does only 2 damage, but sends you flying. |
+| **Tin** | 14 | Stands back and hurls its rods at you in high arcs, 2 damage each. They roll back to it on their own. |
 
 | | Health | Blaze |
 |---|---|---|
@@ -123,6 +124,7 @@ They never turn up in the wild, and metal blazes do not cool down outside the Ne
 | **Dawnstone** | 26 | Raises a rod next to its head and fires a Blazing Ray with it. The rod then stays gray for 20 seconds. Now and then it backs off, spreads its rods, and calls down the largest fireball of a Cinder Staff. |
 | **Silver** | 20 | Nobody sees it before it attacks, except its owner, who sees it faintly. It fans out 3 to 5 spikes above its head and fires them one after the other. Each takes 10% of your maximum health, or 8 from bosses. Armor helps here too. |
 | **Copper** | 28 | Kicks with rods from all three rings in turn, twice a second and up to 6 blocks far. Hurt it, and it washes you away with the fluid in its heart. |
+| **Tin** | 22 | Spins four rods above its head and slings them, 3 damage each. With enough of them on the ground, it shrieks: you get Weakness for 8 seconds, and its rods come back twice as fast for 6. |
 
 Wild gold ones help the monsters around them, tamed ones help you and your pets.
 
@@ -144,9 +146,25 @@ The stream does whatever the fluid does to those who stand in it. Lava burns, wa
 
 They only drink the fluid without using it up if `mobGriefing` is off, and not at all while they are told to stay.
 
+### Tin
+
+![A tin Flicker hurls its rods, a blaze shrieks, one lies in pieces, and a rod brings its owner a pickaxe](docs/tin.png)
+
+**Its rods are alive.** A Flicker has 8 of them, a blaze 12. What it has thrown tumbles back to it end over end, up steps and over walls, joins it again and gets thrown again. You can kill the rods on their way. One that cannot get back is gone after a minute.
+
+**It loses its balance.** The more rods are out, the worse it wobbles, and with only one left it staggers about like a plate on a stick. It never throws that one. It flees from its enemies instead, or hides behind its owner if it is tame.
+
+**It falls to pieces.** A deadly blow knocks its head away with one rod under it, and scatters the others. They scamper back and put it together again, with half its health if all of them make it, and less for every one that you kill first. It is dead for good if you hit the head while it only has that one rod. Only blows, shots and explosions scatter it. Anything else that kills it, such as drowning or poison, kills it right away.
+
+**Healing grows new rods.** So does time for a blaze: one every 30 seconds while nobody bothers it.
+
+**It is light.** Blows send it farther than others.
+
+**A tame blaze fetches things.** It sends up to four rods at a time for items within 12 blocks of it, and they carry them to you. They leave alone what you threw away yourself, and what does not fit into your inventory.
+
 ### Drops
 
-With [Create Vintage](https://modrinth.com/mod/create-vintage-unofficial-port) they drop the rods of their metal instead of Flickering Rods and blaze rods. Lead and silver rods come from that mod itself, iron, gold and copper rods from [Create Crafts & Additions](https://modrinth.com/mod/createaddition). There is no dawnstone rod, and Create Vintage 1.6.5 has no platinum rod yet, so those two drop their usual rods.
+With [Create Vintage](https://modrinth.com/mod/create-vintage-unofficial-port) they drop the rods of their metal instead of Flickering Rods and blaze rods. Lead, silver and tin rods come from that mod itself, iron, gold and copper rods from [Create Crafts & Additions](https://modrinth.com/mod/createaddition). There is no dawnstone rod, and Create Vintage 1.6.5 has no platinum rod yet, so those two drop their usual rods.
 
 ## Settings
 
@@ -170,7 +188,7 @@ To change what they drop, override the files in `data/the_brine/loot_table/entit
 
 ## Building
 
-`./gradlew build` writes the jar to `build/libs`. `./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests runPetsTests runCopperTests` checks behavior, world generation and spawning on test servers. `./gradlew runAlexscavesTests` checks the game with Alex's Caves, once that mod and Citadel are in `run/alexscaves-tests/mods`, and `./gradlew runSurvivalTests` the one with Legendary Survival Overhaul in `run/survival-tests/mods`. `./gradlew runEmbersTests` needs Embers Re-Ignited, Create, Create Vintage and Create Crafts & Additions in `run/embers-tests/mods`, and `./gradlew runBeyondTests` The Beyond in `run/beyond-tests/mods`. `./gradlew runShots`, `runFlickerShots` and `runMetalShots` take screenshots in a real client. `art` has the scripts that made the animations, the textures and sounds of the Flicker, the textures of the metal ones, and the pile and the bonk of the copper ones.
+`./gradlew build` writes the jar to `build/libs`. `./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests runMetalmoreTests runFluidsTests runPetsTests runCopperTests runTinTests` checks behavior, world generation and spawning on test servers. `./gradlew runAlexscavesTests` checks the game with Alex's Caves, once that mod and Citadel are in `run/alexscaves-tests/mods`, and `./gradlew runSurvivalTests` the one with Legendary Survival Overhaul in `run/survival-tests/mods`. `./gradlew runEmbersTests` needs Embers Re-Ignited, Create, Create Vintage and Create Crafts & Additions in `run/embers-tests/mods`, and `./gradlew runBeyondTests` The Beyond in `run/beyond-tests/mods`. `./gradlew runShots`, `runFlickerShots` and `runMetalShots` take screenshots in a real client. `art` has the scripts that made the animations, the textures and sounds of the Flicker, the textures of the metal ones, and the pile and the bonk of the copper ones.
 
 ## Credits and license
 

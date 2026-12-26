@@ -8,6 +8,7 @@ import io.github.ashrielv.thebrine.entity.Flicker;
 import io.github.ashrielv.thebrine.metal.CopperBlaze;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.Strength;
+import io.github.ashrielv.thebrine.metal.TinRod;
 import io.github.ashrielv.thebrine.metal.Truce;
 import io.github.ashrielv.thebrine.pet.Taming;
 import io.github.ashrielv.thebrine.ruin.RuinGuards;
@@ -35,6 +36,7 @@ public final class TheBrine {
         modBus.addListener((EntityAttributeCreationEvent event) -> {
             event.put(Content.BRINE.get(), Brine.createAttributes().build());
             event.put(Content.FLICKER.get(), Flicker.createAttributes().build());
+            event.put(Content.TIN_ROD.get(), TinRod.createAttributes().build());
             for (Metal metal : Metal.values()) {
                 event.put(Content.flicker(metal), Strength.ofFlicker(metal).build());
                 event.put(Content.blaze(metal), Strength.ofBlaze(metal).build());
