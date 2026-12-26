@@ -144,11 +144,13 @@ public final class Shots {
         if (has.test("lineup")) {
             List<String> summons = new ArrayList<>(List.of("tp @s 0.5 63 -6 0 4"));
             for (var metal : io.github.ashrielv.thebrine.metal.Metal.values()) {
-                double x = 5.6 - metal.ordinal() * 2.1;
+                double x = 5.0 - metal.ordinal() * 1.8;
                 summons.add("summon the_brine:%s_blaze %s 64.3 3 ".formatted(metal.getSerializedName(), x) + turned.formatted(180));
                 summons.add("summon the_brine:%s_flicker %s 63 0 ".formatted(metal.getSerializedName(), x) + turned.formatted(180));
             }
-            this.add("lineup", 60, summons.toArray(String[]::new));
+            this.add(null, 45, summons.toArray(String[]::new));
+            // Nobody would see that one otherwise.
+            this.add("lineup", 19, level -> force((io.github.ashrielv.thebrine.metal.MetalMob) level.getEntities(Content.blaze(io.github.ashrielv.thebrine.metal.Metal.SILVER), mob -> true).get(0), io.github.ashrielv.thebrine.metal.Move.HALO));
             this.wipe();
         }
         // Distance of the camera, name, distance to the target, ticks until the first picture, pictures, and ticks between them.
@@ -262,6 +264,16 @@ public final class Shots {
             all.stream().filter(entity -> !(entity instanceof Player)).forEach(net.minecraft.world.entity.Entity::discard);
         });
         this.add("wipe", 2);
+    }
+
+    private static void force(io.github.ashrielv.thebrine.metal.MetalMob mob, io.github.ashrielv.thebrine.metal.Move move) {
+        try {
+            var start = mob.moves().getClass().getDeclaredMethod("start", io.github.ashrielv.thebrine.metal.Move.class);
+            start.setAccessible(true);
+            start.invoke(mob.moves(), move);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static Flicker flicker(ServerLevel level) {

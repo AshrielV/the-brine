@@ -3,7 +3,7 @@
 Two elementals for Minecraft 1.21.1 on NeoForge.
 
 - The **Brine** is a water elemental. Some wander the ocean and fight guardians at your side. Others guard ocean ruins from you.
-- The **[Flicker](#flickers)** is a blaze that has nearly burnt out. It sits in lava pools of the Overworld, and you can tame it and raise it into a blaze.
+- The **[Flicker](#flickers)** is a blaze that has nearly burnt out. It sits in lava pools of the Overworld, and you can tame it and raise it into a blaze. With Embers Re-Ignited there are [six more kinds](#metal-flickers-and-blazes) of both.
 
 ![Brines](docs/brine.png)
 
@@ -90,6 +90,42 @@ Flickers and blazes shiver where it is freezing, and take damage after about 20 
 
 With [Legendary Survival Overhaul](https://www.curseforge.com/minecraft/mc-mods/legendary-survival-overhaul), its temperature decides instead. They shiver where it is cold for you, such as in a snowy plain by day, and take damage where you would get frostbite, such as in the same place at night. Fires and lava nearby keep them warm.
 
+## Metal Flickers and blazes
+
+![The Flickers and blazes of lead, platinum, gold, iron, dawnstone and silver](docs/metals.png)
+
+These need the molten metals of [Embers Re-Ignited](https://www.curseforge.com/minecraft/mc-mods/embers-re-ignited). Without it, they only come from spawn eggs.
+
+- **Flicker:** let any Flicker bathe in a molten metal for 3 seconds. It takes on that metal and stays yours if you had tamed it.
+- **Blaze:** feed your Flicker 10 buckets of the same molten metal. It does not matter whether it has bathed before. A bucket of another metal, or of lava, starts the count anew.
+- **Back:** a bucket of water turns a metal blaze into a Flicker of the same metal.
+
+They never turn up in the wild, and metal blazes do not cool down outside the Nether. Everything else about [taming](#taming-one) and the [cold](#cold) stays the same.
+
+![An attack of each of them](docs/metal_attacks.png)
+
+| | Health | Flicker |
+|---|---|---|
+| **Lead** | 18 | Holds a rod out on either side and whirls toward you, faster and faster but never quicker on its feet. It keeps hitting you as it spins. From afar it lobs a glob of molten lead that sets fire to the ground, or slows and burns you. |
+| **Platinum** | 14 | Drifts away from you. Its rods slam together below its head, and a flash of light hits you for 4 damage from up to 30 blocks away. |
+| **Gold** | 10 | Quick, and runs from a fight. It sends motes of light to its allies that give them Strength, Regeneration or Resistance. The undead get the effect that heals them. |
+| **Iron** | 24 | Heats up for 4 seconds, flashes white, and then breathes a cone of fire for 3.5 seconds. Bumps into you if you are too close. |
+| **Dawnstone** | 22 | Fires the shot of an Ancient Golem every 3 seconds, or twice as often while it is in lava or molten dawnstone. |
+| **Silver** | 14 | Keeps its distance, circles you, and vanishes for 3 seconds at a time. Its spikes take 10% of your maximum health, or 5 from bosses. The undead are afraid of it. |
+
+| | Health | Blaze |
+|---|---|---|
+| **Lead** | 26 | Whirls with a rod on all four sides. Also raises a rod above its head until it glows red, and hurls it. That throws you far back, and pins you if you hit a wall. |
+| **Platinum** | 24 | Its rods unfold into three wheels around its head. The inner ones snap to its temples, the head starts to spin, and it fires a beam for 4.5 seconds. The beam turns slowly, so you can outrun it. It breaks no blocks. |
+| **Gold** | 14 | Quick, and hovers two blocks up. It ties itself to an ally with a cord of golden fire that heals, feeds, and protects from fire. With nobody to look after, it floats above its target and lashes down with up to four arms of the same fire. |
+| **Iron** | 30 | Breathes fire at anyone within 5 blocks, without ever stopping. Its rods lock into four crosses that it turns toward its attacker. Each takes one blow and is back after 5 seconds, or after 10 if you used an axe. |
+| **Dawnstone** | 26 | Raises a rod next to its head and fires a Blazing Ray with it. The rod then stays gray for 20 seconds. Now and then it backs off, spreads its rods, and calls down the largest fireball of a Cinder Staff. |
+| **Silver** | 20 | Nobody sees it before it attacks, except its owner, who sees it faintly. It fans out 3 to 5 spikes above its head and fires them one after the other. Each takes 10% of your maximum health, or 8 from bosses. |
+
+Wild gold ones help the monsters around them, tamed ones help you and your pets.
+
+**Drops.** With [Create Vintage](https://modrinth.com/mod/create-vintage-unofficial-port) they drop the rods of their metal instead of Flickering Rods and blaze rods. Lead and silver rods come from that mod itself, iron and gold rods from [Create Crafts & Additions](https://modrinth.com/mod/createaddition). There is no dawnstone rod, and Create Vintage 1.6.5 has no platinum rod yet, so those two drop their usual rods.
+
 ## Settings
 
 In `config/the_brine-common.toml`, or in the game under Mods:
@@ -108,17 +144,18 @@ With a data pack you can change these tags:
 - `#the_brine:guarded_ruins` (structures): what Brines guard.
 - `#the_brine:ocean_monuments` (structures): where a Brine keeps helping you. Monuments from YUNG's Better Ocean Monuments are included.
 
-To change what they drop, override `brine.json` and `flicker.json` in `data/the_brine/loot_table/entities`.
+To change what they drop, override the files in `data/the_brine/loot_table/entities`.
 
 ## Building
 
-`./gradlew build` writes the jar to `build/libs`. `./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests` checks behavior, world generation and spawning on test servers. `./gradlew runAlexscavesTests` checks the game with Alex's Caves, once that mod and Citadel are in `run/alexscaves-tests/mods`, and `./gradlew runSurvivalTests` the one with Legendary Survival Overhaul in `run/survival-tests/mods`. `./gradlew runShots` and `runFlickerShots` take screenshots in a real client. `art` has the scripts that made the animations, and the textures and sounds of the Flicker.
+`./gradlew build` writes the jar to `build/libs`. `./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests` checks behavior, world generation and spawning on test servers. `./gradlew runAlexscavesTests` checks the game with Alex's Caves, once that mod and Citadel are in `run/alexscaves-tests/mods`, and `./gradlew runSurvivalTests` the one with Legendary Survival Overhaul in `run/survival-tests/mods`. `./gradlew runEmbersTests` needs Embers Re-Ignited, Create, Create Vintage and Create Crafts & Additions in `run/embers-tests/mods`. `./gradlew runShots`, `runFlickerShots` and `runMetalShots` take screenshots in a real client. `art` has the scripts that made the animations, the textures and sounds of the Flicker, and the textures of the metal ones.
 
 ## Credits and license
 
 - Model, textures, sounds and the two idle animations of the Brine: JustaKiwii, from Kiwi's Elementals.
 - Combat, water bolt, wave and bubble, with their textures and sounds: AlexModGuy, from Alex's Caves. The ported files say so at the top.
 - Embers: from [Dry Twigs](https://github.com/AshrielV/dry-twigs) by AshrielV, with their sounds.
+- The molten metals, and the shots, rays and fireballs of the dawnstone ones: from Embers Re-Ignited (MIT). The mod uses them if it is installed and does not contain any of it.
 - Sounds of the Flicker: made from two CC0 recordings, [Fire Staff Sound Effects](https://opengameart.org/content/fire-staff-sound-effects) by LEGIT Audio and [Torch 3](https://freesound.org/s/848457) by lfyaudio.
 
 [GPL-3.0](LICENSE), like both of those mods.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+
+- Flickers and blazes of six molten metals from Embers Re-Ignited: lead, platinum, gold, iron, dawnstone and silver. Each of the twelve has its own look, attacks and animations.
+- A Flicker takes on the metal it bathes in. Ten buckets of a molten metal turn a tamed Flicker into a blaze of that metal.
+- They drop the rods of their metal if Create Vintage is installed, and their usual rods otherwise.
+
 ## 1.2.1
 
 - Wild Flickers only spawn in natural lava pools, not in lava that somebody placed and not in flowing lava. Lava that was placed before this version still counts as natural.
