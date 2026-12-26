@@ -15,6 +15,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
@@ -37,6 +38,7 @@ public final class TheBrineClient {
         modBus.addListener(TheBrineClient::registerShaders);
         modBus.addListener((RegisterGuiLayersEvent event) -> event.registerBelowAll(TheBrine.id("inside_bubble"), BubbleOverlay::render));
         NeoForge.EVENT_BUS.addListener(TheBrineClient::holdStill);
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> MetalRenderer.forgetAll());
     }
 
     /** Someone who is nailed to a wall cannot get away, in the air neither. */

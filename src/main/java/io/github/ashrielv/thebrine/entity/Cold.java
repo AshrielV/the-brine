@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.entity;
 
+import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.compat.Climate;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.entity.LivingEntity;
@@ -22,7 +23,7 @@ final class Cold {
     }
 
     static void tick(Mob mob) {
-        if (mob.tickCount % CHECK_INTERVAL != 0 || !mob.isAlive() || mob.isInPowderSnow || mob.isInLava() || !mob.canFreeze()) return;
+        if (mob.tickCount % CHECK_INTERVAL != 0 || !mob.isAlive() || mob.isInPowderSnow || isWarm(mob) || !mob.canFreeze()) return;
         Climate climate = Climate.at(mob.level(), mob.blockPosition());
         int frost = mob.getTicksFrozen();
         if (climate == Climate.COLD) mob.setTicksFrozen(Math.max(frost, SHIVERS));
@@ -32,6 +33,10 @@ final class Cold {
         if (frost >= HURTS_FROM && mob.tickCount % HURT_INTERVAL == 0) {
             mob.hurt(mob.damageSources().freeze(), mob.getType().is(EntityTypeTags.FREEZE_HURTS_EXTRA_TYPES) ? 0.2F : 1);
         }
+    }
+
+    private static boolean isWarm(Mob mob) {
+        return mob.isInLava() || mob.level().getFluidState(mob.blockPosition()).is(Metal.MOLTEN);
     }
 
     static boolean isFreezing(LivingEntity entity) {

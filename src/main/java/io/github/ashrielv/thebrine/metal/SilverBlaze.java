@@ -103,6 +103,20 @@ public class SilverBlaze extends MetalBlaze implements Veiled {
         return hurt;
     }
 
+    /** Nobody has to look for what is left of it. */
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        this.entityData.set(VEILED, false);
+        this.setInvisible(false);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (this.level().isClientSide && !this.isAlive()) this.show();
+    }
+
     @Override
     protected void perform(ServerLevel level, Move move, int ticks) {
         int count = this.spikes();

@@ -153,6 +153,15 @@ public final class Shots {
             this.add("lineup", 19, level -> force((io.github.ashrielv.thebrine.metal.MetalMob) level.getEntities(Content.blaze(io.github.ashrielv.thebrine.metal.Metal.SILVER), mob -> true).get(0), io.github.ashrielv.thebrine.metal.Move.HALO));
             this.wipe();
         }
+        if (has.test("eggs")) {
+            for (String kind : List.of("flicker", "blaze")) {
+                List<String> items = new ArrayList<>(List.of("gamemode creative", "clear @s"));
+                for (var metal : io.github.ashrielv.thebrine.metal.Metal.values())
+                    items.add("item replace entity @s hotbar.%d with the_brine:%s_%s_spawn_egg".formatted(metal.ordinal(), metal.getSerializedName(), kind));
+                this.add("eggs_" + kind, 30, items.toArray(String[]::new));
+            }
+            this.add(null, 5, "clear @s", "gamemode spectator");
+        }
         // Distance of the camera, name, distance to the target, ticks until the first picture, pictures, and ticks between them.
         this.fight(has, "lead_flicker", 3, "whirl", 2, 30, 14, 6);
         this.fight(has, "lead_flicker", 3.2, "lob", 13, 60, 25, 2);
@@ -368,7 +377,7 @@ public final class Shots {
         }
         Scene scene = this.scenes.get(this.next++);
         MC.options.setCameraType("third_person".equals(scene.name) ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
-        MC.options.hideGui = scene.name == null || !Set.of("egg", "flicker_egg", "bubbled_all", "inside").contains(scene.name);
+        MC.options.hideGui = scene.name == null || !Set.of("egg", "flicker_egg", "eggs_flicker", "eggs_blaze", "bubbled_all", "inside").contains(scene.name);
         for (String command : scene.commands) MC.player.connection.sendCommand(command);
         var server = MC.getSingleplayerServer();
         server.execute(() -> scene.action.accept(server.overworld()));

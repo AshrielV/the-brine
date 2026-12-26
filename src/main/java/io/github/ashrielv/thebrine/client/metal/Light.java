@@ -81,9 +81,13 @@ final class Light extends RenderStateShard {
         poseStack.popPose();
     }
 
-    /** A lick of fire. */
-    static void flame(PoseStack poseStack, MultiBufferSource buffers, Vec3 at, float size, int color, float age, float alpha) {
-        int frame = (int) (Mth.positiveModulo(age, 1) * FLAME_FRAMES);
+    /** Which picture of a flame to show at this age, where it starts over after 1. */
+    static int flameFrame(float age) {
+        return Math.min((int) (Mth.positiveModulo(age, 1) * FLAME_FRAMES), FLAME_FRAMES - 1);
+    }
+
+    /** A lick of fire. Those with the same frame should be drawn one after the other, as each change costs time. */
+    static void flame(PoseStack poseStack, MultiBufferSource buffers, Vec3 at, float size, int color, int frame, float alpha) {
         sprite(poseStack, buffers.getBuffer(FLAMES[frame]), at, size, 0, FastColor.ARGB32.color((int) (255 * Mth.clamp(alpha, 0, 1)), color), 0, 1);
     }
 

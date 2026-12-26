@@ -16,6 +16,7 @@ import java.util.WeakHashMap;
 final class Motion {
     private static final Map<LivingEntity, Motion> ALL = new WeakHashMap<>();
 
+    private final int rods;
     private final Pose shown, rest;
     private final float[] values = new float[48];
     private float time = Float.NaN, passed;
@@ -24,13 +25,20 @@ final class Motion {
     private boolean fresh = true;
 
     private Motion(int rods) {
+        this.rods = rods;
         this.shown = new Pose(rods, 1);
         this.rest = new Pose(rods, 1);
     }
 
+    /** The game tells mobs apart by numbers only, and the next server starts to count anew. */
+    static void forgetAll() {
+        ALL.clear();
+    }
+
     /** Call this once per frame, before anything else. */
     static Motion of(LivingEntity mob, int rods, float time) {
-        Motion motion = ALL.computeIfAbsent(mob, key -> new Motion(rods));
+        Motion motion = ALL.get(mob);
+        if (motion == null || motion.rods != rods) ALL.put(mob, motion = new Motion(rods));
         motion.passed = Float.isNaN(motion.time) ? 0 : time - motion.time;
         if (motion.passed < 0 || motion.passed > 20) {
             motion.fresh = true;

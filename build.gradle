@@ -41,11 +41,11 @@ neoForge {
         configureEach {
             loadedMods = [mods.the_brine]
         }
-        // ./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests: check behavior and world generation on test servers, then exit.
+        // ./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests runPetsTests: check behavior and world generation on test servers, then exit.
         // runAlexscavesTests does the same for a game with Alex's Caves. Put that mod and Citadel into run/alexscaves-tests/mods first.
         // runSurvivalTests needs Legendary Survival Overhaul in run/survival-tests/mods.
         // runEmbersTests needs Embers Re-Ignited, Create, Create Vintage and Create Crafts & Additions in run/embers-tests/mods.
-        ['behavior', 'land', 'ocean', 'rarity', 'flicker', 'lavarity', 'metal', 'alexscaves', 'survival', 'embers'].each { group ->
+        ['behavior', 'land', 'ocean', 'rarity', 'flicker', 'lavarity', 'metal', 'pets', 'alexscaves', 'survival', 'embers'].each { group ->
             create("${group}Tests") {
                 type = 'gameTestServer'
                 loadedMods = [mods.the_brine, mods.the_brine_devtest]
@@ -80,7 +80,7 @@ dependencies {
 }
 
 // A test must not trip over what the last run left behind.
-['Behavior', 'Land', 'Ocean', 'Rarity', 'Flicker', 'Lavarity', 'Metal', 'Alexscaves', 'Survival', 'Embers'].each { group ->
+['Behavior', 'Land', 'Ocean', 'Rarity', 'Flicker', 'Lavarity', 'Metal', 'Pets', 'Alexscaves', 'Survival', 'Embers'].each { group ->
     tasks.matching { it.name == "run${group}Tests".toString() }.configureEach {
         def world = file("run/${group.toLowerCase()}-tests/world")
         doFirst { world.deleteDir() }

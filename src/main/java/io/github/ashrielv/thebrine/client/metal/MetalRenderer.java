@@ -63,6 +63,11 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
         event.registerLayerDefinition(MetalModel.LAYER, MetalModel::createLayer);
     }
 
+    /** To be called when the player leaves a world. */
+    public static void forgetAll() {
+        Motion.forgetAll();
+    }
+
     @Override
     public ResourceLocation getTextureLocation(T mob) {
         return isDoused(mob) ? DOUSED : this.texture;

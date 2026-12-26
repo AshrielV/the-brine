@@ -5,6 +5,7 @@
 package io.github.ashrielv.thebrine.entity;
 
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -48,6 +49,7 @@ public class Ember extends Projectile {
             }
             Ember ember = new Ember(Content.EMBER.get(), level);
             ember.setOwner(flicker);
+            Bond.lend(flicker, ember);
             ember.setPos(flicker.getX(), flicker.getY(1) + 0.1, flicker.getZ());
             ember.setDeltaMovement(Math.cos(yaw) * speed, rise, Math.sin(yaw) * speed);
             level.addFreshEntity(ember);
@@ -86,7 +88,7 @@ public class Ember extends Projectile {
         Flicker owner = this.getOwner() instanceof Flicker flicker ? flicker : null;
         AABB path = this.getBoundingBox().expandTowards(movement).inflate(REACH);
         for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, path, entity -> entity.isAlive() && !entity.isSpectator() && !entity.fireImmune())) {
-            if (owner != null && owner.spares(entity)) continue;
+            if (Bond.spares(this, entity)) continue;
             FlameWave.ignite(entity, this.damageSources().source(Content.SCORCH, this, owner), DAMAGE, BURN_SECONDS);
             return true;
         }

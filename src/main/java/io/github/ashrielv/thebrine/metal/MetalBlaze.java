@@ -4,7 +4,6 @@ import io.github.ashrielv.thebrine.pet.Bond;
 import io.github.ashrielv.thebrine.pet.DefendOwnerGoal;
 import io.github.ashrielv.thebrine.pet.FollowOwnerGoal;
 import io.github.ashrielv.thebrine.pet.StayGoal;
-import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -20,12 +19,12 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.monster.Blaze;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+
 
 /** A blaze raised on a molten metal. It floats instead of walking, and fights in its own way. */
 public abstract class MetalBlaze extends Blaze implements MetalMob {
@@ -185,16 +184,7 @@ public abstract class MetalBlaze extends Blaze implements MetalMob {
 
     @Override
     protected PathNavigation createNavigation(Level level) {
-        FlyingPathNavigation navigation = new FlyingPathNavigation(this, level) {
-            @Override
-            public boolean isStableDestination(BlockPos pos) {
-                return !this.level.getBlockState(pos.below()).isAir();
-            }
-        };
-        navigation.setCanOpenDoors(false);
-        navigation.setCanFloat(false);
-        navigation.setCanPassDoors(true);
-        return navigation;
+        return new HoverNavigation(this, level);
     }
 
     @Override

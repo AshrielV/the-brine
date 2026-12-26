@@ -31,6 +31,8 @@ public class PlatinumBlaze extends MetalBlaze implements Beamer {
 
     private final Beam beam = new Beam(this, BEAM_END);
     private Vec3 direction = Vec3.ZERO;
+    /** Whether there was a beam at all. If it was interrupted before, there is none that could fade. */
+    private boolean shone;
 
     public PlatinumBlaze(EntityType<? extends PlatinumBlaze> type, Level level) {
         super(type, level, Metal.PLATINUM);
@@ -104,6 +106,8 @@ public class PlatinumBlaze extends MetalBlaze implements Beamer {
     @Override
     public void tick() {
         super.tick();
+        if (!this.moves.is(Move.BEAM) || this.moves.phase() == 0) this.shone = false;
+        else if (this.moves.phase() == 1) this.shone = true;
         this.beam.tick(this.beamPower(0) > 0);
         if (this.level().isClientSide && this.beamPower(0) > 0.5F) PlatinumFlicker.sparkle(this, this.beam.end(1), 4);
     }
@@ -112,7 +116,8 @@ public class PlatinumBlaze extends MetalBlaze implements Beamer {
     public float beamPower(float partialTick) {
         if (!this.moves.is(Move.BEAM) || this.moves.phase() == 0) return 0;
         float ticks = this.moves.ticks(partialTick);
-        return this.moves.phase() == 1 ? Math.min((ticks + 1) / 5, 1) : Math.max(0, 1 - ticks / 5);
+        if (this.moves.phase() == 1) return Math.min((ticks + 1) / 5, 1);
+        return this.shone ? Math.max(0, 1 - ticks / 5) : 0;
     }
 
     @Override

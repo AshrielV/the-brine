@@ -19,7 +19,7 @@ final class Allies {
     /** The owner and their pets, or for a wild one all the other monsters. Those that are after itself are no friends. */
     static boolean isFriend(Mob mob, LivingEntity other) {
         if (other == mob || !other.isAlive() || other.isSpectator() || other == mob.getTarget() || other instanceof Mob foe && foe.getTarget() == mob) return false;
-        return Bond.of(mob) != null ? Bond.protects(mob, other) : other instanceof Enemy;
+        return Bond.of(mob) != null ? Bond.befriends(mob, other) : other instanceof Enemy;
     }
 
     static boolean isUndead(LivingEntity entity) {
@@ -33,12 +33,16 @@ final class Allies {
                 .stream().max(Comparator.comparingDouble(other -> need(other, enemy) - mob.distanceTo(other) * 0.01)).orElse(null);
     }
 
-    /** The friend to stay with: the owner if they are around, otherwise whoever is hurt the most. */
+    /** The friend to stay with: the owner if they are around, otherwise whoever is hurt the most. One that follows its owner stays with nobody else. */
     @Nullable
     static LivingEntity companion(Mob mob, double range) {
+        Bond bond = Bond.of(mob);
         Player owner = Bond.owner(mob);
-        if (owner != null && isFriend(mob, owner) && mob.distanceTo(owner) < range) return owner;
-        boolean wild = Bond.of(mob) == null;
+        if (owner != null && isFriend(mob, owner)) {
+            if (mob.distanceTo(owner) < range) return owner;
+            if (bond.order() == Bond.Order.FOLLOW) return null;
+        }
+        boolean wild = bond == null;
         return mob.level().getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(range), other -> isFriend(mob, other)
                         // Two that look after each other would never do anything else.
                         && !(other instanceof GoldBlaze) && !(other instanceof GoldFlicker)

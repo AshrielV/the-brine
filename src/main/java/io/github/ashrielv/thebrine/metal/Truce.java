@@ -4,7 +4,6 @@ import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
-import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
@@ -24,7 +23,7 @@ public final class Truce {
         bus.addListener((EntityJoinLevelEvent event) -> {
             if (event.getLevel().isClientSide || !(event.getEntity() instanceof PathfinderMob mob)) return;
             EntityType<?> type = mob.getType();
-            if (type.is(EntityTypeTags.UNDEAD) && !type.is(Tags.EntityTypes.BOSSES)) mob.goalSelector.addGoal(1, new AvoidEntityGoal<>(mob, SilverFlicker.class, 9, 1, 1.25));
+            if (type.is(EntityTypeTags.UNDEAD) && !type.is(Tags.EntityTypes.BOSSES)) mob.goalSelector.addGoal(1, new ShunSilverGoal(mob));
         });
     }
 }

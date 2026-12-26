@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine.metal;
 
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
@@ -33,6 +34,7 @@ public class SilverSpike extends Projectile {
     SilverSpike(Mob owner, Vec3 from, Vec3 direction, float bossDamage) {
         this(Content.SILVER_SPIKE.get(), owner.level());
         this.setOwner(owner);
+        Bond.lend(owner, this);
         this.setPos(from);
         this.bossDamage = bossDamage;
         this.setDeltaMovement(direction.normalize().scale(SPEED));
@@ -76,7 +78,7 @@ public class SilverSpike extends Projectile {
 
     @Override
     protected boolean canHitEntity(Entity entity) {
-        return super.canHitEntity(entity) && !Combat.spares(this.getOwner(), entity);
+        return super.canHitEntity(entity) && !Combat.sparesFrom(this, entity);
     }
 
     @Override

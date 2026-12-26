@@ -9,6 +9,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.function.Function;
 
 /** The tether and the arms of the gold blaze: waves of small golden flames that run along a line. */
@@ -18,8 +21,13 @@ final class GoldenFire {
     private GoldenFire() {
     }
 
+    /** One of the flames. */
+    private record Lick(Vec3 at, float size, int color, float strength, int frame) {
+    }
+
     static void render(GoldBlaze gold, float partialTick, float age, PoseStack poseStack, MultiBufferSource buffers) {
         Entity other = gold.other();
+        List<Lick> licks = new ArrayList<>();
         float tied = Ease.smooth(gold.tether(partialTick));
         if (tied > 0 && other != null) {
             Vec3 from = new Vec3(0, 0.42, 0), to = Extras.towards(gold, other, partialTick), way = to.subtract(from);
@@ -29,7 +37,7 @@ final class GoldenFire {
             for (int strand = 0; strand < 2; strand++) {
                 float phase = strand * Mth.PI, plane = age * 0.045F;
                 Vec3 swing = across.scale(Mth.cos(plane)).add(over.scale(Mth.sin(plane)));
-                stream(poseStack, buffers, share -> from.add(way.scale(share)).add(swing.scale(Mth.sin(share * length * 2.1F - age * 0.32F + phase) * 0.34 * Mth.sin(share * Mth.PI))),
+                stream(licks, share -> from.add(way.scale(share)).add(swing.scale(Mth.sin(share * length * 2.1F - age * 0.32F + phase) * 0.34 * Mth.sin(share * Mth.PI))),
                         length, tied, age, strand == 0 ? 1 : 0.45F);
             }
             // Beads of light run down to the friend.
@@ -44,11 +52,16 @@ final class GoldenFire {
         }
         for (int arm = 0; arm < GoldBlaze.MAX_ARMS; arm++) {
             float grown = Ease.smooth(gold.arm(arm, partialTick));
-            if (grown > 0) arm(gold, other, arm, grown, partialTick, age, poseStack, buffers);
+            if (grown > 0) arm(gold, other, arm, grown, partialTick, age, poseStack, buffers, licks);
         }
+        // First all the glows and then the flames by their pictures, so that the graphics card gets them in a few large helpings.
+        for (Lick lick : licks) Light.glow(poseStack, buffers, lick.at, lick.size * 1.7F, Metal.GOLD.flame, 0.4F * lick.strength);
+        licks.sort(Comparator.comparingInt(Lick::frame));
+        for (Lick lick : licks) Light.flame(poseStack, buffers, lick.at.add(0, lick.size * 0.15, 0), lick.size, lick.color, lick.frame, lick.strength);
     }
 
-    private static void arm(GoldBlaze gold, @Nullable Entity other, int arm, float grown, float partialTick, float age, PoseStack poseStack, MultiBufferSource buffers) {
+    private static void arm(GoldBlaze gold, @Nullable Entity other, int arm, float grown, float partialTick, float age, PoseStack poseStack, MultiBufferSource buffers,
+                            List<Lick> licks) {
         float reach = other == null ? 0 : gold.reach(arm, partialTick), body = Mth.rotLerp(partialTick, gold.yBodyRotO, gold.yBodyRot) * Mth.DEG_TO_RAD, angle = BlazeMotions.shoulder(arm);
         // Out of the model into the world.
         float x = Mth.cos(angle), z = Mth.sin(angle), sin = Mth.sin(body), cos = Mth.cos(body);
@@ -64,14 +77,14 @@ final class GoldenFire {
         Function<Float, Vec3> taut = share -> from.add(way.scale(share)).add(bow.scale(Mth.sin(share * Mth.PI)))
                 .add(along.scale(Mth.sin(share * 9 - age * 0.9F) * 0.16 * Mth.sin(share * Mth.PI)));
         float length = Mth.lerp(reach, 1.9F, (float) way.length());
-        stream(poseStack, buffers, share -> loose.apply(share).lerp(taut.apply(share), reach), length, grown, age + arm * 7, 1);
+        stream(licks, share -> loose.apply(share).lerp(taut.apply(share), reach), length, grown, age + arm * 7, 1);
         Vec3 tip = loose.apply(grown).lerp(taut.apply(grown), reach);
         Light.glow(poseStack, buffers, tip, 0.45F + reach * 0.9F, Metal.GOLD.core, 0.5F + reach * 0.5F);
         if (reach > 0.85F) Light.flare(poseStack, buffers, tip, (reach - 0.85F) * 5, Metal.GOLD.flame, 0xFFFFE8, age);
     }
 
     /** Flames along a path, thick at its beginning and thin at its end, that flow towards that end. */
-    private static void stream(PoseStack poseStack, MultiBufferSource buffers, Function<Float, Vec3> path, float length, float shown, float age, float strength) {
+    private static void stream(List<Lick> licks, Function<Float, Vec3> path, float length, float shown, float age, float strength) {
         int count = Math.max(6, (int) (length * PER_BLOCK));
         float flow = age * 0.22F % 1;
         for (int i = 0; i < count; i++) {
@@ -82,8 +95,7 @@ final class GoldenFire {
             int seed = i - (int) (age * 0.22F);
             float wild = Mth.positiveModulo(Mth.sin(seed * 12.9898F) * 43.758F, 1);
             float size = (0.3F - share * 0.1F) * (0.75F + wild * 0.5F) * strength;
-            Light.glow(poseStack, buffers, at, size * 1.7F, Metal.GOLD.flame, 0.4F * strength);
-            Light.flame(poseStack, buffers, at.add(0, size * 0.15, 0), size, Light.mix(Metal.GOLD.flame, Metal.GOLD.core, wild), age * 0.09F + wild, strength);
+            licks.add(new Lick(at, size, Light.mix(Metal.GOLD.flame, Metal.GOLD.core, wild), strength, Light.flameFrame(age * 0.09F + wild)));
         }
     }
 }

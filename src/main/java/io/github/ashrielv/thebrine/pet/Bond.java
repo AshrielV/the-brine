@@ -9,12 +9,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.scores.Team;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
@@ -90,21 +92,61 @@ public record Bond(UUID owner, Order order, BlockPos post, int lava, Optional<Me
         return new Bond(this.owner, this.order, this.post, 0, Optional.empty());
     }
 
+    /** The owner of this pet if they are in the same world. */
     @Nullable
     public static Player owner(Mob mob) {
         Bond bond = of(mob);
         return bond == null ? null : mob.level().getPlayerByUUID(bond.owner);
     }
 
-    /** Whether this mob must not hurt that one: its owner, their other pets, and players they cannot fight. */
-    public static boolean protects(Mob mob, Entity other) {
-        Bond bond = of(mob);
+    /** What a pet shoots remembers whose it is, as the pet may be gone before it hits something. */
+    public static void lend(Mob pet, Projectile shot) {
+        Bond bond = of(pet);
+        if (bond != null) shot.setData(Content.BOND, bond);
+    }
+
+    /** Whether a shot passes this one by. */
+    public static boolean spares(Projectile shot, Entity other) {
+        Entity shooter = shot.getOwner();
+        return other == shooter || protects(shooter != null ? shooter : shot, other);
+    }
+
+    /** Whether this one belongs together with a pet: its owner, their other pets, and their team. */
+    public static boolean befriends(Entity pet, Entity other) {
+        Bond bond = of(pet);
         if (bond == null) return false;
         if (other.getUUID().equals(bond.owner)) return true;
         Bond theirs = of(other);
         if (theirs != null && theirs.owner.equals(bond.owner)) return true;
-        if (other instanceof OwnableEntity pet && bond.owner.equals(pet.getOwnerUUID())) return true;
-        LivingEntity owner = owner(mob);
-        return owner != null && (other.isAlliedTo(owner) || other instanceof Player player && !((Player) owner).canHarmPlayer(player));
+        return other instanceof OwnableEntity own && bond.owner.equals(own.getOwnerUUID()) || other.isAlliedTo(bond.team(pet));
+    }
+
+    /** Whether a pet, or its shot, must not hurt this one: its friends, and players whom its owner cannot fight. */
+    public static boolean protects(Entity pet, Entity other) {
+        Bond bond = of(pet);
+        return bond != null && (befriends(pet, other) || other instanceof Player player && !bond.canFight(pet, player));
+    }
+
+    private boolean canFight(Entity pet, Player player) {
+        Player owner = this.findOwner(pet);
+        if (owner != null) return owner.canHarmPlayer(player);
+        return pet.getServer() == null || pet.getServer().isPvpAllowed();
+    }
+
+    /** The team of the owner, who may be offline. */
+    @Nullable
+    private Team team(Entity pet) {
+        Player owner = this.findOwner(pet);
+        if (owner != null) return owner.getTeam();
+        MinecraftServer server = pet.getServer();
+        if (server == null || server.getProfileCache() == null) return null;
+        return server.getProfileCache().get(this.owner).map(profile -> pet.level().getScoreboard().getPlayersTeam(profile.getName())).orElse(null);
+    }
+
+    /** The owner, also if they are in another dimension. */
+    @Nullable
+    private Player findOwner(Entity pet) {
+        Player here = pet.level().getPlayerByUUID(this.owner);
+        return here != null || pet.getServer() == null ? here : pet.getServer().getPlayerList().getPlayer(this.owner);
     }
 }

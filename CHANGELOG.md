@@ -5,6 +5,8 @@
 - Flickers and blazes of six molten metals from Embers Re-Ignited: lead, platinum, gold, iron, dawnstone and silver. Each of the twelve has its own look, attacks and animations.
 - A Flicker takes on the metal it bathes in. Ten buckets of a molten metal turn a tamed Flicker into a blaze of that metal.
 - They drop the rods of their metal if Create Vintage is installed, and their usual rods otherwise.
+- The embers and flame waves of a tamed Flicker no longer hurt its owner if the Flicker is gone before they land.
+- Pets respect teams and the PvP setting of a server while their owner is offline or in another dimension.
 
 ## 1.2.1
 

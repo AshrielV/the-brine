@@ -29,7 +29,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
@@ -226,6 +225,11 @@ public class Flicker extends Monster {
         return this.frightened;
     }
 
+    /** Badly hurt, and there is lava to flee to. */
+    public boolean wantsToFlee() {
+        return this.frightened && this.isWild() && !this.isBathing() && this.lava() != null;
+    }
+
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean hurt = super.hurt(source, amount);
@@ -297,11 +301,6 @@ public class Flicker extends Monster {
             level.sendParticles(ParticleTypes.LAVA, this.getX(), this.getY(1), this.getZ(), 5, 0.1, 0.1, 0.1, 0);
             this.playSound(Content.FLICKER_ERUPT.get(), 1.2F, 0.9F + this.random.nextFloat() * 0.2F);
         }
-    }
-
-    /** Whether its fire passes this one by. */
-    boolean spares(Entity entity) {
-        return entity == this || Bond.protects(this, entity);
     }
 
     // Every tick

@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine.metal;
 
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -43,6 +44,7 @@ public class MoltenGlob extends Projectile {
     <T extends Mob & MetalMob> MoltenGlob(T owner, Vec3 from, Vec3 movement, float size, float damage) {
         this(Content.MOLTEN_GLOB.get(), owner.level());
         this.setOwner(owner);
+        Bond.lend(owner, this);
         this.setPos(from);
         this.damage = damage;
         this.entityData.set(METAL, owner.metal().ordinal());
@@ -93,7 +95,7 @@ public class MoltenGlob extends Projectile {
 
     @Override
     protected boolean canHitEntity(Entity entity) {
-        return super.canHitEntity(entity) && !Combat.spares(this.getOwner(), entity);
+        return super.canHitEntity(entity) && !Combat.sparesFrom(this, entity);
     }
 
     @Override

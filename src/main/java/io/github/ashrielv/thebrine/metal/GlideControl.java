@@ -34,6 +34,8 @@ final class GlideControl extends MoveControl {
         Vec3 wanted = this.direction;
         this.direction = null;
         if (wanted == null || this.operation == Operation.MOVE_TO) {
+            // The game only looks after the way forward. Without this it would drift on to the side.
+            this.mob.setXxa(0);
             super.tick();
             return;
         }

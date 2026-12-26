@@ -10,6 +10,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameRules;
@@ -32,8 +33,14 @@ final class Combat {
     /** Whether the attacks of this mob pass someone by: itself, those its owner protects, and for a wild one the other monsters. */
     static boolean spares(@Nullable Entity attacker, Entity entity) {
         if (entity == attacker || entity.isSpectator() || !entity.isAlive()) return true;
-        if (!(attacker instanceof Mob mob)) return false;
-        return Bond.of(mob) == null ? entity instanceof Enemy && mob.getTarget() != entity : Bond.protects(mob, entity);
+        if (attacker == null) return false;
+        return Bond.of(attacker) != null ? Bond.protects(attacker, entity) : attacker instanceof Mob mob && entity instanceof Enemy && mob.getTarget() != entity;
+    }
+
+    /** The same for what it shoots, which may outlive it. */
+    static boolean sparesFrom(Projectile shot, Entity entity) {
+        Entity shooter = shot.getOwner();
+        return spares(shooter != null ? shooter : shot, entity);
     }
 
     static Vec3 center(Entity entity) {

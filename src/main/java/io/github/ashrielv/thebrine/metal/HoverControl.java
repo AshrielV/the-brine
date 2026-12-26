@@ -15,6 +15,7 @@ final class HoverControl extends MoveControl {
     /** Blocks per tick for each point of its speed, about as fast as it would walk. */
     private static final double PACE = 0.6;
     private static final int SEARCH_DEPTH = 10;
+    private static final double CLEARANCE = 0.8;
     private final MetalBlaze blaze;
     @Nullable
     private Vec3 direction;
@@ -26,6 +27,11 @@ final class HoverControl extends MoveControl {
         this.blaze = blaze;
     }
 
+    /** How far above its path this one may float. */
+    static double clearance(MetalBlaze blaze) {
+        return Math.max(CLEARANCE, blaze.hoverHeight());
+    }
+
     /** Drifts in this direction for a tick. */
     void glide(Vec3 direction, double speed) {
         this.direction = direction;
@@ -34,7 +40,7 @@ final class HoverControl extends MoveControl {
         this.operation = Operation.WAIT;
     }
 
-    /** Rises or sinks to this height for a tick. */
+    /** Rises or sinks to this height for a tick, or as close to it as its path allows. */
     void setAltitude(double altitude) {
         this.altitude = altitude;
     }
@@ -43,13 +49,20 @@ final class HoverControl extends MoveControl {
     public void tick() {
         Vec3 wish = Vec3.ZERO;
         double top = this.blaze.getAttributeValue(Attributes.MOVEMENT_SPEED) * PACE, y = this.altitude;
+        double bob = Math.sin((this.blaze.tickCount + this.blaze.getId() * 13) * 0.09) * 0.12;
         LivingEntity target = this.blaze.getTarget();
         if (this.operation == Operation.MOVE_TO) {
             this.operation = Operation.WAIT;
             Vec3 way = new Vec3(this.wantedX - this.blaze.getX(), this.wantedY - this.blaze.getY(), this.wantedZ - this.blaze.getZ());
             double distance = way.horizontalDistance();
             if (distance > 0.1) wish = way.multiply(1, 0, 1).scale(Math.min(top * this.speedModifier, distance) / distance);
-            if (Double.isNaN(y)) y = this.wantedY + this.blaze.hoverHeight() * (Math.abs(way.y) < 1.5 ? 1 : 0.2);
+            if (this.blaze.horizontalCollision) {
+                // A step, a doorway or a low ceiling: exactly along the path is the way through.
+                y = this.wantedY + 0.1;
+                bob = 0;
+            } else y = Mth.clamp(Double.isNaN(y) ? this.wantedY + this.blaze.hoverHeight() : y, this.wantedY, this.wantedY + clearance(this.blaze));
+            // The game looks at this to see whether it is stuck.
+            this.blaze.setSpeed((float) (this.blaze.getAttributeValue(Attributes.MOVEMENT_SPEED) * this.speedModifier));
             if (target == null && distance > 0.3) this.face(way);
         } else if (this.direction != null) wish = this.direction.multiply(1, 0, 1).scale(top * this.pace);
         if (target != null) this.face(target.position().subtract(this.blaze.position()));
@@ -57,7 +70,6 @@ final class HoverControl extends MoveControl {
         this.altitude = Double.NaN;
 
         if (Double.isNaN(y)) y = this.ground() + this.blaze.hoverHeight();
-        double bob = Math.sin((this.blaze.tickCount + this.blaze.getId() * 13) * 0.09) * 0.12;
         double rise = Mth.clamp((y + bob - this.blaze.getY()) * 0.16, -0.16, 0.22);
         if (this.blaze.isInWater()) rise = 0.15;
         Vec3 movement = this.blaze.getDeltaMovement();

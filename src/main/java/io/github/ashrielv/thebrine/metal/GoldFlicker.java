@@ -33,7 +33,7 @@ public class GoldFlicker extends MetalFlicker {
             return;
         }
         // Not while somebody is breathing down its neck.
-        if (this.isReady() && (distance > 4 || !sees) && this.bless(target)) return;
+        if (this.tickCount % 10 == 0 && this.isReady() && (distance > 4 || !sees) && this.bless(target)) return;
         Player owner = Bond.owner(this);
         if (owner != null && this.distanceTo(owner) > LEASH) this.approach(owner, 1.15);
         else if (distance < 13) Footwork.flee(this, target.position(), distance < 6 ? 1.3 : 1.05);

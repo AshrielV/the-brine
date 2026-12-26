@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine.metal;
 
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -43,6 +44,7 @@ public class HurledRod extends Projectile {
     HurledRod(LeadBlaze owner, Vec3 from, Vec3 direction) {
         this(Content.HURLED_ROD.get(), owner.level());
         this.setOwner(owner);
+        Bond.lend(owner, this);
         this.setPos(from);
         this.direction = direction;
         this.setDeltaMovement(direction.scale(SPEED));
@@ -128,7 +130,7 @@ public class HurledRod extends Projectile {
 
     @Override
     protected boolean canHitEntity(Entity entity) {
-        return super.canHitEntity(entity) && !Combat.spares(this.getOwner(), entity);
+        return super.canHitEntity(entity) && !Combat.sparesFrom(this, entity);
     }
 
     @Override

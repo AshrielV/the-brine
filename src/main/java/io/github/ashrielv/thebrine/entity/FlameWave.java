@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine.entity;
 
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -43,6 +44,7 @@ public class FlameWave extends Projectile {
     FlameWave(Flicker owner, Vec3 from, Vec3 aim) {
         this(Content.FLAME_WAVE.get(), owner.level());
         this.setOwner(owner);
+        Bond.lend(owner, this);
         this.setPos(from);
         float pitch = (float) Mth.clamp(-Mth.atan2(aim.y, aim.horizontalDistance()) * Mth.RAD_TO_DEG, -50, 50);
         this.setRot((float) (Mth.atan2(aim.z, aim.x) * Mth.RAD_TO_DEG) - 90, pitch);
@@ -97,7 +99,7 @@ public class FlameWave extends Projectile {
         float front = this.front(0), damage = owner == null ? 3 : (float) owner.getAttributeValue(Attributes.ATTACK_DAMAGE);
         DamageSource source = this.damageSources().source(Content.SCORCH, this, owner);
         for (LivingEntity entity : this.level().getEntitiesOfClass(LivingEntity.class, new AABB(this.position(), this.position()).inflate(front + 1))) {
-            if (this.scorched.contains(entity) || entity == owner || owner != null && owner.spares(entity) || !this.touches(entity, front)) continue;
+            if (this.scorched.contains(entity) || Bond.spares(this, entity) || !this.touches(entity, front)) continue;
             this.scorched.add(entity);
             ignite(entity, source, damage, BURN_SECONDS);
         }
