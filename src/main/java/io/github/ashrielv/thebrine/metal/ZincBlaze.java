@@ -211,7 +211,7 @@ public class ZincBlaze extends MetalBlaze {
             projectile.setXRot((float) (Math.asin(way.y) * Mth.RAD_TO_DEG));
             projectile.hasImpulse = true;
         }, this, shot.getOwner(), false);
-        this.playSound(Content.ZINC_BAT.get(), 1, 0.9F + this.random.nextFloat() * 0.25F);
+        this.playSound(Content.ZINC_BAT.get(), 1, 0.92F + this.random.nextFloat() * 0.16F);
         ((ServerLevel) this.level()).sendParticles(Glint.glow(Metal.ZINC, 0.6F), shot.getX(), shot.getY(), shot.getZ(), 9, 0.08, 0.08, 0.08, 0.14);
     }
 
@@ -353,7 +353,7 @@ public class ZincBlaze extends MetalBlaze {
         if (ticks < SNAP) return;
         if (way.horizontalDistance() > 1.3 || Math.abs(way.y) > 2.2) {
             // It snaps at nothing.
-            this.playSound(Content.ZINC_CAGE.get(), 0.8F, 1.4F);
+            this.playSound(Content.ZINC_CAGE.get(), 0.8F, 1.15F);
             this.rest(25);
             return;
         }

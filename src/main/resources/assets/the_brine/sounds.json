@@ -639,22 +639,15 @@
   "entity.metal_flicker.zinc_snort": {
     "subtitle": "subtitles.the_brine.metal_flicker.zinc_snort",
     "sounds": [
-      {
-        "name": "minecraft:entity.blaze.hurt",
-        "type": "event",
-        "volume": 0.8,
-        "pitch": 0.6
-      }
+      "the_brine:entity/zinc_snort"
     ]
   },
   "entity.metal_flicker.zinc_bat": {
     "subtitle": "subtitles.the_brine.metal_flicker.zinc_bat",
     "sounds": [
       {
-        "name": "minecraft:item.shield.block",
-        "type": "event",
-        "volume": 0.8,
-        "pitch": 1.5
+        "name": "the_brine:entity/zinc_bat",
+        "pitch": 0.8
       }
     ]
   },
@@ -673,10 +666,8 @@
     "subtitle": "subtitles.the_brine.metal_flicker.zinc_cage",
     "sounds": [
       {
-        "name": "minecraft:block.iron_door.close",
-        "type": "event",
-        "volume": 1,
-        "pitch": 0.8
+        "name": "the_brine:entity/zinc_cage",
+        "pitch": 1.25
       }
     ]
   },

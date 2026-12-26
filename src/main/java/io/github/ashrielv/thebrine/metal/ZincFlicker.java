@@ -445,6 +445,11 @@ public class ZincFlicker extends MetalFlicker {
         if (this.getVehicle() instanceof LivingEntity) this.guard();
     }
 
+    /** Whether it is under the lava and has a reason to stay there. */
+    boolean isUnderCover() {
+        return this.hiding;
+    }
+
     @Nullable
     private Player findThreat(ServerLevel level) {
         Player player = level.getNearestPlayer(this.getX(), this.getY(), this.getZ(), WATCHFUL, EntitySelector.NO_CREATIVE_OR_SPECTATOR);

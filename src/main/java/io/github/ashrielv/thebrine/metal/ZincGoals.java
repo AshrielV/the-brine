@@ -30,7 +30,8 @@ final class ZincGoals {
 
         @Override
         public boolean canUse() {
-            if (this.flicker.isPassenger() || this.flicker.isDoused() || this.flicker.isBusy() || --this.pause > 0) return false;
+            // Hurt, it stays under even if the edge of the pool hides the player from it.
+            if (this.flicker.isPassenger() || this.flicker.isDoused() || this.flicker.isBusy() || this.flicker.isUnderCover() || --this.pause > 0) return false;
             RandomSource random = this.flicker.getRandom();
             for (int i = 0; i < 5; i++) {
                 double around = random.nextDouble() * Math.PI * 2, far = 2.5 + random.nextDouble() * 5;
