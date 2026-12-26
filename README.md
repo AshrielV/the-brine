@@ -250,7 +250,11 @@ Bosses, wardens, elder guardians, shulkers, and mobs that are too big for the ca
 
 ### Drops
 
-With [Create Vintage](https://modrinth.com/mod/create-vintage-unofficial-port) they drop the rods of their metal instead of Flickering Rods and blaze rods. Lead, silver, tin, zinc and nickel rods come from that mod itself, iron, gold, copper and electrum rods from [Create Crafts & Additions](https://modrinth.com/mod/createaddition). There is no dawnstone rod, and Create Vintage 1.6.5 has no platinum and aluminum rods yet, so those three drop their usual rods.
+If any mod adds a rod of their metal, they drop that instead of Flickering Rods and blaze rods. They go by the common tag `c:rods/<metal>`, such as `c:rods/nickel`, so it does not matter which mod it is. If several mods have one, it is always the first one in the tag. Without any, they drop their usual rods.
+
+For example, [Create Vintage](https://modrinth.com/mod/create-vintage-unofficial-port) has rods of lead, silver, tin, zinc and nickel, and [Create Crafts & Additions](https://modrinth.com/mod/createaddition) has those of iron, gold, copper and electrum.
+
+Data packs can use the same kind of drop: the loot table entry `the_brine:first_of_tag` gives the first item of the tag in `name`, and lets the next entry of a `minecraft:alternatives` have its turn if the tag is empty.
 
 ## Settings
 

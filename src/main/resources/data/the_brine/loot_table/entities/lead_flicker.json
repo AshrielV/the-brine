@@ -2,96 +2,44 @@
   "type": "minecraft:entity",
   "pools": [
     {
-      "neoforge:conditions": [
+      "rolls": 1,
+      "conditions": [
         {
-          "type": "neoforge:mod_loaded",
-          "modid": "vintage"
+          "condition": "minecraft:killed_by_player"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "the_brine:first_of_tag",
+              "name": "c:rods/lead"
+            },
+            {
+              "type": "minecraft:item",
+              "name": "the_brine:flickering_rod"
+            }
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "function": "minecraft:set_count",
+          "count": {
+            "type": "minecraft:uniform",
+            "min": 0,
+            "max": 1
+          }
         },
         {
-          "type": "neoforge:item_exists",
-          "item": "vintage:lead_rod"
-        }
-      ],
-      "rolls": 1,
-      "conditions": [
-        {
-          "condition": "minecraft:killed_by_player"
-        }
-      ],
-      "entries": [
-        {
-          "type": "minecraft:item",
-          "name": "vintage:lead_rod",
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
-                "type": "minecraft:uniform",
-                "min": 0,
-                "max": 1
-              }
-            },
-            {
-              "function": "minecraft:enchanted_count_increase",
-              "enchantment": "minecraft:looting",
-              "count": {
-                "type": "minecraft:uniform",
-                "min": 0,
-                "max": 1
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "neoforge:conditions": [
-        {
-          "type": "neoforge:not",
-          "value": {
-            "type": "neoforge:and",
-            "values": [
-              {
-                "type": "neoforge:mod_loaded",
-                "modid": "vintage"
-              },
-              {
-                "type": "neoforge:item_exists",
-                "item": "vintage:lead_rod"
-              }
-            ]
+          "function": "minecraft:enchanted_count_increase",
+          "enchantment": "minecraft:looting",
+          "count": {
+            "type": "minecraft:uniform",
+            "min": 0,
+            "max": 1
           }
-        }
-      ],
-      "rolls": 1,
-      "conditions": [
-        {
-          "condition": "minecraft:killed_by_player"
-        }
-      ],
-      "entries": [
-        {
-          "type": "minecraft:item",
-          "name": "the_brine:flickering_rod",
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
-                "type": "minecraft:uniform",
-                "min": 0,
-                "max": 1
-              }
-            },
-            {
-              "function": "minecraft:enchanted_count_increase",
-              "enchantment": "minecraft:looting",
-              "count": {
-                "type": "minecraft:uniform",
-                "min": 0,
-                "max": 1
-              }
-            }
-          ]
         }
       ]
     }

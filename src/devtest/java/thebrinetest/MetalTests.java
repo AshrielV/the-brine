@@ -713,12 +713,21 @@ public final class MetalTests {
             helper.assertTrue(flicker.isAlive() && Bond.of(flicker) != null && Bond.of(flicker).lava() == 0, metal + ": lava counts");
             flicker.discard();
             for (Mob mob : List.<Mob>of(flicker(sea, metal, 3, 0), blaze(sea, metal, 3, 0))) {
-                Item rod = mob instanceof MetalFlicker ? Content.FLICKERING_ROD.get() : Items.BLAZE_ROD;
+                Item rod = strangeRod(metal, mob);
                 Set<Item> drops = drops(sea, player, mob);
                 helper.assertTrue(drops.equals(Set.of(rod)), mob.getType() + " dropped " + drops);
             }
         }
         sea.run(10, tick -> true);
+    }
+
+    /** What it drops without the mods that have metal rods. Two metals have one here, see the tags of the tests: the drops do not care where it is from. */
+    static Item strangeRod(Metal metal, Mob mob) {
+        return switch (metal) {
+            case DAWNSTONE -> Items.LIGHTNING_ROD;
+            case ALUMINUM -> Items.BREEZE_ROD;
+            default -> mob instanceof MetalFlicker ? Content.FLICKERING_ROD.get() : Items.BLAZE_ROD;
+        };
     }
 
     private static void helperAssertDead(Sea sea, Mob victim) {

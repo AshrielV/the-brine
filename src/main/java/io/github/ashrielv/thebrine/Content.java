@@ -21,6 +21,7 @@ import io.github.ashrielv.thebrine.metal.Droplet;
 import io.github.ashrielv.thebrine.metal.ElectrumBlaze;
 import io.github.ashrielv.thebrine.metal.ElectrumFlicker;
 import io.github.ashrielv.thebrine.metal.ElectrumRod;
+import io.github.ashrielv.thebrine.metal.FirstOfTag;
 import io.github.ashrielv.thebrine.metal.Glint;
 import io.github.ashrielv.thebrine.metal.GoldBlaze;
 import io.github.ashrielv.thebrine.metal.GoldFlicker;
@@ -76,6 +77,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.level.storage.loot.entries.LootPoolEntryType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
@@ -101,6 +103,7 @@ public final class Content {
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, TheBrine.MODID);
     private static final DeferredRegister<ParticleType<?>> PARTICLES = DeferredRegister.create(Registries.PARTICLE_TYPE, TheBrine.MODID);
     private static final DeferredRegister<MobEffect> EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, TheBrine.MODID);
+    private static final DeferredRegister<LootPoolEntryType> LOOT_ENTRIES = DeferredRegister.create(Registries.LOOT_POOL_ENTRY_TYPE, TheBrine.MODID);
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, TheBrine.MODID);
 
     public static final DeferredHolder<EntityType<?>, EntityType<Brine>> BRINE = ENTITIES.register("brine", id ->
@@ -325,6 +328,9 @@ public final class Content {
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> COOLING = ATTACHMENTS.register("cooling", () ->
             AttachmentType.builder(() -> 0).serialize(Codec.INT).build());
 
+    /** The rod of a metal, from any mod that has one. */
+    public static final DeferredHolder<LootPoolEntryType, LootPoolEntryType> FIRST_OF_TAG = LOOT_ENTRIES.register("first_of_tag", () -> new LootPoolEntryType(FirstOfTag.CODEC));
+
     /** The fire of a Flicker. */
     public static final ResourceKey<DamageType> SCORCH = ResourceKey.create(Registries.DAMAGE_TYPE, TheBrine.id("scorch"));
 
@@ -413,6 +419,7 @@ public final class Content {
         SOUNDS.register(modBus);
         PARTICLES.register(modBus);
         EFFECTS.register(modBus);
+        LOOT_ENTRIES.register(modBus);
         ATTACHMENTS.register(modBus);
     }
 }

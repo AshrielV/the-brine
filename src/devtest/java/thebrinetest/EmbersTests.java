@@ -320,7 +320,7 @@ public final class EmbersTests {
         }
     }
 
-    /** The rods of Create Vintage, or those of Create Crafts & Additions, which Vintage builds on for iron and gold. */
+    /** Whatever has the tag for rods of their metal: those of Create Vintage, or of Create Crafts & Additions, which Vintage builds on for iron and gold. */
     @GameTest(template = "pad", timeoutTicks = 600)
     public static void metalRods(GameTestHelper helper) {
         Sea sea = new Sea(helper, 50);
@@ -339,7 +339,7 @@ public final class EmbersTests {
                     case ZINC -> item("vintage:zinc_rod");
                     case NICKEL -> item("vintage:nickel_rod");
                     // Vintage 1.6.5 has pictures of a platinum and an aluminum rod, but not the rods.
-                    case PLATINUM, ALUMINUM, DAWNSTONE -> mob instanceof MetalFlicker ? Content.FLICKERING_ROD.get() : Items.BLAZE_ROD;
+                    case PLATINUM, ALUMINUM, DAWNSTONE -> MetalTests.strangeRod(metal, mob);
                 };
                 helper.assertTrue(rod != Items.AIR, "no rod of " + metal);
                 Set<Item> drops = new HashSet<>(MetalTests.drops(sea, player, mob));

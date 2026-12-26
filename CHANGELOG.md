@@ -15,6 +15,7 @@
 - Effects do nothing to nickel ones. They shine and ping instead.
 - Copper Blazes can be filled with a bucket and emptied with an empty one, also with fluids that only exist in buckets. Sneak to shrink your own to a Flicker with a water bucket.
 - The stream of the Copper Blaze is drawn flat and in pixels, and splashes in the colors of its fluid where it hits.
+- Flickers and blazes drop the rod of their metal from any mod that has one, by its tag `c:rods/<metal>`, not only from Create Vintage and Create Crafts & Additions.
 - Gold Flickers help friends up to 26 blocks away instead of 16. Before, they could do nothing for a friend on the other side of the player they were running from.
 
 ## 1.4.0
