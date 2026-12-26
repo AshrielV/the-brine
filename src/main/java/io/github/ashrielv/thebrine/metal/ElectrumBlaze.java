@@ -136,15 +136,16 @@ public class ElectrumBlaze extends MetalBlaze {
             case 2 -> {
                 if (ticks < 16 && !this.out.stream().allMatch(ElectrumRod::isLodged)) return;
                 this.moves.nextPhase();
-                this.out.forEach(ElectrumRod::shake);
+                // Creaks higher and higher all along, until something has to give. Not quite the same from each of them, or it would be one loud one.
+                float pitch = 0.97F;
+                for (ElectrumRod rod : this.out) {
+                    if (!rod.isLodged()) continue;
+                    rod.shake();
+                    level.playSound(null, rod, Content.ELECTRUM_CREAK.get(), this.getSoundSource(), 0.6F, pitch);
+                    pitch += 0.02F;
+                }
             }
             case 3 -> {
-                // Higher and higher, until something has to give.
-                if (ticks % 5 == 0 && ticks < CHARGE - 2) {
-                    float pitch = 0.6F + 1.1F * ticks / CHARGE;
-                    this.playSound(Content.ELECTRUM_CREAK.get(), 1, pitch);
-                    for (ElectrumRod rod : this.out) rod.playSound(Content.ELECTRUM_CREAK.get(), 0.7F, pitch * 1.1F);
-                }
                 if (ticks < CHARGE) return;
                 this.moves.nextPhase();
                 this.playSound(Content.ELECTRUM_YANK.get(), 1.6F, 1);
@@ -324,7 +325,7 @@ public class ElectrumBlaze extends MetalBlaze {
                 this.dropRods();
                 this.moves.start(Move.BLINK);
                 Arc.strike(level, Combat.center(this), this.refuge.at.add(0, this.getBbHeight() / 2, 0), Arc.VANISH, 2, 9);
-                this.playSound(Content.ELECTRUM_BLINK.get(), 1.6F, 0.8F);
+                this.playSound(Content.ELECTRUM_BLINK.get(), 1.6F, 1);
             }
         }
         if (!this.moves.is(Move.SNARE)) this.out.removeIf(rod -> {

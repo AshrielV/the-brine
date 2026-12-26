@@ -117,7 +117,7 @@ public class ElectrumFlicker extends MetalFlicker {
         Vec3 to = hit.getLocation().add(this.aim.scale(hit instanceof EntityHitResult ? 0.15 : 0));
         if (to.distanceToSqr(eyes) < 1) from = eyes.add(this.aim.scale(0.2));
         Arc.strike(level, from, to, 1, 4, 4);
-        this.playSound(Content.ELECTRUM_ZAP.get(), 1.4F, 0.95F + this.random.nextFloat() * 0.15F);
+        this.playSound(Content.ELECTRUM_ZAP.get(), 1.4F, 0.97F + this.random.nextFloat() * 0.06F);
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, to.x, to.y, to.z, hit.getType() == HitResult.Type.MISS ? 3 : 12, 0.05, 0.05, 0.05, 0.3);
         if (hit instanceof EntityHitResult entity) entity.getEntity().hurt(this.damageSources().source(Content.SHOCK, this), DAMAGE);
     }

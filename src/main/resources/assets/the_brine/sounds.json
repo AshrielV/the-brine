@@ -806,22 +806,15 @@
     "subtitle": "subtitles.the_brine.metal_flicker.electrum_zap",
     "sounds": [
       {
-        "name": "minecraft:item.trident.thunder",
-        "type": "event",
-        "volume": 0.35,
-        "pitch": 2.0
+        "name": "the_brine:entity/electrum_zap",
+        "pitch": 0.85
       }
     ]
   },
   "entity.metal_flicker.electrum_blink": {
     "subtitle": "subtitles.the_brine.metal_flicker.electrum_blink",
     "sounds": [
-      {
-        "name": "minecraft:entity.illusioner.mirror_move",
-        "type": "event",
-        "volume": 0.8,
-        "pitch": 1.6
-      }
+      "the_brine:entity/electrum_blink"
     ]
   },
   "entity.metal_flicker.electrum_appear": {
@@ -871,12 +864,7 @@
   "entity.metal_flicker.electrum_creak": {
     "subtitle": "subtitles.the_brine.metal_flicker.electrum_creak",
     "sounds": [
-      {
-        "name": "minecraft:block.chain.place",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.6
-      }
+      "the_brine:entity/electrum_creak"
     ]
   },
   "entity.metal_flicker.electrum_yank": {
