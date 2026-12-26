@@ -43,6 +43,9 @@ public class ScrapRenderer extends EntityRenderer<Scrap> {
         Vec3 middle = entity.middle();
         NickelBlaze master = entity.master();
         float charge = master != null && state == Scrap.State.RAISED && master.moves().is(Move.HEAVE) && master.moves().phase() == NickelBlaze.RING ? Ease.part(master.moves().ticks(partialTick), 0, NickelBlaze.CHARGE) : 0;
+        // It cannot wait to be off, and what holds it shakes along.
+        Vector3f shake = NickelMotions.jitter(age, 0, charge);
+        middle = middle.add(shake.x * 0.055, shake.y * 0.055, shake.z * 0.055);
         if (master != null) this.tether(entity, master, middle, age, since, charge, partialTick, poseStack, buffers);
         Vec3 heading = entity.heading();
         if (state == Scrap.State.THROWN) {
@@ -53,10 +56,9 @@ public class ScrapRenderer extends EntityRenderer<Scrap> {
             Light.glow(poseStack, buffers, middle, 1.9F, Arms.PULL, strength);
         }
         if (state == Scrap.State.TEARING) return;
-        // It quivers when the ring gets close.
-        float quiver = charge * charge * 0.05F;
         poseStack.pushPose();
-        poseStack.translate(middle.x + Mth.sin(age * 5.3F) * quiver, middle.y + Mth.sin(age * 6.7F) * quiver, middle.z + Mth.cos(age * 4.9F) * quiver);
+        poseStack.translate(middle.x, middle.y, middle.z);
+        poseStack.mulPose(new Quaternionf().rotationXYZ(shake.y * 0.11F, shake.z * 0.11F, shake.x * 0.11F));
         if (!entity.block().isAir()) this.block(entity, state, heading, age, since, poseStack, buffers, light);
         else this.thing(entity, state, heading, age, since, poseStack, buffers, light);
         poseStack.popPose();

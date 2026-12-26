@@ -937,10 +937,8 @@
     "subtitle": "subtitles.the_brine.metal_flicker.nickel_reach",
     "sounds": [
       {
-        "name": "minecraft:block.beacon.power_select",
-        "type": "event",
-        "volume": 0.5,
-        "pitch": 1.7
+        "name": "the_brine:entity/nickel_reach",
+        "pitch": 0.65
       }
     ]
   },
@@ -992,10 +990,8 @@
     "subtitle": "subtitles.the_brine.metal_flicker.nickel_retract",
     "sounds": [
       {
-        "name": "minecraft:block.beacon.deactivate",
-        "type": "event",
-        "volume": 0.6,
-        "pitch": 1.8
+        "name": "the_brine:entity/nickel_retract",
+        "pitch": 0.65
       }
     ]
   },
@@ -1024,22 +1020,15 @@
   "entity.metal_flicker.nickel_ping": {
     "subtitle": "subtitles.the_brine.metal_flicker.nickel_ping",
     "sounds": [
-      {
-        "name": "minecraft:block.amethyst_block.resonate",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.8
-      }
+      "the_brine:entity/nickel_ping"
     ]
   },
   "entity.metal_flicker.nickel_grab": {
     "subtitle": "subtitles.the_brine.metal_flicker.nickel_grab",
     "sounds": [
       {
-        "name": "minecraft:item.lodestone_compass.lock",
-        "type": "event",
-        "volume": 0.8,
-        "pitch": 1.3
+        "name": "the_brine:entity/nickel_reach",
+        "pitch": 0.65
       }
     ]
   },
@@ -1058,10 +1047,8 @@
     "subtitle": "subtitles.the_brine.metal_flicker.nickel_ring",
     "sounds": [
       {
-        "name": "minecraft:block.beacon.activate",
-        "type": "event",
-        "volume": 0.7,
-        "pitch": 1.7
+        "name": "the_brine:entity/nickel_ring",
+        "pitch": 0.7
       }
     ]
   },
@@ -1069,10 +1056,8 @@
     "subtitle": "subtitles.the_brine.metal_flicker.nickel_hurl",
     "sounds": [
       {
-        "name": "minecraft:entity.iron_golem.attack",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.8
+        "name": "the_brine:entity/nickel_hurl",
+        "pitch": 1.1
       }
     ]
   },

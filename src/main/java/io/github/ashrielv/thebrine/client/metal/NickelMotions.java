@@ -161,6 +161,13 @@ final class NickelMotions {
         else reach(blaze.arms(), now);
     }
 
+    /** How much something shakes that is about to be shot, in every direction. The numbers are different for the thing and for each rod that holds it. */
+    static Vector3f jitter(float age, int number, float charge) {
+        // More and more, and hardly any of it at first.
+        float strength = charge * (0.3F + 0.7F * charge);
+        return new Vector3f(Mth.sin(age * 5.3F + number * 2.1F), Mth.sin(age * 6.7F + number * 3.7F), Mth.cos(age * 4.9F + number * 1.3F)).mul(strength);
+    }
+
     /** Four rods hold the thing from below like the setting of a stone. The ring lifts everything that it passes, and at the top all of it lets go. */
     private static void heave(Moment now) {
         float t = now.ticks, up = now.phase == NickelBlaze.LIFT ? Ease.over(t, 0, NickelBlaze.LIFTED) : now.phase == NickelBlaze.RING ? 1 : 1 - Ease.smooth(t, 3, NickelBlaze.SETTLE);
@@ -173,6 +180,9 @@ final class NickelMotions {
             if (i < 4) {
                 float tight = charge * charge;
                 rod.mix(part().at(x * (5.6F - tight * 1.4F) + way.x * kick * 5, -9.5F - kick * 3, z * (5.6F - tight * 1.4F) + way.z * kick * 5).lean(around, 0.55F - tight * 0.45F + kick * 0.7F), up);
+                // They can hardly hold it any more.
+                Vector3f shake = jitter(now.age, i + 1, charge);
+                rod.move(shake.x * 0.8F, shake.y * 0.8F, shake.z * 0.8F).turn.premul(new Quaternionf().rotationXYZ(shake.z * 0.13F, 0, shake.x * 0.13F));
                 rod.heat = Math.max(rod.heat, Math.max(tight * 0.8F, kick));
                 rod.stretch = 1 + 0.15F * Mth.clamp(up, 0, 1);
                 continue;
