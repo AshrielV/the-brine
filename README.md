@@ -188,7 +188,7 @@ To change what they drop, override the files in `data/the_brine/loot_table/entit
 
 ## Building
 
-`./gradlew build` writes the jar to `build/libs`. `./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests runMetalmoreTests runFluidsTests runPetsTests runCopperTests runTinTests` checks behavior, world generation and spawning on test servers. `./gradlew runAlexscavesTests` checks the game with Alex's Caves, once that mod and Citadel are in `run/alexscaves-tests/mods`, and `./gradlew runSurvivalTests` the one with Legendary Survival Overhaul in `run/survival-tests/mods`. `./gradlew runEmbersTests` needs Embers Re-Ignited, Create, Create Vintage and Create Crafts & Additions in `run/embers-tests/mods`, and `./gradlew runBeyondTests` The Beyond in `run/beyond-tests/mods`. `./gradlew runShots`, `runFlickerShots` and `runMetalShots` take screenshots in a real client. `art` has the scripts that made the animations, the textures and sounds of the Flicker, the textures of the metal ones, and the pile and the bonk of the copper ones.
+`./gradlew build` writes the jar to `build/libs`. `./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests runMetalmoreTests runFluidsTests runPetsTests runCopperTests runTinTests` checks behavior, world generation and spawning on test servers. `./gradlew runAlexscavesTests` checks the game with Alex's Caves, once that mod and Citadel are in `run/alexscaves-tests/mods`, and `./gradlew runSurvivalTests` the one with Legendary Survival Overhaul in `run/survival-tests/mods`. `./gradlew runEmbersTests` needs Embers Re-Ignited, Create, Create Vintage and Create Crafts & Additions in `run/embers-tests/mods`, and `./gradlew runBeyondTests` The Beyond in `run/beyond-tests/mods`. `./gradlew runShots`, `runFlickerShots` and `runMetalShots` take screenshots in a real client. `art` has the scripts that made the animations, the textures and sounds of the Flicker, the textures of the metal ones, the pile and the bonk of the copper ones, and the sounds of the tin ones.
 
 ## Credits and license
 
@@ -198,5 +198,6 @@ To change what they drop, override the files in `data/the_brine/loot_table/entit
 - The molten metals, and the shots, rays and fireballs of the dawnstone ones: from Embers Re-Ignited (MIT). The mod uses them if it is installed and does not contain any of it.
 - Sounds of the Flicker: made from two CC0 recordings, [Fire Staff Sound Effects](https://opengameart.org/content/fire-staff-sound-effects) by LEGIT Audio and [Torch 3](https://freesound.org/s/848457) by lfyaudio.
 - Bonk of the copper rods: made from a CC0 [recording](https://freesound.org/s/466202) by Harrisando.
+- Tin rods: made from two CC0 recordings, [one](https://freesound.org/s/489767) by nickronk123 for the rolling and [one](https://freesound.org/s/874532) by BenParamoreAudio for falling apart. The shriek of the tin blaze is made from scratch.
 
 [GPL-3.0](LICENSE), like both of those mods.

@@ -473,7 +473,7 @@ public class TinRod extends PathfinderMob {
             // On the way up a wall it counts how far up it gets.
             this.roll += (float) (Math.max(flat, Math.abs(step.y) * 0.8) / (STRIDE * this.scale())) * Mth.HALF_PI;
             if ((int) (before / Mth.PI) != (int) (this.roll / Mth.PI) && this.random.nextInt(this.isHasty() ? 4 : 2) == 0 && !this.isSilent()) {
-                this.level().playLocalSound(this.getX(), this.getY(), this.getZ(), Content.TIN_ROLL.get(), this.getSoundSource(), 0.22F, 1.1F + this.random.nextFloat() * 0.5F, false);
+                this.level().playLocalSound(this.getX(), this.getY(), this.getZ(), Content.TIN_ROLL.get(), this.getSoundSource(), 0.4F, 1.1F + this.random.nextFloat() * 0.5F, false);
             }
         } else {
             // It falls over.

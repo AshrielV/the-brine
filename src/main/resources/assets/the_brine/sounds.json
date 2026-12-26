@@ -522,12 +522,7 @@
   "entity.metal_flicker.tin_roll": {
     "subtitle": "subtitles.the_brine.metal_flicker.tin_roll",
     "sounds": [
-      {
-        "name": "minecraft:block.lantern.step",
-        "type": "event",
-        "volume": 1,
-        "pitch": 1.4
-      }
+      "the_brine:entity/tin_roll"
     ]
   },
   "entity.metal_flicker.tin_rejoin": {
@@ -566,12 +561,7 @@
   "entity.metal_flicker.tin_scatter": {
     "subtitle": "subtitles.the_brine.metal_flicker.tin_scatter",
     "sounds": [
-      {
-        "name": "minecraft:block.chain.break",
-        "type": "event",
-        "volume": 1,
-        "pitch": 0.8
-      }
+      "the_brine:entity/tin_scatter"
     ]
   },
   "entity.metal_flicker.tin_reform": {
@@ -599,12 +589,7 @@
   "entity.metal_flicker.tin_shriek": {
     "subtitle": "subtitles.the_brine.metal_flicker.tin_shriek",
     "sounds": [
-      {
-        "name": "minecraft:entity.vex.charge",
-        "type": "event",
-        "volume": 1,
-        "pitch": 0.6
-      }
+      "the_brine:entity/tin_shriek"
     ]
   },
   "entity.metal_flicker.tin_pick": {
