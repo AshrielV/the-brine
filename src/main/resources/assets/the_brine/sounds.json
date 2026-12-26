@@ -802,5 +802,148 @@
         "pitch": 1.3
       }
     ]
+  },
+  "entity.metal_flicker.electrum_charge": {
+    "subtitle": "subtitles.the_brine.metal_flicker.electrum_charge",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.ambient",
+        "type": "event",
+        "volume": 1.2,
+        "pitch": 2.0
+      }
+    ]
+  },
+  "entity.metal_flicker.electrum_zap": {
+    "subtitle": "subtitles.the_brine.metal_flicker.electrum_zap",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.thunder",
+        "type": "event",
+        "volume": 0.35,
+        "pitch": 2.0
+      }
+    ]
+  },
+  "entity.metal_flicker.electrum_blink": {
+    "subtitle": "subtitles.the_brine.metal_flicker.electrum_blink",
+    "sounds": [
+      {
+        "name": "minecraft:entity.illusioner.mirror_move",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.6
+      }
+    ]
+  },
+  "entity.metal_flicker.electrum_appear": {
+    "subtitle": "subtitles.the_brine.metal_flicker.electrum_appear",
+    "sounds": [
+      {
+        "name": "minecraft:entity.illusioner.prepare_mirror",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.9
+      }
+    ]
+  },
+  "entity.metal_flicker.electrum_shoot": {
+    "subtitle": "subtitles.the_brine.metal_flicker.electrum_shoot",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.throw",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.9
+      }
+    ]
+  },
+  "entity.metal_flicker.electrum_lodge": {
+    "subtitle": "subtitles.the_brine.metal_flicker.electrum_lodge",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.hit_ground",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.2
+      }
+    ]
+  },
+  "entity.metal_flicker.electrum_crackle": {
+    "subtitle": "subtitles.the_brine.metal_flicker.electrum_crackle",
+    "sounds": [
+      {
+        "name": "minecraft:entity.bee.pollinate",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 1.8
+      }
+    ]
+  },
+  "entity.metal_flicker.electrum_creak": {
+    "subtitle": "subtitles.the_brine.metal_flicker.electrum_creak",
+    "sounds": [
+      {
+        "name": "minecraft:block.chain.place",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.metal_flicker.electrum_yank": {
+    "subtitle": "subtitles.the_brine.metal_flicker.electrum_yank",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.riptide_1",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 1.5
+      }
+    ]
+  },
+  "entity.metal_flicker.electrum_hit": {
+    "subtitle": "subtitles.the_brine.metal_flicker.electrum_hit",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.hit",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 1.4
+      }
+    ]
+  },
+  "entity.metal_flicker.electrum_return": {
+    "subtitle": "subtitles.the_brine.metal_flicker.electrum_return",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.return",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.4
+      }
+    ]
+  },
+  "entity.metal_flicker.electrum_hide": {
+    "subtitle": "subtitles.the_brine.metal_flicker.electrum_hide",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.throw",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 1.7
+      }
+    ]
+  },
+  "entity.metal_flicker.electrum_break": {
+    "subtitle": "subtitles.the_brine.metal_flicker.electrum_break",
+    "sounds": [
+      {
+        "name": "minecraft:block.copper_grate.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.4
+      }
+    ]
   }
 }

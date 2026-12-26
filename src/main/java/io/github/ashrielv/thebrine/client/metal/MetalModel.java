@@ -3,6 +3,7 @@ package io.github.ashrielv.thebrine.client.metal;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.ashrielv.thebrine.TheBrine;
+import io.github.ashrielv.thebrine.metal.ElectrumBlaze;
 import io.github.ashrielv.thebrine.metal.MetalMob;
 import io.github.ashrielv.thebrine.metal.TinMob;
 import io.github.ashrielv.thebrine.metal.ZincFlicker;
@@ -61,6 +62,7 @@ class MetalModel<T extends LivingEntity & MetalMob> extends EntityModel<T> {
         moment.motion.settle(this.pose, mob.moves().serial(), moment.blend);
         if (mob instanceof TinMob tin) TinMotions.finish(tin, mob, moment);
         if (mob instanceof ZincFlicker zinc) ZincMotions.finish(zinc, moment);
+        if (mob instanceof ElectrumBlaze electrum) ElectrumMotions.finish(electrum, moment);
     }
 
     @Override

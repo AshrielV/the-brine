@@ -62,6 +62,7 @@ public abstract class MetalBlaze extends Blaze implements MetalMob {
             case TIN -> 1.4F;
             case ZINC -> 1.1F;
             case ALUMINUM -> 1.35F;
+            case ELECTRUM -> 1.25F;
         };
     }
 

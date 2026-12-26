@@ -111,7 +111,10 @@ final class Combat {
         HitResult wall = mob.level().clip(new ClipContext(from, from.add(direction.scale(range)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mob));
         EntityHitResult entity = ProjectileUtil.getEntityHitResult(mob.level(), mob, from, wall.getLocation(), new AABB(from, wall.getLocation()).inflate(1),
                 other -> other instanceof LivingEntity && other.isPickable() && !spares(mob, other), 0.25F);
-        return entity != null ? entity : wall;
+        if (entity == null) return wall;
+        // The game only says whom it has hit, and that their feet are there.
+        Vec3 middle = center(entity.getEntity());
+        return new EntityHitResult(entity.getEntity(), entity.getEntity().getBoundingBox().clip(from, wall.getLocation()).orElse(from.add(direction.scale(middle.distanceTo(from)))));
     }
 
     /** Hurts someone with metal fire. It only burns those that it hurts. */

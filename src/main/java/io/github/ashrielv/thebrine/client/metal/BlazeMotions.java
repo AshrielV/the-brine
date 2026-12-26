@@ -3,6 +3,7 @@ package io.github.ashrielv.thebrine.client.metal;
 import io.github.ashrielv.thebrine.metal.AluminumBlaze;
 import io.github.ashrielv.thebrine.metal.CopperBlaze;
 import io.github.ashrielv.thebrine.metal.DawnstoneBlaze;
+import io.github.ashrielv.thebrine.metal.ElectrumBlaze;
 import io.github.ashrielv.thebrine.metal.GoldBlaze;
 import io.github.ashrielv.thebrine.metal.IronBlaze;
 import io.github.ashrielv.thebrine.metal.LeadBlaze;
@@ -39,6 +40,7 @@ final class BlazeMotions {
             case TinBlaze tin -> TinMotions.blaze(tin, now);
             case ZincBlaze zinc -> ZincMotions.blaze(zinc, now);
             case AluminumBlaze aluminum -> AluminumMotions.blaze(aluminum, now);
+            case ElectrumBlaze electrum -> ElectrumMotions.blaze(electrum, now);
             default -> {
             }
         }

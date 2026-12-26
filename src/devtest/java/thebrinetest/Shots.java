@@ -144,7 +144,7 @@ public final class Shots {
         if (has.test("lineup")) {
             List<String> summons = new ArrayList<>(List.of("tp @s 0.5 63 -7 0 4"));
             for (var metal : io.github.ashrielv.thebrine.metal.Metal.values()) {
-                double x = 8.6 - metal.ordinal() * 1.8;
+                double x = 9 - metal.ordinal() * 1.7;
                 summons.add("summon the_brine:%s_blaze %s 64.3 3 ".formatted(metal.getSerializedName(), x) + turned.formatted(180));
                 summons.add("summon the_brine:%s_flicker %s 63 0 ".formatted(metal.getSerializedName(), x) + turned.formatted(180));
             }
@@ -227,6 +227,7 @@ public final class Shots {
         this.planTin(has);
         this.planZinc(has);
         this.planAluminum(has);
+        this.planElectrum(has);
         if (has.test("dawnstone_comet")) {
             this.wipe();
             this.add(null, 5, "tp @s -2.4 63.8 -5 0 -4");
@@ -488,6 +489,82 @@ public final class Shots {
                     level.addFreshEntity(arrow);
                 }
             });
+        }
+    }
+
+    /** What only those of electrum do. */
+    private void planElectrum(java.util.function.Predicate<String> has) {
+        var electrum = io.github.ashrielv.thebrine.metal.Metal.ELECTRUM;
+        String clean = "fill -16 63 -16 16 80 16 air replace smooth_stone", foe = "{NoAI:1b,Silent:1b,Rotation:[%sf,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900}]}";
+        if (has.test("electrum_idle")) {
+            this.wipe();
+            this.add(null, 5, clean, "tp @s 0.5 63.3 -4 0 4");
+            this.add(null, 50, "summon the_brine:electrum_flicker 2 63 0.5 {NoAI:1b,Rotation:[160f,0f]}", "summon the_brine:electrum_blaze -1 63.6 0.5 {NoAI:1b,Rotation:[200f,0f]}");
+            this.series("electrum_idle", 16, 2, level -> {
+            });
+        }
+        // The camera, the time, and whether it is dragged along with it.
+        for (Object[] scene : new Object[][]{{"electrum_zap", "tp @s -0.6 63.6 -5.6 0 4", false, "6000"}, {"electrum_zap_close", "tp @s 1 63.4 -2.2 45 4", true, "6000"}, {"electrum_zap_night", "tp @s -0.6 63.6 -5.6 0 4", false, "18000"}}) {
+            if (!has.test((String) scene[0])) continue;
+            this.wipe();
+            this.add(null, 5, clean, (String) scene[1], "time set " + scene[3]);
+            this.add(null, 10, "summon the_brine:electrum_flicker -3 63 0.5 {Rotation:[-90f,0f]}", "summon iron_golem 3.6 63 0.5 " + foe.formatted(90));
+            for (int i = 0; i < 40; i++) {
+                boolean first = i == 0;
+                this.add("%s_%03d".formatted(scene[0], i), 1, level -> {
+                    var mob = metalMob(level, electrum, false);
+                    if (first) mob.setTarget(golem(level));
+                    if ((boolean) scene[2]) {
+                        var ahead = net.minecraft.world.phys.Vec3.directionFromRotation(0, mob.yHeadRot + 55).scale(2.1);
+                        level.players().get(0).teleportTo(level, mob.getX() + ahead.x, 62.2, mob.getZ() + ahead.z, mob.yHeadRot + 55 + 180, 2);
+                    }
+                });
+            }
+            this.add(null, 2, "time set 6000");
+        }
+        if (has.test("electrum_blink")) {
+            this.wipe();
+            // Between two walls that nobody sees, so that it goes to the side.
+            this.add(null, 5, clean, "tp @s -0.5 64.2 -5.5 0 6", "fill -16 63 -2 16 66 -2 barrier", "fill -16 63 3 16 66 3 barrier");
+            this.add(null, 20, "summon the_brine:electrum_flicker 2 63 0.5 {Rotation:[-90f,0f]}", "summon iron_golem 4.2 63 0.5 " + foe.formatted(90));
+            for (int i = 0; i < 80; i++) this.add("electrum_blink_%03d".formatted(i), 1, level -> {
+                var mob = metalMob(level, electrum, false);
+                mob.setTarget(golem(level));
+                if (mob.tickCount == 26) mob.hurt(level.damageSources().mobAttack(golem(level)), 1);
+            });
+            this.add(null, 2, "fill -16 63 -2 16 66 3 air replace barrier");
+        }
+        for (Object[] scene : new Object[][]{{"electrum_square", "tp @s 1.2 67 -5.6 0 30", false, "6000"}, {"electrum_square_night", "tp @s 1.2 67 -5.6 0 30", false, "18000"}, {"electrum_tetra", "tp @s 0.5 65.2 -7 0 3", true, "6000"}, {"electrum_snare_close", "", false, "6000"}}) {
+            if (!has.test((String) scene[0])) continue;
+            boolean close = ((String) scene[1]).isEmpty();
+            this.wipe();
+            this.add(null, 5, clean, close ? "tp @s -2 64 -3 0 4" : (String) scene[1], "time set " + scene[3]);
+            if ((boolean) scene[2]) this.add(null, 5, "fill -12 70 -4 12 70 8 smooth_stone");
+            this.add(null, 5, "summon the_brine:electrum_blaze -5 63.4 0.5 {Rotation:[-90f,0f]}", "summon iron_golem 3 63 0.5 " + foe.formatted(90));
+            for (int i = 0; i < 110; i++) {
+                boolean first = i == 0;
+                this.add("%s_%03d".formatted(scene[0], i), 1, level -> {
+                    var mob = metalMob(level, electrum, true);
+                    if (first) mob.setTarget(golem(level));
+                    if (close) level.players().get(0).teleportTo(level, mob.getX() + 2, Math.max(mob.getY() - 0.6, 62.2), mob.getZ() - 3, 33, 0);
+                });
+            }
+            this.add(null, 2, "time set 6000", clean);
+        }
+        if (has.test("electrum_escape")) {
+            this.wipe();
+            this.add(null, 5, clean, "tp @s 0.5 66 -13 0 8");
+            this.add(null, 5, "summon the_brine:electrum_blaze 4 63.4 0.5 {Rotation:[90f,0f]}", "summon iron_golem 9 63 0.5 " + foe.formatted(90));
+            this.add(null, 1, level -> metalMob(level, electrum, true).setTarget(golem(level)));
+            // It takes a while until it has hidden one.
+            for (int i = 0; i < 400; i++) this.add(i > 390 ? "electrum_hide_%03d".formatted(i) : null, 1, level -> {
+            });
+            for (int i = 0; i < 34; i++) {
+                boolean first = i == 0;
+                this.add("electrum_escape_%03d".formatted(i), 1, level -> {
+                    if (first) metalMob(level, electrum, true).hurt(level.damageSources().mobAttack(golem(level)), 500);
+                });
+            }
         }
     }
 

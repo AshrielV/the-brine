@@ -8,6 +8,8 @@ import io.github.ashrielv.thebrine.metal.CopperBlaze;
 import io.github.ashrielv.thebrine.metal.CopperFlicker;
 import io.github.ashrielv.thebrine.metal.DawnstoneBlaze;
 import io.github.ashrielv.thebrine.metal.DawnstoneFlicker;
+import io.github.ashrielv.thebrine.metal.ElectrumBlaze;
+import io.github.ashrielv.thebrine.metal.ElectrumFlicker;
 import io.github.ashrielv.thebrine.metal.GoldBlaze;
 import io.github.ashrielv.thebrine.metal.GoldFlicker;
 import io.github.ashrielv.thebrine.metal.LeadBlaze;
@@ -58,6 +60,8 @@ final class Extras {
             case ZincBlaze zinc -> cage(zinc, partialTick, age, poseStack, buffers);
             case AluminumFlicker aluminum -> fan(aluminum, partialTick, poseStack, buffers);
             case AluminumBlaze aluminum -> rotor(aluminum, partialTick, poseStack, buffers);
+            case ElectrumFlicker electrum -> ElectrumMotions.extras(electrum, partialTick, poseStack, buffers);
+            case ElectrumBlaze electrum -> ElectrumMotions.extras(electrum, partialTick, poseStack, buffers);
             default -> {
             }
         }

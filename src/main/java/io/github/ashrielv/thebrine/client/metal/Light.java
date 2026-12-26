@@ -176,6 +176,26 @@ final class Light extends RenderStateShard {
         }
     }
 
+    /** A straight bit of something that glows, with four flat sides. It either adds to what is behind it, or covers it. */
+    static void bar(PoseStack poseStack, MultiBufferSource buffers, Vec3 from, Vec3 to, float width, int color, float strength, boolean adds) {
+        Vec3 way = to.subtract(from);
+        float length = (float) way.length();
+        if (length < 0.001F) return;
+        Vec3 ahead = way.scale(1 / length), side = Math.abs(ahead.y) > 0.99 ? new Vec3(1, 0, 0) : ahead.cross(new Vec3(0, 1, 0)).normalize(), up = side.cross(ahead);
+        VertexConsumer buffer = buffers.getBuffer(adds ? BRIGHT : SOLID);
+        PoseStack.Pose pose = poseStack.last();
+        int tint = fadeAlpha(color, strength);
+        // A little longer than it has to be, so that there are no gaps at the corners.
+        float corner = width / 2 * Mth.SQRT_OF_TWO, extra = adds ? 0 : width * 0.3F;
+        for (int face = 0; face < 4; face++) {
+            float a = Mth.HALF_PI * face + Mth.PI / 4, b = a + Mth.HALF_PI;
+            vertex(buffer, pose, ring(from, ahead, side, up, -extra, a, corner), tint);
+            vertex(buffer, pose, ring(from, ahead, side, up, -extra, b, corner), tint);
+            vertex(buffer, pose, ring(from, ahead, side, up, length + extra, b, corner), tint);
+            vertex(buffer, pose, ring(from, ahead, side, up, length + extra, a, corner), tint);
+        }
+    }
+
     /** A ring around this direction, brightest in the middle of its band. */
     static void ring(PoseStack poseStack, MultiBufferSource buffers, Vec3 at, Vec3 ahead, float radius, float width, int color, float strength) {
         if (strength <= 0.01F) return;

@@ -40,6 +40,10 @@
     {
       "id": "#c:molten_aluminum",
       "required": false
+    },
+    {
+      "id": "#c:molten_electrum",
+      "required": false
     }
   ]
 }

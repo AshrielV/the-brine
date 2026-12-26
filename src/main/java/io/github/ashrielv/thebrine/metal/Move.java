@@ -64,7 +64,13 @@ public enum Move {
     /** Aluminum Flicker: a cartwheel out of the way of something. */
     WHEEL,
     /** Aluminum blaze: pulls itself together and shoots past somebody, right above the ground. */
-    PASS;
+    PASS,
+    /** Electrum Flicker: lightning from between two of its rods. */
+    ZAP,
+    /** Electrum: vanishes, and is somewhere else. */
+    BLINK,
+    /** Electrum blaze: rods all around somebody, tied together with lightning, that all come back at once. */
+    SNARE;
 
     private static final Move[] ALL = values();
 

@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine.client.metal;
 
 import io.github.ashrielv.thebrine.metal.MetalBlaze;
+import io.github.ashrielv.thebrine.metal.MetalFlicker;
 import io.github.ashrielv.thebrine.metal.Move;
 import io.github.ashrielv.thebrine.metal.Rods;
 import io.github.ashrielv.thebrine.metal.TinBlaze;
@@ -215,31 +216,33 @@ final class TinMotions {
         return new Quaternionf().rotationY(Mth.PI - bodyYaw).rotateZ(Mth.PI);
     }
 
-    private static float size(TinMob mob) {
-        return mob instanceof TinFlicker ? SMALL : 1;
+    private static float size(LivingEntity mob) {
+        return mob instanceof MetalFlicker ? SMALL : 1;
+    }
+
+    /** Leads a rod into its place from where it has just been on its own. */
+    static void lead(Pose.Part rod, Rods.Arrival arrival, LivingEntity entity, Moment now) {
+        float share = Ease.smooth((entity.tickCount - arrival.since() + now.partialTick) / Rods.ARRIVAL);
+        Quaternionf intoModel = intoWorld(now.bodyYaw).conjugate();
+        Vector3f off = arrival.at().subtract(entity.getPosition(now.partialTick)).toVector3f();
+        intoModel.transform(off).mul(16 / size(entity)).add(0, FEET, 0);
+        Quaternionf turn = new Quaternionf(intoModel).mul(arrival.turn());
+        // Whichever way around is shorter.
+        if (turn.dot(rod.turn) < 0) turn.mul(-1);
+        rod.heat = Math.max(rod.heat, Ease.hit(share, 0.7F, 0.3F) * 0.8F);
+        rod.at.set(off.lerp(rod.at, share));
+        rod.turn.set(turn.slerp(rod.turn, share));
+        rod.size = 1;
     }
 
     /** Hides the rods that are not there, and leads those that have just come back into their places. Nothing may change the pose after this. */
     static void finish(TinMob mob, LivingEntity entity, Moment now) {
         Rods rods = mob.rods();
-        Quaternionf intoModel = intoWorld(now.bodyYaw).conjugate();
         for (int i = 0; i < now.pose.rods; i++) {
             Pose.Part rod = now.pose.rod(i);
             Rods.Arrival arrival = rods.arrival(i);
             if (arrival != null) {
-                float share = Ease.smooth((entity.tickCount - arrival.since() + now.partialTick) / Rods.ARRIVAL);
-                Vector3f off = arrival.at().subtract(entity.getPosition(now.partialTick)).toVector3f();
-                intoModel.transform(off).mul(16 / size(mob)).add(0, FEET, 0);
-                Pose.Part from = new Pose(1, 1).rod(0);
-                from.at.set(off);
-                from.turn.set(intoModel).mul(arrival.turn());
-                // Whichever end is closer.
-                if (from.turn.dot(rod.turn) < 0) from.turn.mul(-1);
-                float heat = Math.max(rod.heat, Ease.hit(share, 0.7F, 0.3F) * 0.8F);
-                rod.at.set(from.at.lerp(rod.at, share));
-                rod.turn.set(from.turn.slerp(rod.turn, share));
-                rod.heat = heat;
-                rod.size = 1;
+                lead(rod, arrival, entity, now);
             } else if (!rods.has(i)) rod.size = 0;
             else {
                 float grown = rods.grown(i, now.partialTick);
@@ -258,9 +261,9 @@ final class TinMotions {
     @Nullable
     static Place place(LivingEntity mob, int rod, float partialTick) {
         Pose.Part part = Motion.shown(mob, rod);
-        if (part == null || !(mob instanceof TinMob tin)) return null;
+        if (part == null) return null;
         Quaternionf turn = intoWorld(Mth.rotLerp(partialTick, mob.yBodyRotO, mob.yBodyRot) * Mth.DEG_TO_RAD);
-        Vector3f off = turn.transform(new Vector3f(part.at).sub(0, FEET, 0).mul(size(tin) / 16));
+        Vector3f off = turn.transform(new Vector3f(part.at).sub(0, FEET, 0).mul(size(mob) / 16));
         return new Place(mob.getPosition(partialTick).add(off.x, off.y, off.z), turn.mul(part.turn));
     }
 }

@@ -5,6 +5,7 @@ import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.entity.Flicker;
 import io.github.ashrielv.thebrine.metal.CopperMob;
+import io.github.ashrielv.thebrine.metal.ElectrumFlicker;
 import io.github.ashrielv.thebrine.metal.IronFlicker;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.MetalBlaze;
@@ -62,6 +63,7 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
         event.registerEntityRenderer(Content.MOTE.get(), MoteRenderer::new);
         event.registerEntityRenderer(Content.SILVER_SPIKE.get(), SilverSpikeRenderer::new);
         event.registerEntityRenderer(Content.TIN_ROD.get(), TinRodRenderer::new);
+        event.registerEntityRenderer(Content.ELECTRUM_ROD.get(), ElectrumRodRenderer::new);
     }
 
     public static void registerModel(EntityRenderersEvent.RegisterLayerDefinitions event) {
@@ -85,6 +87,11 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
     /** The more of it is green, the less of it glows. */
     private static float oxidation(Mob mob) {
         return mob instanceof CopperMob copper ? copper.oxidation() : 0;
+    }
+
+    /** How much of its glow is left, from 0 to 1. */
+    private static float brightness(Mob mob, float partialTick) {
+        return mob instanceof ElectrumFlicker electrum ? 0.45F + 0.55F * electrum.glow(partialTick) : 1 - oxidation(mob);
     }
 
     private static float presence(Mob mob, float partialTick) {
@@ -116,7 +123,7 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
     protected int getBlockLightLevel(T mob, BlockPos pos) {
         if (!this.flicker) return 15;
         int light = super.getBlockLightLevel(mob, pos);
-        return isDoused(mob) ? light : Math.max(light, (int) ((mob.moves().idle() ? FLICKER_LIGHT : 13) * (1 - oxidation(mob))));
+        return isDoused(mob) ? light : Math.max(light, (int) ((mob.moves().idle() ? FLICKER_LIGHT : 13) * brightness(mob, 1)));
     }
 
     @Override
@@ -182,7 +189,7 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
             // Never quite still, like those of the plain Flicker.
             float wobble = age + mob.getId() * 7;
             float glow = 0.72F + 0.12F * Mth.sin(wobble * 0.13F) + 0.09F * Mth.sin(wobble * 0.41F) + 0.07F * Mth.sin(wobble * 1.07F);
-            int brightness = (int) (255 * Math.min(glow, 1) * model.presence * (1 - oxidation(mob)));
+            int brightness = (int) (255 * Math.min(glow, 1) * model.presence * brightness(mob, partialTick));
             model.draw(poseStack, buffers.getBuffer(this.embers), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, FastColor.ARGB32.color(255, brightness, brightness, brightness), MetalModel.Pass.NORMAL);
         }
     }

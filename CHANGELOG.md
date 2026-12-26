@@ -8,6 +8,8 @@
 - Zinc Blazes bat away everything that is shot at them or their owner, and carry off whoever comes too close in a cage of their rods.
 - Aluminum Flickers, from molten aluminum. They leap high into the air, dive at their target, and do cartwheels out of the way of shots.
 - Aluminum Blazes swim through the air, ram people in a low and very fast pass, and bend shots away from them. Breezes run from them.
+- Electrum Flickers, from molten electrum. They circle their target, shoot lightning that no shield stops, and are suddenly somewhere else when somebody gets too close.
+- Electrum Blazes shoot their rods into the ground and the ceiling around somebody, tie them together with lightning, and call them back right through their target. A hidden rod saves them from death once, unless somebody finds it.
 - Copper Blazes can be filled with a bucket and emptied with an empty one, also with fluids that only exist in buckets. Sneak to shrink your own to a Flicker with a water bucket.
 - The stream of the Copper Blaze is drawn flat and in pixels, and splashes in the colors of its fluid where it hits.
 

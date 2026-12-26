@@ -20,6 +20,8 @@
     "the_brine:zinc_flicker",
     "the_brine:zinc_blaze",
     "the_brine:aluminum_flicker",
-    "the_brine:aluminum_blaze"
+    "the_brine:aluminum_blaze",
+    "the_brine:electrum_flicker",
+    "the_brine:electrum_blaze"
   ]
 }

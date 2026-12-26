@@ -11,12 +11,16 @@ import io.github.ashrielv.thebrine.entity.WaterBolt;
 import io.github.ashrielv.thebrine.entity.Wave;
 import io.github.ashrielv.thebrine.metal.AluminumBlaze;
 import io.github.ashrielv.thebrine.metal.AluminumFlicker;
+import io.github.ashrielv.thebrine.metal.Arc;
 import io.github.ashrielv.thebrine.metal.CopperBlaze;
 import io.github.ashrielv.thebrine.metal.CopperFlicker;
 import io.github.ashrielv.thebrine.metal.DawnstoneBlaze;
 import io.github.ashrielv.thebrine.metal.DawnstoneFlicker;
 import io.github.ashrielv.thebrine.metal.Drench;
 import io.github.ashrielv.thebrine.metal.Droplet;
+import io.github.ashrielv.thebrine.metal.ElectrumBlaze;
+import io.github.ashrielv.thebrine.metal.ElectrumFlicker;
+import io.github.ashrielv.thebrine.metal.ElectrumRod;
 import io.github.ashrielv.thebrine.metal.Glint;
 import io.github.ashrielv.thebrine.metal.GoldBlaze;
 import io.github.ashrielv.thebrine.metal.GoldFlicker;
@@ -123,6 +127,7 @@ public final class Content {
         metal(Metal.TIN, TinFlicker::new, TinBlaze::new);
         metal(Metal.ZINC, ZincFlicker::new, ZincBlaze::new);
         metal(Metal.ALUMINUM, AluminumFlicker::new, AluminumBlaze::new);
+        metal(Metal.ELECTRUM, ElectrumFlicker::new, ElectrumBlaze::new);
     }
 
     public static final DeferredHolder<EntityType<?>, EntityType<MoltenGlob>> MOLTEN_GLOB = projectile("molten_glob", MoltenGlob::new, 0.5F);
@@ -132,6 +137,9 @@ public final class Content {
     /** Saved, as it may carry something, and larger than it looks, as somebody has to hit it. */
     public static final DeferredHolder<EntityType<?>, EntityType<TinRod>> TIN_ROD = ENTITIES.register("tin_rod", id ->
             EntityType.Builder.<TinRod>of(TinRod::new, MobCategory.MISC).sized(0.45F, 0.5F).eyeHeight(0.25F).fireImmune().clientTrackingRange(6).updateInterval(1).noSummon().build(id.toString()));
+    /** Seen from far away, as the lightning between them is. The one that its blaze flees to is saved, see there. */
+    public static final DeferredHolder<EntityType<?>, EntityType<ElectrumRod>> ELECTRUM_ROD = ENTITIES.register("electrum_rod", id ->
+            EntityType.Builder.<ElectrumRod>of(ElectrumRod::new, MobCategory.MISC).sized(0.5F, 0.5F).fireImmune().clientTrackingRange(8).updateInterval(1).noSummon().build(id.toString()));
 
     public static final DeferredItem<Item> BRINE_SPAWN_EGG = ITEMS.register("brine_spawn_egg", () ->
             new DeferredSpawnEggItem(BRINE, 0x03CDFF, 0x00CC99, new Item.Properties()));
@@ -237,6 +245,19 @@ public final class Content {
     public static final DeferredHolder<SoundEvent, SoundEvent> ALUMINUM_COIL = sound("entity.metal_flicker.aluminum_coil");
     public static final DeferredHolder<SoundEvent, SoundEvent> ALUMINUM_PASS = sound("entity.metal_flicker.aluminum_pass");
     public static final DeferredHolder<SoundEvent, SoundEvent> ALUMINUM_HIT = sound("entity.metal_flicker.aluminum_hit");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ELECTRUM_CHARGE = sound("entity.metal_flicker.electrum_charge");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ELECTRUM_ZAP = sound("entity.metal_flicker.electrum_zap");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ELECTRUM_BLINK = sound("entity.metal_flicker.electrum_blink");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ELECTRUM_APPEAR = sound("entity.metal_flicker.electrum_appear");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ELECTRUM_SHOOT = sound("entity.metal_flicker.electrum_shoot");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ELECTRUM_LODGE = sound("entity.metal_flicker.electrum_lodge");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ELECTRUM_CRACKLE = sound("entity.metal_flicker.electrum_crackle");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ELECTRUM_CREAK = sound("entity.metal_flicker.electrum_creak");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ELECTRUM_YANK = sound("entity.metal_flicker.electrum_yank");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ELECTRUM_HIT = sound("entity.metal_flicker.electrum_hit");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ELECTRUM_RETURN = sound("entity.metal_flicker.electrum_return");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ELECTRUM_HIDE = sound("entity.metal_flicker.electrum_hide");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ELECTRUM_BREAK = sound("entity.metal_flicker.electrum_break");
 
     /** A bubble that also survives out of the water, unlike vanilla's. */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> BUBBLE = PARTICLES.register("bubble", () -> new SimpleParticleType(false));
@@ -248,6 +269,8 @@ public final class Content {
     public static final DeferredHolder<ParticleType<?>, Glint.Type> FIRE_BREATH = PARTICLES.register("fire_breath", Glint.Type::new);
     /** What the stream of a copper blaze throws around, in the colors of the fluid. */
     public static final DeferredHolder<ParticleType<?>, Droplet.Type> DROPLET = PARTICLES.register("droplet", Droplet.Type::new);
+    /** The lightning of the electrum ones. */
+    public static final DeferredHolder<ParticleType<?>, Arc.Type> ARC = PARTICLES.register("arc", Arc.Type::new);
 
     public static final DeferredHolder<MobEffect, PinnedEffect> PINNED = EFFECTS.register("pinned", PinnedEffect::new);
     public static final DeferredHolder<MobEffect, BubbledEffect> BUBBLED = EFFECTS.register("bubbled", BubbledEffect::new);
@@ -282,6 +305,10 @@ public final class Content {
     /** The beams of the platinum ones, and the spikes of the silver ones. */
     public static final ResourceKey<DamageType> LIGHT = ResourceKey.create(Registries.DAMAGE_TYPE, TheBrine.id("light"));
     public static final ResourceKey<DamageType> SILVER = ResourceKey.create(Registries.DAMAGE_TYPE, TheBrine.id("silver"));
+
+    /** The lightning of the electrum ones, which no shield stops, and their rods, which hit all at once. */
+    public static final ResourceKey<DamageType> SHOCK = ResourceKey.create(Registries.DAMAGE_TYPE, TheBrine.id("shock"));
+    public static final ResourceKey<DamageType> SKEWER = ResourceKey.create(Registries.DAMAGE_TYPE, TheBrine.id("skewer"));
 
     /** What a zinc Flicker takes in for somebody else. */
     public static final ResourceKey<DamageType> STRAIN = ResourceKey.create(Registries.DAMAGE_TYPE, TheBrine.id("strain"));

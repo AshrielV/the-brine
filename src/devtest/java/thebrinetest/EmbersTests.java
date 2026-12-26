@@ -120,6 +120,11 @@ public final class EmbersTests {
         bathe(helper, 56, Metal.ALUMINUM);
     }
 
+    @GameTest(template = "pad", timeoutTicks = 500)
+    public static void electrumBath(GameTestHelper helper) {
+        bathe(helper, 57, Metal.ELECTRUM);
+    }
+
     /** The stream burns like the molten metal in it, which is up to Embers. */
     @GameTest(template = "pad", timeoutTicks = 400)
     public static void moltenStream(GameTestHelper helper) {
@@ -324,6 +329,7 @@ public final class EmbersTests {
                     case IRON -> item("createaddition:iron_rod");
                     case GOLD -> item("createaddition:gold_rod");
                     case COPPER -> item("createaddition:copper_rod");
+                    case ELECTRUM -> item("createaddition:electrum_rod");
                     case TIN -> item("vintage:tin_rod");
                     case ZINC -> item("vintage:zinc_rod");
                     // Vintage 1.6.5 has pictures of a platinum and an aluminum rod, but not the rods.
