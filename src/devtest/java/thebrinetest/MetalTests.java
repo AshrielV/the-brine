@@ -313,6 +313,25 @@ public final class MetalTests {
         });
     }
 
+    /** Its friend fights on the other side of the player, whom it stays away from. */
+    @GameTest(template = "pad", timeoutTicks = 400)
+    public static void goldFlickerReachesFar(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 23);
+        sea.yard(YARD_SIZE, 60, 60, 0, 0);
+        ServerPlayer player = sea.player(0, YARD, 0);
+        GoldFlicker flicker = flicker(sea, Metal.GOLD, -6, 12);
+        flicker.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        Pillager pillager = sea.add(EntityType.PILLAGER, 8, YARD, -6);
+        pillager.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        pillager.setTarget(player);
+        sea.run(300, tick -> {
+            helper.assertTrue(tick < 290, "did nothing for somebody " + flicker.distanceTo(pillager) + " blocks away, after " + flicker.getTarget() + ", who is after " + pillager.getTarget());
+            if (!pillager.hasEffect(MobEffects.DAMAGE_BOOST)) return false;
+            DevTest.LOG.info("gold Flicker helped somebody {} blocks away after {} ticks", flicker.distanceTo(pillager), tick);
+            return true;
+        });
+    }
+
     /** A tamed one looks after its owner instead. */
     @GameTest(template = "pad", timeoutTicks = 900)
     public static void goldFlickerHelpsOwner(GameTestHelper helper) {

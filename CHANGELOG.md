@@ -12,6 +12,7 @@
 - Electrum Blazes shoot their rods into the ground and the ceiling around somebody, tie them together with lightning, and call them back right through their target. A hidden rod saves them from death once, unless somebody finds it.
 - Copper Blazes can be filled with a bucket and emptied with an empty one, also with fluids that only exist in buckets. Sneak to shrink your own to a Flicker with a water bucket.
 - The stream of the Copper Blaze is drawn flat and in pixels, and splashes in the colors of its fluid where it hits.
+- Gold Flickers help friends up to 26 blocks away instead of 16. Before, they could do nothing for a friend on the other side of the player they were running from.
 
 ## 1.4.0
 

@@ -14,7 +14,8 @@ import org.jetbrains.annotations.Nullable;
 public class GoldFlicker extends MetalFlicker {
     /** Ticks until the mote leaves the crown of rods, and until they are back. */
     public static final int RELEASE = 18, END = 28;
-    static final double RANGE = 16;
+    /** Enough for a friend who fights on the other side of somebody it keeps away from. */
+    static final double RANGE = 26;
     private static final int REST = 50;
     /** How far a tamed one runs from its owner at most. */
     private static final double LEASH = 12;
