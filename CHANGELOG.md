@@ -4,6 +4,8 @@
 
 - Tin Flickers and Tin Blazes, from molten tin. They throw their rods, which roll back to them on their own, and fall to pieces instead of dying as long as they have more than one rod.
 - Tin Blazes have a shriek that weakens players and makes their rods twice as fast. Tame ones send out their rods to fetch items for their owner.
+- Zinc Flickers, from molten zinc. They sit on monsters, or on their owner, and protect them like a suit of armor. They run from players and hide in lava.
+- Zinc Blazes bat away everything that is shot at them or their owner, and carry off whoever comes too close in a cage of their rods.
 
 ## 1.4.0
 

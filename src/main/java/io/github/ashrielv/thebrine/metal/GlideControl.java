@@ -3,6 +3,7 @@ package io.github.ashrielv.thebrine.metal;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.level.pathfinder.PathType;
@@ -96,14 +97,19 @@ final class GlideControl extends MoveControl {
     }
 
     private boolean isSafe(Vec3 way) {
-        BlockPos pos = BlockPos.containing(this.mob.position().add(way.scale(0.9)).add(0, 0.1, 0));
-        PathType here = WalkNodeEvaluator.getPathTypeStatic(this.mob, pos);
-        if (here == PathType.BLOCKED) return isGround(WalkNodeEvaluator.getPathTypeStatic(this.mob, pos.above()));
+        return step(this.mob, BlockPos.containing(this.mob.position().add(way.scale(0.9)).add(0, 0.1, 0))) != null;
+    }
+
+    /** Where someone ends up who takes a step into this block, or null if they had better not. */
+    @Nullable
+    static BlockPos step(Mob mob, BlockPos pos) {
+        PathType here = WalkNodeEvaluator.getPathTypeStatic(mob, pos);
+        if (here == PathType.BLOCKED) return isGround(WalkNodeEvaluator.getPathTypeStatic(mob, pos.above())) ? pos.above() : null;
         for (int drop = 0; here == PathType.OPEN && drop < LARGEST_DROP; drop++) {
             pos = pos.below();
-            here = WalkNodeEvaluator.getPathTypeStatic(this.mob, pos);
+            here = WalkNodeEvaluator.getPathTypeStatic(mob, pos);
         }
-        return isGround(here);
+        return isGround(here) ? pos : null;
     }
 
     private static boolean isGround(PathType type) {

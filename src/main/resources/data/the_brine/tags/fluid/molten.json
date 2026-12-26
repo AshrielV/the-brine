@@ -32,6 +32,10 @@
     {
       "id": "#c:molten_tin",
       "required": false
+    },
+    {
+      "id": "#c:molten_zinc",
+      "required": false
     }
   ]
 }

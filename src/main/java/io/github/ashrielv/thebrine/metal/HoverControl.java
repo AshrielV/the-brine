@@ -21,6 +21,10 @@ final class HoverControl extends MoveControl {
     private Vec3 direction;
     private double pace;
     private double altitude = Double.NaN;
+    /** Where it is dragged, whatever its path or the ground is like. */
+    @Nullable
+    private Vec3 drive;
+    private double grip;
 
     HoverControl(MetalBlaze blaze) {
         super(blaze);
@@ -40,6 +44,19 @@ final class HoverControl extends MoveControl {
         this.operation = Operation.WAIT;
     }
 
+    /** Flies exactly like this for a tick, in blocks per tick. */
+    void drive(Vec3 velocity) {
+        this.drive(velocity, 0.3);
+    }
+
+    /** @param grip how much of the way to that speed it gets in this tick */
+    void drive(Vec3 velocity, double grip) {
+        this.drive = velocity;
+        this.grip = grip;
+        this.blaze.getNavigation().stop();
+        this.operation = Operation.WAIT;
+    }
+
     /** Rises or sinks to this height for a tick, or as close to it as its path allows. */
     void setAltitude(double altitude) {
         this.altitude = altitude;
@@ -47,6 +64,13 @@ final class HoverControl extends MoveControl {
 
     @Override
     public void tick() {
+        if (this.drive != null) {
+            this.blaze.setDeltaMovement(this.blaze.getDeltaMovement().lerp(this.drive, this.grip));
+            this.drive = this.direction = null;
+            this.altitude = Double.NaN;
+            this.operation = Operation.WAIT;
+            return;
+        }
         Vec3 wish = Vec3.ZERO;
         double top = this.blaze.getAttributeValue(Attributes.MOVEMENT_SPEED) * PACE, y = this.altitude;
         double bob = Math.sin((this.blaze.tickCount + this.blaze.getId() * 13) * 0.09) * 0.12;
@@ -85,7 +109,7 @@ final class HoverControl extends MoveControl {
     }
 
     /** The height of what is below: ground, water or lava. */
-    private double ground() {
+    double ground() {
         Vec3 from = this.blaze.position().add(0, 0.3, 0);
         BlockHitResult hit = this.blaze.level().clip(new ClipContext(from, from.add(0, -SEARCH_DEPTH, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, this.blaze));
         return hit.getType() == HitResult.Type.MISS ? from.y - SEARCH_DEPTH : hit.getLocation().y;

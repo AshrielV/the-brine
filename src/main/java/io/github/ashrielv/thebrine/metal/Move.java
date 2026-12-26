@@ -44,7 +44,17 @@ public enum Move {
     /** Tin blaze: a shriek that weakens those who hear it. */
     SHRIEK,
     /** Tin: knocked to pieces by what would have killed it. */
-    SCATTER;
+    SCATTER,
+    /** Zinc Flicker: is somewhere else in no time. */
+    ZIP,
+    /** Zinc Flicker: leaps onto somebody and closes its rods around them. */
+    MOUNT,
+    /** Zinc Flicker: has had enough of whom it sits on. */
+    SNORT,
+    /** Zinc blaze: hits somebody with a rod like with a bat. */
+    SWAT,
+    /** Zinc blaze: takes somebody away in a cage of rods and throws them where it hurts. */
+    CAGE;
 
     private static final Move[] ALL = values();
 

@@ -92,7 +92,7 @@ With [Legendary Survival Overhaul](https://www.curseforge.com/minecraft/mc-mods/
 
 ## Metal Flickers and blazes
 
-![The Flickers and blazes of lead, platinum, gold, iron, dawnstone, silver, copper and tin](docs/metals.png)
+![The Flickers and blazes of lead, platinum, gold, iron, dawnstone, silver, copper, tin and zinc](docs/metals.png)
 
 These need a mod with molten metals. [Embers Re-Ignited](https://www.curseforge.com/minecraft/mc-mods/embers-re-ignited) has all of them, but any other mod does as well if its fluids have the usual tags, such as `#c:molten_copper`. Without molten metal, they only come from spawn eggs.
 
@@ -100,7 +100,7 @@ These need a mod with molten metals. [Embers Re-Ignited](https://www.curseforge.
 - **Blaze:** feed your Flicker 10 buckets of the same molten metal. It does not matter whether it has bathed before. A bucket of another metal, or of lava, starts the count anew.
 - **Back:** a bucket of water turns a metal blaze into a Flicker of the same metal.
 
-They never turn up in the wild, and metal blazes do not cool down outside the Nether. Everything else about [taming](#taming-one) and the [cold](#cold) stays the same, except that [copper](#copper) and [tin](#tin) have their own ways.
+They never turn up in the wild, and metal blazes do not cool down outside the Nether. Everything else about [taming](#taming-one) and the [cold](#cold) stays the same, except that [copper](#copper), [tin](#tin) and [zinc](#zinc) have their own ways.
 
 ![An attack of each of them](docs/metal_attacks.png)
 
@@ -114,6 +114,7 @@ They never turn up in the wild, and metal blazes do not cool down outside the Ne
 | **Silver** | 14 | Keeps its distance, circles you, and vanishes for 3 seconds at a time. Its spikes take 10% of your maximum health, or 5 from bosses, less what your armor, enchantments and effects keep off. The undead are afraid of it. |
 | **Copper** | 20 | Kicks a rod out at you from up to 4.5 blocks away. That does only 2 damage, but sends you flying. |
 | **Tin** | 14 | Stands back and hurls its rods at you in high arcs, 2 damage each. They roll back to it on their own. |
+| **Zinc** | 16 | Does not fight. It darts about, runs from players, and sits on top of a monster to protect it. |
 
 | | Health | Blaze |
 |---|---|---|
@@ -125,6 +126,7 @@ They never turn up in the wild, and metal blazes do not cool down outside the Ne
 | **Silver** | 20 | Nobody sees it before it attacks, except its owner, who sees it faintly. It fans out 3 to 5 spikes above its head and fires them one after the other. Each takes 10% of your maximum health, or 8 from bosses. Armor helps here too. |
 | **Copper** | 28 | Kicks with rods from all three rings in turn, twice a second and up to 6 blocks far. Hurt it, and it washes you away with the fluid in its heart. |
 | **Tin** | 22 | Spins four rods above its head and slings them, 3 damage each. With enough of them on the ground, it shrieks: you get Weakness for 8 seconds, and its rods come back twice as fast for 6. |
+| **Zinc** | 26 | Locks you up between its rods, carries you off, and throws you into lava or off a cliff. No shot hits it. |
 
 Wild gold ones help the monsters around them, tamed ones help you and your pets.
 
@@ -162,9 +164,27 @@ They only drink the fluid without using it up if `mobGriefing` is off, and not a
 
 **A tame blaze fetches things.** It sends up to four rods at a time for items within 12 blocks of it, and they carry them to you. They leave alone what you threw away yourself, and what does not fit into your inventory.
 
+### Zinc
+
+![A zinc Flicker sits on a husk, another one darts off, and a blaze bats an arrow away and swings a husk in its cage](docs/zinc.png)
+
+**A Flicker makes monsters tough.** It looks for a monster and leaps onto it. Its head then floats above that monster, and its rods circle around it. That adds 20 armor, but the Flicker also feels 10% of the damage that gets through. A second one can sit on top of the first for another 20 armor, and so on. Then each of them feels those 10%.
+
+**Hit its head to get rid of it.** It snorts and leaves when its monster dies, or when it is down to 20% of its health itself. It does not sit on bosses, wardens, elder guardians and shulkers.
+
+**It hides in lava.** Hurt or chased, it dives into the nearest lava or molten metal, where nobody follows it. It regains 1 health every 4 seconds, and twice as much in there.
+
+**A tame one sits on you.** You get the 20 armor, and see its rods pass by at the bottom of the screen. Look up and use an item or an empty hand to make it get off. It stays there until you tell it to follow you again. It comes along through portals.
+
+**A blaze bats away whatever is shot at it.** Arrows, fireballs and all other projectiles fly off again. A tame one stays close to its owner and does the same for them, up to 6 blocks away.
+
+**The cage.** Come too close, and its rods close around you. It looks for lava, molten metal or a drop of 9 blocks or more within about 20 blocks, flies there with you, swings you back and forth, and lets go. If there is nothing like that around, it takes you 20 blocks straight up instead. Sneaking does not get you out, but you can hit it from inside, and you are free if you kill it. It cannot fly up as fast as it flies sideways.
+
+Bosses, wardens, elder guardians, shulkers, and mobs that are too big for the cage get hit with a rod instead.
+
 ### Drops
 
-With [Create Vintage](https://modrinth.com/mod/create-vintage-unofficial-port) they drop the rods of their metal instead of Flickering Rods and blaze rods. Lead, silver and tin rods come from that mod itself, iron, gold and copper rods from [Create Crafts & Additions](https://modrinth.com/mod/createaddition). There is no dawnstone rod, and Create Vintage 1.6.5 has no platinum rod yet, so those two drop their usual rods.
+With [Create Vintage](https://modrinth.com/mod/create-vintage-unofficial-port) they drop the rods of their metal instead of Flickering Rods and blaze rods. Lead, silver, tin and zinc rods come from that mod itself, iron, gold and copper rods from [Create Crafts & Additions](https://modrinth.com/mod/createaddition). There is no dawnstone rod, and Create Vintage 1.6.5 has no platinum rod yet, so those two drop their usual rods.
 
 ## Settings
 
@@ -188,7 +208,7 @@ To change what they drop, override the files in `data/the_brine/loot_table/entit
 
 ## Building
 
-`./gradlew build` writes the jar to `build/libs`. `./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests runMetalmoreTests runFluidsTests runPetsTests runCopperTests runTinTests` checks behavior, world generation and spawning on test servers. `./gradlew runAlexscavesTests` checks the game with Alex's Caves, once that mod and Citadel are in `run/alexscaves-tests/mods`, and `./gradlew runSurvivalTests` the one with Legendary Survival Overhaul in `run/survival-tests/mods`. `./gradlew runEmbersTests` needs Embers Re-Ignited, Create, Create Vintage and Create Crafts & Additions in `run/embers-tests/mods`, and `./gradlew runBeyondTests` The Beyond in `run/beyond-tests/mods`. `./gradlew runShots`, `runFlickerShots` and `runMetalShots` take screenshots in a real client. `art` has the scripts that made the animations, the textures and sounds of the Flicker, the textures of the metal ones, the pile and the bonk of the copper ones, and the sounds of the tin ones.
+`./gradlew build` writes the jar to `build/libs`. `./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests runMetalmoreTests runFluidsTests runPetsTests runCopperTests runTinTests runZincTests` checks behavior, world generation and spawning on test servers. `./gradlew runAlexscavesTests` checks the game with Alex's Caves, once that mod and Citadel are in `run/alexscaves-tests/mods`, and `./gradlew runSurvivalTests` the one with Legendary Survival Overhaul in `run/survival-tests/mods`. `./gradlew runEmbersTests` needs Embers Re-Ignited, Create, Create Vintage and Create Crafts & Additions in `run/embers-tests/mods`, and `./gradlew runBeyondTests` The Beyond in `run/beyond-tests/mods`. `./gradlew runShots`, `runFlickerShots` and `runMetalShots` take screenshots in a real client. `art` has the scripts that made the animations, the textures and sounds of the Flicker, the textures of the metal ones, the pile and the bonk of the copper ones, and the sounds of the tin ones.
 
 ## Credits and license
 

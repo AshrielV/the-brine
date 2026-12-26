@@ -31,6 +31,7 @@ RAMPS = {
     'silver': ('20272e 434f59 74858f 9fb3bf c3d6e5 e4eff7 ffffff', '74858f 9fb3bf bdd0de d6e6f1 ebf5fb ffffff ffffff'.split()),
     'copper': ('3a160c 7a3418 b8542a e07a44 f09a68 fbc09a ffe9d6', 'b8542a e07a44 f59060 ffad82 ffc9a8 ffe2cf fff4ea'.split()),
     'tin': ('1d1a16 3d3a33 66675f 87918b a5b0aa c4cfc9 e6eee9', '7a7b74 a3aeaa bfcac6 d6e0dc e8f0ec f6fbf8 ffffff'.split()),
+    'zinc': ('1c211b 3b423a 5e6356 868974 a3ab96 b5d1ba e4f7e2', '686c5d 999985 adbfa0 b5d1ba cfe8cf e6f8e2 ffffff'.split()),
 }
 # What copper looks like when it is exposed, weathered and oxidized, each from the dark parts to the bright ones.
 PATINA = ['4a2f22 6b4a38 8a5f49 a87762 ba8277 ce8d83 dca49a'.split(),

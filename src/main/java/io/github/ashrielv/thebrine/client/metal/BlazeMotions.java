@@ -10,6 +10,7 @@ import io.github.ashrielv.thebrine.metal.Move;
 import io.github.ashrielv.thebrine.metal.PlatinumBlaze;
 import io.github.ashrielv.thebrine.metal.SilverBlaze;
 import io.github.ashrielv.thebrine.metal.TinBlaze;
+import io.github.ashrielv.thebrine.metal.ZincBlaze;
 import net.minecraft.util.Mth;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -35,6 +36,7 @@ final class BlazeMotions {
             case SilverBlaze silver -> silver(silver, now);
             case CopperBlaze copper -> CopperMotions.blaze(copper, now);
             case TinBlaze tin -> TinMotions.blaze(tin, now);
+            case ZincBlaze zinc -> ZincMotions.blaze(zinc, now);
             default -> {
             }
         }

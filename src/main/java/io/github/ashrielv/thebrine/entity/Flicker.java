@@ -207,6 +207,11 @@ public class Flicker extends Monster {
         return state.is(FluidTags.LAVA);
     }
 
+    /** How much of it is under the surface when it sits in there. */
+    protected double soakDepth() {
+        return SOAK_DEPTH;
+    }
+
     /** How deep it is in lava or molten metal, which feels just the same to it. */
     private double bathDepth() {
         double lava = this.getFluidHeight(FluidTags.LAVA);
@@ -237,9 +242,20 @@ public class Flicker extends Monster {
         this.frightened = false;
     }
 
+    /** Looks around once more, as it may have got somewhere else since. */
+    protected void lookForLava() {
+        BlockPos found = this.searchLava();
+        if (found != null) this.lava = found;
+    }
+
     @Nullable
     private BlockPos searchLava() {
         return this.level() instanceof ServerLevel level ? LavaPools.nearest(level, this.blockPosition(), this::isHome) : null;
+    }
+
+    /** The share of its health at which it takes fright. */
+    protected float frightenedAt() {
+        return FRIGHTENED_AT;
     }
 
     public boolean isFrightened() {
@@ -255,7 +271,7 @@ public class Flicker extends Monster {
     public boolean hurt(DamageSource source, float amount) {
         boolean hurt = super.hurt(source, amount);
         if (hurt && !this.level().isClientSide && this.isAlive() && this.isWild() && !this.isDoused()
-                && this.getHealth() <= this.getMaxHealth() * FRIGHTENED_AT && this.lava() != null) this.frightened = true;
+                && this.getHealth() <= this.getMaxHealth() * this.frightenedAt() && this.lava() != null) this.frightened = true;
         return hurt;
     }
 
@@ -432,7 +448,7 @@ public class Flicker extends Monster {
         // Swims as fast as it walks, and floats with its head out.
         this.moveRelative(this.getSpeed() * 0.45F, input);
         this.move(MoverType.SELF, this.getDeltaMovement());
-        double lift = Mth.clamp((this.bathDepth() - SOAK_DEPTH) * 0.1, -0.03, 0.06);
+        double lift = Mth.clamp((this.bathDepth() - this.soakDepth()) * 0.1, -0.03, 0.06);
         Vec3 movement = this.getDeltaMovement().multiply(0.7, 0.8, 0.7).add(0, lift, 0);
         // Over the edge of the pool.
         boolean leaving = this.horizontalCollision && this.isFree(movement.x, 1, movement.z);

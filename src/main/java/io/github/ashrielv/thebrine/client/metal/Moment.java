@@ -4,6 +4,7 @@ import io.github.ashrielv.thebrine.metal.MetalMob;
 import io.github.ashrielv.thebrine.metal.Move;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -65,6 +66,14 @@ final class Moment {
             float seed = this.age * 2.7F + i * 1.9F;
             this.pose.parts[i].move(Mth.sin(seed) * strength, Mth.sin(seed * 1.31F) * strength * 0.6F, Mth.cos(seed * 1.13F) * strength);
         }
+    }
+
+    /** The feet of a mob are this far below the origin of its model, in pixels. */
+    static final float FEET = 24.016F;
+
+    /** Turns a direction in the world, in blocks, into one in the model. A size of 1 is that of a blaze. */
+    Vector3f local(Vec3 way, float size) {
+        return new Quaternionf().rotationY(Mth.PI - this.bodyYaw).rotateZ(Mth.PI).conjugate().transform(way.toVector3f()).mul(16 / size);
     }
 
     void look(float headX, float headY, float headZ) {

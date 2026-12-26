@@ -49,6 +49,7 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
         this.flicker = flicker;
         this.addLayer(new Fire<>(this, name));
         if (metal == Metal.COPPER) this.addLayer(new Patina<>(this, name));
+        if (metal == Metal.ZINC && flicker) RidingBars.bake(context.bakeLayer(MetalModel.LAYER));
     }
 
     public static void register(EntityRenderersEvent.RegisterRenderers event) {

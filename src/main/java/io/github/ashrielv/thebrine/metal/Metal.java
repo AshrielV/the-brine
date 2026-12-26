@@ -21,7 +21,8 @@ public enum Metal implements StringRepresentable {
     DAWNSTONE("dawnstone", 0xFF9C36, 0xFFEEB0, 0x7E3A10, 0xF8D378),
     SILVER("silver", 0xA6C6DA, 0xF6FCFF, 0x4C6470, 0xD5E1ED),
     COPPER("copper", 0xE9773F, 0xFFD2AE, 0x5A2A12, 0xD57A3F),
-    TIN("tin", 0xC2CFCB, 0xF8FFFA, 0x4A4640, 0xD6DFDF);
+    TIN("tin", 0xC2CFCB, 0xF8FFFA, 0x4A4640, 0xD6DFDF),
+    ZINC("zinc", 0xA6CB9C, 0xF2FFE8, 0x3F4738, 0xB5D1BA);
 
     public static final StringRepresentable.EnumCodec<Metal> CODEC = StringRepresentable.fromEnum(Metal::values);
     /** Lava and every molten metal. Flickers feel at home in all of it. */

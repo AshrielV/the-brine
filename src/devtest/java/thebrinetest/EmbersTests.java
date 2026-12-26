@@ -110,6 +110,11 @@ public final class EmbersTests {
         bathe(helper, 54, Metal.TIN);
     }
 
+    @GameTest(template = "pad", timeoutTicks = 500)
+    public static void zincBath(GameTestHelper helper) {
+        bathe(helper, 55, Metal.ZINC);
+    }
+
     /** The stream burns like the molten metal in it, which is up to Embers. */
     @GameTest(template = "pad", timeoutTicks = 400)
     public static void moltenStream(GameTestHelper helper) {
@@ -313,6 +318,7 @@ public final class EmbersTests {
                     case GOLD -> item("createaddition:gold_rod");
                     case COPPER -> item("createaddition:copper_rod");
                     case TIN -> item("vintage:tin_rod");
+                    case ZINC -> item("vintage:zinc_rod");
                     // Vintage 1.6.5 has a picture of a platinum rod, but not the rod.
                     case PLATINUM, DAWNSTONE -> mob instanceof MetalFlicker ? Content.FLICKERING_ROD.get() : Items.BLAZE_ROD;
                 };

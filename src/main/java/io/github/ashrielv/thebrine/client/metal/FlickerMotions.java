@@ -10,6 +10,7 @@ import io.github.ashrielv.thebrine.metal.Move;
 import io.github.ashrielv.thebrine.metal.PlatinumFlicker;
 import io.github.ashrielv.thebrine.metal.SilverFlicker;
 import io.github.ashrielv.thebrine.metal.TinFlicker;
+import io.github.ashrielv.thebrine.metal.ZincFlicker;
 import net.minecraft.util.Mth;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -34,6 +35,7 @@ final class FlickerMotions {
             case SilverFlicker silver -> silver(now);
             case CopperFlicker copper -> CopperMotions.flicker(copper, now);
             case TinFlicker tin -> TinMotions.flicker(tin, now);
+            case ZincFlicker zinc -> ZincMotions.flicker(zinc, now);
             default -> {
             }
         }

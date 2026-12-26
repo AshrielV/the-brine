@@ -11,6 +11,7 @@ import io.github.ashrielv.thebrine.metal.GoldFlicker;
 import io.github.ashrielv.thebrine.metal.LeadBlaze;
 import io.github.ashrielv.thebrine.metal.LeadFlicker;
 import io.github.ashrielv.thebrine.metal.Metal;
+import io.github.ashrielv.thebrine.metal.MetalBlaze;
 import io.github.ashrielv.thebrine.metal.Move;
 import io.github.ashrielv.thebrine.metal.PlatinumBlaze;
 import io.github.ashrielv.thebrine.metal.PlatinumFlicker;
@@ -18,6 +19,8 @@ import io.github.ashrielv.thebrine.metal.SilverBlaze;
 import io.github.ashrielv.thebrine.metal.SilverFlicker;
 import io.github.ashrielv.thebrine.metal.Spinner;
 import io.github.ashrielv.thebrine.metal.TinBlaze;
+import io.github.ashrielv.thebrine.metal.ZincBlaze;
+import io.github.ashrielv.thebrine.metal.ZincFlicker;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.Mth;
@@ -49,6 +52,8 @@ final class Extras {
             case CopperFlicker copper -> Liquid.streak(copper, copper.getBbHeight() / 2, partialTick, poseStack, buffers);
             case CopperBlaze copper -> Liquid.render(copper, partialTick, age, poseStack, buffers);
             case TinBlaze tin -> shriek(tin, partialTick, poseStack, buffers);
+            case ZincFlicker zinc -> ward(zinc, partialTick, poseStack, buffers);
+            case ZincBlaze zinc -> cage(zinc, partialTick, age, poseStack, buffers);
             default -> {
             }
         }
@@ -178,6 +183,50 @@ final class Extras {
             float age = (t - start) / 11;
             if (age <= 0 || age >= 1) continue;
             Light.ring(poseStack, buffers, mouth.add(look.scale(0.4 + age * 6.5)), look, 0.35F + age * 2.6F, 0.1F + age * 0.22F, Metal.TIN.flame, (1 - age) * (1 - age) * 0.75F);
+        }
+    }
+
+    /** A ring of light runs up around the one it sits on whenever it takes a blow for them, and it leaves a streak when it darts off. */
+    private static void ward(ZincFlicker zinc, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
+        LivingEntity ward = zinc.ward();
+        float jolt = zinc.jolt(partialTick);
+        if (ward != null && jolt > 0.02F) {
+            Vec3 feet = ward.getPosition(partialTick).subtract(zinc.getPosition(partialTick));
+            float radius = ward.getBbWidth() / 2 + 0.35F;
+            for (int i = 0; i < 2; i++) {
+                float up = 1 - jolt + i * 0.2F;
+                Light.ring(poseStack, buffers, feet.add(0, ward.getBbHeight() * Math.min(up, 1), 0), new Vec3(0, 1, 0), radius, 0.16F, Metal.ZINC.flame, jolt * (0.8F - i * 0.3F));
+            }
+        }
+        if (zinc.moves().is(Move.ZIP) && zinc.moves().phase() > 0) {
+            float left = zinc.moves().phase() == 1 ? Math.min(zinc.moves().ticks(partialTick) / 3, 1) : 1 - Ease.part(zinc.moves().ticks(partialTick), 0, 4);
+            Vec3 middle = new Vec3(0, 0.85, 0), back = zinc.getViewVector(partialTick).multiply(1, 0, 1).normalize().scale(-2.6 * left);
+            Light.streak(poseStack, buffers, middle.add(back), middle, 0.3F, Metal.ZINC.flame, left * 0.55F);
+        }
+    }
+
+    /** Sparks where a rod hits something, a ring when the cage snaps shut, and a burst when it opens. */
+    private static void cage(ZincBlaze zinc, float partialTick, float age, PoseStack poseStack, MultiBufferSource buffers) {
+        for (int rod = 0; rod < MetalBlaze.RODS; rod++) {
+            ZincBlaze.Bat bat = zinc.bat(rod);
+            if (bat == null) continue;
+            float t = zinc.tickCount - bat.since() + partialTick - ZincBlaze.LEAD + 0.6F, flash = Ease.hit(t, 0, 5);
+            if (flash <= 0) continue;
+            Light.flare(poseStack, buffers, bat.at(), 0.35F + 0.35F * flash, Metal.ZINC.flame, Metal.ZINC.core, age);
+            Light.ring(poseStack, buffers, bat.at(), bat.at().subtract(0, 0.9, 0).normalize(), 0.15F + (1 - flash) * 0.75F, 0.12F, Metal.ZINC.flame, flash * 0.8F);
+        }
+        if (!zinc.moves().is(Move.CAGE)) return;
+        float t = zinc.moves().ticks(partialTick);
+        Entity victim = zinc.getFirstPassenger();
+        Vec3 middle = zinc.cage(partialTick, victim == null ? 1.8 : victim.getBbHeight());
+        float wide = victim == null ? 0.6F : victim.getBbWidth();
+        if (zinc.moves().phase() == 1) {
+            float slam = Ease.hit(t, 0, 7);
+            if (slam > 0) Light.ring(poseStack, buffers, middle, new Vec3(0, 1, 0), wide / 2 + 0.3F + (1 - slam) * 1.4F, 0.25F, Metal.ZINC.flame, slam * 0.9F);
+        } else if (zinc.moves().phase() == 3) {
+            float burst = Ease.hit(t, 0, 10);
+            Light.glow(poseStack, buffers, middle, 2 + (1 - burst) * 2, Metal.ZINC.core, burst * 0.8F);
+            Light.ring(poseStack, buffers, middle, new Vec3(0, 1, 0), 0.4F + (1 - burst) * 2.4F, 0.3F, Metal.ZINC.flame, burst * 0.9F);
         }
     }
 

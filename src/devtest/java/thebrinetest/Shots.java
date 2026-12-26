@@ -142,9 +142,9 @@ public final class Shots {
                 "effect give @s night_vision infinite 0 true", clear);
         java.util.function.Predicate<String> has = name -> wanted.contains("") || wanted.contains(name);
         if (has.test("lineup")) {
-            List<String> summons = new ArrayList<>(List.of("tp @s 0.5 63 -6 0 4"));
+            List<String> summons = new ArrayList<>(List.of("tp @s 0.5 63 -7 0 4"));
             for (var metal : io.github.ashrielv.thebrine.metal.Metal.values()) {
-                double x = 6.8 - metal.ordinal() * 1.8;
+                double x = 7.7 - metal.ordinal() * 1.8;
                 summons.add("summon the_brine:%s_blaze %s 64.3 3 ".formatted(metal.getSerializedName(), x) + turned.formatted(180));
                 summons.add("summon the_brine:%s_flicker %s 63 0 ".formatted(metal.getSerializedName(), x) + turned.formatted(180));
             }
@@ -225,6 +225,7 @@ public final class Shots {
         this.fight(has, "copper_blaze", 3.4, "kick", 5.5, 1, 26, 1);
         this.planCopper(has);
         this.planTin(has);
+        this.planZinc(has);
         if (has.test("dawnstone_comet")) {
             this.wipe();
             this.add(null, 5, "tp @s -2.4 63.8 -5 0 -4");
@@ -310,6 +311,112 @@ public final class Shots {
             });
             this.add(null, 2, "clear @s", "gamemode spectator");
         }
+    }
+
+    /** What only those of zinc do. */
+    private void planZinc(java.util.function.Predicate<String> has) {
+        String still = "{NoAI:1b,Silent:1b,Rotation:[%sf,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900}]}", clean = "fill -16 63 -16 16 90 8 air replace fire";
+        String weak = "{Silent:1b,Rotation:[%sf,0f],Health:200f,attributes:[{id:\"minecraft:generic.max_health\",base:200},{id:\"minecraft:generic.movement_speed\",base:0},{id:\"minecraft:generic.follow_range\",base:0}]}";
+        var zinc = io.github.ashrielv.thebrine.metal.Metal.ZINC;
+        // Name, who it sits on, how far away the camera is and how high.
+        for (String[] ride : new String[][]{{"zinc_ride", "husk", "3.2", "63"}, {"zinc_ride_big", "ravager", "4.6", "63.4"}, {"zinc_ride_wide", "spider", "3.4", "62.9"}}) {
+            if (!has.test(ride[0])) continue;
+            this.wipe();
+            this.add(null, 5, clean, "tp @s 0.5 %s %s 0 4".formatted(ride[3], 0.5 - Double.parseDouble(ride[2])));
+            this.add(null, 60, "summon %s 0.5 63 0.5 ".formatted(ride[1]) + still.formatted(200).replace("{NoAI", "{Passengers:[{id:\"the_brine:zinc_flicker\"}],NoAI"));
+            this.series(ride[0], 6, 5, level -> {
+            });
+            this.series(ride[0] + "_hit", 9, 1, level -> zincFlicker(level).ward().hurt(level.damageSources().generic(), 30));
+        }
+        if (has.test("zinc_stack")) {
+            this.wipe();
+            this.add(null, 5, clean, "tp @s 0.5 63.4 -3.6 0 2");
+            this.add(null, 60, "summon husk 0.5 63 0.5 " + still.formatted(200).replace("{NoAI", "{Passengers:[{id:\"the_brine:zinc_flicker\",Passengers:[{id:\"the_brine:zinc_flicker\",Passengers:[{id:\"the_brine:zinc_flicker\"}]}]}],NoAI"));
+            this.series("zinc_stack", 4, 8, level -> {
+            });
+        }
+        if (has.test("zinc_mount")) {
+            this.wipe();
+            this.add(null, 5, clean, "tp @s -0.6 62.9 -3.8 0 3");
+            this.add(null, 5, "summon husk 1.5 63 0.5 " + still.formatted(90));
+            this.series("zinc_mount", 60, 1, level -> {
+            }, "summon the_brine:zinc_flicker -2.5 63.1 0.5 {Rotation:[-90f,0f]}");
+        }
+        if (has.test("zinc_snort")) {
+            this.wipe();
+            this.add(null, 5, clean, "tp @s 0.5 63.3 -3 0 0");
+            this.add(null, 60, "summon husk 0.5 63 0.5 " + still.formatted(180).replace("{NoAI", "{Passengers:[{id:\"the_brine:zinc_flicker\"}],NoAI"));
+            this.series("zinc_snort", 34, 1, level -> zincFlicker(level).ward().kill());
+        }
+        if (has.test("zinc_zip")) {
+            this.wipe();
+            this.add(null, 5, clean, "tp @s 0.5 62.7 -4.6 0 2");
+            this.add(null, 10, "summon the_brine:zinc_flicker -3.5 63.1 0.5 {Rotation:[-90f,0f]}");
+            this.series("zinc_zip", 34, 1, level -> {
+                try {
+                    var dart = io.github.ashrielv.thebrine.metal.ZincFlicker.class.getDeclaredMethod("dart", net.minecraft.world.phys.Vec3.class);
+                    dart.setAccessible(true);
+                    DevTest.LOG.info("darts: {}", dart.invoke(zincFlicker(level), new net.minecraft.world.phys.Vec3(3.5, 63, 0.5)));
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalStateException(e);
+                }
+            });
+        }
+        if (has.test("zinc_first")) {
+            this.wipe();
+            this.add(null, 5, clean, "gamemode survival", "tp @s 0.5 63 -5 0 0", "item replace entity @s weapon.mainhand with iron_sword", "summon husk 0.5 63 1.5 " + still.formatted(180));
+            this.add(null, 80, level -> {
+                var pet = Content.flicker(zinc).create(level);
+                pet.moveTo(0.5, 63, -4, 180, 0);
+                pet.setData(Content.BOND, new io.github.ashrielv.thebrine.pet.Bond(level.players().get(0).getUUID(), io.github.ashrielv.thebrine.pet.Bond.Order.FOLLOW, pet.blockPosition(), 0, java.util.Optional.empty()));
+                level.addFreshEntity(pet);
+            });
+            this.series("zinc_first", 8, 4, level -> {
+            });
+            this.series("zinc_first_hit", 6, 1, level -> level.players().get(0).hurt(level.damageSources().generic(), 3));
+            this.add("third_person_ride", 10);
+            // Clicking ahead does nothing, clicking while looking up makes it get off.
+            for (int pitch : new int[]{0, -75}) {
+                this.add(null, 5, "tp @s ~ ~ ~ 0 " + pitch);
+                this.add(null, 12, level -> MC.execute(() -> net.minecraft.client.KeyMapping.click(MC.options.keyUse.getKey())));
+                this.add(null, 1, level -> DevTest.LOG.info("CLICK at {}: {}, {}", pitch, level.players().get(0).getFirstPassenger(), io.github.ashrielv.thebrine.pet.Bond.of(zincFlicker(level)).order()));
+            }
+            this.add(null, 5, "clear @s", "gamemode spectator");
+        }
+        if (has.test("zinc_bat")) {
+            this.wipe();
+            this.add(null, 5, clean, "tp @s 0.5 63.2 -3.9 0 0");
+            this.add(null, 30, "summon the_brine:zinc_blaze 0.5 63.4 0.5 {Rotation:[90f,0f]}");
+            this.series("zinc_bat", 36, 1, level -> {
+                var blaze = level.getEntities(Content.blaze(zinc), mob -> true).get(0);
+                for (int i = 0; i < 3; i++) {
+                    var arrow = new net.minecraft.world.entity.projectile.Arrow(EntityType.ARROW, level);
+                    var from = blaze.getBoundingBox().getCenter().add(i == 1 ? 14 : -10 - i * 7, 0.4, i - 1);
+                    arrow.setPos(from);
+                    arrow.setDeltaMovement(blaze.getBoundingBox().getCenter().add(0, i * 0.3, 0).subtract(from).normalize().scale(1.8));
+                    level.addFreshEntity(arrow);
+                }
+            });
+        }
+        if (has.test("zinc_swat")) {
+            this.wipe();
+            this.add(null, 5, clean, "tp @s 0.2 63.3 -4 0 4");
+            this.add(null, 10, "summon the_brine:zinc_blaze -1.2 63.4 0.5 {Rotation:[-90f,0f]}", "summon ravager 1.9 63 0.5 " + still.formatted(90));
+            this.series("zinc_swat", 26, 1, level -> level.getEntities(Content.blaze(zinc), mob -> true).get(0).setTarget(level.getEntities(EntityType.RAVAGER, mob -> true).get(0)));
+        }
+        // The camera, a pool of lava or none, pictures, and ticks between them.
+        for (Object[] cage : new Object[][]{{"zinc_cage", "tp @s -3.8 63.4 -4.2 0 4", true, 26, 1}, {"zinc_toss", "tp @s 3.5 65 -9.5 0 6", true, 60, 2}, {"zinc_up", "tp @s 0.5 63 -14 0 -25", false, 50, 3}, {"zinc_swing", "tp @s 1.6 66.6 -3.9 0 4", true, 84, 1}}) {
+            if (!has.test((String) cage[0])) continue;
+            this.wipe();
+            this.add(null, 5, clean, (String) cage[1], (boolean) cage[2] ? "fill 8 61 -1 11 62 2 lava" : "fill 8 61 -1 11 62 2 smooth_stone");
+            this.add(null, 10, "summon the_brine:zinc_blaze -5 63.4 0.5 {Rotation:[-90f,0f]}", "summon husk -2.6 63 0.5 " + weak.formatted(90));
+            this.series((String) cage[0], (int) cage[3], (int) cage[4], level -> level.getEntities(Content.blaze(zinc), mob -> true).get(0).setTarget(level.getEntities(EntityType.HUSK, mob -> true).get(0)));
+            this.add(null, 2, "fill 8 61 -1 11 62 2 smooth_stone");
+        }
+    }
+
+    private static io.github.ashrielv.thebrine.metal.ZincFlicker zincFlicker(ServerLevel level) {
+        return (io.github.ashrielv.thebrine.metal.ZincFlicker) level.getEntities(Content.flicker(io.github.ashrielv.thebrine.metal.Metal.ZINC), mob -> true).get(0);
     }
 
     /** What only those of copper do. */
@@ -540,8 +647,8 @@ String shown = "summon item_display %s 64.6 0.5 {item:{id:\"the_brine:%s\",count
             return;
         }
         Scene scene = this.scenes.get(this.next++);
-        MC.options.setCameraType("third_person".equals(scene.name) ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
-        MC.options.hideGui = scene.name == null || !Set.of("egg", "flicker_egg", "eggs_flicker", "eggs_blaze", "bubbled_all", "inside").contains(scene.name);
+        MC.options.setCameraType(scene.name != null && scene.name.startsWith("third_person") ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
+        MC.options.hideGui = scene.name == null || !scene.name.startsWith("zinc_first") && !Set.of("egg", "flicker_egg", "eggs_flicker", "eggs_blaze", "bubbled_all", "inside").contains(scene.name);
         for (String command : scene.commands) MC.player.connection.sendCommand(command);
         var server = MC.getSingleplayerServer();
         server.execute(() -> scene.action.accept(server.overworld()));

@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.Content;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -18,7 +19,7 @@ public final class Truce {
         // What they borrow from other mods hits everybody, so this sorts it out.
         bus.addListener((LivingIncomingDamageEvent event) -> {
             Entity attacker = event.getSource().getEntity();
-            if (attacker instanceof MetalMob && attacker != event.getEntity() && Combat.spares(attacker, event.getEntity())) event.setCanceled(true);
+            if (attacker instanceof MetalMob && attacker != event.getEntity() && !event.getSource().is(Content.STRAIN) && Combat.spares(attacker, event.getEntity())) event.setCanceled(true);
         });
         bus.addListener((EntityJoinLevelEvent event) -> {
             if (event.getLevel().isClientSide || !(event.getEntity() instanceof PathfinderMob mob)) return;

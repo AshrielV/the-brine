@@ -36,6 +36,8 @@ import io.github.ashrielv.thebrine.metal.SilverSpike;
 import io.github.ashrielv.thebrine.metal.TinBlaze;
 import io.github.ashrielv.thebrine.metal.TinFlicker;
 import io.github.ashrielv.thebrine.metal.TinRod;
+import io.github.ashrielv.thebrine.metal.ZincBlaze;
+import io.github.ashrielv.thebrine.metal.ZincFlicker;
 import io.github.ashrielv.thebrine.pet.Bond;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.Holder;
@@ -116,6 +118,7 @@ public final class Content {
         metal(Metal.SILVER, SilverFlicker::new, SilverBlaze::new);
         metal(Metal.COPPER, CopperFlicker::new, CopperBlaze::new);
         metal(Metal.TIN, TinFlicker::new, TinBlaze::new);
+        metal(Metal.ZINC, ZincFlicker::new, ZincBlaze::new);
     }
 
     public static final DeferredHolder<EntityType<?>, EntityType<MoltenGlob>> MOLTEN_GLOB = projectile("molten_glob", MoltenGlob::new, 0.5F);
@@ -211,6 +214,15 @@ public final class Content {
     public static final DeferredHolder<SoundEvent, SoundEvent> TIN_INHALE = sound("entity.metal_flicker.tin_inhale");
     public static final DeferredHolder<SoundEvent, SoundEvent> TIN_SHRIEK = sound("entity.metal_flicker.tin_shriek");
     public static final DeferredHolder<SoundEvent, SoundEvent> TIN_PICK = sound("entity.metal_flicker.tin_pick");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ZINC_ZIP = sound("entity.metal_flicker.zinc_zip");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ZINC_MOUNT = sound("entity.metal_flicker.zinc_mount");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ZINC_GUARD = sound("entity.metal_flicker.zinc_guard");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ZINC_SNORT = sound("entity.metal_flicker.zinc_snort");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ZINC_BAT = sound("entity.metal_flicker.zinc_bat");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ZINC_OPEN = sound("entity.metal_flicker.zinc_open");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ZINC_CAGE = sound("entity.metal_flicker.zinc_cage");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ZINC_SWING = sound("entity.metal_flicker.zinc_swing");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ZINC_TOSS = sound("entity.metal_flicker.zinc_toss");
 
     /** A bubble that also survives out of the water, unlike vanilla's. */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> BUBBLE = PARTICLES.register("bubble", () -> new SimpleParticleType(false));
@@ -254,6 +266,14 @@ public final class Content {
     /** The beams of the platinum ones, and the spikes of the silver ones. */
     public static final ResourceKey<DamageType> LIGHT = ResourceKey.create(Registries.DAMAGE_TYPE, TheBrine.id("light"));
     public static final ResourceKey<DamageType> SILVER = ResourceKey.create(Registries.DAMAGE_TYPE, TheBrine.id("silver"));
+
+    /** What a zinc Flicker takes in for somebody else. */
+    public static final ResourceKey<DamageType> STRAIN = ResourceKey.create(Registries.DAMAGE_TYPE, TheBrine.id("strain"));
+
+    /** On whom no zinc Flicker sits, whom no zinc blaze carries off, and which shots its rods cannot do anything about. */
+    public static final TagKey<EntityType<?>> TOO_BIG_TO_GUARD = TagKey.create(Registries.ENTITY_TYPE, TheBrine.id("too_big_to_guard"));
+    public static final TagKey<EntityType<?>> CANNOT_BE_CAGED = TagKey.create(Registries.ENTITY_TYPE, TheBrine.id("cannot_be_caged"));
+    public static final TagKey<EntityType<?>> CANNOT_BE_BATTED = TagKey.create(Registries.ENTITY_TYPE, TheBrine.id("cannot_be_batted"));
 
     public static final TagKey<Structure> GUARDED_RUINS = TagKey.create(Registries.STRUCTURE, TheBrine.id("guarded_ruins"));
     public static final TagKey<Structure> OCEAN_MONUMENTS = TagKey.create(Registries.STRUCTURE, TheBrine.id("ocean_monuments"));

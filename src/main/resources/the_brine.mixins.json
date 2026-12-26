@@ -9,9 +9,11 @@
     "LevelMixin",
     "LivingEntityMixin",
     "MonsterMixin",
+    "PlayerMixin",
     "StructureStartMixin"
   ],
   "client": [
+    "ItemInHandRendererMixin",
     "LivingEntityRendererMixin"
   ],
   "injectors": {

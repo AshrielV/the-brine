@@ -10,6 +10,8 @@ import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.Strength;
 import io.github.ashrielv.thebrine.metal.TinRod;
 import io.github.ashrielv.thebrine.metal.Truce;
+import io.github.ashrielv.thebrine.metal.ZincBlaze;
+import io.github.ashrielv.thebrine.metal.ZincFlicker;
 import io.github.ashrielv.thebrine.pet.Taming;
 import io.github.ashrielv.thebrine.ruin.RuinGuards;
 import net.minecraft.resources.ResourceLocation;
@@ -68,6 +70,8 @@ public final class TheBrine {
         BlazeCooling.listen(NeoForge.EVENT_BUS);
         Truce.listen(NeoForge.EVENT_BUS);
         CopperBlaze.listen(NeoForge.EVENT_BUS);
+        ZincFlicker.listen(NeoForge.EVENT_BUS);
+        ZincBlaze.listen(NeoForge.EVENT_BUS);
     }
 
     public static ResourceLocation id(String path) {

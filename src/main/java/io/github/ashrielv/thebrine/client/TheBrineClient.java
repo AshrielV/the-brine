@@ -5,11 +5,16 @@ import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.client.metal.GlintParticle;
 import io.github.ashrielv.thebrine.client.metal.MetalRenderer;
+import io.github.ashrielv.thebrine.metal.ZincFlicker;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.resources.PlayerSkin;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -17,6 +22,7 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
@@ -37,8 +43,18 @@ public final class TheBrineClient {
         modBus.addListener(TheBrineClient::registerParticles);
         modBus.addListener(TheBrineClient::registerShaders);
         modBus.addListener((RegisterGuiLayersEvent event) -> event.registerBelowAll(TheBrine.id("inside_bubble"), BubbleOverlay::render));
+        NeoForge.EVENT_BUS.addListener(TheBrineClient::lookUpAndClick);
         NeoForge.EVENT_BUS.addListener(TheBrineClient::holdStill);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> MetalRenderer.forgetAll());
+    }
+
+    /** Players cannot click on what sits on them, as they would get in the way of it all the time. So this is what looking up is for. */
+    private static void lookUpAndClick(InputEvent.InteractionKeyMappingTriggered event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        LocalPlayer player = minecraft.player;
+        if (!event.isUseItem() || player == null || minecraft.gameMode == null || player.getXRot() > -60 || !(player.getFirstPassenger() instanceof ZincFlicker)) return;
+        event.setCanceled(true);
+        for (Entity rider = player.getFirstPassenger(); rider instanceof ZincFlicker guard; rider = guard.getFirstPassenger()) minecraft.gameMode.interact(player, guard, InteractionHand.MAIN_HAND);
     }
 
     /** Someone who is nailed to a wall cannot get away, in the air neither. */
