@@ -12,7 +12,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /** Walks where it is told, and can also step sideways and backwards while it faces its target, without falling off anything. */
-final class GlideControl extends MoveControl {
+class GlideControl extends MoveControl {
     private static final int LARGEST_DROP = 3;
     /** Blocks per tick for each point of its speed, under water. */
     private static final double SWIM_PACE = 0.6;

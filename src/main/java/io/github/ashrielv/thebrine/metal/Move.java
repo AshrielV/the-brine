@@ -92,7 +92,19 @@ public enum Move {
     /** Bronze blaze: rings like a bell and sends out rods that raise the dead. */
     TOLL,
     /** Bone blaze: one quick charge of blue fire. */
-    PUFF;
+    PUFF,
+    /** Brass Flicker: its head goes around between its rods, which sway like chimes. */
+    CHIME,
+    /** Brass Flicker: the rods around its head pop up and down like the pipes of an organ. */
+    FLUTE,
+    /** Brass Flicker: its head pops up, and the notes come out of its face. The only one of the three that it can play on the run. */
+    WHISTLE,
+    /** Brass blaze: the upper rods strike its head from all sides, and everybody comes to help. */
+    BELL,
+    /** Brass blaze: the rods whirl around its head and touch it, and the notes keep its friends safe. */
+    HARP,
+    /** Brass blaze: all of its rods hum like a tuning fork, which nobody can stand. */
+    THRUM;
 
     private static final Move[] ALL = values();
 

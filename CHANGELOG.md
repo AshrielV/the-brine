@@ -16,6 +16,9 @@
 - Bronze Flickers, from molten bronze. They wait behind a cross of two rods, stop your blow, slam you away, and stay on you until you hit them. They sweep away crowds, and shields make them furious.
 - Bronze Blazes command all monsters around them, which then cannot hurt each other, and raise skeletons if there are too few. Bronze Flickers under their command advance in a line of shields.
 - Tame Bronze Blazes scare monsters away and raise bone blazes, which fire blue fire charges. With Soul Fire'd these set real soul fire.
+- Brass Flickers, from molten brass. They hop about and never attack, but their chime heals, their flute strengthens, and their whistle withers or blinds.
+- Brass Blazes ring an alarm that calls everyone from far away, give their friends golden notes that each stop a hit, and hum so that nobody can stand it.
+- Brass Flickers and Blazes nod to the beat of jukeboxes, and the blazes sing along in a voice of metal. That works with the music discs of all mods.
 - Copper Blazes can be filled with a bucket and emptied with an empty one, also with fluids that only exist in buckets. Sneak to shrink your own to a Flicker with a water bucket.
 - The stream of the Copper Blaze is drawn flat and in pixels, and splashes in the colors of its fluid where it hits.
 - Flickers and blazes drop the rod of their metal from any mod that has one, by its tag `c:rods/<metal>`, not only from Create Vintage and Create Crafts & Additions.

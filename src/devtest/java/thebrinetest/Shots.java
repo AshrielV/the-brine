@@ -144,9 +144,9 @@ public final class Shots {
                 "effect give @s night_vision infinite 0 true", clear);
         java.util.function.Predicate<String> has = name -> wanted.contains("") || wanted.contains(name);
         if (has.test("lineup")) {
-            List<String> summons = new ArrayList<>(List.of("tp @s 0.5 63 -7 0 4"));
+            List<String> summons = new ArrayList<>(List.of("tp @s 0.5 63 -7.8 0 4"));
             for (var metal : io.github.ashrielv.thebrine.metal.Metal.values()) {
-                double x = 9.6 - metal.ordinal() * 1.5;
+                double x = 9.6 - metal.ordinal() * 1.4;
                 summons.add("summon the_brine:%s_blaze %s 64.3 3 ".formatted(metal.getSerializedName(), x) + turned.formatted(180));
                 summons.add("summon the_brine:%s_flicker %s 63 0 ".formatted(metal.getSerializedName(), x) + turned.formatted(180));
             }
@@ -160,7 +160,7 @@ public final class Shots {
                 List<String> items = new ArrayList<>(List.of("gamemode creative", "clear @s"));
                 // There are only nine slots, so the newest ones win.
                 for (var metal : io.github.ashrielv.thebrine.metal.Metal.values())
-                    items.add("item replace entity @s hotbar.%d with the_brine:%s_%s_spawn_egg".formatted(Math.floorMod(metal.ordinal() - 5, 9), metal.getSerializedName(), kind));
+                    items.add("item replace entity @s hotbar.%d with the_brine:%s_%s_spawn_egg".formatted(Math.floorMod(metal.ordinal() - 6, 9), metal.getSerializedName(), kind));
                 this.add("eggs_" + kind, 30, items.toArray(String[]::new));
             }
             this.add(null, 5, "clear @s", "gamemode spectator");
@@ -233,6 +233,7 @@ public final class Shots {
         this.planElectrum(has);
         this.planNickel(has);
         this.planBronze(has);
+        this.planBrass(has);
         if (has.test("dawnstone_comet")) {
             this.wipe();
             this.add(null, 5, "tp @s -2.4 63.8 -5 0 -4");
@@ -661,6 +662,156 @@ public final class Shots {
     }
 
     /** What only those of bronze do. */
+    /** The camera goes around whoever it looks at. */
+    private static void look(ServerLevel level, net.minecraft.world.entity.Mob mob, double away, float side, double height, float down) {
+        float yaw = mob.yHeadRot + side;
+        var ahead = net.minecraft.world.phys.Vec3.directionFromRotation(0, yaw).scale(away);
+        level.players().get(0).teleportTo(level, mob.getX() + ahead.x, mob.getY() + height, mob.getZ() + ahead.z, yaw + 180, down);
+    }
+
+    private void planBrass(java.util.function.Predicate<String> has) {
+        var brass = io.github.ashrielv.thebrine.metal.Metal.BRASS;
+        String clean = "fill -16 63 -16 16 80 16 air replace smooth_stone", foe = "{NoAI:1b,Silent:1b,Rotation:[90f,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900}]}";
+        String stuck = "{Silent:1b,Rotation:[%sf,0f],PersistenceRequired:1b,attributes:[{id:\"minecraft:generic.movement_speed\",base:0}]}";
+        if (has.test("brass_look")) {
+            this.wipe();
+            this.add(null, 5, clean, "tp @s 0.5 63.3 -3.4 0 4", "time set 6000");
+            this.add("brass_look", 30, "summon the_brine:brass_flicker 1.4 63 0.5 {NoAI:1b,Rotation:[160f,0f]}", "summon the_brine:brass_blaze -0.6 63.4 0.5 {NoAI:1b,Rotation:[180f,0f]}");
+            this.add("brass_look_night", 10, "time set 18000");
+            this.add(null, 2, "time set 6000");
+        }
+        // Name, ticks between two pictures, how many of them, and how far away the camera is.
+        for (Object[] scene : new Object[][]{{"chime", 2, 34, 2.3}, {"flute", 2, 32, 2.4}, {"whistle", 1, 28, 2.4}, {"bell", 2, 34, 3.4}, {"harp", 2, 36, 2.4}, {"thrum", 2, 30, 2.6}}) for (boolean front : new boolean[]{true, false}) {
+            String name = "brass_" + scene[0] + (front ? "_front" : "_side");
+            if (!has.test(name) && !has.test("brass_" + scene[0])) continue;
+            boolean big = List.of("bell", "harp", "thrum").contains((String) scene[0]);
+            this.wipe();
+            this.add(null, 5, clean, "tp @s 0.5 66 -11.5 0 12", "time set 6000");
+            this.add(null, 25, "summon the_brine:brass_%s 0 63 0.5 {Rotation:[-90f,0f],attributes:[{id:\"minecraft:generic.movement_speed\",base:0}]}".formatted(big ? "blaze" : "flicker"), "summon iron_golem 9 63 0.5 " + foe);
+            for (int i = 0; i < (int) scene[2]; i++) {
+                int shot = i;
+                this.add("%s_%03d".formatted(name, i), (int) scene[1], level -> {
+                    var mob = metalMob(level, brass, big);
+                    mob.setTarget(golem(level));
+                    // It cannot hum without knowing at whom.
+                    if (scene[0].equals("thrum")) start((io.github.ashrielv.thebrine.metal.MetalMob) mob, io.github.ashrielv.thebrine.metal.Move.THRUM, golem(level));
+                    else if (shot == 1) force((io.github.ashrielv.thebrine.metal.MetalMob) mob, io.github.ashrielv.thebrine.metal.Move.valueOf(((String) scene[0]).toUpperCase(java.util.Locale.ROOT)));
+                    look(level, mob, (double) scene[3], front ? 25 : 90, big ? -0.55 : -0.7, big ? 0 : 4);
+                });
+            }
+        }
+        if (has.test("brass_hop")) {
+            this.wipe();
+            this.add(null, 5, clean, "tp @s 0.5 64 -3.8 0 12", "time set 6000");
+            this.add(null, 10, "summon the_brine:brass_flicker 5 63 0.5 {Rotation:[90f,0f]}");
+            for (int i = 0; i < 70; i++) this.add("brass_hop_%03d".formatted(i), 1, level -> metalMob(level, brass, false).getNavigation().moveTo(-7, 63, 0.5, 1));
+        }
+        // All of them together: the camera, the instrument, pictures, and ticks between them.
+        for (Object[] scene : new Object[][]{{"brass_help", "tp @s 0.3 65 -4.6 0 18", "CHIME", false, 40, 2}, {"brass_strength", "tp @s 0.3 65 -4.6 0 18", "FLUTE", false, 40, 2}, {"brass_alarm", "tp @s 0.5 67 -7.5 0 22", "BELL", true, 40, 2},
+                {"brass_notes", "tp @s 0.3 65 -4.6 0 16", "HARP", true, 60, 2}, {"brass_hum", "tp @s 1.5 65.5 -8 0 14", "THRUM", true, 40, 2}, {"brass_hum_night", "tp @s 1.5 65.5 -8 0 14", "THRUM", true, 40, 2}}) {
+            String name = (String) scene[0];
+            if (!has.test(name)) continue;
+            this.wipe();
+            this.add(null, 5, clean, (String) scene[1], "time set " + (name.endsWith("night") ? 18000 : 6000));
+            List<String> summons = new ArrayList<>(List.of("summon the_brine:brass_%s 0 63 2 {Rotation:[-90f,0f],attributes:[{id:\"minecraft:generic.movement_speed\",base:0}]}".formatted((boolean) scene[3] ? "blaze" : "flicker"), "summon iron_golem 8 63 1 " + foe));
+            if (!name.startsWith("brass_hum")) for (int i = 0; i < 5; i++) summons.add("summon %s %s 63 %s ".formatted(List.of("spider", "husk", "creeper", "pillager", "witch").get(i), -4 + i * 1.9, i % 2 * 3.4 - 0.4) + stuck.formatted(200 - i * 10));
+            this.add(null, 25, summons.toArray(String[]::new));
+            for (int i = 0; i < (int) scene[4]; i++) {
+                int shot = i;
+                this.add("%s_%03d".formatted(name, i), (int) scene[5], level -> {
+                    var mob = metalMob(level, brass, (boolean) scene[3]);
+                    mob.setTarget(golem(level));
+                    if (mob.tickCount < 40 && shot > 0 || shot == 0) start((io.github.ashrielv.thebrine.metal.MetalMob) mob, io.github.ashrielv.thebrine.metal.Move.valueOf((String) scene[2]), golem(level));
+                });
+            }
+            this.add(null, 2, "time set 6000");
+        }
+        if (has.test("brass_note_close")) {
+            // The note above a head, before and after the hit that it takes.
+            this.wipe();
+            this.add(null, 5, clean, "tp @s 0.5 63.9 -2.9 0 -2", "time set 6000");
+            this.add(null, 20, "summon husk 0.5 63 0.5 " + stuck.formatted(180), "summon creeper 2 63 0.5 " + stuck.formatted(170), "summon the_brine:bronze_flicker -1 63 0.5 {NoAI:1b,Rotation:[190f,0f]}");
+            for (int i = 0; i < 34; i++) {
+                int shot = i;
+                this.add("brass_note_close_%03d".formatted(i), 2, level -> {
+                    for (var entity : level.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(net.minecraft.world.entity.Mob.class), mob -> true)) {
+                        if (shot == 0) entity.setData(Content.GUARD_NOTE, new io.github.ashrielv.thebrine.metal.GuardNote(level.getGameTime() + 1200));
+                        if (shot == 24 && entity.getType() == EntityType.HUSK) entity.hurt(level.damageSources().mobAttack(level.getEntities(EntityType.CREEPER, mob -> true).get(0)), 5);
+                    }
+                });
+            }
+        }
+        for (String disc : List.of("pigstep", "otherside", "cat")) if (has.test("brass_sing_" + disc)) this.planSinging("minecraft:music_disc_" + disc);
+        for (String name : List.of("brass_music", "brass_music_close")) if (has.test(name)) {
+            // No sound comes out of this game, but they nod to it anyway.
+            this.wipe();
+            this.add(null, 5, clean, name.endsWith("close") ? "tp @s 0.5 63.1 -2.9 0 0" : "tp @s 0.5 64.5 -5 0 10", "time set 6000", "setblock 0 63 2 jukebox");
+            this.add(null, 90, level -> {
+                if (level.getBlockEntity(new net.minecraft.core.BlockPos(0, 63, 2)) instanceof net.minecraft.world.level.block.entity.JukeboxBlockEntity jukebox) jukebox.setTheItem(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.MUSIC_DISC_OTHERSIDE));
+            }, "summon the_brine:brass_flicker 1.6 63 0.5 {NoAI:1b,Rotation:[170f,0f]}", "summon the_brine:brass_blaze -0.6 63.3 0.5 {NoAI:1b,Rotation:[185f,0f]}");
+            for (int i = 0; i < 44; i++) this.add("%s_%03d".formatted(name, i), 1);
+            this.add(null, 2, "setblock 0 63 2 air");
+        }
+    }
+
+    /**
+     * Records what the game plays with the jukebox on the left and a blaze on the right, who comes in later, and with a break in between.
+     * Only for a game that writes its sound into a file, by means of ALSOFT_CONF: anywhere else it stays silent.
+     */
+    private void planSinging(String disc) {
+        this.wipe();
+        this.add(null, 5, "fill -16 63 -16 16 80 16 air replace smooth_stone", "tp @s 0.5 63 0.5 0 0", "time set 6000", "setblock 3 64 0 jukebox");
+        this.add(null, 60, level -> {
+            String device = org.lwjgl.openal.ALC10.alcGetString(org.lwjgl.openal.ALC10.alcGetContextsDevice(org.lwjgl.openal.ALC10.alcGetCurrentContext()), org.lwjgl.openal.ALC11.ALC_ALL_DEVICES_SPECIFIER);
+            DevTest.LOG.info("SOUND goes to {}", device);
+            if (device == null || !device.contains("Wave")) return;
+            MC.execute(() -> {
+                for (var source : net.minecraft.sounds.SoundSource.values())
+                    MC.options.getSoundSourceOptionInstance(source).set(source == net.minecraft.sounds.SoundSource.MASTER || source == net.minecraft.sounds.SoundSource.RECORDS ? 1.0 : 0.0);
+            });
+            var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(disc));
+            MC.getSingleplayerServer().execute(() -> {
+                if (level.getBlockEntity(new net.minecraft.core.BlockPos(3, 64, 0)) instanceof net.minecraft.world.level.block.entity.JukeboxBlockEntity jukebox) jukebox.setTheItem(new net.minecraft.world.item.ItemStack(item));
+            });
+        });
+        String blaze = "summon the_brine:brass_blaze -2.5 63 0.5 {NoAI:1b,Rotation:[180f,0f]}";
+        this.add(null, 140, blaze);
+        // The music stands still in the first break, but not in the second one.
+        this.add(null, 50, level -> MC.execute(() -> MC.pauseGame(false)));
+        this.add(null, 120, level -> MC.execute(() -> MC.setScreen(null)));
+        this.add(null, 50, level -> MC.execute(() -> MC.setScreen(new net.minecraft.client.gui.screens.PauseScreen(true))));
+        this.add(null, 40, level -> MC.execute(() -> MC.setScreen(null)));
+        // Somebody else has to find the place by what is known about it now.
+        this.add(null, 20, level -> metalMob(level, io.github.ashrielv.thebrine.metal.Metal.BRASS, true).discard());
+        this.add(null, 150, blaze);
+        this.add(null, 40, "setblock 3 64 0 air");
+        this.add(null, 5, level -> MC.execute(() -> MC.options.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MASTER).set(0.0)));
+    }
+
+    /** Lets it play for real, with everything that it needs to know for that. */
+    private static void start(io.github.ashrielv.thebrine.metal.MetalMob mob, io.github.ashrielv.thebrine.metal.Move move, LivingEntity target) {
+        if (mob.moves().is(move)) return;
+        try {
+            for (String rest : List.of("bellRest", "harpRest", "humRest", "chimeRest", "fluteRest", "whistleRest")) {
+                try {
+                    var field = mob.getClass().getDeclaredField(rest);
+                    field.setAccessible(true);
+                    field.setInt(mob, rest.startsWith(switch (move) {
+                        case BELL -> "bell";
+                        case HARP -> "harp";
+                        case THRUM -> "hum";
+                        case CHIME -> "chime";
+                        case FLUTE -> "flute";
+                        default -> "whistle";
+                    }) ? 0 : 1000);
+                } catch (NoSuchFieldException ignored) {
+                }
+            }
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private void planBronze(java.util.function.Predicate<String> has) {
         var bronze = io.github.ashrielv.thebrine.metal.Metal.BRONZE;
         String clean = "fill -16 63 -16 16 80 16 air replace smooth_stone", foe = "{NoAI:1b,Silent:1b,Rotation:[%sf,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900}]}";

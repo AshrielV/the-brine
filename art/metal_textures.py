@@ -38,6 +38,7 @@ RAMPS = {
     'electrum': ('2a2a1c 55533a 8c8750 c8bb62 efe07a fff999 fdffd6', 'c9b65f e0cc66 f4e984 fff48f fffab0 ffffd8 ffffff'.split()),
     'nickel': ('242219 48463a 737059 a8a270 cfcb9a e6e3c0 fbfae6', 'a8a270 b7b783 cdc994 dddaa6 ebecc6 f8f7e0 ffffff'.split()),
     'bronze': ('2a1b0d 543818 82592a ad7c39 cf9c52 e8c27e f8e6bd', 'b0742c cf9140 e6ab57 f4c67a fadca0 fff0cc fffbee'.split()),
+    'brass': ('2e240c 5c4a1c 8f7528 c4a236 e3c04e f6df86 fff7d2', 'c4a236 e0bd45 f2d25e fbe184 fff0ad fffad6 ffffee'.split()),
     'zinc': ('1c211b 3b423a 5e6356 868974 a3ab96 b5d1ba e4f7e2', '686c5d 999985 adbfa0 b5d1ba cfe8cf e6f8e2 ffffff'.split()),
 }
 # What copper looks like when it is exposed, weathered and oxidized, each from the dark parts to the bright ones.
@@ -321,6 +322,58 @@ def chime():
         save(image, f'chime_{frame}', PARTICLES)
 
 
+TUNES = [["....##....",
+          "....###...",
+          "....####..",
+          "....#.##..",
+          "....#..#..",
+          "....#..#..",
+          "....#.#...",
+          "....#.....",
+          ".####.....",
+          "#####.....",
+          "#####.....",
+          ".###......"],
+         ["...########",
+          "...########",
+          "...#......#",
+          "...#......#",
+          "...#......#",
+          "...#......#",
+          "...#......#",
+          ".###...####",
+          "####..#####",
+          "####..#####",
+          ".##....###."],
+         ["....##",
+          "....##",
+          "....##",
+          "....##",
+          "....##",
+          "....##",
+          "....##",
+          ".#####",
+          "######",
+          "######",
+          ".####."]]
+
+
+def tunes():
+    """The notes of the brass ones: flat, with a dark edge, and light from the upper left."""
+    ramp = RAMPS['brass'][0].split()
+    for number, rows in enumerate(TUNES):
+        image, left, top = Image.new('RGBA', (16, 16)), (16 - len(rows[0])) // 2, (16 - len(rows)) // 2
+        cells = {(left + x, top + y) for y, row in enumerate(rows) for x, c in enumerate(row) if c == '#'}
+        for y in range(16):
+            for x in range(16):
+                around = [(x + dx, y + dy) in cells for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1))]
+                if (x, y) in cells:
+                    level = 6 if not around[0] and not around[2] else 5 if not around[0] or not around[2] else 3 if not around[1] and not around[3] else 4
+                    image.putpixel((x, y), rgb(ramp[level]))
+                elif any(around): image.putpixel((x, y), rgb(ramp[1]))
+        save(image, f'tune_{number}', PARTICLES)
+
+
 SOUL = '0b2a33 0f5560 12868c 1fc3c9 6fe6e4 b9fbf6 f3ffff'.split()
 
 
@@ -398,5 +451,6 @@ flames()
 breath()
 pinned()
 chime()
+tunes()
 bones()
 soul_charge()

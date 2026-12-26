@@ -11,11 +11,13 @@
     "MobMixin",
     "MonsterMixin",
     "PlayerMixin",
+    "PoisonMobEffectMixin",
     "StructureStartMixin"
   ],
   "client": [
     "ItemInHandRendererMixin",
-    "LivingEntityRendererMixin"
+    "LivingEntityRendererMixin",
+    "SoundManagerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

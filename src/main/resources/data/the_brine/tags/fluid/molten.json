@@ -52,6 +52,10 @@
     {
       "id": "#c:molten_bronze",
       "required": false
+    },
+    {
+      "id": "#c:molten_brass",
+      "required": false
     }
   ]
 }

@@ -9,6 +9,7 @@ import io.github.ashrielv.thebrine.metal.AluminumBlaze;
 import io.github.ashrielv.thebrine.metal.BoneBlaze;
 import io.github.ashrielv.thebrine.metal.CopperBlaze;
 import io.github.ashrielv.thebrine.metal.Metal;
+import io.github.ashrielv.thebrine.metal.GuardNote;
 import io.github.ashrielv.thebrine.metal.Orders;
 import io.github.ashrielv.thebrine.metal.Raised;
 import io.github.ashrielv.thebrine.metal.Strength;
@@ -80,6 +81,7 @@ public final class TheBrine {
         AluminumBlaze.listen(NeoForge.EVENT_BUS);
         Orders.listen(NeoForge.EVENT_BUS);
         Raised.listen(NeoForge.EVENT_BUS);
+        GuardNote.listen(NeoForge.EVENT_BUS);
     }
 
     public static ResourceLocation id(String path) {

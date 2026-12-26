@@ -13,6 +13,8 @@ import io.github.ashrielv.thebrine.metal.AluminumBlaze;
 import io.github.ashrielv.thebrine.metal.AluminumFlicker;
 import io.github.ashrielv.thebrine.metal.Arc;
 import io.github.ashrielv.thebrine.metal.BoneBlaze;
+import io.github.ashrielv.thebrine.metal.BrassBlaze;
+import io.github.ashrielv.thebrine.metal.BrassFlicker;
 import io.github.ashrielv.thebrine.metal.BronzeBlaze;
 import io.github.ashrielv.thebrine.metal.BronzeCross;
 import io.github.ashrielv.thebrine.metal.BronzeFlicker;
@@ -31,6 +33,7 @@ import io.github.ashrielv.thebrine.metal.FirstOfTag;
 import io.github.ashrielv.thebrine.metal.Glint;
 import io.github.ashrielv.thebrine.metal.GoldBlaze;
 import io.github.ashrielv.thebrine.metal.GoldFlicker;
+import io.github.ashrielv.thebrine.metal.GuardNote;
 import io.github.ashrielv.thebrine.metal.HurledRod;
 import io.github.ashrielv.thebrine.metal.IronBlaze;
 import io.github.ashrielv.thebrine.metal.IronFlicker;
@@ -58,6 +61,7 @@ import io.github.ashrielv.thebrine.metal.SoulCharge;
 import io.github.ashrielv.thebrine.metal.TinBlaze;
 import io.github.ashrielv.thebrine.metal.TinFlicker;
 import io.github.ashrielv.thebrine.metal.TinRod;
+import io.github.ashrielv.thebrine.metal.Tune;
 import io.github.ashrielv.thebrine.metal.ZincBlaze;
 import io.github.ashrielv.thebrine.metal.ZincFlicker;
 import io.github.ashrielv.thebrine.pet.Bond;
@@ -148,6 +152,7 @@ public final class Content {
         metal(Metal.ELECTRUM, ElectrumFlicker::new, ElectrumBlaze::new);
         metal(Metal.NICKEL, NickelFlicker::new, NickelBlaze::new);
         metal(Metal.BRONZE, BronzeFlicker::new, BronzeBlaze::new);
+        metal(Metal.BRASS, BrassFlicker::new, BrassBlaze::new);
     }
 
     public static final DeferredHolder<EntityType<?>, EntityType<MoltenGlob>> MOLTEN_GLOB = projectile("molten_glob", MoltenGlob::new, 0.5F);
@@ -324,6 +329,16 @@ public final class Content {
     public static final DeferredHolder<SoundEvent, SoundEvent> BRONZE_SEND = sound("entity.metal_flicker.bronze_send");
     public static final DeferredHolder<SoundEvent, SoundEvent> BRONZE_PLANT = sound("entity.metal_flicker.bronze_plant");
     public static final DeferredHolder<SoundEvent, SoundEvent> BRONZE_LIGHT = sound("entity.metal_flicker.bronze_light");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BRASS_HOP = sound("entity.metal_flicker.brass_hop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BRASS_CHIME = sound("entity.metal_flicker.brass_chime");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BRASS_FLUTE = sound("entity.metal_flicker.brass_flute");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BRASS_WHISTLE = sound("entity.metal_flicker.brass_whistle");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BRASS_BELL = sound("entity.metal_flicker.brass_bell");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BRASS_HARP = sound("entity.metal_flicker.brass_harp");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BRASS_KEEP = sound("entity.metal_flicker.brass_keep");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BRASS_SNAP = sound("entity.metal_flicker.brass_snap");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BRASS_TIGHTEN = sound("entity.metal_flicker.brass_tighten");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BRASS_THRUM = sound("entity.metal_flicker.brass_thrum");
     public static final DeferredHolder<SoundEvent, SoundEvent> BONE_RASP = sound("entity.bone_blaze.rasp");
     public static final DeferredHolder<SoundEvent, SoundEvent> BONE_HURT = sound("entity.bone_blaze.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> BONE_CRUMBLE = sound("entity.bone_blaze.crumble");
@@ -343,6 +358,8 @@ public final class Content {
     public static final DeferredHolder<ParticleType<?>, Arc.Type> ARC = PARTICLES.register("arc", Arc.Type::new);
     /** The sound of a bronze blaze, on its way to somebody. */
     public static final DeferredHolder<ParticleType<?>, Chime.Type> CHIME = PARTICLES.register("chime", Chime.Type::new);
+    /** The music of the brass ones. */
+    public static final DeferredHolder<ParticleType<?>, Tune.Type> TUNE = PARTICLES.register("tune", Tune.Type::new);
 
     public static final DeferredHolder<MobEffect, PinnedEffect> PINNED = EFFECTS.register("pinned", PinnedEffect::new);
     public static final DeferredHolder<MobEffect, BubbledEffect> BUBBLED = EFFECTS.register("bubbled", BubbledEffect::new);
@@ -385,6 +402,11 @@ public final class Content {
     /** On monsters that run from a tame bronze blaze: until when. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> AFRAID = ATTACHMENTS.register("afraid", () ->
             AttachmentType.builder(() -> 0L).build());
+    /** On those whom a note of a brass blaze keeps safe from the next hit. Never ask for it without checking, there is no default. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<GuardNote>> GUARD_NOTE = ATTACHMENTS.register("guard_note", () ->
+            AttachmentType.<GuardNote>builder(() -> {
+                throw new IllegalStateException("no note");
+            }).serialize(GuardNote.CODEC).sync(GuardNote.STREAM_CODEC).build());
     /** On blazes: for how many ticks they have been away from the Nether. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> COOLING = ATTACHMENTS.register("cooling", () ->
             AttachmentType.builder(() -> 0).serialize(Codec.INT).build());

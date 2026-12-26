@@ -5,10 +5,13 @@ import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.client.metal.ArcParticle;
 import io.github.ashrielv.thebrine.client.metal.BronzeFire;
+import io.github.ashrielv.thebrine.client.metal.GuardNotes;
 import io.github.ashrielv.thebrine.client.metal.ChimeParticle;
 import io.github.ashrielv.thebrine.client.metal.DropletParticle;
 import io.github.ashrielv.thebrine.client.metal.GlintParticle;
 import io.github.ashrielv.thebrine.client.metal.MetalRenderer;
+import io.github.ashrielv.thebrine.client.metal.TuneParticle;
+import io.github.ashrielv.thebrine.client.music.Jukeboxes;
 import io.github.ashrielv.thebrine.metal.ZincFlicker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
@@ -52,9 +55,11 @@ public final class TheBrineClient {
         NeoForge.EVENT_BUS.addListener(TheBrineClient::lookUpAndClick);
         NeoForge.EVENT_BUS.addListener(TheBrineClient::holdStill);
         NeoForge.EVENT_BUS.addListener(BronzeFire::render);
+        NeoForge.EVENT_BUS.addListener(GuardNotes::render);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (RenderLivingEvent.Pre<?, ?> event) -> BronzeFire.sink(event));
         NeoForge.EVENT_BUS.addListener((RenderLivingEvent.Post<?, ?> event) -> BronzeFire.unsink(event));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> MetalRenderer.forgetAll());
+        Jukeboxes.listen(NeoForge.EVENT_BUS);
     }
 
     /** Players cannot click on what sits on them, as they would get in the way of it all the time. So this is what looking up is for. */
@@ -111,6 +116,7 @@ public final class TheBrineClient {
         event.registerSpecial(Content.DROPLET.get(), new DropletParticle.Provider());
         event.registerSpecial(Content.ARC.get(), new ArcParticle.Provider());
         event.registerSpriteSet(Content.CHIME.get(), ChimeParticle.Provider::new);
+        event.registerSpriteSet(Content.TUNE.get(), TuneParticle.Provider::new);
     }
 
     private static void registerShaders(RegisterShadersEvent event) {

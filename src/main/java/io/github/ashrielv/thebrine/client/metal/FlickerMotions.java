@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine.client.metal;
 
 import io.github.ashrielv.thebrine.metal.AluminumFlicker;
+import io.github.ashrielv.thebrine.metal.BrassFlicker;
 import io.github.ashrielv.thebrine.metal.BronzeFlicker;
 import io.github.ashrielv.thebrine.metal.CopperFlicker;
 import io.github.ashrielv.thebrine.metal.DawnstoneFlicker;
@@ -19,7 +20,7 @@ import net.minecraft.util.Mth;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-/** How the metal Flickers move. The rods 0 to 3 are the lower ring, 4 to 7 the upper one. */
+/** How the metal Flickers move. The rods 0 to 3 are the wide ring around its head, 4 to 7 the narrow one below that. */
 final class FlickerMotions {
     static final int RODS = 8;
     private static final float[] RADIUS = {7.5F, 5}, HEIGHT = {9.5F, 16}, SPEED = {-0.09F * Mth.PI, 0.05F * Mth.PI};
@@ -44,6 +45,7 @@ final class FlickerMotions {
             case ElectrumFlicker electrum -> ElectrumMotions.flicker(electrum, now);
             case NickelFlicker nickel -> NickelMotions.reach(nickel.arms(), now);
             case BronzeFlicker bronze -> BronzeMotions.flicker(bronze, now);
+            case BrassFlicker brass -> BrassMotions.flicker(brass, now);
             default -> {
             }
         }

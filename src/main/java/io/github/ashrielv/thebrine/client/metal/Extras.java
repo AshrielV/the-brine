@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.metal.AluminumBlaze;
 import io.github.ashrielv.thebrine.metal.AluminumFlicker;
+import io.github.ashrielv.thebrine.metal.BrassBlaze;
+import io.github.ashrielv.thebrine.metal.BrassFlicker;
 import io.github.ashrielv.thebrine.metal.BronzeBlaze;
 import io.github.ashrielv.thebrine.metal.BronzeFlicker;
 import io.github.ashrielv.thebrine.metal.CopperBlaze;
@@ -69,6 +71,8 @@ final class Extras {
             case NickelBlaze nickel -> NickelMotions.extras(nickel, partialTick, poseStack, buffers);
             case BronzeFlicker bronze -> BronzeMotions.extras(bronze, partialTick, poseStack, buffers);
             case BronzeBlaze bronze -> BronzeMotions.extras(bronze, partialTick, poseStack, buffers);
+            case BrassFlicker brass -> BrassMotions.extras(brass, partialTick, poseStack, buffers);
+            case BrassBlaze brass -> BrassMotions.extras(brass, partialTick, poseStack, buffers);
             default -> {
             }
         }
