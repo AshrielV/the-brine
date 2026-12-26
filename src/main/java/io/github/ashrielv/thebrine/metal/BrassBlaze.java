@@ -181,12 +181,7 @@ public class BrassBlaze extends MetalBlaze {
                 this.quiet();
                 return;
             }
-            // The first tick of a phase is number one here.
-            if (ticks % 20 == 1) {
-                this.playSound(Content.BRASS_THRUM.get(), 1.8F, 1);
-                // As loud as if it were right inside of their head.
-                level.playSound(null, victim, Content.BRASS_THRUM.get(), this.getSoundSource(), 1, 1);
-            }
+            // The first tick of a phase is number one here. What is heard of it comes from HumSound.
             if (ticks % REFRESH == 1) {
                 int left = Math.min(HOLD, HUM - ticks + 2);
                 for (Hold hold : HOLDS) victim.addEffect(new MobEffectInstance(hold.effect, left, hold.amplifier), this);

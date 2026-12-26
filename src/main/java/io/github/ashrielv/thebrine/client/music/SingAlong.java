@@ -124,7 +124,7 @@ final class SingAlong extends AbstractSoundInstance implements TickableSoundInst
             this.song = song;
             this.voice = new MetalVoice(music.rate, throat);
             this.format = new AudioFormat(music.rate, 16, 1, true, false);
-            // There, with a little of what comes before, so that the strings are already ringing.
+            // There, with a little of what comes before, so that the voice is already ringing.
             while (this.behind() > 0.2) {
                 int have = this.music.count();
                 if (have > 0) this.forget(Math.min(have, (int) ((this.behind() - 0.1) * music.rate)));

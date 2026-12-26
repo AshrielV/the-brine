@@ -1255,56 +1255,31 @@
   "entity.metal_flicker.brass_chime": {
     "subtitle": "subtitles.the_brine.metal_flicker.brass_chime",
     "sounds": [
-      {
-        "name": "minecraft:block.note_block.chime",
-        "type": "event",
-        "volume": 0.8,
-        "pitch": 1
-      }
+      "the_brine:entity/brass_chime"
     ]
   },
   "entity.metal_flicker.brass_flute": {
     "subtitle": "subtitles.the_brine.metal_flicker.brass_flute",
     "sounds": [
-      {
-        "name": "minecraft:block.note_block.flute",
-        "type": "event",
-        "volume": 1,
-        "pitch": 1
-      }
+      "the_brine:entity/brass_flute"
     ]
   },
   "entity.metal_flicker.brass_whistle": {
     "subtitle": "subtitles.the_brine.metal_flicker.brass_whistle",
     "sounds": [
-      {
-        "name": "minecraft:block.note_block.flute",
-        "type": "event",
-        "volume": 1,
-        "pitch": 1.95
-      }
+      "the_brine:entity/brass_whistle"
     ]
   },
   "entity.metal_flicker.brass_bell": {
     "subtitle": "subtitles.the_brine.metal_flicker.brass_bell",
     "sounds": [
-      {
-        "name": "minecraft:block.bell.use",
-        "type": "event",
-        "volume": 1,
-        "pitch": 1.25
-      }
+      "the_brine:entity/brass_bell"
     ]
   },
   "entity.metal_flicker.brass_harp": {
     "subtitle": "subtitles.the_brine.metal_flicker.brass_harp",
     "sounds": [
-      {
-        "name": "minecraft:block.note_block.harp",
-        "type": "event",
-        "volume": 1,
-        "pitch": 1
-      }
+      "the_brine:entity/brass_harp"
     ]
   },
   "entity.metal_flicker.brass_keep": {
@@ -1321,22 +1296,15 @@
   "entity.metal_flicker.brass_snap": {
     "subtitle": "subtitles.the_brine.metal_flicker.brass_snap",
     "sounds": [
-      {
-        "name": "minecraft:block.tripwire.detach",
-        "type": "event",
-        "volume": 1.2,
-        "pitch": 0.6
-      }
+      "the_brine:entity/brass_snap"
     ]
   },
   "entity.metal_flicker.brass_tighten": {
     "subtitle": "subtitles.the_brine.metal_flicker.brass_tighten",
     "sounds": [
       {
-        "name": "minecraft:item.crossbow.loading_middle",
-        "type": "event",
-        "volume": 0.8,
-        "pitch": 0.7
+        "name": "the_brine:entity/brass_tighten",
+        "volume": 0.45
       }
     ]
   },
@@ -1344,10 +1312,8 @@
     "subtitle": "subtitles.the_brine.metal_flicker.brass_thrum",
     "sounds": [
       {
-        "name": "minecraft:block.beacon.ambient",
-        "type": "event",
-        "volume": 1.6,
-        "pitch": 1.9
+        "name": "the_brine:entity/brass_thrum",
+        "attenuation_distance": 29
       }
     ]
   },

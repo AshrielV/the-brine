@@ -292,7 +292,7 @@ Bosses, wardens, elder guardians, shulkers, and mobs that are too big for the ca
 
 **The undead** get Poison II instead of Regeneration, and this one time it heals them.
 
-**Both love music.** They nod to the beat of any jukebox within 24 blocks, and a blaze sings along in a voice of metal. That works with the discs of every mod, as it sings whatever the jukebox plays. Up to three of them sing at once.
+**Both love music.** They nod to the beat of any jukebox within 24 blocks, and a blaze sings along in the voice of a tin can. That works with the discs of every mod, as it sings whatever the jukebox plays. Up to three of them sing at once.
 
 ### Drops
 
@@ -345,5 +345,6 @@ To change what they drop, override the files in `data/the_brine/loot_table/entit
 - Electrum: made from three CC0 recordings. [A high voltage discharge](https://freesound.org/s/403252) by The_Chemical_Workshop for the lightning, [a blip](https://freesound.org/s/135513) by MichellePamelaLyons for vanishing, and [creaking metal](https://freesound.org/s/119468) by ingudios for the rods.
 - Nickel: made from four CC0 recordings. [A shine](https://freesound.org/s/641389) by WhiteFire43 for the ping, [a magnetic field](https://freesound.org/s/743979) by emadb for the tethers, [a machine](https://freesound.org/s/701702) by StavSounds for the ring, and [a railgun](https://freesound.org/s/881261) by Qvantor for the throw.
 - Bronze: made from six CC0 recordings. [A shield](https://freesound.org/s/370203) by nekoninja for the parry, and with [a horse](https://freesound.org/s/479792) by craigsmith for the snort, [iron rods](https://freesound.org/s/371353) by Mrthenoronha for the call, [a temple bell](https://freesound.org/s/668647) by tec_studio for the deep one, and [a guiro](https://freesound.org/s/517614) by SamuelGremaud and [a monster](https://freesound.org/s/132864) by ecfike for the bone blazes.
+- Brass: made from three CC0 recordings. [A triangle](https://freesound.org/s/349504) by cabled_mess for the chime, [a harp](https://freesound.org/s/347626) by tarane468, and [a guitar string](https://freesound.org/s/677237) by mealticketalex for the note that breaks. The flute, the whistle, the alarm, the hum and the singing voice are made from scratch.
 
 [GPL-3.0](LICENSE), like both of those mods.
