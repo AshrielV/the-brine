@@ -3,6 +3,7 @@ package io.github.ashrielv.thebrine.client;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.TheBrine;
+import io.github.ashrielv.thebrine.client.metal.DropletParticle;
 import io.github.ashrielv.thebrine.client.metal.GlintParticle;
 import io.github.ashrielv.thebrine.client.metal.MetalRenderer;
 import io.github.ashrielv.thebrine.metal.ZincFlicker;
@@ -99,6 +100,7 @@ public final class TheBrineClient {
         event.registerSpriteSet(Content.METAL_FLAME.get(), sprites -> new GlintParticle.Provider(sprites, GlintParticle.Kind.FLAME));
         event.registerSpriteSet(Content.GLOW.get(), sprites -> new GlintParticle.Provider(sprites, GlintParticle.Kind.GLOW));
         event.registerSpriteSet(Content.FIRE_BREATH.get(), sprites -> new GlintParticle.Provider(sprites, GlintParticle.Kind.BREATH));
+        event.registerSpecial(Content.DROPLET.get(), new DropletParticle.Provider());
     }
 
     private static void registerShaders(RegisterShadersEvent event) {

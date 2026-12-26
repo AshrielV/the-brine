@@ -35,6 +35,7 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.event.entity.EntityMobGriefingEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -464,6 +465,48 @@ public final class CopperTests {
             helper.assertTrue(blaze.fullness() == 0 && blaze.fluid() == Fluids.EMPTY, "stopped with " + blaze.fullness() + " left");
             helper.assertTrue(husk.isOnFire() && sources.stream().anyMatch(source -> source.startsWith("lava")), "no lava damage: " + sources);
             NeoForge.EVENT_BUS.unregister(record);
+            return true;
+        });
+    }
+
+    /** Buckets fill it and empty it. Milk is nothing one could stand in, so its stream only pushes. */
+    @GameTest(template = "pad", timeoutTicks = 500)
+    public static void buckets(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 11);
+        sea.yard(YARD_SIZE, 60, 60, 0, 0);
+        Fluid milk = NeoForgeMod.MILK.get();
+        ServerPlayer player = sea.player(-8, YARD, 3);
+        CopperBlaze wild = blaze(sea, Metal.COPPER, -6, 6);
+        helper.assertTrue(use(player, wild, Items.LAVA_BUCKET).is(Items.BUCKET) && wild.fluid() == Fluids.LAVA && Bond.of(wild) == null, "a wild one holds " + wild.fluid());
+        helper.assertTrue(use(player, wild, Items.WATER_BUCKET).is(Items.BUCKET) && wild.isRemoved(), "water did not shrink a wild one");
+        sea.level.getEntitiesOfClass(Flicker.class, around(sea)).forEach(Entity::discard);
+
+        CopperBlaze blaze = give(player, blaze(sea, Metal.COPPER, -8, 0));
+        helper.assertTrue(use(player, blaze, Items.WATER_BUCKET).is(Items.BUCKET) && blaze.isAlive() && blaze.fluid() == Fluids.WATER, "did not take water");
+        helper.assertTrue(use(player, blaze, Items.LAVA_BUCKET).is(Items.LAVA_BUCKET) && blaze.fluid() == Fluids.WATER, "mixed water with lava");
+        helper.assertTrue(use(player, blaze, Items.BUCKET).is(Items.WATER_BUCKET) && blaze.fluid() == Fluids.EMPTY, "did not give the water back");
+        for (int i = 1; i <= 10; i++) helper.assertTrue(use(player, blaze, Items.MILK_BUCKET).is(Items.BUCKET) && blaze.fluid() == milk && Math.abs(blaze.fullness() - i / 10F) < 0.001, i + " buckets of milk: " + blaze.fullness());
+        helper.assertTrue(use(player, blaze, Items.MILK_BUCKET).is(Items.MILK_BUCKET) && blaze.fullness() == 1, "took too much");
+        helper.assertTrue(use(player, blaze, Items.BUCKET).is(Items.MILK_BUCKET) && Math.abs(blaze.fullness() - 0.9) < 0.001, "gave no milk");
+        helper.assertTrue(Bond.of(blaze).order() == Bond.Order.FOLLOW, "took a bucket for an order");
+
+        Husk husk = dummy(sea, -4, 0, 100);
+        int[] began = {-1};
+        double[] farthest = {0};
+        sea.run(450, tick -> {
+            if (tick == 5) blaze.hurt(sea.level.damageSources().mobAttack(husk), 1);
+            helper.assertTrue(!husk.hasData(Content.DRENCHED) && husk.getMaxHeightFluidType().isAir(), "stands in milk");
+            if (began[0] < 0) {
+                if (blaze.moves().is(Move.JET) && blaze.moves().phase() == 1) began[0] = tick;
+                helper.assertTrue(tick < 60, "no stream");
+                return false;
+            }
+            farthest[0] = Math.max(farthest[0], husk.distanceTo(blaze));
+            if (blaze.moves().is(Move.JET)) return false;
+            DevTest.LOG.info("COPPER milk stream: {} ticks, {} left, pushed to {}, lost {}", tick - began[0], blaze.fullness(), farthest[0], 100 - husk.getHealth());
+            helper.assertTrue(farthest[0] >= 14.9 && blaze.fullness() < 0.9, "pushed to " + farthest[0] + ", " + blaze.fullness() + " left");
+            player.setShiftKeyDown(true);
+            helper.assertTrue(use(player, blaze, Items.WATER_BUCKET).is(Items.BUCKET) && blaze.isRemoved(), "water did not shrink it while its owner sneaks");
             return true;
         });
     }

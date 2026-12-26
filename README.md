@@ -98,7 +98,7 @@ These need a mod with molten metals. [Embers Re-Ignited](https://www.curseforge.
 
 - **Flicker:** let any Flicker bathe in a molten metal for 3 seconds. It takes on that metal and stays yours if you had tamed it.
 - **Blaze:** feed your Flicker 10 buckets of the same molten metal. It does not matter whether it has bathed before. A bucket of another metal, or of lava, starts the count anew.
-- **Back:** a bucket of water turns a metal blaze into a Flicker of the same metal.
+- **Back:** a bucket of water turns a metal blaze into a Flicker of the same metal. Sneak for that with your own [copper](#copper) one.
 
 They never turn up in the wild, and metal blazes do not cool down outside the Nether. Everything else about [taming](#taming-one) and the [cold](#cold) stays the same, except that [copper](#copper), [tin](#tin) and [zinc](#zinc) have their own ways.
 
@@ -147,6 +147,10 @@ Wild gold ones help the monsters around them, tamed ones help you and your pets.
 The stream does whatever the fluid does to those who stand in it. Lava burns, water puts fires out, and fluids from other mods do what they do there. With Legendary Survival Overhaul, water makes you wet.
 
 They only drink the fluid without using it up if `mobGriefing` is off, and not at all while they are told to stay.
+
+**You can fill them with a bucket.** Use a full bucket on one that is empty, or that holds the same fluid. It takes no other fluid until it is empty again. An empty bucket takes one bucket out of it. Fluids that only exist in buckets work too, such as milk from other mods. The stream only pushes with those.
+
+A wild one still turns into a Flicker if you use a water bucket on it. Your own drinks the water, so sneak if you want to shrink it.
 
 ### Tin
 
@@ -219,5 +223,6 @@ To change what they drop, override the files in `data/the_brine/loot_table/entit
 - Sounds of the Flicker: made from two CC0 recordings, [Fire Staff Sound Effects](https://opengameart.org/content/fire-staff-sound-effects) by LEGIT Audio and [Torch 3](https://freesound.org/s/848457) by lfyaudio.
 - Bonk of the copper rods: made from a CC0 [recording](https://freesound.org/s/466202) by Harrisando.
 - Tin rods: made from two CC0 recordings, [one](https://freesound.org/s/489767) by nickronk123 for the rolling and [one](https://freesound.org/s/874532) by BenParamoreAudio for falling apart. The shriek of the tin blaze is made from scratch.
+- Zinc: made from four CC0 recordings. [A horse](https://freesound.org/s/479792) by craigsmith and [a pan](https://freesound.org/s/568786) by tomwilkinson for the snort, [two pipes](https://freesound.org/s/271170) by Zott820 for batting, and [a gate](https://freesound.org/s/571419) by FartMuffin for the cage.
 
 [GPL-3.0](LICENSE), like both of those mods.

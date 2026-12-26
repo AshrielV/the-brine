@@ -221,8 +221,10 @@ public final class EmbersTests {
                 List<Blaze> blazes = sea.level.getEntitiesOfClass(Blaze.class, MetalTests.around(sea));
                 helper.assertTrue(flicker.isRemoved() && blazes.size() == 1 && blazes.get(0) instanceof MetalBlaze blaze && blaze.metal() == metal, metal + ": became " + blazes);
                 helper.assertTrue(Bond.owner(blazes.get(0)) == player && Bond.of(blazes.get(0)).lava() == 0, "forgot its owner");
-                // And back.
+                // And back. One of copper would drink it, unless its owner sneaks.
+                player.setShiftKeyDown(true);
                 MetalTests.use(player, blazes.get(0), Items.WATER_BUCKET);
+                player.setShiftKeyDown(false);
                 List<Flicker> small = sea.level.getEntitiesOfClass(Flicker.class, MetalTests.around(sea));
                 helper.assertTrue(small.size() == 1 && small.get(0) instanceof MetalFlicker again && again.metal() == metal && Bond.owner(again) == player, metal + ": water left " + small);
                 small.get(0).discard();

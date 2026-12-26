@@ -5,9 +5,8 @@ import io.github.ashrielv.thebrine.pet.Bond;
 import io.github.ashrielv.thebrine.pet.FollowOwnerGoal;
 import io.github.ashrielv.thebrine.pet.GuardOwnerGoal;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -15,6 +14,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -23,6 +23,7 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -38,8 +39,13 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.SoundActions;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidUtil;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
+
+import java.util.Locale;
+import java.util.Optional;
 
 /**
  * Kicks out one rod after the other. It drinks up any fluid it comes across, and whoever hurts it or its owner gets hosed down with that:
@@ -202,6 +208,30 @@ public class CopperBlaze extends MetalBlaze implements CopperMob, Beamer {
         return (float) this.tank.amount() / Tank.FULL;
     }
 
+    /**
+     * Lets a player pour a bucket into it, or fill an empty one from it. Runs on both sides.
+     * Returns whether that is what the click was about, even if there was no room for it, or else they would pour it onto the ground.
+     */
+    public boolean pour(Player player, InteractionHand hand) {
+        ItemStack held = player.getItemInHand(hand);
+        Optional<FluidStack> brought = FluidUtil.getFluidContained(held);
+        if (brought.isEmpty() && !FluidUtil.tryFillContainer(held, this.tank, Integer.MAX_VALUE, null, false).isSuccess()) return false;
+        if (this.level().isClientSide) return true;
+        Component name = this.getDisplayName(), message;
+        FluidStack old = this.tank.getFluidInTank(0);
+        if (FluidUtil.interactWithFluidHandler(player, hand, this.tank)) {
+            FluidStack now = this.tank.getFluidInTank(0);
+            message = now.isEmpty() ? Component.translatable("the_brine.tank.empty", name)
+                    : Component.translatable("the_brine.tank", name, String.format(Locale.ROOT, now.getAmount() % 1000 == 0 ? "%.0f" : "%.1f", now.getAmount() / 1000F), Tank.FULL / Tank.BUCKET, now.getHoverName());
+        } else {
+            FluidStack refused = brought.orElse(old);
+            boolean other = !old.isEmpty() && !refused.is(old.getFluid());
+            message = Component.translatable(other ? "the_brine.tank.other" : "the_brine.tank.full", name, (other ? old : refused).getHoverName());
+        }
+        player.displayClientMessage(message, true);
+        return true;
+    }
+
     /** Where it floats while it drinks this block. */
     static Vec3 above(BlockPos source) {
         return source.getBottomCenter().add(0, 0.9 + ABOVE, 0);
@@ -231,7 +261,7 @@ public class CopperBlaze extends MetalBlaze implements CopperMob, Beamer {
             if (ticks % DIP == DIP - 4) {
                 this.playSound(Content.COPPER_DIP.get(), 0.6F, 0.9F + ticks * 0.01F);
                 Vec3 at = above(this.source).subtract(0, ABOVE, 0);
-                level.sendParticles(splash(state), at.x, at.y + 0.05, at.z, 10, 0.3, 0.02, 0.3, 0.05);
+                level.sendParticles(new Droplet(fluid), at.x, at.y + 0.05, at.z, 10, 0.3, 0.02, 0.3, 0.05);
             }
         } else if (ticks == LIFT) {
             // Somebody else may have been faster.
@@ -248,10 +278,6 @@ public class CopperBlaze extends MetalBlaze implements CopperMob, Beamer {
             this.source = null;
             this.rest(4);
         }
-    }
-
-    static BlockParticleOption splash(BlockState fluid) {
-        return new BlockParticleOption(ParticleTypes.BLOCK, fluid);
     }
 
     // The stream
@@ -323,7 +349,8 @@ public class CopperBlaze extends MetalBlaze implements CopperMob, Beamer {
     }
 
     private void hose(LivingEntity victim, Fluid fluid) {
-        Drench.soak(victim, fluid);
+        // Nobody knows what it is like to stand in one that only exists in buckets.
+        if (Tank.isInWorld(fluid)) Drench.soak(victim, fluid);
         // So that they know whom to thank for it, and so does the game if the fluid is the end of them.
         if (this.tickCount % 10 == 0) victim.setLastHurtByMob(this);
         double resistance = 1 - Mth.clamp(victim.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0, 1);
@@ -388,18 +415,17 @@ public class CopperBlaze extends MetalBlaze implements CopperMob, Beamer {
     protected void show() {
         Fluid fluid = this.fluid();
         if (fluid == Fluids.EMPTY || !this.moves.is(Move.JET) || this.moves.phase() != 1) return;
-        BlockState block = fluid.defaultFluidState().createLegacyBlock();
         Vec3 from = new Vec3(0, HEART, 0), end = this.beamEnd(1), way = end.subtract(from);
-        if (block.isAir() || way.lengthSqr() < 1) return;
-        Vec3 back = way.normalize().scale(-0.12), at = this.position().add(end);
-        // It splatters where it hits, and sheds drops on the way.
-        for (int i = 0; i < 6; i++) this.spray(splash(block), at, back, 0.25);
-        for (int i = 0; i < 3; i++) this.spray(splash(block), this.position().add(from.add(way.scale(this.random.nextFloat()))), back.scale(-1), 0.06);
+        if (way.lengthSqr() < 1) return;
+        Vec3 ahead = way.normalize(), at = this.position().add(end).subtract(ahead.scale(0.15));
+        // It splatters off whatever it hits, to all sides and a little back, and sheds drops on the way.
+        for (int i = 0; i < 20; i++) this.spray(fluid, at, ahead.scale(-0.1).add(0, 0.12, 0), 0.13);
+        for (int i = 0; i < 2; i++) this.spray(fluid, this.position().add(from.add(way.scale(this.random.nextFloat()))), ahead.scale(0.25), 0.05);
     }
 
-    private void spray(BlockParticleOption drop, Vec3 at, Vec3 way, double spread) {
-        this.level().addParticle(drop, at.x + this.random.nextGaussian() * spread * 0.6, at.y + this.random.nextGaussian() * spread * 0.6, at.z + this.random.nextGaussian() * spread * 0.6,
-                way.x + this.random.nextGaussian() * spread, way.y + this.random.nextFloat() * spread, way.z + this.random.nextGaussian() * spread);
+    private void spray(Fluid fluid, Vec3 at, Vec3 way, double spread) {
+        this.level().addParticle(new Droplet(fluid), at.x + this.random.nextGaussian() * spread * 0.7, at.y + this.random.nextGaussian() * spread * 0.7, at.z + this.random.nextGaussian() * spread * 0.7,
+                way.x + this.random.nextGaussian() * spread, way.y + this.random.nextGaussian() * spread, way.z + this.random.nextGaussian() * spread);
     }
 
     // Under water

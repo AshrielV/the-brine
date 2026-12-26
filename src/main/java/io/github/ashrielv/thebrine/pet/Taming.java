@@ -2,6 +2,7 @@ package io.github.ashrielv.thebrine.pet;
 
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.entity.Flicker;
+import io.github.ashrielv.thebrine.metal.CopperBlaze;
 import io.github.ashrielv.thebrine.metal.Glint;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.MetalBlaze;
@@ -84,6 +85,9 @@ public final class Taming {
         Bond bond = Bond.of(mob);
         boolean owned = bond != null && bond.owner().equals(player.getUUID());
         boolean doused = mob instanceof Flicker flicker && flicker.isDoused();
+        // Water turns a blaze into a Flicker. The owner of one that would drink it has to sneak for that.
+        boolean drinks = mob instanceof CopperBlaze && (owned ? !stack.is(Items.WATER_BUCKET) || !player.isSecondaryUseActive() : bond == null && !stack.is(Items.WATER_BUCKET));
+        if (drinks && ((CopperBlaze) mob).pour(player, hand)) return true;
         if (stack.is(Items.WATER_BUCKET)) {
             if (doused || bond != null && !owned) return false;
             if (mob.level() instanceof ServerLevel level) {

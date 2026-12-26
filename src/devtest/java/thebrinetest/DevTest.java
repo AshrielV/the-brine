@@ -17,6 +17,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.fluids.BaseFlowingFluid;
 import net.neoforged.neoforge.fluids.FluidType;
@@ -51,6 +52,8 @@ public final class DevTest {
     }
 
     public DevTest(IEventBus modBus) {
+        // A fluid that only exists in buckets.
+        NeoForgeMod.enableMilkFluid();
         // It has no pictures.
         if (FMLEnvironment.dist.isDedicatedServer()) {
             FLUID_TYPES.register(modBus);

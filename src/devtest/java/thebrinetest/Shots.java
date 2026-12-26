@@ -478,9 +478,9 @@ String shown = "summon item_display %s 64.6 0.5 {item:{id:\"the_brine:%s\",count
                 this.add(null, 2, "setblock 0 62 0 smooth_stone");
             }
         }
-        for (String fluid : List.of("water", "lava", "milk")) {
+        for (String fluid : List.of("water", "lava", "milk", "bucketed")) {
             if (!has.test("copper_jet") && !has.test("copper_jet_" + fluid)) continue;
-            String id = fluid.equals("milk") ? "the_beyond:gellid_void" : "minecraft:" + fluid;
+            String id = fluid.equals("milk") ? "the_beyond:gellid_void" : "minecraft:" + (fluid.equals("bucketed") ? "milk" : fluid);
             this.wipe();
             this.add(null, 5, clean, "tp @s 0.5 63.3 -5.6 0 6");
             this.add(null, 12, "summon the_brine:copper_blaze -4 63.4 0.5 {Rotation:[-90f,0f],Fluid:\"%s\",FluidAmount:400}".formatted(id), "summon iron_golem 5 63 0.5 " + foe);

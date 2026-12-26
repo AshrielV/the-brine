@@ -14,6 +14,7 @@ import io.github.ashrielv.thebrine.metal.CopperFlicker;
 import io.github.ashrielv.thebrine.metal.DawnstoneBlaze;
 import io.github.ashrielv.thebrine.metal.DawnstoneFlicker;
 import io.github.ashrielv.thebrine.metal.Drench;
+import io.github.ashrielv.thebrine.metal.Droplet;
 import io.github.ashrielv.thebrine.metal.Glint;
 import io.github.ashrielv.thebrine.metal.GoldBlaze;
 import io.github.ashrielv.thebrine.metal.GoldFlicker;
@@ -232,6 +233,8 @@ public final class Content {
     public static final DeferredHolder<ParticleType<?>, Glint.Type> METAL_FLAME = PARTICLES.register("metal_flame", Glint.Type::new);
     public static final DeferredHolder<ParticleType<?>, Glint.Type> GLOW = PARTICLES.register("glow", Glint.Type::new);
     public static final DeferredHolder<ParticleType<?>, Glint.Type> FIRE_BREATH = PARTICLES.register("fire_breath", Glint.Type::new);
+    /** What the stream of a copper blaze throws around, in the colors of the fluid. */
+    public static final DeferredHolder<ParticleType<?>, Droplet.Type> DROPLET = PARTICLES.register("droplet", Droplet.Type::new);
 
     public static final DeferredHolder<MobEffect, PinnedEffect> PINNED = EFFECTS.register("pinned", PinnedEffect::new);
     public static final DeferredHolder<MobEffect, BubbledEffect> BUBBLED = EFFECTS.register("bubbled", BubbledEffect::new);

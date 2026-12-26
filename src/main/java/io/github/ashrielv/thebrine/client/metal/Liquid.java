@@ -20,6 +20,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
@@ -31,12 +32,15 @@ import org.joml.Vector3f;
 /** What a copper blaze carries and sprays, with the texture and the color of whatever fluid it is. */
 final class Liquid {
     private static final RenderType SHEET = RenderType.entityTranslucent(TextureAtlas.LOCATION_BLOCKS);
-    private static final int SIDES = 6;
+    /** Everything about the stream is made of whole pixels, as large as those of blocks. */
+    private static final int PIXELS = 16;
+    /** How many of those it flows along in a tick. */
+    private static final float FLOW = 7;
     /** How large the cube is with a single bucket in it and when it is full, in blocks. */
     private static final float SMALLEST = 0.2F, LARGEST = 0.36F;
 
     /** @param half whether only half of the texture belongs to one side of a block, as with those of flowing fluids */
-    private record Look(TextureAtlasSprite sprite, int color, int light, boolean half) {
+    record Look(TextureAtlasSprite sprite, int color, int light, boolean half) {
         float u(float u) {
             return this.sprite.getU(this.half ? u / 2 : u);
         }
@@ -49,18 +53,17 @@ final class Liquid {
     private Liquid() {
     }
 
-    private static Look look(CopperBlaze blaze, Fluid fluid, boolean flowing) {
+    /** @param glow how bright it is there in any case */
+    static Look look(BlockAndTintGetter level, BlockPos pos, Fluid fluid, boolean flowing, int glow) {
         IClientFluidTypeExtensions looks = IClientFluidTypeExtensions.of(fluid);
-        BlockPos pos = BlockPos.containing(blaze.position().add(0, CopperBlaze.HEART, 0));
         BlockState block = fluid.defaultFluidState().createLegacyBlock();
         ResourceLocation name = flowing ? looks.getFlowingTexture() : looks.getStillTexture();
         TextureAtlasSprite sprite = name == null ? null : Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(name);
         boolean known = sprite != null && !sprite.contents().name().equals(MissingTextureAtlasSprite.getLocation());
         // Some fluids are drawn like ordinary blocks.
         if (!known) sprite = Minecraft.getInstance().getBlockRenderer().getBlockModelShaper().getParticleIcon(block);
-        int tint = looks.getTintColor(fluid.defaultFluidState(), blaze.level(), pos), light = LevelRenderer.getLightColor(blaze.level(), pos);
-        // It sits in the middle of glowing rods.
-        int glow = Math.max(Math.max(LightTexture.block(light), 11), Math.max(block.getLightEmission(), fluid.getFluidType().getLightLevel()));
+        int tint = looks.getTintColor(fluid.defaultFluidState(), level, pos), light = LevelRenderer.getLightColor(level, pos);
+        glow = Math.max(Math.max(LightTexture.block(light), glow), Math.max(block.getLightEmission(), fluid.getFluidType().getLightLevel()));
         return new Look(sprite, tint >>> 24 == 0 ? tint | 0xFF000000 : tint, LightTexture.pack(glow, LightTexture.sky(light)), known && flowing);
     }
 
@@ -69,8 +72,12 @@ final class Liquid {
         Fluid fluid = blaze.fluid();
         float power = blaze.beamPower(partialTick);
         if (fluid == Fluids.EMPTY) return;
-        cube(blaze, look(blaze, fluid, false), power, partialTick, age, poseStack, buffers);
-        if (power > 0) stream(look(blaze, fluid, true), new Vec3(0, CopperBlaze.HEART, 0), blaze.beamEnd(partialTick), power, age, poseStack, buffers);
+        // It sits in the middle of glowing rods.
+        BlockPos pos = BlockPos.containing(blaze.position().add(0, CopperBlaze.HEART, 0));
+        cube(blaze, look(blaze.level(), pos, fluid, false, 11), power, partialTick, age, poseStack, buffers);
+        if (power <= 0) return;
+        Vec3 viewer = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(blaze.getPosition(partialTick));
+        stream(look(blaze.level(), pos, fluid, true, 11), new Vec3(0, CopperBlaze.HEART, 0), blaze.beamEnd(partialTick), viewer, power, age, poseStack, buffers);
     }
 
     /** What the eye sees of the rod on its way out. */
@@ -122,39 +129,74 @@ final class Liquid {
         poseStack.popPose();
     }
 
-    /** A thick stream in two layers that rushes along, bends down a little under its weight, and gets wider on the way. */
-    private static void stream(Look look, Vec3 from, Vec3 to, float power, float age, PoseStack poseStack, MultiBufferSource buffers) {
+    /**
+     * Flat like a drawing, and always turned towards the viewer. It is made of slices that are one pixel long. Each of them is moved up or down
+     * and starts and ends by whole pixels only, so that the wobble looks like it was drawn, and the picture on it flows along by whole pixels too.
+     */
+    private static void stream(Look look, Vec3 from, Vec3 to, Vec3 viewer, float power, float age, PoseStack poseStack, MultiBufferSource buffers) {
         Vec3 way = to.subtract(from);
-        float length = (float) way.length();
-        if (length < 0.2F) return;
+        double length = way.length();
+        if (length < 0.2) return;
+        Vec3 ahead = way.scale(1 / length), across = ahead.cross(viewer.subtract(from)), up = new Vec3(0, 1, 0);
+        // Right along the stream there is no such side.
+        if (across.lengthSqr() < 1.0E-4) across = ahead.cross(Math.abs(ahead.y) > 0.99 ? new Vec3(1, 0, 0) : up);
+        across = across.normalize();
+        if (across.y < 0) across = across.scale(-1);
         VertexConsumer buffer = buffers.getBuffer(SHEET);
-        Vec3 ahead = way.scale(1 / length), side = Math.abs(ahead.y) > 0.99 ? new Vec3(1, 0, 0) : ahead.cross(new Vec3(0, 1, 0)).normalize(), up = side.cross(ahead);
         PoseStack.Pose pose = poseStack.last();
-        for (int layer = 0; layer < 2; layer++) {
-            float thick = (layer == 0 ? 0.095F : 0.17F) * power, speed = layer == 0 ? 0.55F : 0.4F;
-            int color = layer == 0 ? look.color : FastColor.ARGB32.color((int) (FastColor.ARGB32.alpha(look.color) * 0.55F), look.color);
-            // Each piece shows the whole texture once, and all of them move with the stream.
-            float step = 0.5F;
-            for (float start = -step + Mth.positiveModulo(age * speed, step); start < length; start += step) {
-                float a = Math.max(start, 0), b = Math.min(start + step, length);
-                if (b <= a) continue;
-                for (int i = 0; i < SIDES; i++) {
-                    float left = Mth.TWO_PI * i / SIDES + age * 0.12F, right = left + Mth.TWO_PI / SIDES;
-                    float ul = i / (float) SIDES, ur = (i + 1) / (float) SIDES, va = 1 - (a - start) / step, vb = 1 - (b - start) / step;
-                    corner(buffer, pose, look, color, from, ahead, side, up, a, left, thick, length, age, ul, va);
-                    corner(buffer, pose, look, color, from, ahead, side, up, a, right, thick, length, age, ur, va);
-                    corner(buffer, pose, look, color, from, ahead, side, up, b, right, thick, length, age, ur, vb);
-                    corner(buffer, pose, look, color, from, ahead, side, up, b, left, thick, length, age, ul, vb);
-                }
-            }
+        int slices = Mth.ceil(length * PIXELS), flow = (int) (age * FLOW), beat = (int) age;
+        double rise = across.dot(up);
+        for (int slice = 0; slice < slices; slice++) {
+            float along = (slice + 0.5F) / PIXELS, share = along / (float) length;
+            // It hangs through a little, and waves run along it.
+            double bow = length * 0.09 * share * (1 - share), loose = Math.min(along / 2, 1);
+            float wave = Mth.sin(along * 1.9F - beat * 0.95F) * 1.5F + Mth.sin(along * 4.3F - beat * 1.7F) * 0.8F;
+            float half = (1.6F + 1.7F * Math.min(along / 5, 1)) * power;
+            double middle = bow * rise * PIXELS + wave * loose;
+            // Both edges are ragged on their own, and those frays flow along too.
+            int fray = Math.floorMod(slice - flow, 1 << 20), top = (int) Math.round(middle + half + fray(fray, 0) * loose), bottom = (int) Math.round(middle - half - fray(fray, 1) * loose);
+            if (top <= bottom) top = bottom + 1;
+            Vec3 at = from.add(ahead.scale(slice / (double) PIXELS)).add(up.subtract(across.scale(rise)).scale(bow));
+            Vec3 next = at.add(ahead.scale(1.0 / PIXELS));
+            slice(buffer, pose, look, at, next, across, bottom, bottom + 1, fray, 0.68F);
+            if (top - bottom > 2) {
+                slice(buffer, pose, look, at, next, across, bottom + 1, top - 1, fray, 0.88F);
+                slice(buffer, pose, look, at, next, across, top - 1, top, fray, 1);
+            } else if (top - bottom > 1) slice(buffer, pose, look, at, next, across, bottom + 1, top, fray, 1);
+            // Single drops fly along beside it.
+            int drop = Math.floorDiv(fray, 3), which = hash(drop, 2) % 9;
+            if (which > 1 || loose < 1) continue;
+            int off = which == 0 ? top + 1 + hash(drop, 3) % 3 : bottom - 3 - hash(drop, 3) % 3;
+            slice(buffer, pose, look, at, next, across, off, off + 2, fray, 0.9F);
         }
     }
 
-    private static void corner(VertexConsumer buffer, PoseStack.Pose pose, Look look, int color, Vec3 from, Vec3 ahead, Vec3 side, Vec3 up, float along, float angle, float thick, float length, float age, float u, float v) {
-        float share = along / length, radius = thick * (0.55F + 0.75F * Math.min(along / 6, 1)) * (1 + 0.22F * Mth.sin(along * 2.6F - age * 1.5F) + 0.12F * Mth.sin(along * 5.3F - age * 2.4F + angle));
-        Vec3 out = side.scale(Mth.cos(angle)).add(up.scale(Mth.sin(angle)));
-        Vec3 at = from.add(ahead.scale(along)).add(out.scale(radius)).add(0, length * 0.09 * share * (1 - share), 0);
-        buffer.addVertex(pose, (float) at.x, (float) at.y, (float) at.z).setColor(color).setUv(look.u(u), look.v(v)).setOverlay(OverlayTexture.NO_OVERLAY)
-                .setLight(look.light).setNormal(pose, (float) out.x, (float) out.y, (float) out.z);
+    /** Which pixels of its edge stick out: runs of a few of them, by up to two pixels. */
+    private static int fray(int pixel, int edge) {
+        int run = hash(Math.floorDiv(pixel + edge * 2, 4), edge) % 8;
+        return run < 4 ? 0 : run < 7 ? 1 : 2;
+    }
+
+    private static int hash(int number, int kind) {
+        int mixed = (number * 31 + kind) * 0x9E3779B1;
+        return (mixed ^ mixed >>> 15) * 0x85EBCA6B >>> 8;
+    }
+
+    /** One pixel along the stream and some across, with the matching pixels of the picture. */
+    private static void slice(VertexConsumer buffer, PoseStack.Pose pose, Look look, Vec3 at, Vec3 next, Vec3 across, int low, int high, int pixel, float shade) {
+        int color = look.color, column = Math.floorMod(pixel, PIXELS);
+        color = FastColor.ARGB32.color(FastColor.ARGB32.alpha(color), (int) (FastColor.ARGB32.red(color) * shade), (int) (FastColor.ARGB32.green(color) * shade), (int) (FastColor.ARGB32.blue(color) * shade));
+        // The picture must not end in the middle of it.
+        int row = Math.floorMod(low, PIXELS - (high - low) + 1);
+        float left = look.u(row / 16F), right = look.u((row + high - low) / 16F), top = look.v(1 - column / 16F), bottom = look.v(1 - (column + 1) / 16F);
+        Vec3 down = across.scale(low / (double) PIXELS), up = across.scale(high / (double) PIXELS);
+        corner(buffer, pose, look, color, at.add(down), left, top);
+        corner(buffer, pose, look, color, next.add(down), left, bottom);
+        corner(buffer, pose, look, color, next.add(up), right, bottom);
+        corner(buffer, pose, look, color, at.add(up), right, top);
+    }
+
+    private static void corner(VertexConsumer buffer, PoseStack.Pose pose, Look look, int color, Vec3 at, float u, float v) {
+        buffer.addVertex(pose, (float) at.x, (float) at.y, (float) at.z).setColor(color).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(look.light).setNormal(pose, 0, 1, 0);
     }
 }
