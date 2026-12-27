@@ -5,14 +5,15 @@ import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.client.metal.ArcParticle;
 import io.github.ashrielv.thebrine.client.metal.BronzeFire;
-import io.github.ashrielv.thebrine.client.metal.GuardNotes;
-import io.github.ashrielv.thebrine.client.metal.HumSound;
 import io.github.ashrielv.thebrine.client.metal.ChimeParticle;
 import io.github.ashrielv.thebrine.client.metal.DropletParticle;
 import io.github.ashrielv.thebrine.client.metal.GlintParticle;
+import io.github.ashrielv.thebrine.client.metal.GuardNotes;
+import io.github.ashrielv.thebrine.client.metal.HumSound;
 import io.github.ashrielv.thebrine.client.metal.MetalRenderer;
 import io.github.ashrielv.thebrine.client.metal.TuneParticle;
 import io.github.ashrielv.thebrine.client.music.Jukeboxes;
+import io.github.ashrielv.thebrine.metal.ForceField;
 import io.github.ashrielv.thebrine.metal.ZincFlicker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
@@ -62,6 +63,7 @@ public final class TheBrineClient {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> MetalRenderer.forgetAll());
         Jukeboxes.listen(NeoForge.EVENT_BUS);
         HumSound.listen(NeoForge.EVENT_BUS);
+        ForceField.viewer = () -> Minecraft.getInstance().player;
     }
 
     /** Players cannot click on what sits on them, as they would get in the way of it all the time. So this is what looking up is for. */

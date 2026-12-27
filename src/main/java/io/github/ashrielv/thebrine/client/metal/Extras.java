@@ -8,6 +8,7 @@ import io.github.ashrielv.thebrine.metal.BrassBlaze;
 import io.github.ashrielv.thebrine.metal.BrassFlicker;
 import io.github.ashrielv.thebrine.metal.BronzeBlaze;
 import io.github.ashrielv.thebrine.metal.BronzeFlicker;
+import io.github.ashrielv.thebrine.metal.ConstantanBlaze;
 import io.github.ashrielv.thebrine.metal.CopperBlaze;
 import io.github.ashrielv.thebrine.metal.CopperFlicker;
 import io.github.ashrielv.thebrine.metal.DawnstoneBlaze;
@@ -73,6 +74,7 @@ final class Extras {
             case BronzeBlaze bronze -> BronzeMotions.extras(bronze, partialTick, poseStack, buffers);
             case BrassFlicker brass -> BrassMotions.extras(brass, partialTick, poseStack, buffers);
             case BrassBlaze brass -> BrassMotions.extras(brass, partialTick, poseStack, buffers);
+            case ConstantanBlaze constantan -> ConstantanMotions.extras(constantan, partialTick, poseStack, buffers);
             default -> {
             }
         }

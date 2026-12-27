@@ -28,6 +28,8 @@
     "the_brine:bronze_flicker",
     "the_brine:brass_flicker",
     "the_brine:bronze_blaze",
-    "the_brine:brass_blaze"
+    "the_brine:brass_blaze",
+    "the_brine:constantan_flicker",
+    "the_brine:constantan_blaze"
   ]
 }

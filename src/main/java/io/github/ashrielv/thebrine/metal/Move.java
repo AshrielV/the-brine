@@ -104,7 +104,15 @@ public enum Move {
     /** Brass blaze: the rods whirl around its head and touch it, and the notes keep its friends safe. */
     HARP,
     /** Brass blaze: all of its rods hum like a tuning fork, which nobody can stand. */
-    THRUM;
+    THRUM,
+    /** Constantan Flicker: rushes ahead in a straight line and takes along whoever is in front of its shield. */
+    RAM,
+    /** Constantan Flicker: down and out without its shield, until it has squeezed out a new one. */
+    DAZE,
+    /** Constantan blaze: squeezes itself, and somewhere a wall springs up. */
+    WALL,
+    /** Constantan blaze: its walls close in on somebody and bash them up and down. */
+    CRUSH;
 
     private static final Move[] ALL = values();
 

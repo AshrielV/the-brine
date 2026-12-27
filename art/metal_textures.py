@@ -9,6 +9,7 @@ of vanilla's, but are drawn from scratch.
 <metal>_glob.png                                           a drop of it
 copper_<kind>_patina_1.png to _8.png                       the green that grows on copper under water, drawn on top
 copper_<kind>_blank.png                                    its eyes without pupils, for when it lies in pieces
+constantan_flicker_blank.png                               the same, for when it has lost its shield
 bone_blaze.png, _glow.png, _heat.png                       the charred bones of a dead one, the blue embers in them, and all of it when it
                                                            spits fire. Its skull comes from the game, so only its glow is in here
 soul_charge.png                                            the fire that it spits, in four frames
@@ -39,6 +40,7 @@ RAMPS = {
     'nickel': ('242219 48463a 737059 a8a270 cfcb9a e6e3c0 fbfae6', 'a8a270 b7b783 cdc994 dddaa6 ebecc6 f8f7e0 ffffff'.split()),
     'bronze': ('2a1b0d 543818 82592a ad7c39 cf9c52 e8c27e f8e6bd', 'b0742c cf9140 e6ab57 f4c67a fadca0 fff0cc fffbee'.split()),
     'brass': ('2e240c 5c4a1c 8f7528 c4a236 e3c04e f6df86 fff7d2', 'c4a236 e0bd45 f2d25e fbe184 fff0ad fffad6 ffffee'.split()),
+    'constantan': ('2b1512 5a2c22 8c4a3a b96a53 dd917b f3bda9 fff0e6', 'b8583f cc7256 e39278 f3b29a fcd0bd ffe9df fff8f4'.split()),
     'zinc': ('1c211b 3b423a 5e6356 868974 a3ab96 b5d1ba e4f7e2', '686c5d 999985 adbfa0 b5d1ba cfe8cf e6f8e2 ffffff'.split()),
 }
 # What copper looks like when it is exposed, weathered and oxidized, each from the dark parts to the bright ones.
@@ -203,6 +205,14 @@ def patina():
                 blank.putpixel(at, base.getpixel(white))
         save(blank, f'copper_{kind}_blank')
         save(Image.alpha_composite(pile, blank), 'oxidized_copper_pile' + ('_blaze' if kind == 'blaze' else ''), os.path.join(flicker.OUT, 'block'))
+
+
+def faint():
+    """A constantan Flicker without a fire looks like any that is out, and there is nobody behind its eyes."""
+    base, blank = Image.open(os.path.join(flicker.OUT, 'entity/flicker/flicker_doused.png')).convert('RGBA'), Image.new('RGBA', (64, 32))
+    for white, pupil in EYE_PIXELS.items():
+        for at in white, pupil: blank.putpixel(at, base.getpixel(white))
+    save(blank, 'constantan_flicker_blank')
 
 
 def spike():
@@ -445,6 +455,7 @@ def soul_charge():
 SHEET = blaze_sheet()
 for name, (ramp, heat) in RAMPS.items(): draw(name, ramp.split(), heat)
 patina()
+faint()
 spike()
 glow()
 flames()

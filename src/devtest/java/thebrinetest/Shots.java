@@ -144,9 +144,16 @@ public final class Shots {
                 "effect give @s night_vision infinite 0 true", clear);
         java.util.function.Predicate<String> has = name -> wanted.contains("") || wanted.contains(name);
         if (has.test("lineup")) {
-            List<String> summons = new ArrayList<>(List.of("tp @s 0.5 63 -7.8 0 4"));
+            int count = io.github.ashrielv.thebrine.metal.Metal.values().length;
+            List<String> summons = new ArrayList<>(List.of("tp @s 0.5 63 %s 0 4".formatted(-0.56 * count)));
             for (var metal : io.github.ashrielv.thebrine.metal.Metal.values()) {
-                double x = 9.6 - metal.ordinal() * 1.4;
+                double x = 0.5 + (count - 1) * 0.7 - metal.ordinal() * 1.4;
+                // That one needs its mind for its shield, and some room.
+                if (metal == io.github.ashrielv.thebrine.metal.Metal.CONSTANTAN) {
+                    summons.add("summon the_brine:constantan_blaze %s 64.3 3 ".formatted(x) + turned.formatted(180));
+                    summons.add("summon the_brine:constantan_flicker %s 63 0 {Rotation:[180f,0f],attributes:[{id:\"minecraft:generic.movement_speed\",base:0}]}".formatted(x - 0.45));
+                    continue;
+                }
                 summons.add("summon the_brine:%s_blaze %s 64.3 3 ".formatted(metal.getSerializedName(), x) + turned.formatted(180));
                 summons.add("summon the_brine:%s_flicker %s 63 0 ".formatted(metal.getSerializedName(), x) + turned.formatted(180));
             }
@@ -234,6 +241,7 @@ public final class Shots {
         this.planNickel(has);
         this.planBronze(has);
         this.planBrass(has);
+        this.planConstantan(has);
         if (has.test("dawnstone_comet")) {
             this.wipe();
             this.add(null, 5, "tp @s -2.4 63.8 -5 0 -4");
@@ -667,6 +675,103 @@ public final class Shots {
         float yaw = mob.yHeadRot + side;
         var ahead = net.minecraft.world.phys.Vec3.directionFromRotation(0, yaw).scale(away);
         level.players().get(0).teleportTo(level, mob.getX() + ahead.x, mob.getY() + height, mob.getZ() + ahead.z, yaw + 180, down);
+    }
+
+    private void planConstantan(java.util.function.Predicate<String> has) {
+        var constantan = io.github.ashrielv.thebrine.metal.Metal.CONSTANTAN;
+        String clean = "fill -16 63 -16 16 80 16 air replace smooth_stone", foe = "{NoAI:1b,Silent:1b,Rotation:[90f,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900}]}";
+        String slow = "attributes:[{id:\"minecraft:generic.movement_speed\",base:0}]";
+        if (has.test("constantan_look")) {
+            this.wipe();
+            this.add(null, 5, clean, "tp @s 0.5 63.3 -3.4 0 4", "time set 6000");
+            this.add("constantan_look", 40, "summon the_brine:constantan_flicker 1.6 63 0.5 {Rotation:[160f,0f],PersistenceRequired:1b," + slow + "}", "summon the_brine:constantan_blaze -0.9 63.4 0.5 {NoAI:1b,Rotation:[180f,0f]}");
+            this.add("constantan_look_night", 10, "time set 18000");
+            this.add(null, 2, "time set 6000");
+        }
+        // The shield breaks, and it gets a new one.
+        for (boolean front : new boolean[]{true, false}) {
+            String name = "constantan_daze_" + (front ? "front" : "side");
+            if (!has.test(name)) continue;
+            this.wipe();
+            this.add(null, 45, clean, "tp @s 0.5 66 -11.5 0 12", "time set 6000", "summon the_brine:constantan_flicker 0 63 0.5 {Rotation:[-90f,0f],PersistenceRequired:1b," + slow + "}", "summon iron_golem 9 63 0.5 " + foe);
+            for (int i = 0; i < 72; i++) {
+                int shot = i;
+                this.add("%s_%03d".formatted(name, i), 2, level -> {
+                    var mob = (io.github.ashrielv.thebrine.metal.ConstantanFlicker) metalMob(level, constantan, false);
+                    if (shot == 2 || shot == 4) mob.hurt(level.damageSources().mobAttack(golem(level)), shot == 2 ? 6 : 30);
+                    look(level, mob, 2.9, front ? 25 : 90, -0.7, 4);
+                });
+            }
+        }
+        // It pushes somebody into a wall, or over an edge.
+        if (has.test("constantan_ram")) {
+            this.wipe();
+            this.add(null, 5, clean, "tp @s 0.5 65.2 -7.2 0 14", "time set 6000", "fill 6 63 -3 7 66 4 smooth_stone");
+            this.add(null, 45, "summon the_brine:constantan_flicker -5 63 0.5 {Rotation:[-90f,0f],PersistenceRequired:1b}", "summon husk 1 63 0.5 {Silent:1b,PersistenceRequired:1b,Rotation:[90f,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900},{id:\"minecraft:generic.movement_speed\",base:0}]}");
+            for (int i = 0; i < 70; i++) this.add("constantan_ram_%03d".formatted(i), 2, level -> metalMob(level, constantan, false).setTarget(level.getEntities(EntityType.HUSK, husk -> true).get(0)));
+            this.add(null, 2, clean);
+        }
+        for (Object[] scene : new Object[][]{{"wall", 1, 26, 3.4}, {"crush", 2, 80, 3.4}}) for (boolean front : new boolean[]{true, false}) {
+            String name = "constantan_" + scene[0] + (front ? "_front" : "_side");
+            if (!has.test(name) && !has.test("constantan_" + scene[0])) continue;
+            boolean wall = scene[0].equals("wall");
+            this.wipe();
+            this.add(null, wall ? 14 : 212, level -> {
+                metalMob(level, constantan, true).setTarget(golem(level));
+            }, clean, "tp @s 0.5 66 -11.5 0 12", "time set 6000", "summon the_brine:constantan_blaze 0 63 0.5 {Rotation:[-90f,0f]," + slow + "}", "summon iron_golem 9 63 0.5 " + foe);
+            for (int i = 0; i < (int) scene[2]; i++) {
+                int shot = i;
+                this.add("%s_%03d".formatted(name, i), (int) scene[1], level -> {
+                    var mob = metalMob(level, constantan, true);
+                    mob.setTarget(golem(level));
+                    if (wall && shot == 1) force((io.github.ashrielv.thebrine.metal.MetalMob) mob, io.github.ashrielv.thebrine.metal.Move.WALL);
+                    look(level, mob, (double) scene[3], front ? 25 : 90, -0.55, 0);
+                });
+            }
+        }
+        // All of it from afar: the walls, how they close in, and the bashing, with and without a ceiling.
+        for (String name : List.of("constantan_cage", "constantan_ceiling", "constantan_cage_night")) if (has.test(name)) {
+            this.wipe();
+            this.add(null, 5, clean, "tp @s 1.5 65.4 -7.4 0 12", "time set " + (name.endsWith("night") ? 18000 : 6000));
+            if (name.endsWith("ceiling")) this.add(null, 2, "fill 1 67 -2 7 67 3 smooth_stone");
+            this.add(null, 5, level -> metalMob(level, constantan, true).setTarget(level.getEntities(EntityType.HUSK, husk -> true).get(0)), "summon the_brine:constantan_blaze -3.5 63 0.5 {Rotation:[-90f,0f]," + slow + "}",
+                    "summon husk 4 63 0.5 {Silent:1b,PersistenceRequired:1b,Rotation:[90f,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900},{id:\"minecraft:generic.movement_speed\",base:0}]}");
+            for (int i = 0; i < 118; i++) this.add("%s_%03d".formatted(name, i), i < 50 ? 4 : 2, level -> metalMob(level, constantan, true).setTarget(level.getEntities(EntityType.HUSK, husk -> true).get(0)));
+            this.add(null, 2, clean, "time set 6000");
+        }
+        if (has.test("constantan_fort")) {
+            this.wipe();
+            this.add(null, 5, clean, "tp @s 1.5 65.4 -7.4 0 12", "time set 6000");
+            this.add(null, 5, "summon the_brine:constantan_blaze -1 63 0.5 {Rotation:[-90f,0f],Health:6f}", "summon iron_golem 6 63 0.5 " + foe);
+            for (int i = 0; i < 40; i++) {
+                int shot = i;
+                this.add("constantan_fort_%03d".formatted(i), 4, level -> {
+                    metalMob(level, constantan, true).setTarget(golem(level));
+                    // Somebody breaks one of them.
+                    if (shot == 30) level.getEntities(Content.FORCE_FIELD.get(), field -> field.side() == net.minecraft.core.Direction.NORTH).get(0).hurt(level.damageSources().mobAttack(golem(level)), 20);
+                });
+            }
+        }
+        // The real thing: a player who moves on their own computer gets pushed into a wall, and suffocates, and is walled in.
+        if (has.test("constantan_player")) {
+            this.wipe();
+            this.add(null, 5, clean, "fill 6 63 -4 7 66 5 smooth_stone", "tp @s 2.5 63 0.5 90 0", "gamemode survival", "effect clear @s", "time set 6000", "gamerule naturalRegeneration false");
+            this.add(null, 45, "summon the_brine:constantan_flicker -4 63 0.5 {Rotation:[-90f,0f],PersistenceRequired:1b}");
+            for (int i = 0; i < 60; i++) this.add("constantan_player_%03d".formatted(i), 3, level -> {
+                Player player = level.players().get(0);
+                metalMob(level, constantan, false).setTarget(player);
+                DevTest.LOG.info("PLAYER at {} {} {}, health {}, in a wall: {}", player.getX(), player.getY(), player.getZ(), player.getHealth(), player.isInWall());
+            });
+            this.add(null, 5, clean, "effect give @s instant_health 1 10");
+            this.wipe();
+            this.add(null, 5, "tp @s 2.5 63 0.5 90 0", "summon the_brine:constantan_blaze -5 63 0.5 {Rotation:[-90f,0f]," + slow + "}");
+            for (int i = 0; i < 110; i++) this.add("constantan_player_%03d".formatted(i + 60), 3, level -> {
+                Player player = level.players().get(0);
+                metalMob(level, constantan, true).setTarget(player);
+                DevTest.LOG.info("PLAYER at {} {} {}, health {}, on {}", player.getX(), player.getY(), player.getZ(), player.getHealth(), player.getVehicle());
+            });
+            this.add(null, 5, "gamemode spectator", "gamerule naturalRegeneration true");
+        }
     }
 
     private void planBrass(java.util.function.Predicate<String> has) {

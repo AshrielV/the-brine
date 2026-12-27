@@ -1,6 +1,8 @@
 package io.github.ashrielv.thebrine.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import io.github.ashrielv.thebrine.metal.Drench;
+import io.github.ashrielv.thebrine.metal.ForceField;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
@@ -39,6 +41,12 @@ abstract class EntityMixin {
 
     @Shadow
     public abstract float getBbHeight();
+
+    /** Walls of force are only in the way of some. */
+    @ModifyReturnValue(method = "canCollideWith", at = @At("RETURN"))
+    private boolean theBrine$passThrough(boolean collides, Entity other) {
+        return collides && !(other instanceof ForceField field && !field.stops((Entity) (Object) this));
+    }
 
     /** The game has just measured how deep they are in every fluid around them. Everything else follows from that: burning, going out, getting hurt by water. */
     @Inject(method = "updateFluidHeightAndDoFluidPushing(Lnet/minecraft/tags/TagKey;D)Z",

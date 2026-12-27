@@ -92,7 +92,7 @@ With [Legendary Survival Overhaul](https://www.curseforge.com/minecraft/mc-mods/
 
 ## Metal Flickers and blazes
 
-![The Flickers and blazes of lead, platinum, gold, iron, dawnstone, silver, copper, tin, zinc, aluminum, electrum, nickel, bronze and brass](docs/metals.png)
+![The Flickers and blazes of lead, platinum, gold, iron, dawnstone, silver, copper, tin, zinc, aluminum, electrum, nickel, bronze, brass and constantan](docs/metals.png)
 
 These need a mod with molten metals. [Embers Re-Ignited](https://www.curseforge.com/minecraft/mc-mods/embers-re-ignited) has all of them, but any other mod does as well if its fluids have the usual tags, such as `#c:molten_copper`. Without molten metal, they only come from spawn eggs.
 
@@ -100,7 +100,7 @@ These need a mod with molten metals. [Embers Re-Ignited](https://www.curseforge.
 - **Blaze:** feed your Flicker 10 buckets of the same molten metal. It does not matter whether it has bathed before. A bucket of another metal, or of lava, starts the count anew.
 - **Back:** a bucket of water turns a metal blaze into a Flicker of the same metal. Sneak for that with your own [copper](#copper) one.
 
-They never turn up in the wild, and metal blazes do not cool down outside the Nether. Everything else about [taming](#taming-one) and the [cold](#cold) stays the same, except that [copper](#copper), [tin](#tin), [zinc](#zinc), [aluminum](#aluminum), [electrum](#electrum), [nickel](#nickel), [bronze](#bronze) and [brass](#brass) have their own ways.
+They never turn up in the wild, and metal blazes do not cool down outside the Nether. Everything else about [taming](#taming-one) and the [cold](#cold) stays the same, except that [copper](#copper), [tin](#tin), [zinc](#zinc), [aluminum](#aluminum), [electrum](#electrum), [nickel](#nickel), [bronze](#bronze), [brass](#brass) and [constantan](#constantan) have their own ways.
 
 ![An attack of each of them](docs/metal_attacks.png)
 
@@ -120,6 +120,7 @@ They never turn up in the wild, and metal blazes do not cool down outside the Ne
 | **Nickel** | 14 | Stays far away and hits you with two of its rods, on magnetic tethers up to 24 blocks long. 3 damage each. If you hide behind a shield, they come from two sides at once. |
 | **Bronze** | 20 | Waits behind a cross of two rods and stops every blow from the front. Then no weapon of yours is ready for 3 seconds, and it slams you away for 4 damage, and 4 more if you hit a wall. |
 | **Brass** | 12 | Never attacks. It hops about and plays a chime, a flute and a whistle that heal and strengthen its friends, and wither or blind its enemies. Alone, it runs. |
+| **Constantan** | 14 | Sits in a cube of force that takes 20 damage, and only moves in straight lines. It pushes you into walls, where you suffocate, or off cliffs. |
 
 | | Health | Blaze |
 |---|---|---|
@@ -137,6 +138,7 @@ They never turn up in the wild, and metal blazes do not cool down outside the Ne
 | **Nickel** | 26 | Pulls iron things and whole blocks to itself, keeps up to six of them in orbit, and shoots them at you. A sword hits as hard as it does in your hand, a block as hard as it is to mine. With nothing magnetic around it fights like the Flicker, with three rods. |
 | **Bronze** | 28 | Does not fight. It sends all monsters around it at you and keeps them from hurting each other. If there are fewer than 10, skeletons rise from the ground. |
 | **Brass** | 24 | Rings like a bell, and everyone from up to 48 blocks around comes for you. Its harp gives them notes that each stop a hit. Its hum is unbearable: Slowness IV, Blindness and Wither for up to 8 seconds. |
+| **Constantan** | 24 | Puts up walls of force around you, one every 2 seconds. Then they close in on you and bash you against the ground and the ceiling, 3 damage each time. |
 
 Wild gold and brass ones help the monsters around them, tamed ones help you and your pets.
 
@@ -288,11 +290,27 @@ Bosses, wardens, elder guardians, shulkers, and mobs that are too big for the ca
 
 **Its harp protects.** Up to six friends within 20 blocks get a golden note that floats above their heads for a minute. It stops the next hit completely, and breaks like a string. Only a hit by somebody uses it up, or an explosion, but not a fall or fire.
 
-**Its hum is for one alone.** All of its rods stand still and shake. As long as it hums, for up to 8 seconds, its target has Slowness IV, Blindness and Wither. Get out of its sight, or 21 blocks away, and it is over.
+**Its hum is for one alone.** All of its rods stand still and shake. As long as it hums, for up to 8 seconds, its target has Slowness IV, Blindness and Wither. Hit it, get out of its sight, or get 21 blocks away, and it is over.
 
 **The undead** get Poison II instead of Regeneration, and this one time it heals them.
 
 **Both love music.** They nod to the beat of any jukebox within 24 blocks, and a blaze sings along in the voice of a tin can. That works with the discs of every mod, as it sings whatever the jukebox plays. Up to three of them sing at once.
+
+### Constantan
+
+![A constantan Flicker pushes a husk into a wall and lies on the ground without its cube, a blaze walls in a husk and bashes it, and hides behind its own walls](docs/constantan.png)
+
+**A Flicker lives in a cube of force.** Friends walk right through it. For everyone else it is solid, and it takes their blows and shots. It breaks after 20 damage, but fire and lightning do nothing to it.
+
+**It pushes.** It only moves in straight lines and turns on the spot. When it squeezes its rods together, it is about to shoot toward you, and it picks a side from which there is a wall, a cliff or lava behind you. It pushes you right into the blocks, holds you there for up to 3 seconds, and backs off. The push itself does no damage.
+
+**Break the cube,** and the Flicker drops to the ground for 2 seconds. Then it slowly rises, shakes its head, and squeezes until its fire is lit again. All of that takes 6 seconds, and then the cube is back.
+
+**A blaze walls you in.** The first wall, 3 by 3 blocks, comes between you and itself, and the others around you and on top. Each takes a short squeeze. Friends walk through them, too. A wall breaks after 10 damage, and again fire and lightning do nothing.
+
+**Then the walls close in** until they fit you like a box, and jerk you up and down six times. If there is a low ceiling, you hit your head on that as well. Breaking any of the walls sets you free, at any time. Bosses, Wardens and those that are too big are only held for 3 seconds.
+
+**Badly hurt, it hides** behind its own walls, or closes the tunnel between you with a single one if that is narrow enough. It regains 1 health every 1.5 seconds and comes out again at 70%.
 
 ### Drops
 
@@ -326,7 +344,7 @@ To change what they drop, override the files in `data/the_brine/loot_table/entit
 
 ## Building
 
-`./gradlew build` writes the jar to `build/libs`. `./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests runMetalmoreTests runFluidsTests runPetsTests runCopperTests runTinTests runZincTests runAluminumTests runElectrumTests runNickelTests runBronzeTests runBrassTests` checks behavior, world generation and spawning on test servers. `./gradlew runAlexscavesTests` checks the game with Alex's Caves, once that mod and Citadel are in `run/alexscaves-tests/mods`, and `./gradlew runSurvivalTests` the one with Legendary Survival Overhaul in `run/survival-tests/mods`. `./gradlew runEmbersTests` needs Embers Re-Ignited, Create, Create Vintage, Create Crafts & Additions, and Soul Fire'd with Prometheus and Cobweb in `run/embers-tests/mods`, and `./gradlew runBeyondTests` The Beyond in `run/beyond-tests/mods`. `./gradlew runShots`, `runFlickerShots` and `runMetalShots` take screenshots in a real client. `art` has the scripts that made the animations, the textures and sounds of the Flicker, the textures of the metal ones, the pile and the bonk of the copper ones, and the sounds of the tin ones.
+`./gradlew build` writes the jar to `build/libs`. `./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests runMetalmoreTests runFluidsTests runPetsTests runCopperTests runTinTests runZincTests runAluminumTests runElectrumTests runNickelTests runBronzeTests runBrassTests runConstantanTests` checks behavior, world generation and spawning on test servers. `./gradlew runAlexscavesTests` checks the game with Alex's Caves, once that mod and Citadel are in `run/alexscaves-tests/mods`, and `./gradlew runSurvivalTests` the one with Legendary Survival Overhaul in `run/survival-tests/mods`. `./gradlew runEmbersTests` needs Embers Re-Ignited, Create, Create Vintage, Create Crafts & Additions, and Soul Fire'd with Prometheus and Cobweb in `run/embers-tests/mods`, and `./gradlew runBeyondTests` The Beyond in `run/beyond-tests/mods`. `./gradlew runShots`, `runFlickerShots` and `runMetalShots` take screenshots in a real client. `art` has the scripts that made the animations, the textures and sounds of the Flicker, the textures of the metal ones, the pile and the bonk of the copper ones, and the sounds of the tin ones.
 
 ## Credits and license
 

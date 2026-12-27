@@ -8,8 +8,9 @@ import io.github.ashrielv.thebrine.entity.Flicker;
 import io.github.ashrielv.thebrine.metal.AluminumBlaze;
 import io.github.ashrielv.thebrine.metal.BoneBlaze;
 import io.github.ashrielv.thebrine.metal.CopperBlaze;
-import io.github.ashrielv.thebrine.metal.Metal;
+import io.github.ashrielv.thebrine.metal.ForceField;
 import io.github.ashrielv.thebrine.metal.GuardNote;
+import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.Orders;
 import io.github.ashrielv.thebrine.metal.Raised;
 import io.github.ashrielv.thebrine.metal.Strength;
@@ -82,6 +83,7 @@ public final class TheBrine {
         Orders.listen(NeoForge.EVENT_BUS);
         Raised.listen(NeoForge.EVENT_BUS);
         GuardNote.listen(NeoForge.EVENT_BUS);
+        ForceField.listen(NeoForge.EVENT_BUS);
     }
 
     public static ResourceLocation id(String path) {

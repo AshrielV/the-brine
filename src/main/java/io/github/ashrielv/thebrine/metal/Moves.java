@@ -48,7 +48,11 @@ public final class Moves {
     }
 
     void start(Move move) {
-        this.set(move, 0, (this.data.get(this.key) >> COUNT) + 1);
+        this.start(move, 0);
+    }
+
+    void start(Move move, int phase) {
+        this.set(move, phase, (this.data.get(this.key) >> COUNT) + 1);
     }
 
     void nextPhase() {

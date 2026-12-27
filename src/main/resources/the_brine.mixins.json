@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "BlazeMixin",
+    "BoatMixin",
     "EntityMixin",
     "LevelMixin",
     "LivingEntityMixin",
@@ -12,6 +13,8 @@
     "MonsterMixin",
     "PlayerMixin",
     "PoisonMobEffectMixin",
+    "ProjectileMixin",
+    "ServerGamePacketListenerImplMixin",
     "StructureStartMixin"
   ],
   "client": [

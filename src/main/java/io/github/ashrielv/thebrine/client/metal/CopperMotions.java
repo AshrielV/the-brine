@@ -249,8 +249,13 @@ final class CopperMotions {
         now.blend = 5;
     }
 
+    /** Where a part of a Flicker lies when it is on the ground. The head comes after the rods. */
+    static Pose.Part lying(int part) {
+        return part == FLICKER_RODS.length ? head(FLICKER_HEAD, SMALL) : FLICKER_RODS[part].in(SMALL);
+    }
+
     /** Lets go, tumbles, and bounces once where it lands. */
-    private static void fall(Pose.Part part, Pose.Part end, float since, int seed) {
+    static void fall(Pose.Part part, Pose.Part end, float since, int seed) {
         float drop = Ease.part(since, 0, 7), slide = Ease.smooth(since, 0, 9), bounce = Mth.sin(Ease.part(since, 7, 12) * Mth.PI) * 1.6F;
         float height = Mth.lerp(drop * drop, part.at.y, end.at.y) - bounce, tumble = (1 - Ease.out(since, 0, 11)) * (seed % 2 == 0 ? 2.6F : -2.6F);
         part.mix(end, slide);

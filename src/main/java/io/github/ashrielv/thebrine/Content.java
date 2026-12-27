@@ -20,6 +20,8 @@ import io.github.ashrielv.thebrine.metal.BronzeCross;
 import io.github.ashrielv.thebrine.metal.BronzeFlicker;
 import io.github.ashrielv.thebrine.metal.BronzeRod;
 import io.github.ashrielv.thebrine.metal.Chime;
+import io.github.ashrielv.thebrine.metal.ConstantanBlaze;
+import io.github.ashrielv.thebrine.metal.ConstantanFlicker;
 import io.github.ashrielv.thebrine.metal.CopperBlaze;
 import io.github.ashrielv.thebrine.metal.CopperFlicker;
 import io.github.ashrielv.thebrine.metal.DawnstoneBlaze;
@@ -30,6 +32,7 @@ import io.github.ashrielv.thebrine.metal.ElectrumBlaze;
 import io.github.ashrielv.thebrine.metal.ElectrumFlicker;
 import io.github.ashrielv.thebrine.metal.ElectrumRod;
 import io.github.ashrielv.thebrine.metal.FirstOfTag;
+import io.github.ashrielv.thebrine.metal.ForceField;
 import io.github.ashrielv.thebrine.metal.Glint;
 import io.github.ashrielv.thebrine.metal.GoldBlaze;
 import io.github.ashrielv.thebrine.metal.GoldFlicker;
@@ -153,6 +156,7 @@ public final class Content {
         metal(Metal.NICKEL, NickelFlicker::new, NickelBlaze::new);
         metal(Metal.BRONZE, BronzeFlicker::new, BronzeBlaze::new);
         metal(Metal.BRASS, BrassFlicker::new, BrassBlaze::new);
+        metal(Metal.CONSTANTAN, ConstantanFlicker::new, ConstantanBlaze::new);
     }
 
     public static final DeferredHolder<EntityType<?>, EntityType<MoltenGlob>> MOLTEN_GLOB = projectile("molten_glob", MoltenGlob::new, 0.5F);
@@ -179,6 +183,10 @@ public final class Content {
     public static final DeferredHolder<EntityType<?>, EntityType<BoneBlaze>> BONE_BLAZE = ENTITIES.register("bone_blaze", id ->
             EntityType.Builder.of(BoneBlaze::new, MobCategory.MONSTER).sized(0.6F, 1.8F).eyeHeight(1.53F).fireImmune().clientTrackingRange(8).build(id.toString()));
     public static final DeferredHolder<EntityType<?>, EntityType<SoulCharge>> SOUL_CHARGE = projectile("soul_charge", SoulCharge::new, 0.35F);
+
+    /** Its size changes all the time, this is only what it starts with. */
+    public static final DeferredHolder<EntityType<?>, EntityType<ForceField>> FORCE_FIELD = ENTITIES.register("force_field", id ->
+            EntityType.Builder.<ForceField>of(ForceField::new, MobCategory.MISC).sized(1, 1).fireImmune().clientTrackingRange(8).updateInterval(1).noSummon().noSave().build(id.toString()));
 
     public static final DeferredItem<Item> BRINE_SPAWN_EGG = ITEMS.register("brine_spawn_egg", () ->
             new DeferredSpawnEggItem(BRINE, 0x03CDFF, 0x00CC99, new Item.Properties()));
@@ -339,6 +347,15 @@ public final class Content {
     public static final DeferredHolder<SoundEvent, SoundEvent> BRASS_SNAP = sound("entity.metal_flicker.brass_snap");
     public static final DeferredHolder<SoundEvent, SoundEvent> BRASS_TIGHTEN = sound("entity.metal_flicker.brass_tighten");
     public static final DeferredHolder<SoundEvent, SoundEvent> BRASS_THRUM = sound("entity.metal_flicker.brass_thrum");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CONSTANTAN_SQUEEZE = sound("entity.metal_flicker.constantan_squeeze");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CONSTANTAN_SPRING = sound("entity.metal_flicker.constantan_spring");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CONSTANTAN_HIT = sound("entity.metal_flicker.constantan_hit");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CONSTANTAN_SHATTER = sound("entity.metal_flicker.constantan_shatter");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CONSTANTAN_RUSH = sound("entity.metal_flicker.constantan_rush");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CONSTANTAN_FAINT = sound("entity.metal_flicker.constantan_faint");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CONSTANTAN_RATTLE = sound("entity.metal_flicker.constantan_rattle");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CONSTANTAN_SHRINK = sound("entity.metal_flicker.constantan_shrink");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CONSTANTAN_SLAM = sound("entity.metal_flicker.constantan_slam");
     public static final DeferredHolder<SoundEvent, SoundEvent> BONE_RASP = sound("entity.bone_blaze.rasp");
     public static final DeferredHolder<SoundEvent, SoundEvent> BONE_HURT = sound("entity.bone_blaze.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> BONE_CRUMBLE = sound("entity.bone_blaze.crumble");
@@ -431,6 +448,8 @@ public final class Content {
 
     /** A wall in the way of somebody whom a bronze Flicker has sent flying, and the blue fire of a bone blaze. */
     public static final ResourceKey<DamageType> SLAMMED = ResourceKey.create(Registries.DAMAGE_TYPE, TheBrine.id("slammed"));
+    /** The ground and the ceiling, for somebody in the hands of a constantan blaze. */
+    public static final ResourceKey<DamageType> BASHED = ResourceKey.create(Registries.DAMAGE_TYPE, TheBrine.id("bashed"));
     public static final ResourceKey<DamageType> SOUL_CHARGE_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, TheBrine.id("soul_charge"));
 
     /** What a zinc Flicker takes in for somebody else. */
@@ -440,6 +459,8 @@ public final class Content {
     public static final TagKey<EntityType<?>> TOO_BIG_TO_GUARD = TagKey.create(Registries.ENTITY_TYPE, TheBrine.id("too_big_to_guard"));
     public static final TagKey<EntityType<?>> CANNOT_BE_CAGED = TagKey.create(Registries.ENTITY_TYPE, TheBrine.id("cannot_be_caged"));
     public static final TagKey<EntityType<?>> CANNOT_BE_BATTED = TagKey.create(Registries.ENTITY_TYPE, TheBrine.id("cannot_be_batted"));
+    /** What walls of force do not mind: fire and lightning. */
+    public static final TagKey<DamageType> CANNOT_HURT_FORCE_FIELDS = TagKey.create(Registries.DAMAGE_TYPE, TheBrine.id("cannot_hurt_force_fields"));
     /** Who does not care what a bronze blaze wants, and is not afraid of it either. */
     public static final TagKey<EntityType<?>> CANNOT_BE_COMMANDED = TagKey.create(Registries.ENTITY_TYPE, TheBrine.id("cannot_be_commanded"));
 

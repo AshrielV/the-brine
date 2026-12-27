@@ -143,6 +143,11 @@ public final class EmbersTests {
         bathe(helper, 61, Metal.BRASS);
     }
 
+    @GameTest(template = "pad", timeoutTicks = 500)
+    public static void constantanBath(GameTestHelper helper) {
+        bathe(helper, 62, Metal.CONSTANTAN);
+    }
+
     /** With Soul Fire'd the blue fire of a bone blaze is the real one. */
     @GameTest(template = "pad", timeoutTicks = 400)
     public static void soulFire(GameTestHelper helper) {
@@ -369,6 +374,7 @@ public final class EmbersTests {
                     case NICKEL -> item("vintage:nickel_rod");
                     case BRONZE -> item("vintage:bronze_rod");
                     case BRASS -> item("createaddition:brass_rod");
+                    case CONSTANTAN -> item("vintage:constantan_rod");
                     // Vintage 1.6.5 has pictures of a platinum and an aluminum rod, but not the rods.
                     case PLATINUM, ALUMINUM, DAWNSTONE -> MetalTests.strangeRod(metal, mob);
                 };

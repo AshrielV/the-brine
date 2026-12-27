@@ -5,6 +5,7 @@ import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.entity.Flicker;
 import io.github.ashrielv.thebrine.metal.BoneBlaze;
+import io.github.ashrielv.thebrine.metal.ConstantanFlicker;
 import io.github.ashrielv.thebrine.metal.CopperMob;
 import io.github.ashrielv.thebrine.metal.ElectrumFlicker;
 import io.github.ashrielv.thebrine.metal.IronFlicker;
@@ -49,6 +50,7 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
         this(context, MetalModel.LAYER, metal.getSerializedName() + (flicker ? "_flicker" : "_blaze"), flicker, flicker, rods, animation);
         String name = "textures/entity/metal/" + metal.getSerializedName() + (flicker ? "_flicker" : "_blaze");
         if (metal == Metal.COPPER) this.addLayer(new Patina<>(this, name));
+        if (metal == Metal.CONSTANTAN && flicker) this.addLayer(new Rekindled<>(this, name));
         if (metal == Metal.NICKEL) this.addLayer(new Shine<>(this));
         if (metal == Metal.ZINC && flicker) RidingBars.bake(context.bakeLayer(MetalModel.LAYER));
     }
@@ -85,6 +87,7 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
         event.registerEntityRenderer(Content.BRONZE_ROD.get(), BronzeRodRenderer::new);
         event.registerEntityRenderer(Content.BONE_BLAZE.get(), MetalRenderer::bones);
         event.registerEntityRenderer(Content.SOUL_CHARGE.get(), SoulChargeRenderer::new);
+        event.registerEntityRenderer(Content.FORCE_FIELD.get(), ForceFieldRenderer::new);
     }
 
     public static void registerModel(EntityRenderersEvent.RegisterLayerDefinitions event) {
@@ -99,7 +102,7 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
 
     @Override
     public ResourceLocation getTextureLocation(T mob) {
-        return isDoused(mob) ? DOUSED : this.texture;
+        return isDoused(mob) || mob instanceof ConstantanFlicker constantan && ConstantanMotions.fire(constantan, 0) < 1 ? DOUSED : this.texture;
     }
 
     private static boolean isDoused(Mob mob) {
@@ -113,7 +116,11 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
 
     /** How much of its glow is left, from 0 to 1. */
     private static float brightness(Mob mob, float partialTick) {
-        return mob instanceof ElectrumFlicker electrum ? 0.45F + 0.55F * electrum.glow(partialTick) : 1 - oxidation(mob);
+        return switch (mob) {
+            case ElectrumFlicker electrum -> 0.45F + 0.55F * electrum.glow(partialTick);
+            case ConstantanFlicker constantan -> ConstantanMotions.fire(constantan, partialTick);
+            default -> 1 - oxidation(mob);
+        };
     }
 
     private static float presence(Mob mob, float partialTick) {
@@ -183,6 +190,26 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
             // The next spots fade in.
             if (full < STAGES) this.getParentModel().draw(poseStack, buffers.getBuffer(this.stages[full]), real, overlay, FastColor.ARGB32.color((int) (255 * (stage - full)), -1), MetalModel.Pass.NORMAL);
             if (CopperMotions.isBlank(mob)) this.getParentModel().draw(poseStack, buffers.getBuffer(this.blank), real, overlay, -1, MetalModel.Pass.NORMAL);
+        }
+    }
+
+    /** A constantan Flicker without a fire: nobody looks out of its eyes at first, and its metal only comes back with the fire. */
+    private static class Rekindled<T extends Mob & MetalMob> extends RenderLayer<T, MetalModel<T>> {
+        private final RenderType blank, metal;
+
+        Rekindled(MetalRenderer<T> renderer, String name) {
+            super(renderer);
+            this.blank = RenderType.entityCutoutNoCull(TheBrine.id(name + "_blank.png"));
+            this.metal = RenderType.entityTranslucent(TheBrine.id(name + ".png"));
+        }
+
+        @Override
+        public void render(PoseStack poseStack, MultiBufferSource buffers, int light, T mob, float limbSwing, float limbSwingAmount, float partialTick, float age, float headYaw, float headPitch) {
+            if (mob.isInvisible() || !(mob instanceof ConstantanFlicker flicker)) return;
+            int overlay = LivingEntityRenderer.getOverlayCoords(mob, 0);
+            float fire = ConstantanMotions.fire(flicker, partialTick);
+            if (ConstantanMotions.isBlank(flicker)) this.getParentModel().draw(poseStack, buffers.getBuffer(this.blank), light, overlay, -1, MetalModel.Pass.NORMAL);
+            else if (fire > 0 && fire < 1) this.getParentModel().draw(poseStack, buffers.getBuffer(this.metal), light, overlay, FastColor.ARGB32.color((int) (255 * fire), -1), MetalModel.Pass.NORMAL);
         }
     }
 
