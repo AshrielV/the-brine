@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5.0
 
 - Tin Flickers and Tin Blazes, from molten tin. They throw their rods, which roll back to them on their own, and fall to pieces instead of dying as long as they have more than one rod.
 - Tin Blazes have a shriek that weakens players and makes their rods twice as fast. Tame ones send out their rods to fetch items for their owner.

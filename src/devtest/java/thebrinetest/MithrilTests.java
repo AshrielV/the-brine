@@ -272,7 +272,8 @@ public final class MithrilTests {
             player.setYHeadRot(yaw);
             player.setYBodyRot(yaw);
             if (flicker.moves().is(Move.SIDESTEP) && flicker.moves().ticks() == 1) dashes[part < 6 ? 0 : 1]++;
-            lost[0] += lost(player);
+            // What it has begun before they turned does not count.
+            if (time % 70 > 14) lost[0] += lost(player);
             player.setHealth(player.getMaxHealth());
             if (time % 70 < 69) return false;
             DevTest.LOG.info("Player turned {} degrees away from it: lost {}, dashes {}", off, lost[0], dashes);
