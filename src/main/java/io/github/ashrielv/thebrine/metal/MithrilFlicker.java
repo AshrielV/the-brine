@@ -13,6 +13,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileDeflection;
 import net.minecraft.world.level.Level;
@@ -22,7 +23,8 @@ import javax.annotation.Nullable;
 
 /**
  * A fencer. Nothing that somebody strikes or shoots at it with gets through its {@link MithrilGuard guard}, and whoever strikes it has its rod
- * between their ribs right away. It stays close, and dashes around its target to get behind them.
+ * between their ribs right away. Of its own accord it only strikes at those who do not look its way: it stays close, dashes around its target, and
+ * stabs as soon as it is beside or behind them.
  */
 public class MithrilFlicker extends MetalFlicker implements MithrilMob {
     private static final EntityDataAccessor<Integer> GUARD = SynchedEntityData.defineId(MithrilFlicker.class, EntityDataSerializers.INT);
@@ -36,13 +38,17 @@ public class MithrilFlicker extends MetalFlicker implements MithrilMob {
     private static final double REACH = 2.9, LUNGE = 4.2;
     /** Blocks per tick, and how far it goes around somebody in one dash at most. */
     private static final double DASH_PACE = 0.66;
+    /** How far it has to be from where its target looks to strike of its own accord, in radians. */
+    private static final double FLANK = Math.PI / 2;
+    /** Monsters and the like never take their eyes off it. But they cannot follow a dash that fast, so for this many ticks after one it strikes them anyway. */
+    private static final int OPENING = 12;
     private static final int REST = 22;
 
     private final MithrilGuard guard = new MithrilGuard(this, GUARD);
     /** Whom it stabs. */
     @Nullable
     private LivingEntity foe;
-    private int dashRest, side = 1, sideTicks;
+    private int dashRest, opening, side = 1, sideTicks;
     /** How far around its target it gets in each tick of the dash, in radians, and how far from them that ends. */
     private double turn, close;
 
@@ -90,14 +96,14 @@ public class MithrilFlicker extends MetalFlicker implements MithrilMob {
         double gap = Kick.gap(this, target), around = around(target, this.position()), off = wrap(behind(target) - around);
         boolean back = Math.abs(off) < 0.9;
         if (sees && !this.isDoused() && gap < REACH + 0.6) {
+            if (this.isReady() && gap < REACH - 0.3 && (Math.PI - Math.abs(off) >= FLANK || this.opening > 0)) {
+                this.stab(target, Move.JAB);
+                return;
+            }
             if (!back && this.dashRest <= 0 && (this.onGround() || this.isBathing()) && this.plan(target, around, off)) {
                 this.getNavigation().stop();
                 this.moves.start(Move.SIDESTEP);
                 this.playSound(Content.MITHRIL_DASH.get(), 0.9F, 0.95F + this.random.nextFloat() * 0.1F);
-                return;
-            }
-            if (this.isReady() && gap < REACH - 0.3) {
-                this.stab(target, Move.JAB);
                 return;
             }
         }
@@ -158,6 +164,7 @@ public class MithrilFlicker extends MetalFlicker implements MithrilMob {
             if (target != null && ticks < DASH_END) return;
             this.moves.end();
             this.dashRest = 14 + this.random.nextInt(16);
+            if (!(target instanceof Player)) this.opening = OPENING;
             // Out of the dash right into the stab.
             this.rest = Math.min(this.rest, 1);
             return;
@@ -185,6 +192,7 @@ public class MithrilFlicker extends MetalFlicker implements MithrilMob {
 
     private void stab(LivingEntity foe, Move how) {
         this.foe = foe;
+        this.opening = 0;
         this.entityData.set(FAR, Kick.guess(this, foe, REACH));
         this.getNavigation().stop();
         this.face(foe);
@@ -293,6 +301,7 @@ public class MithrilFlicker extends MetalFlicker implements MithrilMob {
     protected void serverTick(ServerLevel level) {
         super.serverTick(level);
         this.dashRest--;
+        this.opening--;
         // Clients have to know when to raise the rods.
         this.setAggressive(this.getTarget() != null);
     }

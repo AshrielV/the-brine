@@ -52,7 +52,7 @@ public final class Shots {
         if (plan == null) return;
         if (plan.equals("shots")) this.plan();
         else if (plan.equals("flickerShots")) this.planFlicker();
-        else if (plan.equals("metalShots")) this.planMetals(List.of(System.getProperty("the_brine.scenes", "").split(",")));
+        else if (plan.equals("metalShots") || !System.getProperty("the_brine.scenes", "").isEmpty()) this.planMetals(List.of(System.getProperty("the_brine.scenes", "").split(",")));
         else this.planBubbles();
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> this.tick());
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Post event) -> this.drawn++);

@@ -1711,210 +1711,119 @@
   "entity.metal_flicker.mithril_parry": {
     "subtitle": "subtitles.the_brine.metal_flicker.mithril_parry",
     "sounds": [
-      {
-        "name": "minecraft:block.anvil.land",
-        "type": "event",
-        "volume": 0.3,
-        "pitch": 1.9
-      }
+      "the_brine:entity/mithril_parry"
     ]
   },
   "entity.metal_flicker.mithril_stab": {
     "subtitle": "subtitles.the_brine.metal_flicker.mithril_stab",
     "sounds": [
-      {
-        "name": "minecraft:entity.player.attack.sweep",
-        "type": "event",
-        "volume": 0.7,
-        "pitch": 1.7
-      }
+      "the_brine:entity/mithril_jab"
     ]
   },
   "entity.metal_flicker.mithril_broken": {
     "subtitle": "subtitles.the_brine.metal_flicker.mithril_broken",
     "sounds": [
-      {
-        "name": "minecraft:block.bell.resonate",
-        "type": "event",
-        "volume": 1.6,
-        "pitch": 1.4
-      }
+      "the_brine:entity/mithril_broken"
     ]
   },
   "entity.metal_flicker.mithril_restored": {
     "subtitle": "subtitles.the_brine.metal_flicker.mithril_restored",
     "sounds": [
-      {
-        "name": "minecraft:block.amethyst_block.hit",
-        "type": "event",
-        "volume": 1.2,
-        "pitch": 1.6
-      }
+      "the_brine:entity/mithril_restored"
     ]
   },
   "entity.metal_flicker.mithril_dash": {
     "subtitle": "subtitles.the_brine.metal_flicker.mithril_dash",
     "sounds": [
-      {
-        "name": "minecraft:entity.breeze.slide",
-        "type": "event",
-        "volume": 0.4,
-        "pitch": 1.7
-      }
+      "the_brine:entity/mithril_dash"
     ]
   },
   "entity.metal_flicker.mithril_sweep": {
     "subtitle": "subtitles.the_brine.metal_flicker.mithril_sweep",
     "sounds": [
-      {
-        "name": "minecraft:item.trident.riptide_1",
-        "type": "event",
-        "volume": 0.5,
-        "pitch": 1.4
-      }
+      "the_brine:entity/mithril_sweep"
     ]
   },
   "entity.metal_flicker.mithril_spark": {
     "subtitle": "subtitles.the_brine.metal_flicker.mithril_spark",
     "sounds": [
-      {
-        "name": "minecraft:entity.allay.item_thrown",
-        "type": "event",
-        "volume": 0.8,
-        "pitch": 1.5
-      }
+      "the_brine:entity/mithril_spark"
     ]
   },
   "entity.metal_flicker.mithril_cleanse": {
     "subtitle": "subtitles.the_brine.metal_flicker.mithril_cleanse",
     "sounds": [
-      {
-        "name": "minecraft:block.beacon.deactivate",
-        "type": "event",
-        "volume": 0.6,
-        "pitch": 1.8
-      }
+      "the_brine:entity/mithril_cleanse"
     ]
   },
   "entity.metal_flicker.mithril_impale": {
     "subtitle": "subtitles.the_brine.metal_flicker.mithril_impale",
     "sounds": [
-      {
-        "name": "minecraft:item.trident.hit",
-        "type": "event",
-        "volume": 1.2,
-        "pitch": 0.8
-      }
+      "the_brine:entity/mithril_impale"
     ]
   },
   "entity.metal_flicker.mithril_pulse": {
     "subtitle": "subtitles.the_brine.metal_flicker.mithril_pulse",
     "sounds": [
-      {
-        "name": "minecraft:block.respawn_anchor.charge",
-        "type": "event",
-        "volume": 0.8,
-        "pitch": 1.3
-      }
+      "the_brine:entity/mithril_pulse"
     ]
   },
   "entity.metal_flicker.mithril_flash": {
     "subtitle": "subtitles.the_brine.metal_flicker.mithril_flash",
     "sounds": [
-      {
-        "name": "minecraft:entity.firework_rocket.blast",
-        "type": "event",
-        "volume": 1.2,
-        "pitch": 1.4
-      }
+      "the_brine:entity/mithril_flash"
     ]
   },
   "entity.metal_flicker.mithril_flick": {
     "subtitle": "subtitles.the_brine.metal_flicker.mithril_flick",
     "sounds": [
       {
-        "name": "minecraft:entity.allay.item_given",
-        "type": "event",
+        "name": "the_brine:entity/mithril_spark",
         "volume": 0.7,
-        "pitch": 1.4
+        "pitch": 1.2
       }
     ]
   },
   "entity.metal_flicker.uranium_tap": {
     "subtitle": "subtitles.the_brine.metal_flicker.uranium_tap",
     "sounds": [
-      {
-        "name": "minecraft:block.note_block.hat",
-        "type": "event",
-        "volume": 3,
-        "pitch": 1.4
-      }
+      "the_brine:entity/uranium_tap"
     ]
   },
   "entity.metal_flicker.uranium_charge": {
     "subtitle": "subtitles.the_brine.metal_flicker.uranium_charge",
     "sounds": [
-      {
-        "name": "minecraft:block.beacon.activate",
-        "type": "event",
-        "volume": 1.2,
-        "pitch": 1.3
-      }
+      "the_brine:entity/uranium_charge"
     ]
   },
   "entity.metal_flicker.uranium_beam": {
     "subtitle": "subtitles.the_brine.metal_flicker.uranium_beam",
     "sounds": [
-      {
-        "name": "minecraft:entity.lightning_bolt.impact",
-        "type": "event",
-        "volume": 3,
-        "pitch": 1.5
-      }
+      "the_brine:entity/uranium_beam"
     ]
   },
   "entity.metal_flicker.uranium_vaporize": {
     "subtitle": "subtitles.the_brine.metal_flicker.uranium_vaporize",
     "sounds": [
-      {
-        "name": "minecraft:block.lava.extinguish",
-        "type": "event",
-        "volume": 1.4,
-        "pitch": 0.6
-      }
+      "the_brine:entity/uranium_vaporize"
     ]
   },
   "entity.metal_flicker.uranium_drag": {
     "subtitle": "subtitles.the_brine.metal_flicker.uranium_drag",
     "sounds": [
-      {
-        "name": "minecraft:block.grindstone.use",
-        "type": "event",
-        "volume": 0.4,
-        "pitch": 1.7
-      }
+      "the_brine:entity/uranium_drag"
     ]
   },
   "entity.metal_flicker.uranium_meltdown": {
     "subtitle": "subtitles.the_brine.metal_flicker.uranium_meltdown",
     "sounds": [
-      {
-        "name": "minecraft:block.beacon.ambient",
-        "type": "event",
-        "volume": 4,
-        "pitch": 0.6
-      }
+      "the_brine:entity/uranium_meltdown"
     ]
   },
   "entity.metal_flicker.uranium_blast": {
     "subtitle": "subtitles.the_brine.metal_flicker.uranium_blast",
     "sounds": [
-      {
-        "name": "minecraft:entity.generic.explode",
-        "type": "event",
-        "volume": 16,
-        "pitch": 0.5
-      }
+      "the_brine:entity/uranium_blast"
     ]
   }
 }

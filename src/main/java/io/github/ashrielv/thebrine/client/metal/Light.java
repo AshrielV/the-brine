@@ -117,21 +117,26 @@ final class Light extends RenderStateShard {
      * @param power from 0 to 1, how much of the beam there is
      */
     static void beam(PoseStack poseStack, MultiBufferSource buffers, Vec3 from, Vec3 to, float width, int color, int core, float power, float age) {
+        beam(poseStack, buffers, from, to, width, width, color, core, power, age);
+    }
+
+    /** The same, but it gets wider or narrower on its way. */
+    static void beam(PoseStack poseStack, MultiBufferSource buffers, Vec3 from, Vec3 to, float width, float end, int color, int core, float power, float age) {
         Vec3 way = to.subtract(from);
         float length = (float) way.length();
         if (length < 0.05F || power <= 0) return;
         Vec3 ahead = way.scale(1 / length), side = Math.abs(ahead.y) > 0.99 ? new Vec3(1, 0, 0) : ahead.cross(new Vec3(0, 1, 0)).normalize(), up = side.cross(ahead);
-        float pulse = width * (0.4F + 0.6F * power) * (1 + 0.07F * Mth.sin(age * 2.3F) + 0.05F * Mth.sin(age * 3.7F));
+        float wider = end / width, pulse = width * (0.4F + 0.6F * power) * (1 + 0.07F * Mth.sin(age * 2.3F) + 0.05F * Mth.sin(age * 3.7F));
         VertexConsumer bright = buffers.getBuffer(BRIGHT);
-        tube(poseStack, bright, from, ahead, side, up, length, pulse * 2.6F, fadeAlpha(color, 0.16F * power), age);
-        tube(poseStack, bright, from, ahead, side, up, length, pulse * 1.7F, fadeAlpha(color, 0.3F * power), age);
+        tube(poseStack, bright, from, ahead, side, up, length, wider, pulse * 2.6F, fadeAlpha(color, 0.16F * power), age);
+        tube(poseStack, bright, from, ahead, side, up, length, wider, pulse * 1.7F, fadeAlpha(color, 0.3F * power), age);
         VertexConsumer solid = buffers.getBuffer(SOLID);
-        tube(poseStack, solid, from, ahead, side, up, length, pulse * 1.15F, fadeAlpha(mix(color, core, 0.5F), 0.6F * power), age);
-        tube(poseStack, solid, from, ahead, side, up, length, pulse * 0.7F, fadeAlpha(core, 0.96F * power), age);
+        tube(poseStack, solid, from, ahead, side, up, length, wider, pulse * 1.15F, fadeAlpha(mix(color, core, 0.5F), 0.6F * power), age);
+        tube(poseStack, solid, from, ahead, side, up, length, wider, pulse * 0.7F, fadeAlpha(core, 0.96F * power), age);
         bright = buffers.getBuffer(BRIGHT);
-        for (int strand = 0; strand < 2; strand++) helix(poseStack, bright, from, ahead, side, up, length, pulse * 1.75F, fadeAlpha(core, 0.75F * power), age, strand * Mth.PI);
-        flare(poseStack, buffers, from, width * 5 * power, color, core, age);
-        flare(poseStack, buffers, to.subtract(ahead.scale(0.08)), width * 6.5F * power, color, core, -age);
+        for (int strand = 0; strand < 2; strand++) helix(poseStack, bright, from, ahead, side, up, length, wider, pulse * 1.75F, fadeAlpha(core, 0.75F * power), age, strand * Mth.PI);
+        flare(poseStack, buffers, from, Math.max(width, end * 0.7F) * 5 * power, color, core, age);
+        flare(poseStack, buffers, to.subtract(ahead.scale(0.08)), Math.max(width * 6.5F, end * 4) * power, color, core, -age);
     }
 
     /** What is left in the air behind something fast: nothing where it came from, and more and more towards where it is. */
@@ -220,7 +225,15 @@ final class Light extends RenderStateShard {
 
     /** A flat glowing piece, half as large as these two sides are long. */
     static void tile(PoseStack poseStack, MultiBufferSource buffers, Vec3 middle, Vec3 across, Vec3 along, int color, float strength) {
-        VertexConsumer buffer = buffers.getBuffer(SOLID);
+        tile(poseStack, buffers.getBuffer(SOLID), middle, across, along, color, strength);
+    }
+
+    /** The same, but it only adds to what is behind it. */
+    static void shine(PoseStack poseStack, MultiBufferSource buffers, Vec3 middle, Vec3 across, Vec3 along, int color, float strength) {
+        tile(poseStack, buffers.getBuffer(BRIGHT), middle, across, along, color, strength);
+    }
+
+    private static void tile(PoseStack poseStack, VertexConsumer buffer, Vec3 middle, Vec3 across, Vec3 along, int color, float strength) {
         PoseStack.Pose pose = poseStack.last();
         int tint = fadeAlpha(color, strength);
         vertex(buffer, pose, middle.subtract(across).subtract(along), tint);
@@ -336,9 +349,9 @@ final class Light extends RenderStateShard {
         return FastColor.ARGB32.color((int) (255 * Mth.clamp(alpha, 0, 1)), color);
     }
 
-    private static void tube(PoseStack poseStack, VertexConsumer buffer, Vec3 from, Vec3 ahead, Vec3 side, Vec3 up, float length, float radius, int color, float age) {
+    private static void tube(PoseStack poseStack, VertexConsumer buffer, Vec3 from, Vec3 ahead, Vec3 side, Vec3 up, float length, float wider, float radius, int color, float age) {
         // The mouth, where it widens, and then the rest of it.
-        float[] stops = {0, Math.min(0.5F, length * 0.3F), length}, sizes = {0.35F, 1, 1};
+        float[] stops = {0, Math.min(0.5F, length * 0.3F), length}, sizes = {0.35F, Mth.lerp(stops[1] / length, 1, wider), wider};
         PoseStack.Pose pose = poseStack.last();
         for (int part = 0; part < 2; part++) {
             for (int i = 0; i < SIDES; i++) {
@@ -351,13 +364,13 @@ final class Light extends RenderStateShard {
         }
     }
 
-    private static void helix(PoseStack poseStack, VertexConsumer buffer, Vec3 from, Vec3 ahead, Vec3 side, Vec3 up, float length, float radius, int color, float age, float phase) {
+    private static void helix(PoseStack poseStack, VertexConsumer buffer, Vec3 from, Vec3 ahead, Vec3 side, Vec3 up, float length, float wider, float radius, int color, float age, float phase) {
         PoseStack.Pose pose = poseStack.last();
         float step = 0.22F, width = 0.05F;
         for (float d = 0; d < length; d += step) {
             float end = Math.min(d + step, length);
             float a = d * 2.4F - age * 1.1F + phase, b = end * 2.4F - age * 1.1F + phase;
-            float ra = radius * Math.min(1, 0.3F + d), rb = radius * Math.min(1, 0.3F + end);
+            float ra = radius * Math.min(1, 0.3F + d) * Mth.lerp(d / length, 1, wider), rb = radius * Math.min(1, 0.3F + end) * Mth.lerp(end / length, 1, wider);
             vertex(buffer, pose, ring(from, ahead, side, up, d, a, ra), color);
             vertex(buffer, pose, ring(from, ahead, side, up, d + width * 2, a + 0.12F, ra), color);
             vertex(buffer, pose, ring(from, ahead, side, up, end + width * 2, b + 0.12F, rb), color);

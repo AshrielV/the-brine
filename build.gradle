@@ -55,7 +55,7 @@ neoForge {
                 jvmArguments.addAll group in ['alexscaves', 'survival', 'embers', 'beyond'] ? '-Xmx1800M' : '-Xmx1100M', '-XX:+UseSerialGC'
             }
         }
-        // ./gradlew runShots: opens a world, takes screenshots of the Brine, then exits. runFlickerShots does that for the Flicker. runAlexscavesShots only looks at the bubbles,
+        // ./gradlew runShots: opens a world, takes screenshots of the Brine, then exits. runFlickerShots does that for the Flicker. runAlexscavesShots only looks at the bubbles, or at scenes of runMetalShots,
         // with Alex's Caves and Citadel in run/alexscaves-shots/mods. runMetalShots looks at the metal Flickers and blazes, with Embers in run/metal-shots/mods.
         ['shots', 'flickerShots', 'metalShots', 'alexscavesShots'].each { run ->
             create(run) {
@@ -64,7 +64,7 @@ neoForge {
                 systemProperty 'the_brine.shots', run
                 gameDirectory = file([alexscavesShots: 'run/alexscaves-shots', metalShots: 'run/metal-shots'].getOrDefault(run, 'run/shots'))
                 // -Pscenes=lead,iron to look at some of them only.
-                if (run == 'metalShots') systemProperty 'the_brine.scenes', providers.gradleProperty('scenes').getOrElse('')
+                if (run in ['metalShots', 'alexscavesShots']) systemProperty 'the_brine.scenes', providers.gradleProperty('scenes').getOrElse('')
                 programArguments.addAll '--width', '1280', '--height', '720'
                 jvmArguments.addAll run == 'alexscavesShots' ? '-Xmx2000M' : '-Xmx1200M', '-XX:+UseSerialGC'
             }

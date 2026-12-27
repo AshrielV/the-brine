@@ -30,9 +30,10 @@ public class UraniumBlaze extends MetalBlaze {
     /** What a client does when a beam has hit somebody. */
     public static Consumer<Entity> watcher = victim -> {
     };
-    /** Where the beam ends, seen from its feet, and whom it has hit. */
+    /** Where the beam ends, seen from its feet, whom it has hit, and how wide it is there. */
     private static final EntityDataAccessor<Vector3f> END = SynchedEntityData.defineId(UraniumBlaze.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Integer> VICTIM = SynchedEntityData.defineId(UraniumBlaze.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Float> WIDE = SynchedEntityData.defineId(UraniumBlaze.class, EntityDataSerializers.FLOAT);
     /** Ticks until the glow is as bright as it gets, and until all of its rods are back. */
     public static final int CHARGED = 50, DRAWN = 100;
     /** Ticks until it is up there, and from then on until it blows up. */
@@ -59,11 +60,17 @@ public class UraniumBlaze extends MetalBlaze {
         super.defineSynchedData(builder);
         builder.define(END, new Vector3f());
         builder.define(VICTIM, -1);
+        builder.define(WIDE, 0.5F);
     }
 
     /** Where the beam ends, seen from its feet. */
     public Vec3 end() {
         return new Vec3(this.entityData.get(END));
+    }
+
+    /** How wide the beam is at its end, in blocks: it covers nearly all of whom it hits. */
+    public float wide() {
+        return this.entityData.get(WIDE);
     }
 
     public int victim() {
@@ -138,7 +145,7 @@ public class UraniumBlaze extends MetalBlaze {
         }
         if (this.isReady() && sees) {
             this.moves.start(Move.LOOM);
-            this.playSound(Content.URANIUM_CHARGE.get(), 1, 1);
+            this.playSound(Content.URANIUM_CHARGE.get(), 1.5F, 1);
         }
         double gap = Kick.gap(this, target);
         if (this.moves.is(Move.LOOM) && this.moves.ticks() >= CHARGED && sees && gap < RANGE) {
@@ -158,9 +165,10 @@ public class UraniumBlaze extends MetalBlaze {
         Vec3 from = this.core(), to = Combat.center(target);
         this.entityData.set(END, to.subtract(this.position()).toVector3f());
         this.entityData.set(VICTIM, target.getId());
+        this.entityData.set(WIDE, Math.clamp(Math.min(target.getBbWidth(), target.getBbHeight()) * 0.9F, 0.3F, 4));
         this.moves.start(Move.NOVA);
         this.getNavigation().stop();
-        this.playSound(Content.URANIUM_BEAM.get(), 1, 0.97F + this.random.nextFloat() * 0.06F);
+        this.playSound(Content.URANIUM_BEAM.get(), 3, 0.97F + this.random.nextFloat() * 0.06F);
         level.sendParticles(Glint.spark(Metal.URANIUM, 1), to.x, to.y, to.z, 16, 0.1, 0.1, 0.1, 0.25);
         // The beam itself goes through armor, and the game thinks that nothing of that kind can be stopped by a shield.
         if (target.isDamageSourceBlocked(this.damageSources().mobAttack(this))) {
@@ -215,7 +223,7 @@ public class UraniumBlaze extends MetalBlaze {
             this.top = Math.min(this.hover().ground() + CEILING, ceiling - this.getBbHeight() - 0.3);
             this.moves.start(Move.MELTDOWN);
             this.setTarget(null);
-            this.playSound(Content.URANIUM_MELTDOWN.get(), 1, 1);
+            this.playSound(Content.URANIUM_MELTDOWN.get(), 3, 1);
         }
     }
 

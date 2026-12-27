@@ -224,7 +224,7 @@ public final class MithrilTests {
         });
     }
 
-    /** Against somebody who always faces it, it dashes to and fro, also between walls, and does not fall off anything. */
+    /** Against somebody who always faces it, it dashes to and fro, also between walls, and does not fall off anything. A mob cannot follow that. */
     @GameTest(template = "pad", timeoutTicks = 700)
     public static void dashesAround(GameTestHelper helper) {
         Sea sea = new Sea(helper, 3);
@@ -243,6 +243,44 @@ public final class MithrilTests {
             helper.assertTrue(counts[0] >= 8, "only " + counts[0] + " dashes");
             helper.assertTrue(lost(husk) > 30, "did only " + lost(husk));
             return true;
+        });
+    }
+
+    /** Of its own accord it strikes at players who look at least a right angle past it, and at no others. */
+    @GameTest(template = "pad", timeoutTicks = 600)
+    public static void strikesFromTheSide(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 11);
+        sea.yard(SIZE, 60, 60, 0, 0);
+        MithrilFlicker flicker = flicker(sea, Metal.MITHRIL, 2, 0);
+        flicker.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        ServerPlayer player = sea.player(0, YARD, 0);
+        float[] lost = {0};
+        int[] dashes = {0, 0};
+        sea.run(560, tick -> {
+            // The first moments nothing can hurt them.
+            if (tick < 70) return false;
+            // It stays on this side, and they turn away from it more and more. In the end it is free, and they follow it with their eyes.
+            int time = tick - 70, part = time / 70;
+            float off = new float[]{0, 60, 80, 100, 180, -100, 0}[part];
+            if (part < 6) flicker.moveTo(sea.origin.add(2, YARD, 0));
+            else flicker.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.23);
+            flicker.setTarget(player);
+            player.moveTo(sea.origin.add(0, YARD, 0));
+            Vec3 way = flicker.position().subtract(player.position());
+            float yaw = (float) Math.toDegrees(Math.atan2(way.z, way.x)) - 90 + off;
+            player.setYRot(yaw);
+            player.setYHeadRot(yaw);
+            player.setYBodyRot(yaw);
+            if (flicker.moves().is(Move.SIDESTEP) && flicker.moves().ticks() == 1) dashes[part < 6 ? 0 : 1]++;
+            lost[0] += lost(player);
+            player.setHealth(player.getMaxHealth());
+            if (time % 70 < 69) return false;
+            DevTest.LOG.info("Player turned {} degrees away from it: lost {}, dashes {}", off, lost[0], dashes);
+            if (Math.abs(off) < 90) helper.assertTrue(lost[0] == 0, "struck a player who looks only " + off + " degrees past it");
+            else helper.assertTrue(lost[0] > 3, "did only " + lost[0] + " to a player who looks " + off + " degrees past it");
+            lost[0] = 0;
+            if (part == 6) helper.assertTrue(dashes[1] > 0, "does not even try to get behind them");
+            return part == 6;
         });
     }
 

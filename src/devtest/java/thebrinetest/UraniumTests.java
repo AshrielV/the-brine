@@ -114,6 +114,43 @@ public final class UraniumTests {
         });
     }
 
+    /** The same rods tap faster and faster the less health it has left, also between two quarters, and slower again once it gets better. */
+    @GameTest(template = "pad", timeoutTicks = 700)
+    public static void tapsFasterWhenHurt(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 10);
+        sea.yard(SIZE, 60, 60, 0, 0);
+        UraniumFlicker flicker = flicker(sea, Metal.URANIUM, 0, 0);
+        flicker.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        flicker.targetSelector.removeAllGoals(goal -> true);
+        Husk husk = dummy(sea, EntityType.HUSK, 5, 0, 900);
+        float[] health = {1, 0.8F, 0.55F, 0.3F, 0.05F, 1}, paces = new float[health.length];
+        int[] taps = new int[health.length];
+        float[] since = {0};
+        sea.run(660, tick -> {
+            if (tick < 40) {
+                if (tick > 20) flicker.setTarget(husk);
+                return false;
+            }
+            int time = tick - 40, step = time / 100;
+            if (step == health.length) {
+                DevTest.LOG.info("paces {}, taps of the first pair {}", paces, taps);
+                for (int i = 1; i < 5; i++) helper.assertTrue(paces[i] > paces[i - 1] + 0.05F, "pace " + paces[i] + " after " + paces[i - 1]);
+                helper.assertTrue(Math.abs(paces[0] - 1) < 0.01F && Math.abs(paces[5] - 1) < 0.01F && paces[4] > 1.5F, "paces from " + paces[0] + " to " + paces[4] + " and back to " + paces[5]);
+                helper.assertTrue(taps[4] > taps[0] + 0.9F && taps[4] >= 4 && taps[0] <= 3, taps[4] + " taps of the same pair instead of " + taps[0]);
+                return true;
+            }
+            flicker.setTarget(husk);
+            husk.moveTo(sea.origin.add(5, YARD, 0));
+            flicker.setHealth(flicker.getMaxHealth() * health[step]);
+            if (time % 100 > 2) helper.assertTrue(flicker.moves().is(Move.TAP), "stopped tapping");
+            float now = flicker.since(0, flicker.moves().ticks());
+            if (now < since[0]) taps[step]++;
+            since[0] = now;
+            paces[step] = flicker.pace();
+            return false;
+        });
+    }
+
     /** One pair of rods for each quarter of its health that is gone, and every pair has a beat of its own. */
     @GameTest(template = "pad", timeoutTicks = 900)
     public static void moreRodsWhenHurt(GameTestHelper helper) {

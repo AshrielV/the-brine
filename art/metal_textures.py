@@ -560,16 +560,16 @@ def stains():
 
 
 def radiation():
-    """What the sides of a wave are made of. It fades by losing its faintest pixels first, and it repeats."""
+    """What the sides of a wave are made of: light that is a little brighter here and there. It repeats."""
     rng = random.Random(92)
-    size = 32
+    size = 64
     field = [[rng.random() for _ in range(size)] for _ in range(size)]
-    for _ in range(2): field = [[(field[y][x] * 2 + field[y][x - 1] + field[y][(x + 1) % size] + field[y - 1][x] + field[(y + 1) % size][x]) / 6 for x in range(size)] for y in range(size)]
+    for _ in range(24): field = [[(field[y][x] * 2 + field[y][x - 1] + field[y][(x + 1) % size] + field[y - 1][x] + field[(y + 1) % size][x]) / 6 for x in range(size)] for y in range(size)]
     ranks = {at: i / size / size for i, at in enumerate(sorted(((x, y) for x in range(size) for y in range(size)), key=lambda at: field[at[1]][at[0]]))}
     image = Image.new('RGBA', (size, size))
     for (x, y), rank in ranks.items():
-        level = 70 if rank < 0.45 else 105 if rank < 0.75 else 150 if rank < 0.94 else 235
-        image.putpixel((x, y), (255, 255, 255, level))
+        level = 150 if rank < 0.35 else 180 if rank < 0.65 else 210 if rank < 0.88 else 240
+        image.putpixel((x, y), (level, level, level, 255))
     save(image, 'radiation')
 
 

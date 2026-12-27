@@ -201,7 +201,8 @@ final class UraniumMotions {
                 float flash = Ease.hit(t, 0, UraniumBlaze.BEAM), after = 1 - Ease.smooth(t, 0, 30);
                 Light.glow(poseStack, buffers, core, 1 + after * 1.6F, Metal.URANIUM.flame, after * 0.8F);
                 if (t >= UraniumBlaze.BEAM) return;
-                Light.beam(poseStack, buffers, core, blaze.end(), 0.17F, 0xDDFFD0, 0xFFFFFF, 1 - Ease.part(t, 2, UraniumBlaze.BEAM), age);
+                // Next to nothing at its core, and nearly as wide as whoever it hits.
+                Light.beam(poseStack, buffers, core, blaze.end(), 0.055F, blaze.wide() / 2.3F, 0xDDFFD0, 0xFFFFFF, 1 - Ease.part(t, 2, UraniumBlaze.BEAM), age);
                 Light.glow(poseStack, buffers, core, 5.5F, 0xFFFFFF, flash * 0.9F);
                 Light.star(poseStack, buffers, blaze.end(), 4 + (int) (flash * 16), Metal.URANIUM.flame, 0xFFFFFF, flash);
                 Light.pixelRing(poseStack, buffers, core, 0.4F + t * 0.42F, 0.8F, 0xFFFFFF, 0xFFFFFF, flash);
