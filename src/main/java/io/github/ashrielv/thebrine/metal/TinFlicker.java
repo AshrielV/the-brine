@@ -7,8 +7,10 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -18,6 +20,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public class TinFlicker extends MetalFlicker implements TinMob {
     private static final EntityDataAccessor<Integer> RODS_LEFT = SynchedEntityData.defineId(TinFlicker.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> TRANCE = SynchedEntityData.defineId(TinFlicker.class, EntityDataSerializers.INT);
     public static final int RODS = 8;
     /** Ticks until the rod leaves, and until it is ready for the next one. */
     public static final int RELEASE = 6, END = 9;
@@ -25,6 +28,7 @@ public class TinFlicker extends MetalFlicker implements TinMob {
     private static final double RANGE = 14, KNOCKBACK = 1.9;
 
     private final Rods rods = new Rods(this, RODS_LEFT, RODS);
+    private final Trance trance = new Trance(this, TRANCE);
     private int side = 1, peace;
 
     public TinFlicker(EntityType<? extends TinFlicker> type, Level level) {
@@ -35,17 +39,35 @@ public class TinFlicker extends MetalFlicker implements TinMob {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(RODS_LEFT, (1 << RODS) - 1);
+        builder.define(TRANCE, 0);
     }
 
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> data) {
         super.onSyncedDataUpdated(data);
         if (RODS_LEFT.equals(data)) this.rods.check();
+        if (TRANCE.equals(data)) this.trance.check();
     }
 
     @Override
     public Rods rods() {
         return this.rods;
+    }
+
+    @Override
+    public Trance trance() {
+        return this.trance;
+    }
+
+    @Override
+    protected EntityDimensions getDefaultDimensions(Pose pose) {
+        return this.trance != null && this.trance.isLoose() ? Trance.HEAD : super.getDefaultDimensions(pose);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        this.trance.tick();
     }
 
     @Override
@@ -65,6 +87,10 @@ public class TinFlicker extends MetalFlicker implements TinMob {
 
     @Override
     protected void perform(ServerLevel level, Move move, int ticks) {
+        if (move == Move.TRANCE) {
+            this.trance.perform(level, ticks);
+            return;
+        }
         if (move == Move.SCATTER) {
             if (this.rods.gather(level)) this.rest(this.rods.left() > 1 ? 8 : 0);
             return;
@@ -96,7 +122,7 @@ public class TinFlicker extends MetalFlicker implements TinMob {
         super.serverTick(level);
         if (this.isRemoved()) return;
         this.rods.tick(level);
-        this.peace = this.getTarget() != null || this.isApart() || this.isDoused() ? 0 : this.peace + 1;
+        this.peace = this.getTarget() != null || this.isTooBusyToFight() || this.isDoused() ? 0 : this.peace + 1;
         if (this.peace > 10) Errands.tick(level, this);
     }
 
@@ -122,12 +148,15 @@ public class TinFlicker extends MetalFlicker implements TinMob {
 
     @Override
     protected boolean isImmobile() {
-        return super.isImmobile() || this.isApart() && this.moves.phase() < 2;
+        return super.isImmobile() || this.isApart() && this.moves.phase() < 2 || this.trance.isOn();
     }
 
     @Override
     public void remove(RemovalReason reason) {
-        if (reason.shouldDestroy()) this.rods.dismiss();
+        if (reason.shouldDestroy()) {
+            this.trance.release();
+            this.rods.dismiss();
+        }
         super.remove(reason);
     }
 

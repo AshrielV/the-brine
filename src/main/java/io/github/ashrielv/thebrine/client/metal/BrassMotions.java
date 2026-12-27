@@ -4,13 +4,16 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ashrielv.thebrine.client.music.Jukeboxes;
 import io.github.ashrielv.thebrine.metal.BrassBlaze;
 import io.github.ashrielv.thebrine.metal.BrassFlicker;
+import io.github.ashrielv.thebrine.metal.CopperMob;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.MetalBlaze;
+import io.github.ashrielv.thebrine.metal.MetalMob;
 import io.github.ashrielv.thebrine.metal.Move;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -74,6 +77,8 @@ final class BrassMotions {
             case CHIME -> chime(now);
             case FLUTE -> flute(now);
             case WHISTLE -> whistle(now);
+            // As the zinc Flicker on top of it would.
+            case ZIP -> ZincMotions.dart(now);
             default -> {
             }
         }
@@ -168,6 +173,7 @@ final class BrassMotions {
 
     static void extras(BrassFlicker flicker, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
         float t = flicker.moves().ticks(partialTick);
+        Extras.streak(flicker, partialTick, poseStack, buffers);
         if (flicker.moves().is(Move.WHISTLE)) {
             Vec3 look = flicker.getViewVector(partialTick), mouth = flicker.mouth().subtract(flicker.position());
             float end = BrassFlicker.WHISTLE_END - 6;
@@ -195,6 +201,7 @@ final class BrassMotions {
             case BELL -> bell(now);
             case HARP -> harp(now);
             case THRUM -> thrum(now);
+            case ZIP -> ZincMotions.dart(now);
             default -> {
             }
         }
@@ -272,9 +279,9 @@ final class BrassMotions {
     }
 
     /** All of it stands still, except that it shakes so fast that one can hardly see it. */
-    private static void thrum(Moment now) {
+    static void thrum(Moment now) {
         float hum = hum(now.phase, now.ticks);
-        for (int i = 0; i < MetalBlaze.RODS; i++) {
+        for (int i = 0; i < now.pose.rods; i++) {
             Pose.Part rod = now.pose.rod(i);
             float around = around(rod), fast = now.age * 11.3F + i * 2.3F;
             float shiver = Mth.sin(fast) * hum;
@@ -315,42 +322,43 @@ final class BrassMotions {
                 float into = t - BrassBlaze.DIP, pluck = into > 0 && into < BrassBlaze.PLUCK * BrassBlaze.PLUCKS ? Ease.hit(into % BrassBlaze.PLUCK, 0, BrassBlaze.PLUCK) : 0;
                 Light.glow(poseStack, buffers, new Vec3(0, 1, 0), 1.6F + pluck * 0.6F, Metal.BRASS.flame, pluck * 0.45F);
             }
-            case THRUM -> hum(blaze, t, partialTick, poseStack, buffers);
+            case THRUM -> hum(blaze, blaze.victim(), partialTick, poseStack, buffers);
+            case ZIP -> Extras.streak(blaze, partialTick, poseStack, buffers);
             default -> {
             }
         }
     }
 
     /** Where the rods seem to be as well while they shake, and the waves on their way to whoever has to listen. */
-    private static void hum(BrassBlaze blaze, float t, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
-        float hum = hum(blaze.moves().phase(), t);
-        Vec3 origin = blaze.getPosition(partialTick);
-        for (int i = 0; i < MetalBlaze.RODS; i++) {
-            TinMotions.Place rod = TinMotions.place(blaze, i, partialTick);
-            if (rod == null) continue;
+    static <T extends LivingEntity & MetalMob> void hum(T mob, @Nullable LivingEntity victim, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
+        float t = mob.moves().ticks(partialTick), hum = hum(mob.moves().phase(), t);
+        int color = mob.metal().flame, core = mob.metal().core;
+        Vec3 origin = mob.getPosition(partialTick);
+        for (int i = 0; i < (mob instanceof MetalBlaze ? MetalBlaze.RODS : FlickerMotions.RODS); i++) {
+            TinMotions.Place rod = TinMotions.place(mob, i, partialTick);
+            if (rod == null || mob instanceof CopperMob copper && copper.loans().isOut(i)) continue;
             Vec3 at = rod.at().subtract(origin), along = new Vec3(rod.turn().transform(new Vector3f(0, 0.27F, 0))), side = new Vec3(-at.z, 0, at.x).normalize();
             for (int ghost = -2; ghost <= 2; ghost++) {
                 if (ghost == 0) continue;
                 Vec3 off = at.add(side.scale(ghost * 0.075 * hum));
-                Light.bar(poseStack, buffers, off.subtract(along), off.add(along), 0.09F, Metal.BRASS.flame, hum * (Math.abs(ghost) == 1 ? 0.3F : 0.14F), true);
+                Light.bar(poseStack, buffers, off.subtract(along), off.add(along), 0.09F, color, hum * (Math.abs(ghost) == 1 ? 0.3F : 0.14F), true);
             }
         }
-        LivingEntity victim = blaze.victim();
-        if (victim == null || blaze.moves().phase() != 1) return;
-        Vec3 from = new Vec3(0, 1.3, 0), to = victim.getPosition(partialTick).subtract(origin).add(0, victim.getEyeHeight(), 0), way = to.subtract(from);
+        if (victim == null || mob.moves().phase() != 1) return;
+        Vec3 from = new Vec3(0, mob.getBbHeight() * 0.72, 0), to = victim.getPosition(partialTick).subtract(origin).add(0, victim.getEyeHeight(), 0), way = to.subtract(from);
         double length = way.length();
         if (length < 0.5) return;
         Vec3 ahead = way.scale(1 / length);
-        float time = blaze.tickCount + partialTick;
+        float time = mob.tickCount + partialTick;
         // They leave wide and close in on the head of that one.
         int waves = Mth.ceil(length / 1.4);
         for (int i = 0; i < waves; i++) {
             float share = Mth.positiveModulo((i + time * 0.32F) / waves, 1);
             if (t * 0.45F < share * length) continue;
             float strength = Mth.sin(Mth.PI * Math.min(share * 1.1F, 1)) * 0.5F + 0.12F;
-            Light.ring(poseStack, buffers, from.add(way.scale(share)), ahead, Mth.lerp(share, 0.75F, 0.32F) + Mth.sin(time * 5 + i) * 0.03F, 0.07F, Metal.BRASS.flame, strength);
+            Light.ring(poseStack, buffers, from.add(way.scale(share)), ahead, Mth.lerp(share, 0.75F, 0.32F) + Mth.sin(time * 5 + i) * 0.03F, 0.07F, color, strength);
         }
         float pulse = (time * 0.4F) % 1;
-        if (t * 0.45F > length) Light.pixelRing(poseStack, buffers, to, 0.45F + pulse * 0.4F, 0.8F, Metal.BRASS.flame, Metal.BRASS.core, 1 - pulse);
+        if (t * 0.45F > length) Light.pixelRing(poseStack, buffers, to, 0.45F + pulse * 0.4F, 0.8F, color, core, 1 - pulse);
     }
 }

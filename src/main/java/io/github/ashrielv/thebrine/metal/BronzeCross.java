@@ -25,6 +25,8 @@ import net.minecraft.world.phys.Vec3;
 public class BronzeCross extends Entity {
     private static final EntityDataAccessor<Boolean> BACK = SynchedEntityData.defineId(BronzeCross.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> MASTER = SynchedEntityData.defineId(BronzeCross.class, EntityDataSerializers.INT);
+    /** 0 for its own one, and otherwise which one of those from others it is, and after that what the two rods look like. */
+    private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(BronzeCross.class, EntityDataSerializers.INT);
     /** Blocks per tick, and by how much it can turn after its target. */
     private static final double PACE = 1.15, RETURN = 1.5, TURN = 0.13;
     private static final int FARTHEST = 12, LATE = 40;
@@ -57,8 +59,25 @@ public class BronzeCross extends Entity {
         this.setDeltaMovement(this.direction.scale(PACE));
     }
 
+    /** One of those that it has from others, see {@link Spares}. */
+    BronzeCross(BronzeFlicker master, Vec3 from, LivingEntity target, int number, int looks) {
+        this(master, from, target);
+        this.entityData.set(KIND, number | looks << 2);
+    }
+
+    /** 0 for its own one, and otherwise which one of those from others it is. */
+    public int number() {
+        return this.entityData.get(KIND) & 3;
+    }
+
+    /** The place that this rod, 0 or 1, had around a tin one, plus 16 if that is a blaze. */
+    public int look(int rod) {
+        return this.entityData.get(KIND) >> 2 + rod * 5 & 31;
+    }
+
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(KIND, 0);
         builder.define(BACK, false);
         builder.define(MASTER, -1);
     }
@@ -146,7 +165,7 @@ public class BronzeCross extends Entity {
 
     /** Through whatever is in the way. */
     private void goHome(BronzeFlicker master) {
-        Vec3 way = master.grip().subtract(this.center());
+        Vec3 way = (this.number() == 0 ? master.grip() : master.spares().grip(this.number() - 1)).subtract(this.center());
         double distance = way.length();
         if (this.stage > 1 && distance < 0.9 || this.stage > LATE) {
             master.caught(this);

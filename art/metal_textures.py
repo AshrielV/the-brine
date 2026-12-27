@@ -9,6 +9,7 @@ of vanilla's, but are drawn from scratch.
 <metal>_glob.png                                           a drop of it
 copper_<kind>_patina_1.png to _8.png                       the green that grows on copper under water, drawn on top
 copper_<kind>_blank.png                                    its eyes without pupils, for when it lies in pieces
+tin_trance.png                                             nothing but the eyes of a tin one, all white
 constantan_flicker_blank.png                               the same, for when it has lost its shield
 bone_blaze.png, _glow.png, _heat.png                       the charred bones of a dead one, the blue embers in them, and all of it when it
                                                            spits fire. Its skull comes from the game, so only its glow is in here
@@ -224,6 +225,14 @@ def faint():
     for white, pupil in EYE_PIXELS.items():
         for at in white, pupil: blank.putpixel(at, base.getpixel(white))
     save(blank, 'constantan_flicker_blank')
+
+
+def trance():
+    """What those of tin see while a bronze blaze rings its bell: nothing."""
+    image = Image.new('RGBA', (64, 32))
+    for white, pupil in EYE_PIXELS.items():
+        for at in white, pupil: image.putpixel(at, (255, 255, 255, 255))
+    save(image, 'tin_trance')
 
 
 def spike():
@@ -614,6 +623,7 @@ SHEET = blaze_sheet()
 for name, (ramp, heat) in RAMPS.items(): draw(name, ramp.split(), heat)
 patina()
 faint()
+trance()
 spike()
 glow()
 flames()

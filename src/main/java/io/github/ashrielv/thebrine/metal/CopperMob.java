@@ -13,6 +13,12 @@ public interface CopperMob extends MetalMob {
     /** How far its last kick went, in blocks from its middle. */
     float kickReach();
 
+    /** Whom of bronze it works for. */
+    Duty duty();
+
+    /** What it plays on when there is one of brass. */
+    Horn horn();
+
     /** The rods that it has lent to somebody. */
     Loans loans();
 

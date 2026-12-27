@@ -3,10 +3,14 @@ package io.github.ashrielv.thebrine.metal;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.pet.Bond;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -42,6 +46,8 @@ import org.joml.Quaternionf;
 public class BronzeBlaze extends MetalBlaze {
     /** How many it wants under its command. */
     public static final int WANTED = 10;
+    /** The heads of tin that go over and under it, at most. What their rods raise comes on top of the others. And how many of copper guard it. */
+    public static final int HEADS = 3, GUARDS = 2;
     /** When its rods meet, and how long the whole gesture takes. */
     public static final int CLANG = 12, CALL_END = 28;
     /** The bell: ticks from one stroke to the next one, how many there are, when the first rod leaves, and ticks from one of those to the next one. */
@@ -62,11 +68,14 @@ public class BronzeBlaze extends MetalBlaze {
     /** Somebody whom the sound will reach in so many ticks. */
     private static final class Listener {
         private final Mob mob;
+        /** Whether it will lose its head over that. */
+        private final boolean falls;
         private int ticks;
 
-        private Listener(Mob mob, int ticks) {
+        private Listener(Mob mob, int ticks, boolean falls) {
             this.mob = mob;
             this.ticks = ticks;
+            this.falls = falls;
         }
     }
 
@@ -74,6 +83,12 @@ public class BronzeBlaze extends MetalBlaze {
     private final List<Listener> listeners = new ArrayList<>();
     private final List<BronzeRod> rods = new ArrayList<>();
     private final Phalanx phalanx = new Phalanx();
+    private final Mob[] heads = new Mob[HEADS];
+    /** Those that the rods of the heads have raised. */
+    private final Set<Mob> extras = new HashSet<>();
+    private final List<Mob> guards = new ArrayList<>();
+    /** The sideways direction in which the heads fly, as the angle at a right angle to that. It follows where it looks, slowly. */
+    private float plane;
     private int callRest, tollRest = 20, quiet, side = 1, quota, raisings;
     // Clients
     private final Rods.Arrival[] arrivals = new Rods.Arrival[RODS];
@@ -98,6 +113,77 @@ public class BronzeBlaze extends MetalBlaze {
         return List.copyOf(this.ranks);
     }
 
+    // The heads of tin
+
+    float plane() {
+        return this.plane;
+    }
+
+    /** Whether the head of this one is its own for now. */
+    boolean controls(Mob tin) {
+        return Arrays.asList(this.heads).contains(tin);
+    }
+
+    /** Those whose heads are up here, for the tests. */
+    public List<Mob> heads() {
+        return Arrays.stream(this.heads).filter(Objects::nonNull).toList();
+    }
+
+    private int freeHeads() {
+        return HEADS - this.heads().size() - (int) this.listeners.stream().filter(listener -> listener.falls).count();
+    }
+
+    /** Those of tin that will not be able to resist the next sound, the closest ones first. */
+    private List<Mob> enthralled() {
+        int free = this.freeHeads();
+        if (free <= 0) return List.of();
+        return this.around(HEARD).filter(mob -> mob instanceof TinMob tin && tin.trance().canBegin() && Allies.areAllies(this, mob) && !Bond.stays(mob)
+                        && !mob.getType().is(Content.CANNOT_BE_COMMANDED) && this.listeners.stream().noneMatch(listener -> listener.mob == mob))
+                .sorted(Comparator.comparingDouble(this::distanceToSqr)).limit(free).toList();
+    }
+
+    private void enthral(Mob mob) {
+        if (!(mob instanceof TinMob tin) || !tin.trance().canBegin() || !Allies.areAllies(this, mob)) return;
+        int place = 0;
+        while (place < HEADS && this.heads[place] != null) place++;
+        if (place == HEADS) return;
+        // It has no use for orders any more.
+        this.ranks.remove(mob);
+        mob.removeData(Content.ORDERS);
+        this.heads[place] = mob;
+        tin.trance().begin(this, place);
+        this.entityData.set(COMMANDING, true);
+    }
+
+    // Those of copper that keep it safe, see Duty
+
+    /** Whether it has a place for this one. Blazes are better at it than Flickers. */
+    boolean wants(Mob copper) {
+        return this.guards.contains(copper) || this.guards.size() < GUARDS || copper instanceof MetalBlaze && this.guards.stream().anyMatch(MetalFlicker.class::isInstance);
+    }
+
+    void admit(Mob copper) {
+        if (this.guards.contains(copper)) return;
+        if (this.guards.size() >= GUARDS) this.guards.stream().filter(MetalFlicker.class::isInstance).max(Comparator.comparingDouble(this::distanceToSqr)).ifPresent(this.guards::remove);
+        this.guards.add(copper);
+    }
+
+    void dismiss(Mob copper) {
+        this.guards.remove(copper);
+    }
+
+    boolean isGuardedBy(Mob copper) {
+        return this.guards.contains(copper);
+    }
+
+    boolean isFirstGuard(Mob copper) {
+        return this.guards.indexOf(copper) == 0;
+    }
+
+    public List<Mob> guards() {
+        return List.copyOf(this.guards);
+    }
+
     // Whom it calls
 
     private Stream<Mob> around(double range) {
@@ -111,7 +197,8 @@ public class BronzeBlaze extends MetalBlaze {
 
     /** Whether this one would do what it says. */
     private boolean obeys(Mob mob) {
-        if (mob.getType().is(Content.CANNOT_BE_COMMANDED) || mob instanceof BronzeBlaze) return false;
+        if (mob.getType().is(Content.CANNOT_BE_COMMANDED) || mob instanceof BronzeBlaze || mob instanceof CopperMob) return false;
+        if (mob instanceof TinMob tin && tin.trance().isOn()) return false;
         if (!this.isWild()) return mob instanceof BronzeFlicker && Bond.befriends(this, mob);
         // Those who want nothing from anybody are left alone.
         boolean calm = mob instanceof NeutralMob && mob.getTarget() == null;
@@ -124,12 +211,12 @@ public class BronzeBlaze extends MetalBlaze {
 
     /** The monsters that a tame one can scare away from its owner. */
     private List<Mob> intruders() {
-        return this.isWild() ? List.of() : this.around(SCARES).filter(mob -> mob instanceof Enemy && BronzeFlicker.isEnemy(this, mob) && !Fear.isAfraid(mob)).toList();
+        return this.isWild() ? List.of() : this.around(SCARES).filter(mob -> mob instanceof Enemy && !(mob instanceof CopperMob) && BronzeFlicker.isEnemy(this, mob) && !Fear.isAfraid(mob)).toList();
     }
 
     private int missing() {
-        long coming = this.rods.stream().filter(BronzeRod::isExpecting).count() + this.listeners.stream().filter(listener -> this.obeys(listener.mob)).count();
-        return WANTED - this.ranks.size() - (int) coming;
+        long coming = this.rods.stream().filter(BronzeRod::isExpecting).count() + this.listeners.stream().filter(listener -> !listener.falls && this.obeys(listener.mob)).count();
+        return WANTED - (this.ranks.size() - this.extras.size()) - (int) coming;
     }
 
     private int freeRod() {
@@ -143,7 +230,7 @@ public class BronzeBlaze extends MetalBlaze {
     public void fight(LivingEntity target, double distance, boolean sees) {
         this.watch(target);
         if (this.isReady()) {
-            if (this.callRest <= 0 && !(this.recruits().isEmpty() && this.intruders().isEmpty())) this.moves.start(Move.CALL);
+            if (this.callRest <= 0 && !(this.recruits().isEmpty() && this.intruders().isEmpty() && this.enthralled().isEmpty())) this.moves.start(Move.CALL);
             else if (this.tollRest <= 0 && this.missing() > 0 && this.freeRod() >= 0) this.moves.start(Move.TOLL);
         }
         LivingEntity near = this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(SAFE, 4, SAFE), other -> BronzeFlicker.isEnemy(this, other))
@@ -169,6 +256,7 @@ public class BronzeBlaze extends MetalBlaze {
                 int stroke = ticks / STROKE;
                 this.playSound(Content.BRONZE_TOLL.get(), 2 + stroke * 0.5F, 1);
                 this.jolt();
+                for (Mob tin : this.enthralled()) this.listeners.add(new Listener(tin, Mth.clamp((int) (this.distanceTo(tin) / SOUND_PACE), 6, 24), true));
             }
             if (ticks == RELEASE) this.quota = this.missing();
             if (ticks < RELEASE || (ticks - RELEASE) % APART != 0) return;
@@ -186,9 +274,10 @@ public class BronzeBlaze extends MetalBlaze {
         this.jolt();
         Vec3 from = this.position().add(0, 1.5, 0).add(Vec3.directionFromRotation(0, this.getYHeadRot()).scale(0.6));
         level.sendParticles(Glint.glow(Metal.BRONZE, 2), from.x, from.y, from.z, 9, 0.1, 0.1, 0.1, 0.12);
-        for (Mob mob : Stream.concat(this.recruits().stream(), this.intruders().stream()).toList()) {
+        List<Mob> falling = this.enthralled();
+        for (Mob mob : Stream.of(falling, this.recruits(), this.intruders()).flatMap(List::stream).distinct().toList()) {
             int ticks = Mth.clamp((int) (this.distanceTo(mob) / SOUND_PACE), 6, 24);
-            this.listeners.add(new Listener(mob, ticks));
+            this.listeners.add(new Listener(mob, ticks, falling.contains(mob)));
             level.getServer().getPlayerList().broadcast(null, from.x, from.y, from.z, 64, level.dimension(),
                     new ClientboundLevelParticlesPacket(new Chime(mob.getId(), ticks), true, from.x, from.y, from.z, 0, 0, 0, 0, 1));
         }
@@ -234,16 +323,23 @@ public class BronzeBlaze extends MetalBlaze {
     /** Some dry ground around it with room for a skeleton, not right under somebody's feet. */
     @Nullable
     private Vec3 findSpot(ServerLevel level) {
+        return this.findSpot(level, this.position(), 2.5, 9.5, 0.8);
+    }
+
+    /** @param apart how much space there has to be to the next one */
+    @Nullable
+    Vec3 findSpot(ServerLevel level, Vec3 middle, double near, double far, double apart) {
         for (int i = 0; i < 40; i++) {
-            double around = this.random.nextDouble() * Mth.TWO_PI, far = 2.5 + this.random.nextDouble() * 7;
-            BlockPos.MutableBlockPos pos = BlockPos.containing(this.getX() + Math.cos(around) * far, this.getY() + 2, this.getZ() + Math.sin(around) * far).mutable();
+            double around = this.random.nextDouble() * Mth.TWO_PI, away = near + this.random.nextDouble() * (far - near);
+            BlockPos.MutableBlockPos pos = BlockPos.containing(middle.x + Math.cos(around) * away, middle.y + 2, middle.z + Math.sin(around) * away).mutable();
             if (!level.isLoaded(pos)) continue;
             for (int down = 0; down < 11; down++, pos.move(0, -1, 0)) {
                 if (!level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP) || !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) continue;
                 Vec3 spot = Vec3.atBottomCenterOf(pos);
                 AABB room = AABB.ofSize(spot.add(0, 1.05, 0), 0.6, 1.9, 0.6);
                 boolean free = level.noCollision(room) && !level.containsAnyLiquid(room) && this.rods.stream().noneMatch(rod -> rod.position().distanceToSqr(spot) < 1.2)
-                        && level.getEntitiesOfClass(LivingEntity.class, room.inflate(0.8)).isEmpty() && (i > 25 || Combat.isClear(this, Combat.center(this), spot.add(0, 0.5, 0)));
+                        && level.getEntitiesOfClass(LivingEntity.class, room.inflate(apart), other -> !(other instanceof TinRod rod) || rod.isPlanted()).isEmpty()
+                        && (i > 25 || Combat.isClear(this, middle.add(0, 0.8, 0), spot.add(0, 0.5, 0)));
                 if (free) return spot;
                 break;
             }
@@ -254,8 +350,14 @@ public class BronzeBlaze extends MetalBlaze {
     /** Called by a rod that stands in the ground. */
     @Nullable
     Mob raise(ServerLevel level, Vec3 spot) {
+        return this.raise(level, spot, false);
+    }
+
+    /** @param extra whether this is the work of a rod of tin, which only brings up plain skeletons, but as many as it can */
+    @Nullable
+    Mob raise(ServerLevel level, Vec3 spot, boolean extra) {
         Bond bond = Bond.of(this);
-        Mob mob = bond == null ? EntityType.SKELETON.create(level) : Content.BONE_BLAZE.get().create(level);
+        Mob mob = bond == null || extra ? EntityType.SKELETON.create(level) : Content.BONE_BLAZE.get().create(level);
         if (mob == null) return null;
         // Next to the rod, if there is room.
         Vec3 at = spot;
@@ -267,14 +369,19 @@ public class BronzeBlaze extends MetalBlaze {
         }
         mob.moveTo(at.x, at.y, at.z, this.random.nextFloat() * 360, 0);
         EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.MOB_SUMMONED, null);
-        if (bond != null) mob.setData(Content.BOND, new Bond(bond.owner(), Bond.Order.FOLLOW, mob.blockPosition(), 0, Optional.empty()));
-        else if (this.raisings++ % 2 == 0) {
+        if (bond != null) {
+            mob.setData(Content.BOND, new Bond(bond.owner(), Bond.Order.FOLLOW, mob.blockPosition(), 0, Optional.empty()));
+            // Whom it fights is not for it to decide.
+            if (extra) mob.targetSelector.removeAllGoals(goal -> true);
+        }
+        if (mob.getType() == EntityType.SKELETON && this.raisings++ % 2 == 0) {
             mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.STONE_SWORD));
             mob.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
         }
         Raised.begin(level, mob);
         if (!level.addFreshEntity(mob)) return null;
         this.enlist(mob);
+        if (extra) this.extras.add(mob);
         return mob;
     }
 
@@ -291,6 +398,13 @@ public class BronzeBlaze extends MetalBlaze {
     // Every tick
 
     @Override
+    public void tick() {
+        if (this.firstTick) this.plane = this.getYHeadRot();
+        super.tick();
+        this.plane = Mth.rotLerp(0.06F, this.plane, this.getYHeadRot());
+    }
+
+    @Override
     protected void serverTick(ServerLevel level) {
         this.callRest--;
         this.tollRest--;
@@ -298,7 +412,8 @@ public class BronzeBlaze extends MetalBlaze {
             Listener listener = all.next();
             if (--listener.ticks > 0) continue;
             all.remove();
-            this.reach(level, listener.mob);
+            if (listener.falls) this.enthral(listener.mob);
+            else this.reach(level, listener.mob);
         }
         LivingEntity target = this.getTarget();
         this.quiet = target != null && target.isAlive() ? 0 : this.quiet + 1;
@@ -308,12 +423,15 @@ public class BronzeBlaze extends MetalBlaze {
             if (strays && !Raised.is(mob)) mob.removeData(Content.ORDERS);
             return gone || strays && !Raised.is(mob);
         });
+        this.extras.retainAll(this.ranks);
+        this.guards.removeIf(mob -> !mob.isAlive() || mob.isRemoved() || mob.level() != level);
+        for (int i = 0; i < HEADS; i++) if (this.heads[i] != null && (!this.heads[i].isAlive() || this.heads[i].isRemoved() || !((TinMob) this.heads[i]).trance().isOn())) this.heads[i] = null;
         this.rods.removeIf(rod -> {
             if (!rod.isRemoved()) return false;
             this.unmark(rod.slot());
             return true;
         });
-        boolean commanding = !this.ranks.isEmpty() || !this.rods.isEmpty();
+        boolean commanding = !this.ranks.isEmpty() || !this.rods.isEmpty() || !this.heads().isEmpty();
         if (commanding != this.isCommanding()) this.entityData.set(COMMANDING, commanding);
         if (target != null && this.tickCount % 10 == 0) for (Mob mob : this.ranks) if (!(mob instanceof BronzeFlicker flicker && flicker.isPouncing())) Orders.direct(mob, target);
         this.phalanx.tick(this.ranks.stream().filter(BronzeFlicker.class::isInstance).map(BronzeFlicker.class::cast).toList(), target);
@@ -329,7 +447,13 @@ public class BronzeBlaze extends MetalBlaze {
             if (Raised.is(mob)) Raised.crumble(mob);
             else mob.removeData(Content.ORDERS);
         }
+        for (int i = 0; i < HEADS; i++) {
+            Mob head = this.heads[i];
+            this.heads[i] = null;
+            if (head instanceof TinMob tin) tin.trance().release();
+        }
         this.ranks.clear();
+        this.extras.clear();
         this.listeners.clear();
         this.phalanx.disband();
     }

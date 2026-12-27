@@ -174,7 +174,7 @@ final class RunePower {
             case BRASS -> {
                 this.sound(Content.BRASS_WHISTLE, 1.6F, 1);
                 this.others.addAll(this.enemies(this.at, SHRILL));
-                for (LivingEntity other : this.others) this.send(new Tune(other.getId(), NOTES));
+                for (LivingEntity other : this.others) this.send(new Tune(other.getId(), NOTES, false));
             }
             case LEAD -> {
                 if (victim == null) return;

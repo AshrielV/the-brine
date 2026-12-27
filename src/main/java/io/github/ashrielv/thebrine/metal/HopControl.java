@@ -20,6 +20,10 @@ final class HopControl extends GlideControl {
     @Override
     public void tick() {
         super.tick();
+        if (this.flicker.moves().is(Move.ZIP)) {
+            this.hopping = false;
+            return;
+        }
         if (this.mob.isInWater() || this.mob.isInLava() || this.mob.isInFluidType() || this.mob.isPassenger()) {
             this.hopping = false;
             return;

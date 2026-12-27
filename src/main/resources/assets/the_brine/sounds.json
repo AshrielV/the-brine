@@ -1266,6 +1266,12 @@
       "the_brine:entity/brass_chime"
     ]
   },
+  "entity.metal_flicker.copper_trumpet": {
+    "subtitle": "subtitles.the_brine.metal_flicker.copper_trumpet",
+    "sounds": [
+      "the_brine:entity/copper_trumpet"
+    ]
+  },
   "entity.metal_flicker.brass_flute": {
     "subtitle": "subtitles.the_brine.metal_flicker.brass_flute",
     "sounds": [

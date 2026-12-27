@@ -24,7 +24,10 @@ import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Rings the alarm for its friends, keeps blows away from them with the notes of its harp, and hums until nobody can stand it. */
+/**
+ * Rings the alarm for its friends, keeps blows away from them with the notes of its harp, and hums until nobody can stand it. Up to two of
+ * copper play along and make all of this stronger, see {@link Ensemble}.
+ */
 public class BrassBlaze extends MetalBlaze {
     /** The bell: ticks until the upper rods are far out, until they strike its head, until they turn back, and until all is over. */
     public static final int OUT = 13, CLANG = 18, TURN = 44, BELL_END = 60;
@@ -51,8 +54,10 @@ public class BrassBlaze extends MetalBlaze {
     private static final EntityDataAccessor<Integer> VICTIM = SynchedEntityData.defineId(BrassBlaze.class, EntityDataSerializers.INT);
 
     private final Harmony harmony = new Harmony(this);
+    private final Ensemble band = new Ensemble(this);
+    private final Dash dash = new Dash(this, () -> this.rest(0));
     private List<LivingEntity> audience = List.of();
-    private int bellRest, harpRest, humRest = 20, hidden, side = 1;
+    private int bellRest, harpRest, humRest = 20, dashRest, hidden, side = 1;
     @Nullable
     private LivingEntity victim;
 
@@ -116,6 +121,11 @@ public class BrassBlaze extends MetalBlaze {
 
     @Override
     public void fight(LivingEntity target, double distance, boolean sees) {
+        if (this.moves.is(Move.ZIP)) return;
+        if (this.dashRest <= 0 && distance < BrassFlicker.TOO_CLOSE && this.getFirstPassenger() instanceof ZincFlicker && this.moves.idle() && this.dash.flee(target.position())) {
+            this.dashRest = BrassFlicker.DASH_REST;
+            return;
+        }
         this.watch(this.moves.is(Move.THRUM) && this.victim != null ? this.victim : target);
         if (this.tickCount % 5 == 0 && this.isReady()) this.chooseInstrument(target, distance, sees);
         if (this.random.nextInt(140) == 0) this.side = -this.side;
@@ -125,7 +135,9 @@ public class BrassBlaze extends MetalBlaze {
 
     @Override
     protected void perform(ServerLevel level, Move move, int ticks) {
+        if (ticks == 0 && move != Move.ZIP && this.moves.phase() == 0) this.band.gather(level, move);
         switch (move) {
+            case ZIP -> this.dash.perform(ticks);
             case BELL -> {
                 if (ticks == CLANG) this.alarm(level);
                 if (ticks >= BELL_END) this.rest(16);
@@ -133,9 +145,16 @@ public class BrassBlaze extends MetalBlaze {
             case HARP -> {
                 int string = (ticks - DIP) / PLUCK;
                 if (ticks >= DIP && (ticks - DIP) % PLUCK == 0 && string < PLUCKS) {
-                    this.playSound(Content.BRASS_HARP.get(), 1.3F, (float) Math.pow(2, (CHORD[string % CHORD.length] - 9) / 12.0));
-                    if (string % 2 == 0 && string / 2 < this.audience.size())
-                        this.harmony.send(level, this.position().add(0, 1.35, 0), this.audience.get(string / 2), 0.55, friend -> GuardNote.give(level, friend));
+                    float pitch = (float) Math.pow(2, (CHORD[string % CHORD.length] - 9) / 12.0);
+                    this.playSound(Content.BRASS_HARP.get(), 1.3F, pitch);
+                    this.band.note(pitch);
+                    if (string % 2 == 0 && string / 2 < this.audience.size()) {
+                        LivingEntity one = this.audience.get(string / 2);
+                        this.harmony.send(level, this.position().add(0, 1.35, 0), one, 0.55, friend -> GuardNote.give(level, friend, 1));
+                        this.band.echo((copper, more) -> {
+                            if (one.isAlive()) this.harmony.send(level, ((CopperMob) copper).horn().bell(), one, 0.55, true, friend -> GuardNote.give(level, friend, 1 + more));
+                        });
+                    }
                 }
                 if (ticks >= HARP_END) this.rest(16);
             }
@@ -152,14 +171,24 @@ public class BrassBlaze extends MetalBlaze {
         this.playSound(Content.BRASS_BELL.get(), 4, 0.97F + this.random.nextFloat() * 0.06F);
         this.jolt();
         LivingEntity target = this.getTarget();
-        for (LivingEntity friend : this.harmony.friends(ALARM)) this.harmony.whisper(friend, 1 + (int) (this.distanceTo(friend) / SOUND_PACE), to -> {
-            to.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, EMPOWERED, 1), this);
-            to.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, EMPOWERED, 0), this);
-            Harmony.mend(to, EMPOWERED, 1, this);
-            Harmony.sparkle(level, to);
+        List<LivingEntity> friends = this.harmony.friends(ALARM);
+        for (LivingEntity friend : friends) this.harmony.whisper(friend, 1 + (int) (this.distanceTo(friend) / SOUND_PACE), to -> {
+            this.empower(level, to, 0);
             level.sendParticles(Tune.FREE, to.getX(), to.getY() + to.getBbHeight() + 0.2, to.getZ(), 0, 0, 1, 0, 0.09);
             if (target != null && target.isAlive() && this.isIdle(to)) Orders.direct((Mob) to, target);
         });
+        // Three blows of the horn after the one of the bell.
+        for (int i = 0; i < 3; i++) this.band.note(1.12F, i * 7);
+        this.band.echo((copper, more) -> {
+            for (LivingEntity friend : friends) if (friend.isAlive()) this.harmony.whisper(friend, 1 + (int) (copper.distanceTo(friend) / SOUND_PACE), to -> this.empower(level, to, more));
+        });
+    }
+
+    private void empower(ServerLevel level, LivingEntity to, int more) {
+        Harmony.bless(to, MobEffects.MOVEMENT_SPEED, EMPOWERED, 1 + more, this);
+        Harmony.bless(to, MobEffects.DIG_SPEED, EMPOWERED, more, this);
+        Harmony.mend(to, EMPOWERED, 1 + more, this);
+        Harmony.sparkle(level, to);
     }
 
     // The tuning fork
@@ -184,7 +213,8 @@ public class BrassBlaze extends MetalBlaze {
             // The first tick of a phase is number one here. What is heard of it comes from HumSound.
             if (ticks % REFRESH == 1) {
                 int left = Math.min(HOLD, HUM - ticks + 2);
-                for (Hold hold : HOLDS) victim.addEffect(new MobEffectInstance(hold.effect, left, hold.amplifier), this);
+                int more = this.band.size();
+                for (Hold hold : HOLDS) victim.addEffect(new MobEffectInstance(hold.effect, left, hold.amplifier + more), this);
             }
         } else if (ticks >= QUIET) this.rest(20);
     }
@@ -205,7 +235,7 @@ public class BrassBlaze extends MetalBlaze {
         if (this.entityData.get(VICTIM) >= 0) for (Hold hold : HOLDS) {
             // Not what they have from somewhere else.
             MobEffectInstance left = this.victim.getEffect(hold.effect);
-            if (left != null && left.getAmplifier() == hold.amplifier && left.getDuration() <= HOLD) this.victim.removeEffect(hold.effect);
+            if (left != null && left.getAmplifier() >= hold.amplifier && left.getAmplifier() <= hold.amplifier + Ensemble.MOST && left.getDuration() <= HOLD) this.victim.removeEffect(hold.effect);
         }
         this.victim = null;
         this.entityData.set(VICTIM, -1);
@@ -255,6 +285,7 @@ public class BrassBlaze extends MetalBlaze {
         this.bellRest--;
         this.harpRest--;
         this.humRest--;
+        this.dashRest--;
         this.harmony.tick();
     }
 

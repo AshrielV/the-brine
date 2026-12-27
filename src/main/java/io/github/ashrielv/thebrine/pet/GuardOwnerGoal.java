@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.pet;
 
+import io.github.ashrielv.thebrine.metal.CopperMob;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.NeutralMob;
@@ -54,7 +55,8 @@ public class GuardOwnerGoal extends TargetGoal {
 
     private static boolean isGuarding(Mob mob) {
         Bond bond = Bond.of(mob);
-        return bond != null && bond.order() != Bond.Order.STAY && Bond.owner(mob) != null;
+        // Those of copper may have somebody of bronze to look after.
+        return bond != null && bond.order() != Bond.Order.STAY && Bond.owner(mob) != null && !(mob instanceof CopperMob copper && copper.duty().isBusy());
     }
 
     @Override

@@ -9,10 +9,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -23,6 +25,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public class TinBlaze extends MetalBlaze implements TinMob {
     private static final EntityDataAccessor<Integer> RODS_LEFT = SynchedEntityData.defineId(TinBlaze.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> TRANCE = SynchedEntityData.defineId(TinBlaze.class, EntityDataSerializers.INT);
     /** How many rods it throws in one go, ticks until the first one leaves, ticks between them, and ticks until the next go. */
     public static final int VOLLEY = 4, RELEASE = 11, INTERVAL = 3, END = RELEASE + INTERVAL * (VOLLEY - 1) + 7;
     private static final int REST = 6;
@@ -36,6 +39,7 @@ public class TinBlaze extends MetalBlaze implements TinMob {
     private static final int REGROW = 600;
 
     private final Rods rods = new Rods(this, RODS_LEFT, RODS);
+    private final Trance trance = new Trance(this, TRANCE);
     private int side = 1, shriekRest = 60, peace;
 
     public TinBlaze(EntityType<? extends TinBlaze> type, Level level) {
@@ -46,17 +50,35 @@ public class TinBlaze extends MetalBlaze implements TinMob {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(RODS_LEFT, (1 << RODS) - 1);
+        builder.define(TRANCE, 0);
     }
 
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> data) {
         super.onSyncedDataUpdated(data);
         if (RODS_LEFT.equals(data)) this.rods.check();
+        if (TRANCE.equals(data)) this.trance.check();
     }
 
     @Override
     public Rods rods() {
         return this.rods;
+    }
+
+    @Override
+    public Trance trance() {
+        return this.trance;
+    }
+
+    @Override
+    protected EntityDimensions getDefaultDimensions(Pose pose) {
+        return this.trance != null && this.trance.isLoose() ? Trance.HEAD : super.getDefaultDimensions(pose);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        this.trance.tick();
     }
 
     // Fighting
@@ -95,6 +117,7 @@ public class TinBlaze extends MetalBlaze implements TinMob {
     @Override
     protected void perform(ServerLevel level, Move move, int ticks) {
         switch (move) {
+            case TRANCE -> this.trance.perform(level, ticks);
             case SCATTER -> {
                 if (this.rods.gather(level)) this.rest(this.rods.left() > 1 ? 8 : 0);
             }
@@ -148,15 +171,14 @@ public class TinBlaze extends MetalBlaze implements TinMob {
 
     @Override
     public void standDown() {
-        if (this.isApart()) return;
-        this.rest(REST);
+        if (!this.isTooBusyToFight()) this.rest(REST);
     }
 
     @Override
     protected void serverTick(ServerLevel level) {
         this.shriekRest--;
         this.rods.tick(level);
-        this.peace = this.getTarget() != null || this.isApart() ? 0 : this.peace + 1;
+        this.peace = this.getTarget() != null || this.isTooBusyToFight() ? 0 : this.peace + 1;
         if (this.peace > 0 && this.peace % REGROW == 0) this.rods.grow();
         if (this.peace > 10) Errands.tick(level, this);
     }
@@ -182,7 +204,7 @@ public class TinBlaze extends MetalBlaze implements TinMob {
 
     @Override
     protected boolean isImmobile() {
-        return super.isImmobile() || this.isApart() && this.moves.phase() < 2;
+        return super.isImmobile() || this.isApart() && this.moves.phase() < 2 || this.trance.isOn();
     }
 
     /** Without its rods it does not float. */
@@ -201,7 +223,10 @@ public class TinBlaze extends MetalBlaze implements TinMob {
 
     @Override
     public void remove(RemovalReason reason) {
-        if (reason.shouldDestroy()) this.rods.dismiss();
+        if (reason.shouldDestroy()) {
+            this.trance.release();
+            this.rods.dismiss();
+        }
         super.remove(reason);
     }
 

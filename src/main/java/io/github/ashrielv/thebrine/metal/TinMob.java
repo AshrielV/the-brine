@@ -16,6 +16,9 @@ public interface TinMob extends MetalMob, RodHome {
 
     Rods rods();
 
+    /** What the bell of a bronze blaze does to it. */
+    Trance trance();
+
     @Override
     default boolean rejoin(TinRod rod) {
         return this.rods().rejoin(rod);
@@ -38,13 +41,13 @@ public interface TinMob extends MetalMob, RodHome {
 
     @Override
     default boolean isTooBusyToFight() {
-        return this.isApart();
+        return this.isApart() || this.trance().isOn();
     }
 
     /** It stays in pieces, whether there is still somebody to fight or not. */
     @Override
     default void standDown() {
-        if (!this.isApart()) this.moves().end();
+        if (!this.isTooBusyToFight()) this.moves().end();
     }
 
     /** Runs away, but not from its owner or its post: it hides behind those. */

@@ -7,6 +7,7 @@ import io.github.ashrielv.thebrine.metal.Rods;
 import io.github.ashrielv.thebrine.metal.TinBlaze;
 import io.github.ashrielv.thebrine.metal.TinFlicker;
 import io.github.ashrielv.thebrine.metal.TinMob;
+import io.github.ashrielv.thebrine.metal.Trance;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -66,6 +67,10 @@ final class TinMotions {
     // The Flicker
 
     static void flicker(TinFlicker flicker, Moment now) {
+        if (now.move == Move.TRANCE) {
+            trance(now, SMALL);
+            return;
+        }
         switch (now.move) {
             case THROW -> hurl(flicker, now);
             case SCATTER -> scatter(flicker, now, SMALL);
@@ -99,6 +104,10 @@ final class TinMotions {
     // The blaze
 
     static void blaze(TinBlaze blaze, Moment now) {
+        if (now.move == Move.TRANCE) {
+            trance(now, 1);
+            return;
+        }
         switch (now.move) {
             case SLING -> sling(blaze, now);
             case SHRIEK -> shriek(blaze, now);
@@ -163,6 +172,29 @@ final class TinMotions {
         head.heat = loud * 0.5F;
         if (loud > 0) now.shake(loud * 0.45F);
         now.blend = 3;
+    }
+
+    // Under a spell
+
+    /** It goes stiff and stares while its rods slip away from it. After that there is only its head, which rocks along on its way over and under the blaze. */
+    private static void trance(Moment now, float scale) {
+        float t = now.ticks;
+        Pose.Part head = now.pose.head();
+        if (now.phase == Trance.STARES) {
+            float stiff = Ease.smooth(t, 0, 5), slip = Ease.in(t, 5, Trance.STARE);
+            for (int i = 0; i < now.pose.rods; i++) {
+                Pose.Part rod = now.pose.rod(i);
+                rod.move(0, slip * 6 + Mth.sin(now.age * 3.1F + i * 2.3F) * stiff * 0.5F, 0).lean((float) Mth.atan2(rod.at.z, rod.at.x), stiff * 0.12F + slip * 0.5F);
+                rod.dull = slip * 0.5F;
+            }
+            head.move(Mth.sin(now.age * 4.3F) * stiff * 0.3F, -stiff * 1.5F - slip * 2, 0).turn.mul(new Quaternionf().rotationX(-0.2F * stiff));
+            now.blend = 4;
+            return;
+        }
+        float turn = now.phase == Trance.RISES ? Ease.smooth(t, 0, Trance.RISE) * Mth.TWO_PI : 0, rock = now.phase == Trance.RISES ? Ease.part(t, 0, Trance.RISE) : 1;
+        head.at(0, FEET - 4 / scale, 0).turn.rotationY(turn).rotateZ(Mth.sin(now.age * 0.15F) * 0.3F * rock).rotateX(Mth.sin(now.age * 0.11F) * 0.14F * rock);
+        // There is nothing in between: its feet have just moved up to where its head was.
+        now.blend = 0;
     }
 
     // To pieces and back

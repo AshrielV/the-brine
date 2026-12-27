@@ -15,7 +15,6 @@ import io.github.ashrielv.thebrine.metal.GoldBlaze;
 import io.github.ashrielv.thebrine.metal.GoldFlicker;
 import io.github.ashrielv.thebrine.metal.LentRod;
 import io.github.ashrielv.thebrine.metal.Metal;
-import io.github.ashrielv.thebrine.metal.MetalFlicker;
 import io.github.ashrielv.thebrine.metal.Move;
 import io.github.ashrielv.thebrine.metal.NickelBlaze;
 import io.github.ashrielv.thebrine.metal.NickelFlicker;
@@ -420,6 +419,7 @@ public final class AlloyTests {
         boolean[] back = {false};
         sea.run(880, tick -> {
             if (moved[0] < 0) {
+                if (tick % 20 == 0 && tick <= 200) DevTest.LOG.info("SIP {}: {} {} full {} at {} fields {} tied {} noAi {}", tick, copper.moves().current(), copper.moves().ticks(), copper.fullness(), sea.offset(copper), all(sea, ForceField.class).size(), copper.loans().any(), constantan.moves().current());
                 helper.assertTrue(tick < 200 || copper.loans().any(), "has not lent any");
                 if (tick < 200) {
                     // It may have had time for a sip before that.
@@ -630,7 +630,7 @@ public final class AlloyTests {
 
     // Silver and electrum
 
-    private static boolean isTied(Mob silver, Mob electrum) {
+    static boolean isTied(Mob silver, Mob electrum) {
         Tandem tandem = silver instanceof SilverFlicker flicker ? flicker.tandem() : ((SilverBlaze) silver).tandem();
         return tandem.isTiedTo(electrum);
     }
@@ -641,25 +641,22 @@ public final class AlloyTests {
         ServerPlayer player = sea.player(0, YARD, -17);
         player.setGameMode(GameType.SPECTATOR);
         Mob silver = ofBlaze ? blaze(sea, Metal.SILVER, -8, 0) : flicker(sea, Metal.SILVER, -8, 0), electrum = ofBlaze ? blaze(sea, Metal.ELECTRUM, 6, 0) : flicker(sea, Metal.ELECTRUM, 6, 0);
-        // Nobody needs two of them.
-        Mob second = flicker(sea, Metal.SILVER, 6, 12);
-        int[] tied = {0}, since = {-1};
+        // Comes later, and nobody needs two of them.
+        Mob[] second = {null};
+        int[] tied = {0}, since = {-1}, last = {0};
         sea.run(700, tick -> {
+            if (tick == 60) second[0] = flicker(sea, Metal.SILVER, 6, 12);
             boolean now = isTied(silver, electrum);
             helper.assertTrue(!now || silver.distanceTo(electrum) <= 8.8, "tied over " + silver.distanceTo(electrum));
-            helper.assertTrue(!now || !isTied(second, electrum), "two at once");
+            helper.assertTrue(!now || second[0] == null || !isTied(second[0], electrum), "two at once");
             if (since[0] < 0 && now) since[0] = tick;
             if (since[0] >= 0 && now) tied[0]++;
+            last[0] = now ? last[0] + 1 : 0;
             // A silver blaze nearly always hides, and the other one with it.
-            if (ofBlaze && now && tied[0] > 30) helper.assertTrue(((ElectrumMob) electrum).cloak().isVeiled() && electrum.isInvisible(), "still visible");
+            if (ofBlaze && last[0] > 30) helper.assertTrue(((ElectrumMob) electrum).cloak().isVeiled() && electrum.isInvisible(), "still visible, tied for " + last[0]);
             if (tick < 680) return false;
-            if (since[0] < 0) {
-                // The other one was faster.
-                helper.assertTrue(isTied(second, electrum), "nobody found it");
-                return true;
-            }
             DevTest.LOG.info("Together after {} ticks, tied for {} of {}", since[0], tied[0], tick - since[0]);
-            helper.assertTrue(since[0] < 200 && tied[0] > (tick - since[0]) * 0.8, "tied for " + tied[0] + " since " + since[0]);
+            helper.assertTrue(since[0] >= 0 && since[0] < 200 && tied[0] > (tick - since[0]) * 0.8, "tied for " + tied[0] + " since " + since[0]);
             silver.discard();
             return true;
         });

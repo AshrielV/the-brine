@@ -36,10 +36,12 @@ public final class GuardNotes {
             if (note == null || !entity.isAlive() || entity.isInvisible() || entity.distanceToSqr(camera) > FAR * FAR || !event.getFrustum().isVisible(entity.getBoundingBoxForCulling().inflate(1.5))) continue;
             // Players do not see what is above their own head.
             if (entity == minecraft.getCameraEntity() && minecraft.options.getCameraType().isFirstPerson()) continue;
-            float left = note.until() - minecraft.level.getGameTime() - partialTick, age = GuardNote.LASTS - left;
+            float left = note.until() - minecraft.level.getGameTime() - partialTick, age = minecraft.level.getGameTime() + partialTick - note.since();
             if (left <= 0) continue;
             Vec3 at = entity.getPosition(partialTick).subtract(camera).add(0, entity.getBbHeight() + 0.5 + (Orders.of(entity) != null ? 0.55 : 0), 0);
-            draw(event.getPoseStack(), buffers, at, age + entity.getId() * 7, Ease.over(age, 0, 7) * Ease.smooth(left, 0, 12), age, left);
+            // Next to each other, as seen from the camera.
+            Vec3 aside = new Vec3(at.z, 0, -at.x).normalize().scale(0.42);
+            for (int i = 0; i < note.hits(); i++) draw(event.getPoseStack(), buffers, at.add(aside.scale(i - (note.hits() - 1) / 2.0)), age + entity.getId() * 7 + i * 9, Ease.over(age, 0, 7) * Ease.smooth(left, 0, 12), age, left);
             any = true;
         }
         if (any) buffers.endBatch();

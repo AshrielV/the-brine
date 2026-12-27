@@ -42,7 +42,9 @@ import java.util.UUID;
  */
 public class TinRod extends PathfinderMob {
     public enum State {
-        FLYING, RESTING, ROLLING, LEAPING, LIMP
+        FLYING, RESTING, ROLLING, LEAPING, LIMP,
+        /** Under the spell of a bronze blaze: turns into bronze, hops to its place, sticks in the ground there, and burns. */
+        TURNING, HOPPING, STANDING, LIT
     }
 
     private static final EntityDataAccessor<Byte> STATE = SynchedEntityData.defineId(TinRod.class, EntityDataSerializers.BYTE);
@@ -50,6 +52,9 @@ public class TinRod extends PathfinderMob {
     /** Its place around its mob, plus 16 if that is a blaze. */
     private static final EntityDataAccessor<Byte> SLOT = SynchedEntityData.defineId(TinRod.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Boolean> HASTY = SynchedEntityData.defineId(TinRod.class, EntityDataSerializers.BOOLEAN);
+    /** The bronze Flicker that it has been given to, or -1, and its place there. */
+    private static final EntityDataAccessor<Integer> BORROWER = SynchedEntityData.defineId(TinRod.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Byte> SEAT = SynchedEntityData.defineId(TinRod.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<ItemStack> LOAD = SynchedEntityData.defineId(TinRod.class, EntityDataSerializers.ITEM_STACK);
 
     /** Ticks until one that does not find back is gone. */
@@ -58,6 +63,11 @@ public class TinRod extends PathfinderMob {
     /** Blocks per tick, and how high it can jump into its place. */
     private static final double PACE = 0.28, LEAP_FROM = 2.4, LEAP_HEIGHT = 8;
     private static final int FLICKER_HEALTH = 3, BLAZE_HEALTH = 5;
+    /** Ticks in which it turns into bronze, for which it flies to its place, until it burns, and until somebody comes out of the ground. */
+    public static final int TURN = 46, HOP = 15;
+    private static final int LIGHT = 9, RAISE = 7, AGAIN = 150;
+    /** How far its middle is above the ground while it sticks in that. */
+    public static final double PLANTED = 0.17;
     /** For how long it tries to get hold of a thing. */
     private static final int ERRAND = 400;
     /** Half the length and half the thickness of a rod, in blocks, and how far it gets with a quarter turn. */
@@ -74,6 +84,18 @@ public class TinRod extends PathfinderMob {
     /** Where it goes if there is no path. */
     @Nullable
     private Vec3 straight;
+    @Nullable
+    private UUID borrower;
+    // Under a spell
+    @Nullable
+    private BronzeBlaze caller;
+    @Nullable
+    private Mob risen;
+    private boolean raised;
+    private int patience;
+    private Vec3 from = Vec3.ZERO, spot = Vec3.ZERO;
+    private final Fade bronze = new Fade(1F / TURN, 0);
+    private int stateSince;
     // Clients: which way it goes, and how far it has turned. At 0 it lies flat, a quarter turn later it stands.
     private float course, courseO, roll, rollO;
     private final Fade air = new Fade(0.34F, 1);
@@ -111,6 +133,24 @@ public class TinRod extends PathfinderMob {
         this.setDeltaMovement(movement);
     }
 
+    /**
+     * One that has been given away and is on its way again.
+     *
+     * @param look its place around the tin one, plus 16 if that is a blaze
+     */
+    TinRod(ServerLevel level, UUID tin, int look, Vec3 from, Vec3 movement, int rest) {
+        this(Content.TIN_ROD.get(), level);
+        this.master = tin;
+        this.rest = rest;
+        this.entityData.set(SLOT, (byte) look);
+        if (this.isOfBlaze()) {
+            this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(BLAZE_HEALTH);
+            this.setHealth(BLAZE_HEALTH);
+        }
+        this.moveTo(from.x, from.y - this.getBbHeight() / 2, from.z, 0, 0);
+        this.setDeltaMovement(movement);
+    }
+
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, FLICKER_HEALTH).add(Attributes.MOVEMENT_SPEED, PACE).add(Attributes.FOLLOW_RANGE, 32).add(Attributes.STEP_HEIGHT, 1);
     }
@@ -123,6 +163,19 @@ public class TinRod extends PathfinderMob {
         builder.define(SLOT, (byte) 0);
         builder.define(HASTY, false);
         builder.define(LOAD, ItemStack.EMPTY);
+        builder.define(BORROWER, -1);
+        builder.define(SEAT, (byte) 0);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> data) {
+        super.onSyncedDataUpdated(data);
+        if (STATE.equals(data)) this.stateSince = this.tickCount;
+    }
+
+    /** Ticks since it began to do what it does, on clients. */
+    public float stateTicks(float partialTick) {
+        return this.tickCount - this.stateSince + partialTick;
     }
 
     public State state() {
@@ -130,6 +183,8 @@ public class TinRod extends PathfinderMob {
     }
 
     private void setState(State state) {
+        // Under the spell it does not lie around.
+        if (state == State.RESTING && this.caller != null) state = State.TURNING;
         this.entityData.set(STATE, (byte) state.ordinal());
         this.stage = 0;
         this.getNavigation().stop();
@@ -142,6 +197,15 @@ public class TinRod extends PathfinderMob {
 
     public boolean isOfBlaze() {
         return (this.entityData.get(SLOT) & 16) != 0;
+    }
+
+    int look() {
+        return this.entityData.get(SLOT);
+    }
+
+    @Nullable
+    UUID masterId() {
+        return this.master;
     }
 
     /** Which of the four kinds of rods it looks like. */
@@ -181,6 +245,130 @@ public class TinRod extends PathfinderMob {
         return entity instanceof Mob mob && mob instanceof RodHome ? mob : null;
     }
 
+    // For somebody else
+
+    /** The bronze Flicker that it belongs to for now. */
+    @Nullable
+    public BronzeFlicker borrower() {
+        Entity entity = this.level() instanceof ServerLevel level ? this.borrower == null ? null : level.getEntity(this.borrower) : this.level().getEntity(this.entityData.get(BORROWER));
+        return entity instanceof BronzeFlicker flicker && flicker.isAlive() ? flicker : null;
+    }
+
+    boolean isLent() {
+        return this.borrower != null;
+    }
+
+    /** Its place there. */
+    int seat() {
+        return this.entityData.get(SEAT);
+    }
+
+    /** From now on it goes to this one, or to its own mob if that is null. */
+    void lendTo(@Nullable BronzeFlicker flicker, int seat) {
+        this.borrower = flicker == null ? null : flicker.getUUID();
+        this.entityData.set(BORROWER, flicker == null ? -1 : flicker.getId());
+        this.entityData.set(SEAT, (byte) seat);
+        if (flicker == null && this.master() instanceof TinMob tin) tin.rods().track(this);
+    }
+
+    /** Where it goes when it has nothing else to do. */
+    @Nullable
+    private Mob home() {
+        return this.isLent() ? this.borrower() : this.master();
+    }
+
+    // Under the spell of a bronze blaze
+
+    public boolean isEntranced() {
+        return this.state().ordinal() >= State.TURNING.ordinal() || this.caller != null;
+    }
+
+    /** Whether it sticks in the ground. */
+    public boolean isPlanted() {
+        return this.state() == State.STANDING || this.state() == State.LIT;
+    }
+
+    /** What it has called out of the ground, as long as that is there. */
+    @Nullable
+    public Mob risen() {
+        return this.risen;
+    }
+
+    void entrance(BronzeBlaze caller) {
+        this.caller = caller;
+        this.damage = 0;
+        this.prey = null;
+        this.putDown();
+        // Not all at the same time.
+        this.patience = TURN + 6 + this.slot() * 5 + this.random.nextInt(5);
+        if (this.state() == State.LEAPING) this.setState(State.FLYING);
+        else if (this.state() != State.FLYING) this.setState(State.TURNING);
+    }
+
+    /** It is itself again, and what it has raised falls to pieces. */
+    void wake() {
+        if (this.caller == null) return;
+        this.caller = null;
+        this.forsake();
+        this.age = 0;
+        this.rest = 4 + this.random.nextInt(14);
+        this.noPhysics = false;
+        this.setDeltaMovement(this.random.nextGaussian() * 0.05, 0.24, this.random.nextGaussian() * 0.05);
+        this.setState(State.FLYING);
+    }
+
+    private void forsake() {
+        if (this.risen != null) Raised.crumble(this.risen);
+        this.risen = null;
+        this.raised = false;
+    }
+
+    private void obey(ServerLevel level) {
+        switch (this.state()) {
+            case TURNING -> {
+                if (this.stage < this.patience) return;
+                Vec3 spot = this.caller.findSpot(level, this.position(), 0.8, 8.5, 0.25);
+                if (spot == null) {
+                    this.stage -= 15;
+                    return;
+                }
+                this.from = this.position();
+                this.spot = spot;
+                this.raised = false;
+                this.setState(State.HOPPING);
+                this.playSound(Content.TIN_REJOIN.get(), 0.5F, 0.7F + this.random.nextFloat() * 0.2F);
+            }
+            case HOPPING -> {
+                double share = Math.min(1, this.stage / (double) HOP);
+                this.setPos(this.from.lerp(this.spot, share).add(0, Math.sin(share * Math.PI) * 1.9, 0));
+                if (share < 1) return;
+                this.setState(State.STANDING);
+                level.sendParticles(ParticleTypes.CRIT, this.spot.x, this.spot.y + 0.1, this.spot.z, 5, 0.08, 0.02, 0.08, 0.15);
+                this.playSound(Content.BRONZE_PLANT.get(), 0.7F, 1.1F + this.random.nextFloat() * 0.2F);
+            }
+            case STANDING -> {
+                if (this.stage < LIGHT) return;
+                this.setState(State.LIT);
+                this.playSound(Content.BRONZE_LIGHT.get(), 0.6F, 1.05F + this.random.nextFloat() * 0.2F);
+                level.sendParticles(Glint.flame(Metal.BRONZE, 0.8F), this.getX(), this.getY() + 0.55, this.getZ(), 8, 0.06, 0.06, 0.06, 0.04);
+            }
+            case LIT -> {
+                if (!this.raised) {
+                    if (this.stage < RAISE) return;
+                    this.raised = true;
+                    this.risen = this.caller.raise(level, this.spot, true);
+                } else if (this.risen == null || !this.risen.isAlive() || this.risen.level() != level) {
+                    // It falls over, and later it tries somewhere else.
+                    this.risen = null;
+                    this.patience = AGAIN + this.random.nextInt(60);
+                    this.setState(State.TURNING);
+                }
+            }
+            default -> {
+            }
+        }
+    }
+
     // What it does
 
     @Override
@@ -189,11 +377,14 @@ public class TinRod extends PathfinderMob {
         Mob master = this.master();
         this.stage++;
         if (this.hasty > 0 && --this.hasty == 0) this.entityData.set(HASTY, false);
-        if (++this.age > LIFE || this.state() == State.LIMP && this.stage > this.rest) {
+        if (this.caller != null && (!this.caller.isAlive() || this.caller.isRemoved() || !(master instanceof TinMob tin) || !tin.trance().isOn())) this.wake();
+        if (this.isLent() && this.borrower() == null) this.lendTo(null, 0);
+        if (this.caller == null) this.age++;
+        if (this.age > LIFE || this.state() == State.LIMP && this.stage > this.rest) {
             this.crumble(level);
             return;
         }
-        if (this.state() != State.LIMP && (this.orphaned || master != null && !master.isAlive())) this.fallLimp();
+        if (this.state() != State.LIMP && !this.isLent() && (this.orphaned || master != null && !master.isAlive())) this.fallLimp();
         if (master != null && this.entityData.get(MASTER) != master.getId()) this.entityData.set(MASTER, master.getId());
         switch (this.state()) {
             case FLYING -> {
@@ -201,11 +392,12 @@ public class TinRod extends PathfinderMob {
                 if (this.stage > 100) this.setState(State.RESTING);
             }
             case RESTING -> {
-                if (this.stage >= this.rest && master != null) this.setState(State.ROLLING);
+                if (this.stage >= this.rest && this.home() != null) this.setState(State.ROLLING);
             }
-            case ROLLING -> this.roll(level, master);
-            case LEAPING -> this.leap(master);
+            case ROLLING -> this.roll(level, this.home());
+            case LEAPING -> this.leap(this.home());
             default -> {
+                if (this.caller != null) this.obey(level);
             }
         }
     }
@@ -283,7 +475,13 @@ public class TinRod extends PathfinderMob {
         double distance = way.length();
         if (distance < 0.8) {
             this.putDown();
-            if (((RodHome) master).rejoin(this)) this.discard();
+            if (master instanceof BronzeFlicker friend) {
+                if (friend.spares().take(this)) this.discard();
+                else {
+                    this.lendTo(null, 0);
+                    this.setState(State.RESTING);
+                }
+            } else if (((RodHome) master).rejoin(this)) this.discard();
             else this.fallLimp();
             return;
         }
@@ -317,6 +515,9 @@ public class TinRod extends PathfinderMob {
 
     /** There is nothing left to go back to. */
     void fallLimp() {
+        this.forsake();
+        this.caller = null;
+        this.noPhysics = false;
         this.orphaned = true;
         this.damage = 0;
         this.setState(State.LIMP);
@@ -327,8 +528,15 @@ public class TinRod extends PathfinderMob {
     private void crumble(ServerLevel level) {
         this.putDown();
         level.sendParticles(ParticleTypes.POOF, this.getX(), this.getY(0.5), this.getZ(), 4, 0.1, 0.1, 0.1, 0.02);
-        if (this.master() instanceof RodHome home) home.lose(this);
+        this.forget();
         this.discard();
+    }
+
+    /** Nobody has to wait for it any longer. */
+    private void forget() {
+        this.forsake();
+        if (this.borrower() != null) this.borrower().spares().lose(this);
+        if (this.master() instanceof RodHome home) home.lose(this);
     }
 
     // Getting struck
@@ -346,6 +554,8 @@ public class TinRod extends PathfinderMob {
     /** It is light, and flies far. */
     @Override
     public void knockback(double strength, double x, double z) {
+        // Stuck in the ground.
+        if (this.isPlanted() || this.state() == State.HOPPING) return;
         super.knockback(strength * 1.4, x, z);
         if (this.state() == State.LIMP) return;
         this.damage = 0;
@@ -358,7 +568,7 @@ public class TinRod extends PathfinderMob {
         super.die(source);
         if (this.level().isClientSide) return;
         this.putDown();
-        if (this.master() instanceof RodHome home) home.lose(this);
+        this.forget();
     }
 
     @Override
@@ -379,6 +589,10 @@ public class TinRod extends PathfinderMob {
     @Override
     public void travel(Vec3 input) {
         if (!this.isControlledByLocalInstance()) return;
+        if (this.isPlanted() || this.state() == State.HOPPING) {
+            this.setDeltaMovement(Vec3.ZERO);
+            return;
+        }
         Vec3 movement = this.getDeltaMovement();
         this.move(MoverType.SELF, movement);
         State state = this.state();
@@ -456,7 +670,8 @@ public class TinRod extends PathfinderMob {
         Vec3 step = this.position().subtract(this.xo, this.yo, this.zo);
         double flat = step.horizontalDistance();
         State state = this.state();
-        boolean flies = state == State.FLYING || state == State.LEAPING;
+        boolean flies = state == State.FLYING || state == State.LEAPING || state == State.HOPPING;
+        this.show(state);
         this.air.tick(flies ? 1 : 0);
         if (flat > 0.02) {
             float course = (float) Mth.atan2(step.x, step.z);
@@ -483,6 +698,19 @@ public class TinRod extends PathfinderMob {
         if (this.isHasty() ? this.random.nextInt(2) == 0 : this.random.nextInt(9) == 0) {
             this.level().addParticle(Glint.flame(Metal.TIN, this.isHasty() ? 0.6F : 0.4F), this.getRandomX(0.5), this.getRandomY(), this.getRandomZ(0.5), 0, 0.01, 0);
         }
+    }
+
+    private void show(State state) {
+        boolean entranced = state.ordinal() >= State.TURNING.ordinal();
+        this.bronze.tick(entranced ? 1 : 0);
+        if (state == State.TURNING && this.bronze.get(1) < 1 && this.random.nextInt(4) == 0) {
+            this.level().addParticle(ParticleTypes.WHITE_SMOKE, this.getRandomX(0.7), this.getY() + 0.12, this.getRandomZ(0.7), 0, 0.045 + this.random.nextDouble() * 0.02, 0);
+        }
+    }
+
+    /** How much it has turned into bronze, from 0 to 1. */
+    public float bronze(float partialTick) {
+        return this.bronze.get(partialTick);
     }
 
     public float scale() {
@@ -516,7 +744,11 @@ public class TinRod extends PathfinderMob {
     @Override
     public void onClientRemoval() {
         super.onClientRemoval();
-        if (this.state() == State.LEAPING && !this.isDeadOrDying() && this.master() instanceof RodHome home) home.arrive(this.slot(), this.position().add(this.middle(1)), this.turn(1));
+        if (this.state() != State.LEAPING || this.isDeadOrDying()) return;
+        Vec3 at = this.position().add(this.middle(1));
+        if (this.entityData.get(BORROWER) >= 0) {
+            if (this.borrower() != null) this.borrower().spares().arrive(this.seat(), at, this.turn(1));
+        } else if (this.master() instanceof RodHome home) home.arrive(this.slot(), at, this.turn(1));
     }
 
     // What it is not
@@ -582,6 +814,10 @@ public class TinRod extends PathfinderMob {
         tag.putByte("Slot", this.entityData.get(SLOT));
         tag.putInt("Out", this.age);
         tag.putBoolean("Orphaned", this.orphaned);
+        if (this.borrower != null) {
+            tag.putUUID("Borrower", this.borrower);
+            tag.putByte("Seat", (byte) this.seat());
+        }
         if (!this.load().isEmpty()) tag.put("Load", this.load().save(this.registryAccess()));
     }
 
@@ -592,6 +828,10 @@ public class TinRod extends PathfinderMob {
         this.entityData.set(SLOT, tag.getByte("Slot"));
         this.age = tag.getInt("Out");
         this.orphaned = tag.getBoolean("Orphaned");
+        if (tag.hasUUID("Borrower")) {
+            this.borrower = tag.getUUID("Borrower");
+            this.entityData.set(SEAT, tag.getByte("Seat"));
+        }
         if (tag.contains("Load")) this.entityData.set(LOAD, ItemStack.parseOptional(this.registryAccess(), tag.getCompound("Load")));
     }
 }

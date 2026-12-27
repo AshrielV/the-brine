@@ -22,6 +22,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.Tags;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -44,6 +45,8 @@ public class ElectrumRod extends Entity {
 
     private static final EntityDataAccessor<Byte> STATE = SynchedEntityData.defineId(ElectrumRod.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Boolean> HIDDEN = SynchedEntityData.defineId(ElectrumRod.class, EntityDataSerializers.BOOLEAN);
+    /** Not a rod at all, but a spike of silver. It takes a part of the health that somebody has at best, and does not come back. */
+    private static final EntityDataAccessor<Boolean> SILVER = SynchedEntityData.defineId(ElectrumRod.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> MASTER = SynchedEntityData.defineId(ElectrumRod.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Byte> SLOT = SynchedEntityData.defineId(ElectrumRod.class, EntityDataSerializers.BYTE);
     /** Which way it went into the block. */
@@ -55,6 +58,8 @@ public class ElectrumRod extends Entity {
     /** Blocks per tick. */
     private static final double SHOT = 1.7, SNEAK = 1.2, STRIKE = 1.4, RETURN = 1.15;
     private static final float DAMAGE = 4, GRAZE = 2, SHOCK = 2;
+    /** What a spike takes with one point of the above. Bosses get off lightly. */
+    private static final float SHARE = 0.025F, BOSS_SHARE = 1;
     /** How far out of the block its middle is, and how far behind its target it turns back. */
     private static final double DEPTH = 0.13, BEYOND = 3;
     private static final float HEALTH = 6;
@@ -100,6 +105,7 @@ public class ElectrumRod extends Entity {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(STATE, (byte) 0);
         builder.define(HIDDEN, false);
+        builder.define(SILVER, false);
         builder.define(MASTER, -1);
         builder.define(SLOT, (byte) 0);
         builder.define(HEADING, new Vector3f(0, -1, 0));
@@ -130,6 +136,19 @@ public class ElectrumRod extends Entity {
     /** Whether it is the one that its blaze flees to. */
     public boolean isHidden() {
         return this.entityData.get(HIDDEN);
+    }
+
+    public boolean isSilver() {
+        return this.entityData.get(SILVER);
+    }
+
+    void turnSilver() {
+        this.entityData.set(SILVER, true);
+    }
+
+    /** What it is made of. */
+    public Metal metal() {
+        return this.isSilver() ? Metal.SILVER : Metal.ELECTRUM;
     }
 
     public int slot() {
@@ -213,6 +232,12 @@ public class ElectrumRod extends Entity {
     void comeHome() {
         if (this.state() == State.RETURNING) return;
         this.untie(null);
+        if (this.isSilver()) {
+            if (this.isRemoved()) return;
+            this.playSound(Content.SILVER_HIT.get(), 0.9F, 0.9F + this.random.nextFloat() * 0.3F);
+            this.crumble();
+            return;
+        }
         this.setState(State.RETURNING);
     }
 
@@ -221,7 +246,7 @@ public class ElectrumRod extends Entity {
         if (this.isRemoved()) return;
         if (this.level() instanceof ServerLevel level) {
             Vec3 at = this.center();
-            level.sendParticles(Glint.flame(Metal.ELECTRUM, 0.8F), at.x, at.y, at.z, 9, 0.12, 0.12, 0.12, 0.06);
+            level.sendParticles(this.isSilver() ? Glint.glow(Metal.SILVER, 0.7F) : Glint.flame(Metal.ELECTRUM, 0.8F), at.x, at.y, at.z, this.isSilver() ? 14 : 9, 0.12, 0.12, 0.12, this.isSilver() ? 0.14 : 0.06);
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 8, 0.1, 0.1, 0.1, 0.2);
         }
         this.discard();
@@ -304,14 +329,20 @@ public class ElectrumRod extends Entity {
     }
 
     /** Goes through everyone on this bit of its way. */
-    private void pass(ServerLevel level, @Nullable ElectrumBlaze master, Vec3 step, float damage) {
+    private void pass(ServerLevel level, @Nullable ElectrumBlaze master, Vec3 step, float strength) {
         Vec3 from = this.center(), to = from.add(step);
         for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(0.5))) {
             if (Combat.spares(master != null ? master : this, entity)) continue;
             AABB box = entity.getBoundingBox().inflate(0.3);
             if (!box.contains(from) && box.clip(from, to).isEmpty() || !this.struck.add(entity)) continue;
-            if (!entity.hurt(this.damageSources().source(Content.SKEWER, this, master), damage)) continue;
-            level.sendParticles(Glint.glow(Metal.ELECTRUM, 1.1F), entity.getX(), entity.getY(0.6), entity.getZ(), 7, 0.15, 0.25, 0.15, 0.14);
+            float damage = strength;
+            if (this.isSilver()) {
+                // One after the other goes through them, and each of them counts.
+                entity.invulnerableTime = 0;
+                damage *= entity.getType().is(Tags.EntityTypes.BOSSES) ? BOSS_SHARE : entity.getMaxHealth() * SHARE;
+            }
+            if (!entity.hurt(this.damageSources().source(this.isSilver() ? Content.SILVER : Content.SKEWER, this, master), damage)) continue;
+            level.sendParticles(Glint.glow(this.metal(), 1.1F), entity.getX(), entity.getY(0.6), entity.getZ(), 7, 0.15, 0.25, 0.15, 0.14);
             this.playSound(Content.ELECTRUM_HIT.get(), 1.1F, 0.9F + this.random.nextFloat() * 0.3F);
         }
     }
@@ -383,8 +414,9 @@ public class ElectrumRod extends Entity {
         Vec3 wanted = stuck || moved.lengthSqr() < 0.01 ? new Vec3(this.entityData.get(HEADING)) : moved.normalize();
         this.pointingO = this.pointing;
         // It has no front, so it never turns around to go back.
-        if (!this.fresh && this.pointing.dot(wanted) < 0) wanted = wanted.scale(-1);
-        this.pointing = this.fresh ? wanted : this.pointing.lerp(wanted, state == State.RETURNING ? 0.4 : 0.8).normalize();
+        if (!this.fresh && !this.isSilver() && this.pointing.dot(wanted) < 0) wanted = wanted.scale(-1);
+        Vec3 turned = this.pointing.lerp(wanted, state == State.RETURNING ? 0.4 : 0.8);
+        this.pointing = this.fresh || turned.lengthSqr() < 0.01 ? wanted : turned.normalize();
         if (this.fresh) this.pointingO = this.pointing;
         this.fresh = false;
         if (this.isHidden() && state != State.RETURNING) return;
@@ -400,7 +432,7 @@ public class ElectrumRod extends Entity {
         }
         for (int i = 0; i < 4; i++) {
             Vec3 at = this.center().subtract(moved.scale(this.random.nextDouble()));
-            this.level().addParticle(Glint.flame(Metal.ELECTRUM, 0.5F), at.x, at.y, at.z, 0, 0.005, 0);
+            this.level().addParticle(Glint.flame(this.metal(), 0.5F), at.x, at.y, at.z, 0, 0.005, 0);
         }
     }
 

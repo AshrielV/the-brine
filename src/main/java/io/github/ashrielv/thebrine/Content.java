@@ -331,6 +331,7 @@ public final class Content {
     public static final DeferredHolder<SoundEvent, SoundEvent> SILVER_VEIL = sound("entity.metal_flicker.silver_veil");
     public static final DeferredHolder<SoundEvent, SoundEvent> COPPER_BONK = sound("entity.metal_flicker.copper_bonk");
     public static final DeferredHolder<SoundEvent, SoundEvent> COPPER_COCK = sound("entity.metal_flicker.copper_cock");
+    public static final DeferredHolder<SoundEvent, SoundEvent> COPPER_TRUMPET = sound("entity.metal_flicker.copper_trumpet");
     public static final DeferredHolder<SoundEvent, SoundEvent> COPPER_KICK = sound("entity.metal_flicker.copper_kick");
     public static final DeferredHolder<SoundEvent, SoundEvent> COPPER_DIP = sound("entity.metal_flicker.copper_dip");
     public static final DeferredHolder<SoundEvent, SoundEvent> COPPER_OPEN = sound("entity.metal_flicker.copper_open");

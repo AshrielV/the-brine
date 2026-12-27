@@ -19,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
 public class SoulCharge extends AbstractHurtingProjectile {
     /** Blocks per tick. */
     static final double PACE = 1.5;
-    private static final float DAMAGE = 4;
+    private static final float DAMAGE = 1;
     private static final int BURN = 4, LIFE = 60;
 
     public SoulCharge(EntityType<? extends SoulCharge> type, Level level) {

@@ -41,7 +41,7 @@ import java.util.UUID;
 
 /**
  * Fights nobody. It darts about, runs from players, and looks for another monster to sit on: its head floats above them, its rods circle them
- * and take most of what is meant for them. A tame one does the same for its owner. It feels a little of every blow they take, and when that is
+ * and take most of what is meant for them. Whatever effect it is under works on them as well. A tame one does the same for its owner. It feels a little of every blow they take, and when that is
  * too much, or when they die, it snorts and leaves.
  */
 public class ZincFlicker extends MetalFlicker {
@@ -53,7 +53,7 @@ public class ZincFlicker extends MetalFlicker {
     public static final int GATHER = 5, LEAP = 7, WRAP = 11;
     /** Ticks until the snort comes, and until it is gone. */
     public static final int PUFF = 6, SNORT = 17;
-    private static final double PACE = 0.85, REACH = 7;
+    private static final double REACH = 7;
     /** The share of a blow that it feels, and the shares of its health at which it leaves and at which it is ready to sit on somebody again. */
     private static final float SHARE = 0.1F, TIRED_AT = 0.2F, RESTED_AT = 0.6F;
     /** Ticks to regain one health. In lava the other one that every Flicker gets there comes on top. */
@@ -66,7 +66,8 @@ public class ZincFlicker extends MetalFlicker {
     /** How far its head floats above whoever is below it. */
     private static final double GAP = 0.2, GAP_IN_STACK = 0.08;
 
-    private Vec3 goal = Vec3.ZERO;
+    private final Dash dash = new Dash(this, () -> this.rest(0));
+    private final SharedEffects shared = new SharedEffects(this);
     @Nullable
     private LivingEntity chosen;
     @Nullable
@@ -92,6 +93,10 @@ public class ZincFlicker extends MetalFlicker {
             // Whatever goes beyond the end of somebody is not damage that they took.
             float amount = Math.min(event.getNewDamage(), ward.getMaxHealth()) + event.getReduction(DamageContainer.Reduction.ABSORPTION);
             for (Entity rider = ward.getFirstPassenger(); rider instanceof ZincFlicker guard; rider = guard.getFirstPassenger()) guard.share(event.getSource(), amount * SHARE);
+        });
+        // Before they are saved, so that they do not keep what is not theirs.
+        bus.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> {
+            if (event.getEntity().getFirstPassenger() instanceof ZincFlicker flicker) flicker.shared.end();
         });
         bus.addListener((PlayerEvent.PlayerChangedDimensionEvent event) -> {
             if (event.getEntity() instanceof ServerPlayer player && player.getServer() != null) comeAlong(player, player.getServer().getLevel(event.getFrom()));
@@ -283,6 +288,7 @@ public class ZincFlicker extends MetalFlicker {
         Entity mount = this.getVehicle();
         super.removeVehicle();
         if (mount == null || this.getVehicle() != null) return;
+        if (!this.level().isClientSide) this.shared.end();
         if (mount instanceof Player) {
             this.carrier = mount.getUUID();
             this.carriedUntil = this.level().getGameTime();
@@ -350,63 +356,13 @@ public class ZincFlicker extends MetalFlicker {
     /** Starts to dart there, if the way is clear. */
     boolean dart(Vec3 to) {
         if (!this.isReady() || this.isPassenger() || !this.onGround() && !this.isBathing()) return false;
-        Vec3 way = to.subtract(this.position()).multiply(1, 0, 1);
-        double length = way.length();
-        if (length < 1.2 || !this.isClear(way.scale(1 / length), length)) return false;
-        this.goal = to;
-        this.getNavigation().stop();
-        this.moves.start(Move.ZIP);
-        return true;
-    }
-
-    private boolean isClear(Vec3 way, double length) {
-        BlockPos at = BlockPos.containing(this.position().add(0, 0.1, 0));
-        for (double d = 0.7; d < length + 0.7; d += 0.7) {
-            Vec3 next = this.position().add(way.scale(Math.min(d, length)));
-            at = GlideControl.step(this, BlockPos.containing(next.x, at.getY(), next.z));
-            if (at == null) return false;
-        }
-        return true;
-    }
-
-    private void dash(int ticks) {
-        Vec3 way = this.goal.subtract(this.position()).multiply(1, 0, 1);
-        double left = way.length();
-        Vec3 movement = this.getDeltaMovement();
-        switch (this.moves.phase()) {
-            case 0 -> {
-                this.face(way);
-                this.setDeltaMovement(movement.multiply(0.5, 1, 0.5));
-                if (ticks < CROUCH) return;
-                this.moves.nextPhase();
-                this.playSound(Content.ZINC_ZIP.get(), 0.6F, 0.9F + this.random.nextFloat() * 0.3F);
-            }
-            case 1 -> {
-                if (left < 0.4 || ticks > 2 && this.horizontalCollision || ticks > 14) {
-                    this.moves.nextPhase();
-                    this.setDeltaMovement(movement.multiply(0.2, 1, 0.2));
-                    return;
-                }
-                this.face(way);
-                Vec3 step = way.scale(Math.min(PACE, left) / left);
-                this.setDeltaMovement(step.x, movement.y, step.z);
-                this.hasImpulse = true;
-            }
-            default -> {
-                if (ticks >= SKID) this.rest(0);
-            }
-        }
-    }
-
-    private void face(Vec3 way) {
-        this.setYRot((float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90);
-        this.yBodyRot = this.yHeadRot = this.getYRot();
+        return this.dash.begin(to);
     }
 
     @Override
     protected void perform(ServerLevel level, Move move, int ticks) {
         switch (move) {
-            case ZIP -> this.dash(ticks);
+            case ZIP -> this.dash.perform(ticks);
             case MOUNT -> this.leap(ticks);
             case SNORT -> {
                 if (ticks == PUFF) {
@@ -465,6 +421,7 @@ public class ZincFlicker extends MetalFlicker {
             this.leave(false);
             return;
         }
+        if (this.getVehicle() == ward) this.shared.tick(ward);
         this.setYRot(ward.getYRot());
         this.yBodyRot = ward.yBodyRot;
         if (ward instanceof Player) this.getLookControl().setLookAt(this.getEyePosition().add(ward.getLookAngle().scale(8)));

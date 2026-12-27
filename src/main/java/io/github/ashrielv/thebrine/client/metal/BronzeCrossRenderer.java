@@ -16,6 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /** Draws the thrown cross of a bronze Flicker, which spins like a disc. */
@@ -36,6 +37,11 @@ public class BronzeCrossRenderer extends EntityRenderer<BronzeCross> {
         Vec3 middle = cross.middle();
         float bounced = cross.bounced(partialTick), flash = bounced < 0 ? 0 : Ease.hit(bounced, 0, 6), heat = 0.35F + 0.65F * flash;
         for (int rod = 0; rod < 2; rod++) {
+            if (cross.number() > 0) {
+                Quaternionf turn = BronzeFlicker.turn(cross.heading(), cross.spin(partialTick), rod);
+                SpareCrosses.rod(poseStack, buffers, middle.add(new Vec3(turn.transform(new Vector3f(0, 0, (rod - 0.5F) * 0.125F)))), turn, cross.look(rod), heat, light);
+                continue;
+            }
             poseStack.pushPose();
             poseStack.translate(middle.x, middle.y, middle.z);
             poseStack.mulPose(BronzeFlicker.turn(cross.heading(), cross.spin(partialTick), rod));

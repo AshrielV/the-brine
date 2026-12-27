@@ -136,7 +136,8 @@ final class ElectrumMotions {
             case 1 -> {
                 int shot = (int) (t / ElectrumBlaze.SHOT), hand = (shot & 1) * 2 - 1;
                 float part = t % ElectrumBlaze.SHOT / ElectrumBlaze.SHOT, kick = shot > 0 ? Ease.hit(part, 0, 0.75F) : 0, cocked = Ease.smooth(part, 0, 0.75F);
-                int loaded = blaze.next(0), after = blaze.next(1);
+                // What it shoots may not be its own.
+                int loaded = blaze.isSilvern() ? -1 : blaze.next(0), after = blaze.isSilvern() ? -1 : blaze.next(1);
                 for (int i = 0; i < MetalBlaze.RODS; i++) {
                     Pose.Part rod = now.pose.rod(i);
                     if (i == loaded && shot < 4) aim(now, rod, hand, cocked, Ease.in(part, 0.4F, 0.95F));
@@ -277,6 +278,12 @@ final class ElectrumMotions {
         if (blaze.moves().idle()) crackle(blaze, MetalBlaze.RODS, partialTick, poseStack, buffers);
         if (!blaze.moves().is(Move.SNARE)) return;
         float t = blaze.moves().ticks(partialTick);
+        if (blaze.isSilvern() && blaze.moves().phase() == 1 && t < ElectrumBlaze.SHOT * 4) {
+            // One spike after the other grows in front of its face.
+            float part = t % ElectrumBlaze.SHOT / ElectrumBlaze.SHOT;
+            Vec3 look = blaze.getViewVector(partialTick);
+            Extras.spike(poseStack, buffers, new Vec3(0, blaze.getEyeHeight(), 0).add(look.scale(0.85 - 0.2 * Ease.smooth(part, 0.4F, 0.9F))), look, Ease.over(part, 0, 0.6F));
+        }
         if (blaze.moves().phase() == 3) {
             // From rod to rod around it, until there is a crown of it.
             float pull = Ease.part(t, 0, ElectrumBlaze.CHARGE);

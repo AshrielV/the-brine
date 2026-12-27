@@ -1415,7 +1415,7 @@ public final class Shots {
                 int shot = i;
                 this.add("brass_note_close_%03d".formatted(i), 2, level -> {
                     for (var entity : level.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(net.minecraft.world.entity.Mob.class), mob -> true)) {
-                        if (shot == 0) entity.setData(Content.GUARD_NOTE, new io.github.ashrielv.thebrine.metal.GuardNote(level.getGameTime() + 1200));
+                        if (shot == 0) entity.setData(Content.GUARD_NOTE, new io.github.ashrielv.thebrine.metal.GuardNote(level.getGameTime(), level.getGameTime() + 1200, 1));
                         if (shot == 24 && entity.getType() == EntityType.HUSK) entity.hurt(level.damageSources().mobAttack(level.getEntities(EntityType.CREEPER, mob -> true).get(0)), 5);
                     }
                 });

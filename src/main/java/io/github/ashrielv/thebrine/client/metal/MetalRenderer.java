@@ -16,6 +16,7 @@ import io.github.ashrielv.thebrine.metal.MetalFlicker;
 import io.github.ashrielv.thebrine.metal.MetalMob;
 import io.github.ashrielv.thebrine.metal.MithrilBlaze;
 import io.github.ashrielv.thebrine.metal.Move;
+import io.github.ashrielv.thebrine.metal.TinMob;
 import io.github.ashrielv.thebrine.metal.UraniumBlaze;
 import io.github.ashrielv.thebrine.metal.Veiled;
 import net.minecraft.client.Minecraft;
@@ -58,6 +59,8 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
         if (metal == Metal.CONSTANTAN && flicker) this.addLayer(new Rekindled<>(this, name));
         if (metal == Metal.NICKEL || metal == Metal.MITHRIL) this.addLayer(new Shine<>(this));
         if (metal == Metal.INVAR && flicker) this.addLayer(new Borrowed<>(this));
+        if (metal == Metal.TIN) this.addLayer(new Staring<>(this));
+        if (metal == Metal.BRONZE && flicker) SpareCrosses.bake(context.bakeLayer(MetalModel.LAYER));
         if (metal == Metal.ZINC && flicker) RidingBars.bake(context.bakeLayer(MetalModel.LAYER));
     }
 
@@ -211,6 +214,21 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
             // The next spots fade in.
             if (full < STAGES) this.getParentModel().draw(poseStack, buffers.getBuffer(this.stages[full]), real, overlay, FastColor.ARGB32.color((int) (255 * (stage - full)), -1), MetalModel.Pass.NORMAL);
             if (CopperMotions.isBlank(mob)) this.getParentModel().draw(poseStack, buffers.getBuffer(this.blank), real, overlay, -1, MetalModel.Pass.NORMAL);
+        }
+    }
+
+    /** Those of tin have nothing but white in their eyes while a bronze blaze rings in their heads. */
+    private static class Staring<T extends Mob & MetalMob> extends RenderLayer<T, MetalModel<T>> {
+        private static final RenderType WHITE = RenderType.eyes(TheBrine.id("textures/entity/metal/tin_trance.png"));
+
+        Staring(MetalRenderer<T> renderer) {
+            super(renderer);
+        }
+
+        @Override
+        public void render(PoseStack poseStack, MultiBufferSource buffers, int light, T mob, float limbSwing, float limbSwingAmount, float partialTick, float age, float headYaw, float headPitch) {
+            float white = mob instanceof TinMob tin ? tin.trance().white(partialTick) : 0;
+            if (white > 0.02F && !mob.isInvisible()) this.getParentModel().draw(poseStack, buffers.getBuffer(WHITE), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, FastColor.ARGB32.colorFromFloat(1, white, white, white), MetalModel.Pass.HEAD);
         }
     }
 

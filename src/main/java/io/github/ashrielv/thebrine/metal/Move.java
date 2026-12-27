@@ -152,7 +152,11 @@ public enum Move {
     /** All of them, each in its own way: puts some of its power into a sign of an invar Flicker. */
     ATTUNE,
     /** Invar blaze: pulls a weapon for a nickel blaze out of something molten. */
-    SMITH;
+    SMITH,
+    /** Those of tin: under the spell of the bell of a bronze blaze. */
+    TRANCE,
+    /** Copper: plays along with one of brass on its upper rods. */
+    TRUMPET;
 
     private static final Move[] ALL = values();
 

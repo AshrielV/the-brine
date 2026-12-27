@@ -43,6 +43,12 @@ final class Motion {
         return motion == null || motion.fresh || part >= motion.shown.parts.length ? null : motion.shown.parts[part];
     }
 
+    /** One of its numbers in the last frame, or 0 if there is none. */
+    static float value(LivingEntity mob, int slot) {
+        Motion motion = ALL.get(mob);
+        return motion == null || Float.isNaN(motion.values[slot]) ? 0 : motion.values[slot];
+    }
+
     /** Call this once per frame, before anything else. */
     static Motion of(LivingEntity mob, int rods, float time) {
         Motion motion = ALL.get(mob);

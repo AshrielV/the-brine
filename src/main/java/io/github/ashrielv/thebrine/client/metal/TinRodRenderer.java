@@ -2,6 +2,7 @@ package io.github.ashrielv.thebrine.client.metal;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ashrielv.thebrine.TheBrine;
+import io.github.ashrielv.thebrine.metal.ElectrumRod;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.TinRod;
 import net.minecraft.client.model.geom.ModelPart;
@@ -27,6 +28,7 @@ import java.util.WeakHashMap;
 /** Draws a rod that is out on its own, from where its mob lets go of it. */
 public class TinRodRenderer extends EntityRenderer<TinRod> {
     private static final ResourceLocation[] FLICKER = textures("flicker", "", "_heat", "_glow"), BLAZE = textures("blaze", "", "_heat");
+    private static final ResourceLocation BRONZE = TheBrine.id("textures/entity/metal/bronze_blaze.png"), BRONZE_HEAT = TheBrine.id("textures/entity/metal/bronze_blaze_heat.png");
     /** Ticks until it is where it really is. */
     private static final float LAUNCH = 5;
     private static final int LIGHT = 9;
@@ -60,6 +62,23 @@ public class TinRodRenderer extends EntityRenderer<TinRod> {
         Vec3 shown = at.add(launch.at().scale(left));
         if (left > 0) turn = new Quaternionf(turn).slerp(launch.turn(), left);
 
+        float bronze = Ease.smooth(entity.bronze(partialTick)), since = entity.stateTicks(partialTick);
+        TinRod.State state = entity.state();
+        if (entity.isPlanted()) {
+            // It still quivers from the impact.
+            float quiver = Mth.sin(age * 2.7F) * (float) Math.exp(-(since + (state == TinRod.State.LIT ? 9 : 0)) * 0.24F) * 0.32F;
+            Vec3 pointing = new Vec3(quiver, -1, quiver * 0.6).normalize();
+            shown = new Vec3(0, TinRod.PLANTED - 0.25, 0).subtract(pointing.scale(0.25));
+            turn = ElectrumRod.turn(pointing);
+            if (state == TinRod.State.LIT) {
+                BronzeFire.draw(poseStack, buffers, shown.subtract(pointing.scale(0.48)), 0.46F * Ease.over(since, 0, 7), age, Ease.hit(since, 0, 9) * 0.8F);
+                float rise = 1 - Ease.part(since, 26, 40);
+                Light.pixelRing(poseStack, buffers, new Vec3(0, 0.04, 0), 0.45F + 0.03F * Mth.sin(age * 0.6F), 0.7F, Metal.BRONZE.flame, Metal.BRONZE.core, Math.min(Ease.smooth(since, 0, 7), rise) * 0.7F);
+            }
+        }
+        // It glows while it changes.
+        float change = Mth.sin(Mth.PI * Mth.clamp(entity.bronze(partialTick), 0, 1));
+
         ResourceLocation[] textures = entity.isOfBlaze() ? BLAZE : FLICKER;
         int overlay = OverlayTexture.pack(0, entity.hurtTime > 0);
         ModelPart rod = this.rods[entity.design()];
@@ -69,13 +88,19 @@ public class TinRodRenderer extends EntityRenderer<TinRod> {
         poseStack.translate(shown.x, shown.y, shown.z);
         poseStack.mulPose(turn);
         poseStack.scale(size, size, size);
-        rod.render(poseStack, buffers.getBuffer(RenderType.entityCutoutNoCull(textures[0])), light, overlay);
+        rod.render(poseStack, buffers.getBuffer(RenderType.entityCutoutNoCull(bronze >= 1 ? BRONZE : textures[0])), light, overlay);
+        if (bronze > 0.02F) {
+            poseStack.scale(1.005F, 1.005F, 1.005F);
+            if (bronze < 1) rod.render(poseStack, buffers.getBuffer(RenderType.entityTranslucent(BRONZE)), light, overlay, FastColor.ARGB32.color((int) (bronze * 255), -1));
+            float hot = Math.max(change * 0.5F, state == TinRod.State.LIT ? 0.4F + 0.1F * Mth.sin(age * 0.3F) : bronze * 0.25F);
+            rod.render(poseStack, buffers.getBuffer(RenderType.entityTranslucentEmissive(BRONZE_HEAT)), LightTexture.FULL_BRIGHT, overlay, FastColor.ARGB32.color((int) (hot * 255), -1));
+        }
         if (heat > 0.02F) {
             poseStack.scale(1.01F, 1.01F, 1.01F);
             rod.render(poseStack, buffers.getBuffer(RenderType.entityTranslucentEmissive(textures[1])), LightTexture.FULL_BRIGHT, overlay, FastColor.ARGB32.color((int) (heat * 255), -1));
         }
         Rainbow.paint(entity.master(), partialTick, poseStack, buffers, rod, heat);
-        if (!entity.isOfBlaze()) rod.render(poseStack, buffers.getBuffer(RenderType.eyes(textures[2])), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFC0C0C0);
+        if (!entity.isOfBlaze() && bronze < 0.5F) rod.render(poseStack, buffers.getBuffer(RenderType.eyes(textures[2])), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFC0C0C0);
         poseStack.popPose();
 
         if (!entity.load().isEmpty()) {
@@ -100,7 +125,7 @@ public class TinRodRenderer extends EntityRenderer<TinRod> {
 
     @Override
     protected int getBlockLightLevel(TinRod rod, BlockPos pos) {
-        return rod.isOfBlaze() ? 15 : Math.max(LIGHT, super.getBlockLightLevel(rod, pos));
+        return rod.isOfBlaze() || rod.isPlanted() ? 15 : Math.max(LIGHT, super.getBlockLightLevel(rod, pos));
     }
 
     @Override

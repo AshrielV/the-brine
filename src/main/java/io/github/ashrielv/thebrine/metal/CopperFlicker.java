@@ -30,6 +30,7 @@ import org.jetbrains.annotations.Nullable;
 public class CopperFlicker extends MetalFlicker implements CopperMob {
     private static final EntityDataAccessor<Integer> OXIDATION = SynchedEntityData.defineId(CopperFlicker.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> KICKED = SynchedEntityData.defineId(CopperFlicker.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Integer> CONDUCTOR = SynchedEntityData.defineId(CopperFlicker.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> LENT = SynchedEntityData.defineId(CopperFlicker.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> SCARED = SynchedEntityData.defineId(CopperFlicker.class, EntityDataSerializers.BOOLEAN);
     /** Ticks until the rod hits, and until it is back. */
@@ -39,12 +40,15 @@ public class CopperFlicker extends MetalFlicker implements CopperMob {
     private static final int REST = 26;
 
     private final Patina patina = new Patina(this, this.moves, OXIDATION);
+    private final Horn horn = new Horn(this, CONDUCTOR);
+    private final Duty duty = new Duty(this, REACH - 1.2);
     private final Loans loans = new Loans(this, LENT, () -> this.isAlive() && !this.isDoused() && !this.isTooBusyToFight(), 1, 3, 5, 7);
 
     public CopperFlicker(EntityType<? extends CopperFlicker> type, Level level) {
         super(type, level, Metal.COPPER);
         this.setPathfindingMalus(PathType.WATER, 0);
         this.setPathfindingMalus(PathType.WATER_BORDER, 0);
+        if (!level.isClientSide) this.goalSelector.addGoal(2, this.duty.goal());
     }
 
     @Override
@@ -54,6 +58,7 @@ public class CopperFlicker extends MetalFlicker implements CopperMob {
         builder.define(KICKED, (float) REACH);
         builder.define(SCARED, false);
         builder.define(LENT, 0);
+        builder.define(CONDUCTOR, -1);
     }
 
     @Override
@@ -86,15 +91,20 @@ public class CopperFlicker extends MetalFlicker implements CopperMob {
 
     @Override
     public void fight(LivingEntity target, double distance, boolean sees) {
+        if (this.horn.isPlaying()) {
+            this.getNavigation().stop();
+            return;
+        }
         this.watch(target);
         double gap = Kick.gap(this, target);
         if (sees && gap < REACH - 0.4 && this.isReady()) this.moves.start(Move.KICK);
         // Just within reach, so that what it bats away stays away.
-        Footwork.hold(this, target, gap, sees, 1.8, REACH - 1, this.moves.idle() ? 1.15 : 0.5, 0);
+        if (!this.duty.steer(target)) Footwork.hold(this, target, gap, sees, 1.8, REACH - 1, this.moves.idle() ? 1.15 : 0.5, 0);
     }
 
     @Override
     protected void perform(ServerLevel level, Move move, int ticks) {
+        if (move == Move.TRUMPET || move == Move.THRUM) this.horn.perform(level, ticks);
         if (move != Move.KICK) return;
         if (ticks == 2) this.playSound(Content.COPPER_COCK.get(), 0.7F, 1.3F);
         LivingEntity target = this.getTarget();
@@ -117,6 +127,29 @@ public class CopperFlicker extends MetalFlicker implements CopperMob {
     @Override
     public float kickReach() {
         return this.entityData.get(KICKED);
+    }
+
+    @Override
+    public Duty duty() {
+        return this.duty;
+    }
+
+    @Override
+    public Horn horn() {
+        return this.horn;
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean hurt = super.hurt(source, amount);
+        if (hurt && !this.level().isClientSide && source.getEntity() != null) this.horn.onHit();
+        return hurt;
+    }
+
+    @Override
+    public void handleEntityEvent(byte event) {
+        if (event == Horn.NOTE) this.horn.pop();
+        else super.handleEntityEvent(event);
     }
 
     @Override
@@ -152,7 +185,9 @@ public class CopperFlicker extends MetalFlicker implements CopperMob {
             this.entityData.set(SCARED, !this.isStiff() && !level.getEntitiesOfClass(Brine.class, this.getBoundingBox().inflate(FEAR), brine -> brine.isAlive() && this.hasLineOfSight(brine)).isEmpty());
         }
         this.patina.tick(level, this.isBathing(), !this.isDoused());
-        if (!this.isRemoved()) this.loans.tick(level);
+        if (this.isRemoved()) return;
+        this.loans.tick(level);
+        this.duty.tick(level);
     }
 
     @Override
@@ -212,6 +247,7 @@ public class CopperFlicker extends MetalFlicker implements CopperMob {
 
     @Override
     protected float spinSpeed() {
+        if (this.horn.isPlaying()) return this.moves.is(Move.THRUM) ? 0 : 0.25F;
         return super.spinSpeed() * (1 - 0.75F * this.oxidation()) * (this.isScared() ? 0.4F : 1);
     }
 

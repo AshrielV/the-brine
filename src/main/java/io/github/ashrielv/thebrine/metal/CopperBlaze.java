@@ -52,6 +52,7 @@ import java.util.Optional;
  * see {@link Drench} for what the fluid does to them.
  */
 public class CopperBlaze extends MetalBlaze implements CopperMob, Beamer {
+    private static final EntityDataAccessor<Integer> CONDUCTOR = SynchedEntityData.defineId(CopperBlaze.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> LENT = SynchedEntityData.defineId(CopperBlaze.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> OXIDATION = SynchedEntityData.defineId(CopperBlaze.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> KICKED = SynchedEntityData.defineId(CopperBlaze.class, EntityDataSerializers.FLOAT);
@@ -86,6 +87,8 @@ public class CopperBlaze extends MetalBlaze implements CopperMob, Beamer {
     private static final int GRUDGE = 80, OUT_OF_SIGHT = 20;
 
     private final Patina patina = new Patina(this, this.moves, OXIDATION);
+    private final Horn horn = new Horn(this, CONDUCTOR);
+    private final Duty duty = new Duty(this, REACH - 1.2);
     /** Without most of its rods it cannot take up any fluid. */
     private final Loans loans = new Loans(this, LENT, () -> this.isAlive() && !this.isStiff(), 4, 6, 5, 7, 8, 10, 9, 11);
     private final Tank tank = new Tank(this, FLUID, AMOUNT);
@@ -103,6 +106,7 @@ public class CopperBlaze extends MetalBlaze implements CopperMob, Beamer {
         super(type, level, Metal.COPPER);
         this.setPathfindingMalus(PathType.WATER, 0);
         this.setPathfindingMalus(PathType.WATER_BORDER, 0);
+        if (!level.isClientSide) this.goalSelector.addGoal(3, this.duty.goal());
     }
 
     public static void listen(IEventBus bus) {
@@ -122,6 +126,7 @@ public class CopperBlaze extends MetalBlaze implements CopperMob, Beamer {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(LENT, 0);
+        builder.define(CONDUCTOR, -1);
         builder.define(OXIDATION, 0);
         builder.define(KICKED, (float) REACH);
         builder.define(FLUID, 0);
@@ -154,7 +159,7 @@ public class CopperBlaze extends MetalBlaze implements CopperMob, Beamer {
 
     @Override
     public void fight(LivingEntity target, double distance, boolean sees) {
-        if (this.moves.is(Move.JET)) {
+        if (this.moves.is(Move.JET) || this.horn.isPlaying()) {
             this.getNavigation().stop();
             return;
         }
@@ -162,7 +167,7 @@ public class CopperBlaze extends MetalBlaze implements CopperMob, Beamer {
         this.hover().setAltitude(target.getY() + 0.3);
         double gap = Kick.gap(this, target);
         if (sees && gap < REACH - 0.5 && this.isReady()) this.kick();
-        Footwork.hold(this, target, gap, sees, 2, REACH - 1.5, this.moves.idle() ? 1.1 : 0.6, 0);
+        if (!this.duty.steer(target)) Footwork.hold(this, target, gap, sees, 2, REACH - 1.5, this.moves.idle() ? 1.1 : 0.6, 0);
     }
 
     /** From the top, the middle and the bottom ring in turn, on alternate sides. */
@@ -195,6 +200,29 @@ public class CopperBlaze extends MetalBlaze implements CopperMob, Beamer {
     @Override
     public float kickReach() {
         return this.entityData.get(KICKED);
+    }
+
+    @Override
+    public Duty duty() {
+        return this.duty;
+    }
+
+    @Override
+    public Horn horn() {
+        return this.horn;
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean hurt = super.hurt(source, amount);
+        if (hurt && !this.level().isClientSide && source.getEntity() != null) this.horn.onHit();
+        return hurt;
+    }
+
+    @Override
+    public void handleEntityEvent(byte event) {
+        if (event == Horn.NOTE) this.horn.pop();
+        else super.handleEntityEvent(event);
     }
 
     @Override
@@ -397,6 +425,7 @@ public class CopperBlaze extends MetalBlaze implements CopperMob, Beamer {
         this.patina.tick(level, Metal.COPPER.is(level.getFluidState(this.blockPosition())) || this.isInLava(), true);
         if (this.isRemoved()) return;
         this.loans.tick(level);
+        this.duty.tick(level);
         if (this.moves.is(Move.JET)) return;
         if (this.grudge > 0) this.grudge--;
         else this.victim = null;
@@ -411,6 +440,7 @@ public class CopperBlaze extends MetalBlaze implements CopperMob, Beamer {
             case KICK -> this.performKick(level, ticks);
             case DRINK -> this.performDrink(level, ticks);
             case JET -> this.performJet(level, ticks);
+            case TRUMPET, THRUM -> this.horn.perform(level, ticks);
             default -> {
             }
         }
@@ -478,6 +508,7 @@ public class CopperBlaze extends MetalBlaze implements CopperMob, Beamer {
 
     @Override
     protected float spinSpeed() {
+        if (this.horn.isPlaying()) return this.moves.is(Move.THRUM) ? 0 : 0.25F;
         return 1 - 0.75F * this.oxidation();
     }
 

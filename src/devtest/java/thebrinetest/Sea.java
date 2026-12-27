@@ -44,7 +44,11 @@ final class Sea {
     static final int FLOOR = 28, SURFACE = 62;
     private static final int CHUNKS = 5, SPACING = 512;
 
+    /** Only these tests do anything, if there are any names of methods in here. For looking into one of them. */
+    private static final java.util.Set<String> ONLY = java.util.Set.of(java.util.Objects.requireNonNullElse(System.getenv("ONLY_TESTS"), "").split("[, ]+"));
+
     final GameTestHelper helper;
+    private final boolean skipped;
     final ServerLevel level;
     final Vec3 origin;
     boolean divingGear = true;
@@ -60,8 +64,9 @@ final class Sea {
     Sea(GameTestHelper helper, int index) {
         this.helper = helper;
         this.level = helper.getLevel();
+        this.skipped = !ONLY.contains("") && StackWalker.getInstance().walk(frames -> frames.limit(8).map(StackWalker.StackFrame::getMethodName).noneMatch(ONLY::contains));
         ChunkPos center = new ChunkPos(new BlockPos(index * SPACING, 0, 4096));
-        for (int x = -CHUNKS; x <= CHUNKS; x++) for (int z = -CHUNKS; z <= CHUNKS; z++) this.level.setChunkForced(center.x + x, center.z + z, true);
+        if (!this.skipped) for (int x = -CHUNKS; x <= CHUNKS; x++) for (int z = -CHUNKS; z <= CHUNKS; z++) this.level.setChunkForced(center.x + x, center.z + z, true);
         this.origin = new Vec3(center.getMiddleBlockX(), 45, center.getMiddleBlockZ());
         NeoForge.EVENT_BUS.addListener(this.recorder);
     }
@@ -173,6 +178,11 @@ final class Sea {
     void run(int timeout, java.util.function.IntPredicate tick) {
         int[] count = {0};
         boolean[] done = {false};
+        if (this.skipped) {
+            this.clear(done);
+            this.helper.succeed();
+            return;
+        }
         this.helper.onEachTick(() -> {
             if (done[0]) return;
             try {

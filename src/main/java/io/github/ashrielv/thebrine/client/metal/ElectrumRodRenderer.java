@@ -68,7 +68,16 @@ public class ElectrumRodRenderer extends EntityRenderer<ElectrumRod> {
             // Between two that stick in the floor it would not be seen in there. The same goes for the ceiling.
             double down = pointing.y, otherDown = other.pointing(partialTick).y;
             Vec3 into = down * otherDown > 0 ? new Vec3(0, Math.signum(down), 0) : Vec3.ZERO;
-            Lightning.draw(poseStack, buffers, end, there, seed * 7919 + (long) (age / 2.5F), Lightning.WIDTH * (0.9F + 0.2F * Mth.sin(age * 1.3F + entity.getId())), strength, into);
+            float width = Lightning.WIDTH * (0.9F + 0.2F * Mth.sin(age * 1.3F + entity.getId()));
+            if (entity.isSilver()) Lightning.draw(poseStack, buffers, end, there, seed * 7919 + (long) (age / 2.5F), width, strength, 0, 1, into, 0xC9D4F0, 0xFFFFFF);
+            else Lightning.draw(poseStack, buffers, end, there, seed * 7919 + (long) (age / 2.5F), width, strength, into);
+        }
+        if (entity.isSilver()) {
+            // Deeper in the ground than a rod, with nothing but its end out there.
+            SilverSpikeRenderer.draw(poseStack, buffers.getBuffer(Extras.spikes()), shown, pointing, 1, 1);
+            Light.glow(poseStack, buffers, shown, 0.9F + heat * 0.6F, Metal.SILVER.flame, 0.5F + heat * 0.4F);
+            super.render(entity, yaw, partialTick, poseStack, buffers, light);
+            return;
         }
         if (!entity.isHidden() && state != ElectrumRod.State.FLYING) Light.glow(poseStack, buffers, isStuck(state) ? end : shown, 0.5F + heat * 0.5F, Metal.ELECTRUM.flame, 0.35F + heat * 0.5F);
 

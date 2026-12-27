@@ -34,7 +34,8 @@ final class Fear extends Goal {
 
     /** @return whether that did anything */
     static boolean strike(ServerLevel level, Mob mob, Vec3 from) {
-        if (mob.getType().is(Content.CANNOT_BE_COMMANDED) || mob.getRandom().nextFloat() < RESISTANCE) {
+        // There is copper in bronze, and nobody is afraid of themselves.
+        if (mob.getType().is(Content.CANNOT_BE_COMMANDED) || mob instanceof CopperMob || mob.getRandom().nextFloat() < RESISTANCE) {
             level.sendParticles(ParticleTypes.SMOKE, mob.getX(), mob.getY() + mob.getBbHeight() + 0.2, mob.getZ(), 6, 0.15, 0.05, 0.15, 0.01);
             return false;
         }

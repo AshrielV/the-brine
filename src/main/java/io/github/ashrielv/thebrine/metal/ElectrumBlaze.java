@@ -31,11 +31,12 @@ import java.util.UUID;
 /**
  * Shoots four rods into the blocks around somebody, see {@link Snare}. Lightning runs between them, and then they all tear loose at once and go
  * through whoever is in the middle. When nobody bothers it, it quietly sticks another one somewhere far off. What would kill it only drives it
- * there, for as long as that rod is not broken.
+ * there, for as long as that rod is not broken. While a silver one is tied to it, it keeps its rods and sticks silver spikes in the ground instead.
  */
 public class ElectrumBlaze extends MetalBlaze implements ElectrumMob {
     private static final EntityDataAccessor<Boolean> SURGE = SynchedEntityData.defineId(ElectrumBlaze.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> VEILED = SynchedEntityData.defineId(ElectrumBlaze.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> SILVERN = SynchedEntityData.defineId(ElectrumBlaze.class, EntityDataSerializers.BOOLEAN);
     /** Ticks until it is up where it can see everything, ticks for each shot, for the charge, and between the rods as they come back. */
     public static final int RISE = 14, SHOT = 6, CHARGE = 30, YANK = 2;
     /** In which order it uses its rods. The lowest go first. */
@@ -73,6 +74,12 @@ public class ElectrumBlaze extends MetalBlaze implements ElectrumMob {
         super.defineSynchedData(builder);
         builder.define(SURGE, false);
         builder.define(VEILED, false);
+        builder.define(SILVERN, false);
+    }
+
+    /** Whether what it shoots this time is not its own, but spikes of silver. */
+    public boolean isSilvern() {
+        return this.entityData.get(SILVERN);
     }
 
     @Override
@@ -125,6 +132,7 @@ public class ElectrumBlaze extends MetalBlaze implements ElectrumMob {
             return;
         }
         if (this.isReady() && sees && distance < RANGE && distance > CLOSEST && this.tickCount % 5 == 0 && this.out.stream().allMatch(ElectrumRod::isRemoved) && this.plan(target)) {
+            this.entityData.set(SILVERN, this.cloak.isTied());
             this.moves.start(Move.SNARE);
             this.side = -this.side;
             return;
@@ -138,7 +146,7 @@ public class ElectrumBlaze extends MetalBlaze implements ElectrumMob {
         double best = -1;
         for (int up = 0; up <= HIGHEST; up++) {
             if (!this.level().noCollision(this, this.getBoundingBox().expandTowards(0, up, 0))) break;
-            Snare snare = Snare.around(this, this.getEyePosition().add(0, up, 0), target);
+            Snare snare = Snare.around(this, this.getEyePosition().add(0, up, 0), target, this.cloak.isTied());
             double worth = snare.corners().size() * 10 + (snare.tall() ? 5 : 0) + up;
             if (snare.corners().size() < Snare.CORNERS - 1 || worth <= best) continue;
             best = worth;
@@ -162,7 +170,7 @@ public class ElectrumBlaze extends MetalBlaze implements ElectrumMob {
                     return;
                 }
                 if (ticks < RISE || ticks < RISE * 2 && Math.abs(this.getY() - this.altitude) > 0.5) return;
-                this.snare = Snare.around(this, this.getEyePosition(), target);
+                this.snare = Snare.around(this, this.getEyePosition(), target, this.isSilvern());
                 this.out.clear();
                 if (this.snare.corners().size() < Snare.CORNERS - 1) this.rest(15);
                 else this.moves.nextPhase();
@@ -205,6 +213,16 @@ public class ElectrumBlaze extends MetalBlaze implements ElectrumMob {
     }
 
     private void shoot(ServerLevel level, Vec3 to) {
+        if (this.isSilvern()) {
+            Vec3 way = to.subtract(this.getEyePosition()).normalize();
+            ElectrumRod spike = new ElectrumRod(this, 0, this.getEyePosition().add(way.scale(0.7)), to, false);
+            spike.turnSilver();
+            this.out.add(spike);
+            level.addFreshEntity(spike);
+            this.playSound(Content.SILVER_SHOOT.get(), 1.1F, 0.85F + this.random.nextFloat() * 0.1F);
+            this.setDeltaMovement(this.getDeltaMovement().subtract(way.scale(0.12)));
+            return;
+        }
         int rod = this.next(0);
         if (rod < 0) return;
         Vec3 way = to.subtract(this.getEyePosition()).normalize();
@@ -239,6 +257,7 @@ public class ElectrumBlaze extends MetalBlaze implements ElectrumMob {
 
     /** One is broken. It grows another one for it. */
     void lose(ElectrumRod rod) {
+        if (rod.isSilver()) return;
         this.mark(rod.slot(), REGROW);
         if (!rod.isHidden()) return;
         this.refuge = null;
@@ -374,7 +393,7 @@ public class ElectrumBlaze extends MetalBlaze implements ElectrumMob {
         if (!this.moves.is(Move.SNARE)) this.out.removeIf(rod -> {
             if (!rod.isRemoved()) return false;
             // It has got lost on its way.
-            if (this.isSpecial(rod.slot()) && (this.refuge == null || this.refuge.slot != rod.slot())) this.mark(rod.slot(), REGROW);
+            if (!rod.isSilver() && this.isSpecial(rod.slot()) && (this.refuge == null || this.refuge.slot != rod.slot())) this.mark(rod.slot(), REGROW);
             return true;
         });
         if (this.refuge == null) return;

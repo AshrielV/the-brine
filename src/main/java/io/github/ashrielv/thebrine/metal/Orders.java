@@ -46,7 +46,8 @@ public record Orders(int commander, long flash) {
     }
 
     private static boolean isIncluded(Entity entity) {
-        return of(entity) != null || entity instanceof BronzeBlaze blaze && blaze.isCommanding();
+        return of(entity) != null || entity instanceof BronzeBlaze blaze && blaze.isCommanding() || entity instanceof TinMob tin && tin.trance().isOn()
+                || entity instanceof TinRod rod && rod.isEntranced() || entity instanceof CopperMob copper && copper.duty().ward() != null;
     }
 
     /** Makes it go for somebody, whatever it had in mind. */

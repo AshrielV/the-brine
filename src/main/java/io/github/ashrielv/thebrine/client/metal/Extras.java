@@ -24,6 +24,7 @@ import io.github.ashrielv.thebrine.metal.LeadBlaze;
 import io.github.ashrielv.thebrine.metal.LeadFlicker;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.MetalBlaze;
+import io.github.ashrielv.thebrine.metal.MetalMob;
 import io.github.ashrielv.thebrine.metal.MithrilBlaze;
 import io.github.ashrielv.thebrine.metal.MithrilFlicker;
 import io.github.ashrielv.thebrine.metal.Move;
@@ -78,8 +79,14 @@ final class Extras {
                 halo(silver, partialTick, poseStack, buffers);
                 tie(silver, silver.tandem(), partialTick, age, poseStack, buffers);
             }
-            case CopperFlicker copper -> Liquid.streak(copper, copper.getBbHeight() / 2, partialTick, poseStack, buffers);
-            case CopperBlaze copper -> Liquid.render(copper, partialTick, age, poseStack, buffers);
+            case CopperFlicker copper -> {
+                Liquid.streak(copper, copper.getBbHeight() / 2, partialTick, poseStack, buffers);
+                CopperMotions.extras(copper, partialTick, poseStack, buffers);
+            }
+            case CopperBlaze copper -> {
+                Liquid.render(copper, partialTick, age, poseStack, buffers);
+                CopperMotions.extras(copper, partialTick, poseStack, buffers);
+            }
             case TinBlaze tin -> shriek(tin, partialTick, poseStack, buffers);
             case ZincFlicker zinc -> ward(zinc, partialTick, poseStack, buffers);
             case ZincBlaze zinc -> cage(zinc, partialTick, age, poseStack, buffers);
@@ -265,11 +272,15 @@ final class Extras {
                 Light.ring(poseStack, buffers, feet.add(0, ward.getBbHeight() * Math.min(up, 1), 0), new Vec3(0, 1, 0), radius, 0.16F, Metal.ZINC.flame, jolt * (0.8F - i * 0.3F));
             }
         }
-        if (zinc.moves().is(Move.ZIP) && zinc.moves().phase() > 0) {
-            float left = zinc.moves().phase() == 1 ? Math.min(zinc.moves().ticks(partialTick) / 3, 1) : 1 - Ease.part(zinc.moves().ticks(partialTick), 0, 4);
-            Vec3 middle = new Vec3(0, 0.85, 0), back = zinc.getViewVector(partialTick).multiply(1, 0, 1).normalize().scale(-2.6 * left);
-            Light.streak(poseStack, buffers, middle.add(back), middle, 0.3F, Metal.ZINC.flame, left * 0.55F);
-        }
+        streak(zinc, partialTick, poseStack, buffers);
+    }
+
+    /** What it leaves behind when it darts off. */
+    static <T extends LivingEntity & MetalMob> void streak(T mob, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
+        if (!mob.moves().is(Move.ZIP) || mob.moves().phase() == 0) return;
+        float left = mob.moves().phase() == 1 ? Math.min(mob.moves().ticks(partialTick) / 3, 1) : 1 - Ease.part(mob.moves().ticks(partialTick), 0, 4);
+        Vec3 middle = new Vec3(0, 0.85, 0), back = mob.getViewVector(partialTick).multiply(1, 0, 1).normalize().scale(-2.6 * left);
+        Light.streak(poseStack, buffers, middle.add(back), middle, 0.3F, Metal.ZINC.flame, left * 0.55F);
     }
 
     /** Sparks where a rod hits something, a ring when the cage snaps shut, and a burst when it opens. */

@@ -40,6 +40,11 @@ public final class Cloak {
         return this.isFree() || !this.silver.isTied() ? null : this.silver;
     }
 
+    /** Whether there is a tether to a silver one right now. */
+    boolean isTied() {
+        return this.tied() != null;
+    }
+
     public boolean isVeiled() {
         return this.mob.getEntityData().get(this.data);
     }

@@ -20,7 +20,7 @@ final class BronzeMotions {
     static final float SIZE = 1.2F, LENGTH = 1.3F;
     private static final int LEFT = BronzeFlicker.LEFT, RIGHT = BronzeFlicker.RIGHT;
     /** Where the motion keeps how much it guards itself, and how much it goes after somebody. */
-    private static final int GUARD = 3, PRESS = 4;
+    static final int GUARD = 3, PRESS = 4;
     /** The same for how much the blaze conducts. */
     private static final int CONDUCT = 8;
 
@@ -276,7 +276,8 @@ final class BronzeMotions {
     }
 
     static void extras(BronzeFlicker flicker, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
-        float t = flicker.moves().ticks(partialTick);
+        SpareCrosses.render(flicker, partialTick, poseStack, buffers);
+        float t = flicker.moves().ticks(partialTick), reach = (float) flicker.reach();
         Vec3 look = Vec3.directionFromRotation(0, flicker.getViewYRot(partialTick)), front = new Vec3(0, 0.72, 0).add(look.scale(0.62));
         switch (flicker.moves().current()) {
             case PARRY -> {
@@ -299,8 +300,8 @@ final class BronzeMotions {
             case SWOOP -> {
                 float angle = (float) BronzeFlicker.swing(t), left = 1 - Ease.part(t, BronzeFlicker.WIND + BronzeFlicker.SWING, BronzeFlicker.WIND + BronzeFlicker.SWING + 5);
                 float start = (Mth.rotLerp(partialTick, flicker.yBodyRotO, flicker.yBodyRot) + 90) * Mth.DEG_TO_RAD, span = Math.min(angle, 2.6F) * left;
-                Light.trail(poseStack, buffers, 0.72F, 1.1F, (float) BronzeFlicker.REACH, start + angle, span, Metal.BRONZE.flame, 0.6F * left);
-                Light.trail(poseStack, buffers, 0.74F, (float) BronzeFlicker.REACH - 0.45F, (float) BronzeFlicker.REACH, start + angle, span * 0.8F, Metal.BRONZE.core, 0.75F * left);
+                Light.trail(poseStack, buffers, 0.72F, 1.1F, reach, start + angle, span, Metal.BRONZE.flame, 0.6F * left);
+                Light.trail(poseStack, buffers, 0.74F, reach - 0.45F, reach, start + angle, span * 0.8F, Metal.BRONZE.core, 0.75F * left);
             }
             case POUNCE -> {
                 if (flicker.moves().phase() == 1) Light.wake(poseStack, buffers, new Vec3(0, 0.7, 0), flicker.getDeltaMovement().lengthSqr() < 0.01 ? look.scale(-1) : flicker.getDeltaMovement().normalize().scale(-1), 0.5F, Math.min(t * 0.4F, 2), 4, t * 0.5F, 0.3F, Metal.BRONZE.flame, 0.45F);

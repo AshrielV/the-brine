@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine.metal;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.ashrielv.thebrine.Content;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -16,13 +17,21 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 /**
- * A note of the harp of a brass blaze that floats above somebody. It takes the next hit for them, and that is the end of it.
+ * A note of the harp of a brass blaze that floats above somebody. It takes the next hit for them, and that is the end of it, unless some of
+ * copper have played along: then there is one more for each of them.
  *
+ * @param since when they got it
  * @param until when it fades away if nobody hits them
+ * @param hits  how many hits it takes
  */
-public record GuardNote(long until) {
-    public static final Codec<GuardNote> CODEC = Codec.LONG.xmap(GuardNote::new, GuardNote::until);
-    public static final StreamCodec<ByteBuf, GuardNote> STREAM_CODEC = ByteBufCodecs.VAR_LONG.map(GuardNote::new, GuardNote::until);
+public record GuardNote(long since, long until, int hits) {
+    // Before there were several of them, this was only a time.
+    public static final Codec<GuardNote> CODEC = Codec.withAlternative(RecordCodecBuilder.create(fields -> fields.group(
+            Codec.LONG.fieldOf("since").forGetter(GuardNote::since),
+            Codec.LONG.fieldOf("until").forGetter(GuardNote::until),
+            Codec.INT.optionalFieldOf("hits", 1).forGetter(GuardNote::hits)
+    ).apply(fields, GuardNote::new)), Codec.LONG.xmap(until -> new GuardNote(until - GuardNote.LASTS, until, 1), GuardNote::until));
+    public static final StreamCodec<ByteBuf, GuardNote> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.VAR_LONG, GuardNote::since, ByteBufCodecs.VAR_LONG, GuardNote::until, ByteBufCodecs.VAR_INT, GuardNote::hits, GuardNote::new);
     /** A minute. */
     public static final int LASTS = 1200;
 
@@ -30,8 +39,11 @@ public record GuardNote(long until) {
         return entity.getExistingDataOrNull(Content.GUARD_NOTE);
     }
 
-    static void give(ServerLevel level, LivingEntity friend) {
-        friend.setData(Content.GUARD_NOTE, new GuardNote(level.getGameTime() + LASTS));
+    static void give(ServerLevel level, LivingEntity friend, int hits) {
+        GuardNote old = of(friend);
+        if (old != null && old.hits > hits) return;
+        long now = level.getGameTime();
+        friend.setData(Content.GUARD_NOTE, new GuardNote(old == null ? now : old.since, now + Harmony.time(friend, LASTS), hits));
         level.playSound(null, friend, Content.BRASS_KEEP.get(), friend.getSoundSource(), 0.6F, 0.95F + level.random.nextFloat() * 0.1F);
     }
 
@@ -44,7 +56,9 @@ public record GuardNote(long until) {
     }
 
     private static void snap(ServerLevel level, LivingEntity victim) {
-        victim.removeData(Content.GUARD_NOTE);
+        GuardNote note = of(victim);
+        if (note.hits > 1) victim.setData(Content.GUARD_NOTE, new GuardNote(note.since, note.until, note.hits - 1));
+        else victim.removeData(Content.GUARD_NOTE);
         level.playSound(null, victim, Content.BRASS_SNAP.get(), victim.getSoundSource(), 1.2F, 0.95F + level.random.nextFloat() * 0.1F);
         double y = victim.getY() + victim.getBbHeight() + 0.5;
         level.sendParticles(Glint.glow(Metal.BRASS, 1.3F), victim.getX(), y, victim.getZ(), 10, 0.12, 0.12, 0.12, 0.09);

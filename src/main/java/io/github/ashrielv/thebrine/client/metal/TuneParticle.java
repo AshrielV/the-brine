@@ -20,6 +20,7 @@ public class TuneParticle extends TextureSheetParticle {
     private final int target;
     private final Vec3 from;
     private final float phase;
+    private final Metal trail;
     private Vec3 to;
 
     private TuneParticle(ClientLevel level, double x, double y, double z, double xd, double yd, double zd, Tune tune, SpriteSet sprites) {
@@ -35,6 +36,8 @@ public class TuneParticle extends TextureSheetParticle {
         this.quadSize = 0;
         this.phase = this.random.nextFloat() * Mth.TWO_PI;
         this.pickSprite(sprites);
+        this.trail = tune.copper() ? Metal.COPPER : Metal.BRASS;
+        if (tune.copper()) this.setColor(1, 0.68F, 0.6F);
     }
 
     @Override
@@ -57,7 +60,7 @@ public class TuneParticle extends TextureSheetParticle {
         float share = (float) this.age / this.lifetime;
         Vec3 at = this.from.lerp(this.to, share).add(0, Math.sin(Math.PI * share) * 0.9, 0);
         this.setPos(at.x, at.y, at.z);
-        this.level.addParticle(Glint.glow(Metal.BRASS, 0.5F), this.xo, this.yo, this.zo, 0, 0, 0);
+        this.level.addParticle(Glint.glow(this.trail, 0.5F), this.xo, this.yo, this.zo, 0, 0, 0);
     }
 
     /** Pops up at once, and shrinks away at the end. */

@@ -19,6 +19,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 
+import java.util.Comparator;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -33,6 +34,8 @@ public final class Rods {
     public static final int ARRIVAL = 9;
     /** How fast its head flies when it is knocked off. */
     private static final double FLING = 0.85;
+    /** How far away somebody may be to whom it gives rods. */
+    private static final double GIVES = 16;
     /** Of the synced number: which rods are there, and after those which one it is using. */
     private static final int ACTIVE = 12;
 
@@ -47,6 +50,10 @@ public final class Rods {
     private final int count;
     private final UUID[] out;
     private final int[] outSince;
+    /** The bronze Flickers that it has given rods to. */
+    private final UUID[] lent;
+    /** Whether its rods have something else to do than to come back. */
+    private boolean entranced;
     private float mending;
     private int haste;
     private boolean frantic;
@@ -63,6 +70,7 @@ public final class Rods {
         this.count = count;
         this.out = new UUID[count];
         this.outSince = new int[count];
+        this.lent = new UUID[count];
         this.arrivals = new Arrival[count];
         this.grownAt = new int[count];
     }
@@ -89,6 +97,12 @@ public final class Rods {
     /** How badly off it is: 0 with all its rods, and 1 when it is down to the last one. */
     public float loss() {
         return Mth.clamp((this.count - this.left()) / (this.count - 1F), 0, 1);
+    }
+
+    /** Whether it has given any away. */
+    boolean lends() {
+        for (UUID borrower : this.lent) if (borrower != null) return true;
+        return false;
     }
 
     /** The last one that it would throw, and never does. */
@@ -162,6 +176,68 @@ public final class Rods {
     void lose(TinRod loose) {
         int rod = loose.slot();
         if (rod < this.count && loose.getUUID().equals(this.out[rod])) this.out[rod] = null;
+        if (rod < this.count && loose.isLent()) this.lent[rod] = null;
+    }
+
+    // To others
+
+    /** This one comes back after all. */
+    void track(TinRod loose) {
+        int rod = loose.slot();
+        if (rod >= this.count || this.has(rod)) return;
+        this.lent[rod] = null;
+        this.out[rod] = loose.getUUID();
+        this.outSince[rod] = 0;
+    }
+
+    /** Gives two of its rods to a bronze Flicker close by that has use for them, as long as it has enough for itself. */
+    private void donate(ServerLevel level) {
+        if (this.left() < 4 || !this.moves.idle() || this.lends() || this.frantic || this.mob instanceof MetalFlicker own && own.isDoused()) return;
+        BronzeFlicker friend = level.getEntitiesOfClass(BronzeFlicker.class, this.mob.getBoundingBox().inflate(GIVES), one -> one.isAlive() && !one.isDoused() && one.spares().wanted() >= 0
+                && Allies.areAllies(this.mob, one) && this.mob.distanceTo(one) < GIVES && this.mob.hasLineOfSight(one)).stream().min(Comparator.comparingDouble(this.mob::distanceToSqr)).orElse(null);
+        if (friend == null) return;
+        int seat = friend.spares().wanted() * 2;
+        Vec3 way = friend.position().subtract(this.mob.position()).multiply(1, 0, 1).normalize();
+        for (int half = 0; half < 2; half++) {
+            int rod = this.next(-1);
+            Vec3 aside = way.yRot((half - 0.5F) * 1.4F);
+            TinRod loose = this.launch(level, rod, Combat.center(this.mob).add(aside.scale(0.4)), aside.scale(0.16).add(0, 0.3 + half * 0.06, 0), 0, 2 + half * 5);
+            this.out[rod] = null;
+            this.lent[rod] = friend.getUUID();
+            loose.lendTo(friend, seat + half);
+            friend.spares().expect(loose);
+        }
+        this.mob.playSound(Content.TIN_THROW.get(), 0.7F, 1.3F);
+    }
+
+    /** Whether those that it has given away are still where they should be. If not, it can grow new ones. */
+    private void audit(ServerLevel level) {
+        for (int rod = 0; rod < this.count; rod++) {
+            if (this.lent[rod] == null) continue;
+            if (this.has(rod) || !(level.getEntity(this.lent[rod]) instanceof BronzeFlicker friend) || !friend.isAlive() || !friend.spares().keeps(level, this.mob, rod)) this.lent[rod] = null;
+        }
+    }
+
+    // Under a spell
+
+    /** All that it has falls to the ground and works for this blaze, and so do those that are out already. */
+    void entrance(ServerLevel level, BronzeBlaze master) {
+        this.entranced = true;
+        RandomSource random = this.mob.getRandom();
+        double turn = random.nextDouble() * Mth.TWO_PI;
+        for (int rod = 0; rod < this.count; rod++) {
+            if (!this.has(rod)) continue;
+            double around = turn + Mth.TWO_PI * rod / this.count, force = 0.04 + random.nextDouble() * 0.1;
+            Vec3 way = new Vec3(Math.cos(around), 0, Math.sin(around));
+            this.launch(level, rod, this.mob.position().add(way.scale(0.35)).add(0, this.mob.getBbHeight() * (0.3 + 0.12 * (rod % 4)), 0), way.scale(force).add(0, 0.05 + random.nextDouble() * 0.1, 0), 0, 6);
+        }
+        this.forEach(level, loose -> loose.entrance(master));
+    }
+
+    /** They are its own again. */
+    void wake(ServerLevel level) {
+        this.entranced = false;
+        this.forEach(level, TinRod::wake);
     }
 
     void forEach(ServerLevel level, Consumer<TinRod> action) {
@@ -183,13 +259,15 @@ public final class Rods {
     }
 
     private int lost() {
-        return this.count - this.left() - this.outside();
+        int lent = 0;
+        for (UUID borrower : this.lent) if (borrower != null) lent++;
+        return this.count - this.left() - this.outside() - lent;
     }
 
     /** Grows one of those that are gone for good. */
     boolean grow() {
         for (int rod = this.count - 1; rod >= 0; rod--) {
-            if (this.has(rod) || this.out[rod] != null) continue;
+            if (this.has(rod) || this.out[rod] != null || this.lent[rod] != null) continue;
             this.setPresent(rod, true);
             this.mob.playSound(Content.TIN_GROW.get(), 0.7F, 0.8F + 0.5F * this.left() / this.count);
             return true;
@@ -199,6 +277,13 @@ public final class Rods {
 
     void tick(ServerLevel level) {
         this.haste--;
+        if (this.entranced) return;
+        if (this.mob.tickCount % 20 == 0) {
+            this.audit(level);
+            this.donate(level);
+        }
+        // It cannot do without any.
+        if (this.left() == 0 && this.outside() == 0 && !this.grow()) this.setPresent(0, true);
         for (int rod = 0; rod < this.count; rod++) if (this.out[rod] != null && ++this.outSince[rod] > LOST) this.out[rod] = null;
         int left = this.left();
         if (left <= 1) this.frantic = true;
@@ -315,6 +400,15 @@ public final class Rods {
             list.add(entry);
         }
         tag.put("LooseRods", list);
+        ListTag lent = new ListTag();
+        for (int rod = 0; rod < this.count; rod++) {
+            if (this.lent[rod] == null) continue;
+            CompoundTag entry = new CompoundTag();
+            entry.putByte("Slot", (byte) rod);
+            entry.putUUID("To", this.lent[rod]);
+            lent.add(entry);
+        }
+        if (!lent.isEmpty()) tag.put("LentRods", lent);
     }
 
     void load(CompoundTag tag) {
@@ -327,6 +421,11 @@ public final class Rods {
             if (rod < 0 || rod >= this.count || !entry.hasUUID("Rod")) continue;
             this.out[rod] = entry.getUUID("Rod");
             this.outSince[rod] = entry.getInt("Since");
+        }
+        for (Tag each : tag.getList("LentRods", Tag.TAG_COMPOUND)) {
+            CompoundTag entry = (CompoundTag) each;
+            int rod = entry.getByte("Slot");
+            if (rod >= 0 && rod < this.count && entry.hasUUID("To")) this.lent[rod] = entry.getUUID("To");
         }
     }
 

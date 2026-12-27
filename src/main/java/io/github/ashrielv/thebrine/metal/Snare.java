@@ -16,6 +16,7 @@ import java.util.List;
 /**
  * Where an electrum blaze puts its rods around somebody: one behind them, two in front and one above, if there is a ceiling or a wall to hold
  * that one, so that they are the corners of a tetrahedron. If not, all four stand on the ground in a square. It takes what it can get.
+ * Spikes of silver always go into the ground.
  *
  * @param corners points on the surfaces of blocks
  * @param tall    whether the last one is above all others
@@ -27,11 +28,11 @@ record Snare(List<Vec3> corners, boolean tall) {
     private static final double[] TRIANGLE = {0, 122, -122}, SQUARE = {45, 135, -135, -45};
     private static final double DROP = 14, CEILING = 9, LOWEST = 2.4, SLANT = 8;
 
-    static Snare around(Mob mob, Vec3 muzzle, LivingEntity target) {
+    static Snare around(Mob mob, Vec3 muzzle, LivingEntity target, boolean ground) {
         Vec3 middle = Combat.center(target), away = middle.subtract(muzzle).multiply(1, 0, 1);
         away = away.lengthSqr() < 0.01 ? new Vec3(1, 0, 0) : away.normalize();
         AABB body = target.getBoundingBox().inflate(0.35);
-        Vec3 top = above(mob, muzzle, target, away);
+        Vec3 top = ground ? null : above(mob, muzzle, target, away);
         double wide = Math.max(0, target.getBbWidth() - 0.6);
         double[] shape = top != null ? TRIANGLE : SQUARE;
         List<Vec3> best = List.of();
@@ -40,7 +41,7 @@ record Snare(List<Vec3> corners, boolean tall) {
             List<Vec3> corners = new ArrayList<>();
             int worth = 0;
             for (double angle : shape) {
-                Vec3 corner = corner(mob, muzzle, middle, away.yRot((float) ((angle + turn) * Mth.DEG_TO_RAD)), wide, body);
+                Vec3 corner = corner(mob, muzzle, middle, away.yRot((float) ((angle + turn) * Mth.DEG_TO_RAD)), wide, body, ground);
                 if (corner == null) continue;
                 corners.add(corner);
                 worth += passes(body, muzzle, corner) ? 3 : 2;
@@ -77,14 +78,16 @@ record Snare(List<Vec3> corners, boolean tall) {
 
     /** On the ground this way from them, or on a wall that is in between. */
     @Nullable
-    private static Vec3 corner(Mob mob, Vec3 muzzle, Vec3 middle, Vec3 way, double wide, AABB body) {
+    private static Vec3 corner(Mob mob, Vec3 muzzle, Vec3 middle, Vec3 way, double wide, AABB body, boolean ground) {
         Vec3 second = null;
         for (double radius : RADII) {
             for (double nudge : NUDGES) {
                 Vec3 out = middle.add(way.yRot((float) (nudge * Mth.DEG_TO_RAD)).scale(radius + wide));
                 BlockHitResult spot = hit(mob, middle, out);
                 if (spot != null && spot.getLocation().distanceToSqr(middle) < 1.4 * 1.4) continue;
-                if (spot == null) spot = hit(mob, out, out.add(0, -DROP, 0));
+                // Not into the wall, but at its foot.
+                if (spot != null && ground) out = spot.getLocation().add(middle.subtract(spot.getLocation()).normalize().scale(0.35));
+                if (spot == null || ground) spot = hit(mob, out, out.add(0, -DROP, 0));
                 if (spot == null || !isOpen(mob, muzzle, spot)) continue;
                 if (passes(body, muzzle, spot.getLocation())) return spot.getLocation();
                 if (second == null) second = spot.getLocation();

@@ -60,7 +60,7 @@ final class ZincMotions {
     }
 
     /** Pulls itself together, stretches out into a comet, and when it stops the rods still have to. */
-    private static void dart(Moment now) {
+    static void dart(Moment now) {
         float t = now.ticks;
         Pose.Part head = now.pose.head();
         if (now.phase == 0) {

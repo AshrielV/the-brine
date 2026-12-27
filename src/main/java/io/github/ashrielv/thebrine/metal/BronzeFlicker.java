@@ -9,6 +9,7 @@ import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -86,6 +87,11 @@ public class BronzeFlicker extends MetalFlicker {
     /** The stance, and whether the cross is on its way. */
     private static final EntityDataAccessor<Byte> SHIELD = SynchedEntityData.defineId(BronzeFlicker.class, EntityDataSerializers.BYTE);
     private static final int OUT = 4;
+    private static final EntityDataAccessor<Integer> SPARES = SynchedEntityData.defineId(BronzeFlicker.class, EntityDataSerializers.INT);
+    /** How much farther the swoop reaches with each cross that it has from others. */
+    private static final double LONGER = 1.2;
+    private final Spares spares = new Spares(this, SPARES);
+    private double reach = REACH;
     @Nullable
     private BronzeCross cross;
     @Nullable
@@ -111,6 +117,17 @@ public class BronzeFlicker extends MetalFlicker {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(SHIELD, (byte) 0);
+        builder.define(SPARES, 0);
+    }
+
+    /** The crosses that it has from those of tin. */
+    public Spares spares() {
+        return this.spares;
+    }
+
+    /** How far its swoop reaches. */
+    public double reach() {
+        return REACH + LONGER * this.spares.held();
     }
 
     public Stance stance() {
@@ -162,6 +179,7 @@ public class BronzeFlicker extends MetalFlicker {
     @Override
     public void fight(LivingEntity target, double distance, boolean sees) {
         this.watch(target);
+        this.spares.fight(target, distance, sees);
         if (target != this.foe) {
             this.foe = target;
             this.rebuffs = 0;
@@ -348,6 +366,13 @@ public class BronzeFlicker extends MetalFlicker {
             this.parry(level, source);
             return false;
         }
+        if (this.level() instanceof ServerLevel level && amount > 0 && !this.isInvulnerableTo(source)) {
+            int cross = this.spares.covering(source);
+            if (cross >= 0) {
+                this.spares.stop(level, cross, source, amount);
+                return false;
+            }
+        }
         if (!super.hurt(source, amount)) return false;
         // Whoever gets through to it makes it think again.
         if (this.stance() == Stance.PRESS && source.getEntity() != null) {
@@ -395,10 +420,14 @@ public class BronzeFlicker extends MetalFlicker {
     }
 
     boolean owns(BronzeCross cross) {
-        return this.cross == cross;
+        return cross.number() == 0 ? this.cross == cross : this.spares.owns(cross);
     }
 
     void caught(BronzeCross cross) {
+        if (cross.number() > 0) {
+            this.spares.caught(cross);
+            return;
+        }
         this.setCross(null);
         this.playSound(Content.BRONZE_CATCH.get(), 0.8F, 0.95F + this.random.nextFloat() * 0.1F);
     }
@@ -514,20 +543,23 @@ public class BronzeFlicker extends MetalFlicker {
             return;
         }
         // It waits for most of them to come close, and less and less patiently.
-        int near = this.enemies(REACH).size(), late = ticks - SNORTS * BEAT;
+        int near = this.enemies(this.reach()).size(), late = ticks - SNORTS * BEAT;
         if (near >= MANY || near > 0 && late > 14 || late > 50) this.moves.start(Move.SWOOP);
     }
 
     /** All the way around. */
     private void swoop(ServerLevel level, int ticks) {
-        if (ticks == 1) this.swept.clear();
+        if (ticks <= 1) {
+            this.swept.clear();
+            this.reach = this.reach();
+        }
         if (ticks == WIND) this.playSound(Content.BRONZE_SWOOP.get(), 1.3F, 0.95F + this.random.nextFloat() * 0.1F);
         if (ticks > WIND && ticks <= WIND + SWING) {
             double from = swing(ticks - 1), to = swing(ticks), start = (this.yBodyRot + 90) * Mth.DEG_TO_RAD;
-            for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(REACH, 0.6, REACH))) {
+            for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(this.reach, 0.6, this.reach))) {
                 Vec3 way = victim.position().subtract(this.position()).multiply(1, 0, 1);
                 double far = way.length() - victim.getBbWidth() / 2;
-                if (far > REACH || this.swept.contains(victim) || Combat.spares(this, victim) || !this.hasLineOfSight(victim)) continue;
+                if (far > this.reach || this.swept.contains(victim) || Combat.spares(this, victim) || !this.hasLineOfSight(victim)) continue;
                 double ahead = Mth.positiveModulo(Math.atan2(way.z, way.x) - start, Mth.TWO_PI), half = far <= 0 ? Math.PI : Math.asin(Math.min(1, victim.getBbWidth() / 2 / way.length()));
                 if (ahead - half > to || ahead + half < from) continue;
                 this.swept.add(victim);
@@ -615,10 +647,48 @@ public class BronzeFlicker extends MetalFlicker {
     @Override
     protected void serverTick(ServerLevel level) {
         super.serverTick(level);
+        if (this.isRemoved()) return;
+        if (this.isDoused()) this.spares.drop();
+        else this.spares.tick(level);
         this.crowdRest--;
         if (this.flung != null && this.flung.tick(level)) this.flung = null;
         if (this.cross != null && this.cross.isRemoved()) this.setCross(null);
         if (this.cross != null && !this.moves.is(Move.TOSS)) this.cross.comeHome();
+    }
+
+    @Override
+    protected void show() {
+        super.show();
+        this.spares.clientTick();
+    }
+
+    @Override
+    public void handleEntityEvent(byte event) {
+        if (!this.spares.handle(event)) super.handleEntityEvent(event);
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        if (this.isDeadOrDying()) this.spares.drop();
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (reason.shouldDestroy()) this.spares.drop();
+        super.remove(reason);
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        this.spares.save(tag);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        this.spares.load(tag);
     }
 
     // Through the air
@@ -662,6 +732,10 @@ public class BronzeFlicker extends MetalFlicker {
     /** The cross is about to be back in its place. */
     void arrive(BronzeCross cross) {
         Vec3 at = cross.position().add(cross.middle());
+        if (cross.number() > 0) {
+            for (int i = 0; i < 2; i++) this.spares.arrive(cross.number() * 2 - 2 + i, at, turn(cross.heading(), cross.spin(1), i));
+            return;
+        }
         for (int i = 0; i < 2; i++) this.arrivals[i] = new Rods.Arrival(at, turn(cross.heading(), cross.spin(1), i), this.tickCount);
     }
 

@@ -1,14 +1,23 @@
 package io.github.ashrielv.thebrine.client.metal;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import io.github.ashrielv.thebrine.metal.BrassBlaze;
 import io.github.ashrielv.thebrine.metal.CopperBlaze;
 import io.github.ashrielv.thebrine.metal.CopperFlicker;
 import io.github.ashrielv.thebrine.metal.CopperMob;
+import io.github.ashrielv.thebrine.metal.Glint;
+import io.github.ashrielv.thebrine.metal.Horn;
 import io.github.ashrielv.thebrine.metal.Loans;
+import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.MetalMob;
 import io.github.ashrielv.thebrine.metal.Move;
 import io.github.ashrielv.thebrine.metal.Moves;
 import io.github.ashrielv.thebrine.metal.Rods;
+import io.github.ashrielv.thebrine.metal.Tune;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -110,6 +119,8 @@ final class CopperMotions {
         }
         switch (now.move) {
             case KICK -> kick(flicker, now);
+            case TRUMPET -> trumpet(flicker.horn(), now);
+            case THRUM -> BrassMotions.thrum(now);
             case COLLAPSE -> collapse(now, FLICKER_RODS, FLICKER_HEAD, FLICKER_FALLS, SMALL);
             case AWAKEN -> awaken(now);
             default -> {
@@ -117,11 +128,61 @@ final class CopperMotions {
         }
     }
 
+    // The trumpet
+
+    /** The upper rods stand up straight, and two of them at a time pop up with every note, like the valves of a trumpet, only bigger. */
+    private static void trumpet(Horn horn, Moment now) {
+        float ready = Ease.smooth(now.ticks, 0, 6), loudest = 0;
+        for (int i = 0; i < 4; i++) {
+            Pose.Part rod = now.pose.rod(i);
+            float around = (float) Mth.atan2(rod.at.z, rod.at.x), since = horn.since(i, now.partialTick), lift = Ease.over(since, 0, 2.2F) * (1 - Ease.smooth(since, 3, 9));
+            loudest = Math.max(loudest, lift);
+            rod.turn.slerp(new Quaternionf(), ready);
+            rod.move(Mth.cos(around) * ready * 0.8F, -ready * 1.5F - lift * 6, Mth.sin(around) * ready * 0.8F);
+            rod.stretch = 1 + lift * 0.12F;
+            rod.heat = Math.max(rod.heat, lift * 0.75F);
+        }
+        // The others give way to the blast, and its cheeks are full of it.
+        for (int i = 4; i < now.pose.rods; i++) {
+            Pose.Part rod = now.pose.rod(i);
+            float around = (float) Mth.atan2(rod.at.z, rod.at.x);
+            rod.move(Mth.cos(around) * loudest * 1.1F, loudest * 1.2F, Mth.sin(around) * loudest * 1.1F).lean(around, loudest * 0.14F);
+        }
+        Pose.Part head = now.pose.head();
+        head.move(0, ready * 1.2F + loudest * 0.9F, 0).turn.mul(new Quaternionf().rotationX(-0.2F * ready + loudest * 0.1F));
+        head.stretch = 1 - loudest * 0.09F;
+        now.blend = 3;
+    }
+
+    /** Notes pop out of the ends of the rods that have just gone up, and while it hums they are a blur. */
+    static <T extends LivingEntity & CopperMob> void extras(T mob, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
+        Horn horn = mob.horn();
+        if (mob.moves().is(Move.THRUM)) BrassMotions.hum(mob, horn.leader() instanceof BrassBlaze brass ? brass.victim() : null, partialTick, poseStack, buffers);
+        if (!mob.moves().is(Move.TRUMPET)) return;
+        Vec3 origin = mob.getPosition(partialTick);
+        for (int i = 0; i < 4; i++) {
+            float flash = Ease.hit(horn.since(i, partialTick), 0, 6);
+            if (flash <= 0 && !horn.isFresh(i) || mob.loans().isOut(i)) continue;
+            TinMotions.Place rod = TinMotions.place(mob, i, partialTick);
+            if (rod == null) continue;
+            Vector3f along = rod.turn().transform(new Vector3f(0, 0.3F, 0));
+            Vec3 end = rod.at().add(along.x, Math.abs(along.y), along.z);
+            Light.glow(poseStack, buffers, end.subtract(origin), 0.45F + flash * 0.3F, Metal.COPPER.flame, flash * 0.8F);
+            if (!horn.isFresh(i)) continue;
+            Vec3 out = rod.at().subtract(origin).multiply(0.1, 0, 0.1);
+            mob.level().addParticle(Tune.COPPER, end.x, end.y + 0.1, end.z, out.x, 0.1, out.z);
+            mob.level().addParticle(Glint.flame(Metal.COPPER, 0.6F), end.x, end.y, end.z, out.x * 0.5, 0.05, out.z * 0.5);
+        }
+        horn.seen();
+    }
+
     // The blaze
 
     static void blaze(CopperBlaze blaze, Moment now) {
         switch (now.move) {
             case KICK -> kick(blaze, now);
+            case TRUMPET -> trumpet(blaze.horn(), now);
+            case THRUM -> BrassMotions.thrum(now);
             case DRINK -> drink(now);
             case JET -> jet(now);
             case COLLAPSE -> collapse(now, BLAZE_RODS, BLAZE_HEAD, BLAZE_FALLS, 1);

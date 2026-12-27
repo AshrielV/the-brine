@@ -314,7 +314,7 @@ public final class BrassTests {
                     Husk last = safe.get(safe.size() - 1);
                     long left = GuardNote.of(last).until() - sea.level.getGameTime();
                     helper.assertTrue(left > 1000 && left < 1200, left + " ticks left");
-                    last.setData(Content.GUARD_NOTE, new GuardNote(sea.level.getGameTime() + 5));
+                    last.setData(Content.GUARD_NOTE, new GuardNote(sea.level.getGameTime() + 5 - GuardNote.LASTS, sea.level.getGameTime() + 5, 1));
                     kept[0] = last;
                 }
                 case 80 -> {
