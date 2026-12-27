@@ -1,9 +1,11 @@
 package io.github.ashrielv.thebrine.metal;
 
-import com.mojang.serialization.MapCodec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.util.GsonHelper;
+import net.minecraft.resources.ResourceLocation;
+import com.google.gson.JsonDeserializationContext;
+import com.google.gson.JsonSerializationContext;
+import com.google.gson.JsonObject;
 import io.github.ashrielv.thebrine.Content;
-import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -22,13 +24,9 @@ import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
  * Unlike the game's own entry for tags, it lets others have a go if there is nothing with that tag.
  */
 public class FirstOfTag extends LootPoolSingletonContainer {
-    public static final MapCodec<FirstOfTag> CODEC = RecordCodecBuilder.mapCodec(fields -> fields
-            .group(TagKey.codec(Registries.ITEM).fieldOf("name").forGetter(entry -> entry.tag))
-            .and(singletonFields(fields))
-            .apply(fields, FirstOfTag::new));
     private final TagKey<Item> tag;
 
-    private FirstOfTag(TagKey<Item> tag, int weight, int quality, List<LootItemCondition> conditions, List<LootItemFunction> functions) {
+    private FirstOfTag(TagKey<Item> tag, int weight, int quality, LootItemCondition[] conditions, LootItemFunction[] functions) {
         super(weight, quality, conditions, functions);
         this.tag = tag;
     }
@@ -46,5 +44,18 @@ public class FirstOfTag extends LootPoolSingletonContainer {
     @Override
     protected void createItemStack(Consumer<ItemStack> stacks, LootContext context) {
         stacks.accept(new ItemStack(BuiltInRegistries.ITEM.getTagOrEmpty(this.tag).iterator().next()));
+    }
+
+    public static class Serializer extends LootPoolSingletonContainer.Serializer<FirstOfTag> {
+        @Override
+        public void serializeCustom(JsonObject json, FirstOfTag entry, JsonSerializationContext context) {
+            super.serializeCustom(json, entry, context);
+            json.addProperty("name", entry.tag.location().toString());
+        }
+
+        @Override
+        protected FirstOfTag deserialize(JsonObject json, JsonDeserializationContext context, int weight, int quality, LootItemCondition[] conditions, LootItemFunction[] functions) {
+            return new FirstOfTag(TagKey.create(Registries.ITEM, new ResourceLocation(GsonHelper.getAsString(json, "name"))), weight, quality, conditions, functions);
+        }
     }
 }

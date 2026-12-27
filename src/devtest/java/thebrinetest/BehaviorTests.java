@@ -1,5 +1,6 @@
 package thebrinetest;
 
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Config;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.entity.Brine;
@@ -31,8 +32,8 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -252,7 +253,7 @@ public final class BehaviorTests {
     }
 
     private static int rods(Sea sea) {
-        return sea.level.getEntitiesOfClass(ItemEntity.class, around(sea), item -> item.getItem().is(Content.BRINE_ROD)).stream()
+        return sea.level.getEntitiesOfClass(ItemEntity.class, around(sea), item -> item.getItem().is(Content.BRINE_ROD.get())).stream()
                 .mapToInt(item -> item.getItem().getCount()).sum();
     }
 
@@ -284,7 +285,7 @@ public final class BehaviorTests {
         sea.run(400, tick -> {
             guardian.setHealth(30);
             if (tick == 80) sea.hit(player, guardian);
-            if (tick == 100) elder.hurt(sea.level.damageSources().source(DamageTypes.GENERIC_KILL), Float.MAX_VALUE);
+            if (tick == 100) elder.hurt(Game.source(sea.level, DamageTypes.GENERIC_KILL), Float.MAX_VALUE);
             if (tick == 120) {
                 other.setHealth(0.5F);
                 sea.hit(stranger, other);
@@ -307,7 +308,7 @@ public final class BehaviorTests {
             double chance = Config.GUARDING_CHANCE.get();
             Config.GUARDING_CHANCE.set(1.0);
             try {
-                box.intersectingChunks().forEach(chunk -> start.placeInChunk(sea.level, sea.level.structureManager(), sea.level.getChunkSource().getGenerator(),
+                Sea.chunks(box).forEach(chunk -> start.placeInChunk(sea.level, sea.level.structureManager(), sea.level.getChunkSource().getGenerator(),
                         sea.level.getRandom(), new BoundingBox(chunk.getMinBlockX(), sea.level.getMinBuildHeight(), chunk.getMinBlockZ(), chunk.getMaxBlockX(), sea.level.getMaxBuildHeight(), chunk.getMaxBlockZ()), chunk));
             } finally {
                 Config.GUARDING_CHANCE.set(chance);
@@ -326,7 +327,7 @@ public final class BehaviorTests {
             if (chest != null || !needsChest) return new Ruins(start, guards.get(0), blocks, chest);
             guards.get(0).discard();
             blocks.forEach(pos -> sea.level.setBlock(pos, Blocks.WATER.defaultBlockState(), 2));
-            box.intersectingChunks().forEach(chunk -> sea.level.getChunk(chunk.x, chunk.z).removeData(Content.RUIN_BLOCKS));
+            Sea.chunks(box).forEach(chunk -> Content.RUIN_BLOCKS.remove(sea.level.getChunk(chunk.x, chunk.z)));
         }
         throw new IllegalStateException("no ruins with a chest");
     }
@@ -431,7 +432,7 @@ public final class BehaviorTests {
         Ruins ruins = ruins(sea, false);
         ruins.guard.discard();
         BoundingBox box = ruins.start.getBoundingBox();
-        box.intersectingChunks().forEach(chunk -> sea.level.getChunk(chunk.x, chunk.z).removeData(Content.RUIN_BLOCKS));
+        Sea.chunks(box).forEach(chunk -> Content.RUIN_BLOCKS.remove(sea.level.getChunk(chunk.x, chunk.z)));
         BlockPos middle = ruins.guard.guardPost().center();
         ChunkPos home = new ChunkPos(middle);
         double chance = Config.GUARDING_CHANCE.get();
@@ -547,9 +548,9 @@ public final class BehaviorTests {
                 if (!brine.isInWater()) dry[0]++;
                 nearest[0] = Math.min(nearest[0], brine.distanceTo(player));
                 if (tick % 200 == 0) DevTest.LOG.info("CHASES at {}: {}", tick, sea.offset(brine));
-                if (player.hasEffect(Content.BUBBLED)) {
+                if (player.hasEffect(Content.BUBBLED.get())) {
                     bubbled[0] = true;
-                    helper.assertTrue(player.hasData(Content.IN_BUBBLE), "nobody can see the bubble");
+                    helper.assertTrue(Content.IN_BUBBLE.has(player), "nobody can see the bubble");
                 }
                 if (tick < 1300) return false;
                 DevTest.LOG.info("CHASES dry for {} ticks, nearest {}, damage {}, bubbled {}", dry[0], nearest[0], sea.damage(brine, player), bubbled[0]);
@@ -610,24 +611,24 @@ public final class BehaviorTests {
         sea.run(500, tick -> {
             if (tick == 70) {
                 helper.assertTrue(player.getAirSupply() == player.getMaxAirSupply(), "already out of breath");
-                player.addEffect(new MobEffectInstance(Content.BUBBLED, 200));
+                player.addEffect(new MobEffectInstance(Content.BUBBLED.get(), 200));
             }
             if (tick == 80) {
-                helper.assertTrue(player.hasData(Content.IN_BUBBLE), "nobody can see the bubble");
+                helper.assertTrue(Content.IN_BUBBLE.has(player), "nobody can see the bubble");
                 Guardian copy = EntityType.GUARDIAN.create(sea.level), saved = EntityType.GUARDIAN.create(sea.level);
-                saved.addEffect(new MobEffectInstance(Content.BUBBLED, 200));
+                saved.addEffect(new MobEffectInstance(Content.BUBBLED.get(), 200));
                 copy.load(saved.saveWithoutId(new CompoundTag()));
-                helper.assertTrue(copy.hasEffect(Content.BUBBLED) && copy.hasData(Content.IN_BUBBLE), "the bubble is gone after a reload");
+                helper.assertTrue(copy.hasEffect(Content.BUBBLED.get()) && Content.IN_BUBBLE.has(copy), "the bubble is gone after a reload");
             }
             if (tick == 120) helper.assertTrue(player.getAirSupply() < 230, "still breathes, air " + player.getAirSupply());
             if (tick == 260) helper.assertTrue(player.getHealth() < 20, "does not drown, air " + player.getAirSupply());
             if (tick == 280) {
-                helper.assertTrue(!player.hasEffect(Content.BUBBLED) && !player.hasData(Content.IN_BUBBLE), "the bubble never pops");
-                player.addEffect(new MobEffectInstance(Content.BUBBLED, 200));
+                helper.assertTrue(!player.hasEffect(Content.BUBBLED.get()) && !Content.IN_BUBBLE.has(player), "the bubble never pops");
+                player.addEffect(new MobEffectInstance(Content.BUBBLED.get(), 200));
                 sea.put(player, 10, 0, 0);
             }
             if (tick < 300) return false;
-            helper.assertTrue(!player.hasEffect(Content.BUBBLED) && !player.hasData(Content.IN_BUBBLE), "water does not wash the bubble off");
+            helper.assertTrue(!player.hasEffect(Content.BUBBLED.get()) && !Content.IN_BUBBLE.has(player), "water does not wash the bubble off");
             return true;
         });
     }

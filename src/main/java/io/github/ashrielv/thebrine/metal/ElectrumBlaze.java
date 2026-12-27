@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Content;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -156,7 +157,7 @@ public class ElectrumBlaze extends MetalBlaze {
                 if ((ticks - 1) % YANK == 0 && next < this.out.size()) {
                     ElectrumRod rod = this.out.get(next);
                     for (ElectrumRod other : this.out) other.untie(rod);
-                    if (target != null) rod.strike(level, Combat.center(target).add(target.getKnownMovement().multiply(2, 0, 2)));
+                    if (target != null) rod.strike(level, Combat.center(target).add(Game.movement(target).multiply(2, 0, 2)));
                     else rod.comeHome();
                 }
                 if (ticks <= YANK * Snare.CORNERS || ticks < 160 && !this.out.stream().allMatch(ElectrumRod::isRemoved)) return;
@@ -346,7 +347,7 @@ public class ElectrumBlaze extends MetalBlaze {
         }
         // Once it is all over it fetches it.
         this.peace = this.getTarget() != null ? 0 : this.peace + 1;
-        if (this.peace == PEACE && this.hidden(level) instanceof ElectrumRod rod) rod.comeHome();
+        if (this.peace == PEACE && (Object) this.hidden(level) instanceof ElectrumRod rod) rod.comeHome();
     }
 
     @Override
@@ -380,9 +381,9 @@ public class ElectrumBlaze extends MetalBlaze {
 
     /** It does not slide over there. */
     @Override
-    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {
         if (Arc.jumps(this, x, y, z)) steps = 1;
-        super.lerpTo(x, y, z, yRot, xRot, steps);
+        super.lerpTo(x, y, z, yRot, xRot, steps, teleport);
     }
 
     /** It gives itself away soon enough. */

@@ -1,5 +1,9 @@
 package io.github.ashrielv.thebrine.metal;
 
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.player.Player;
+import net.minecraftforge.common.ForgeMod;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.entity.ai.flicker.LavaNavigation;
 import io.github.ashrielv.thebrine.pet.Bond;
@@ -28,7 +32,7 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -116,9 +120,9 @@ public class Forgeling extends PathfinderMob implements Enemy {
     public Forgeling(EntityType<? extends Forgeling> type, Level level) {
         super(type, level);
         this.moveControl = new RollControl(this);
-        this.setPathfindingMalus(PathType.LAVA, 0);
-        this.setPathfindingMalus(PathType.DANGER_FIRE, 0);
-        this.setPathfindingMalus(PathType.DAMAGE_FIRE, 0);
+        this.setPathfindingMalus(BlockPathTypes.LAVA, 0);
+        this.setPathfindingMalus(BlockPathTypes.DANGER_FIRE, 0);
+        this.setPathfindingMalus(BlockPathTypes.DAMAGE_FIRE, 0);
         this.xpReward = 0;
     }
 
@@ -132,20 +136,30 @@ public class Forgeling extends PathfinderMob implements Enemy {
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, SOFT).add(Attributes.MOVEMENT_SPEED, 0.3).add(Attributes.FOLLOW_RANGE, 24).add(Attributes.STEP_HEIGHT, 1);
+        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, SOFT).add(Attributes.MOVEMENT_SPEED, 0.3).add(Attributes.FOLLOW_RANGE, 24).add(ForgeMod.STEP_HEIGHT_ADDITION.get(), 0.4);
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(STATE, (byte) 0);
-        builder.define(MAKER, -1);
-        builder.define(HEAT, 0);
-        builder.define(AIM, new Vector3f());
-        builder.define(FAR, 0F);
-        builder.define(SHOTS, 0);
-        builder.define(LIFTER, -1);
-        builder.define(BARS, 0);
+    protected float getStandingEyeHeight(Pose pose, EntityDimensions size) {
+        return SIZE / 2;
+    }
+
+    @Override
+    public boolean canBreatheUnderwater() {
+        return true;
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(STATE, (byte) 0);
+        this.entityData.define(MAKER, -1);
+        this.entityData.define(HEAT, 0);
+        this.entityData.define(AIM, new Vector3f());
+        this.entityData.define(FAR, 0F);
+        this.entityData.define(SHOTS, 0);
+        this.entityData.define(LIFTER, -1);
+        this.entityData.define(BARS, 0);
     }
 
     // What it is
@@ -178,8 +192,8 @@ public class Forgeling extends PathfinderMob implements Enemy {
     /** It belongs to whomever its maker belongs to. */
     private void share(InvarBlaze maker) {
         Bond bond = Bond.of(maker);
-        if (bond == null) this.removeData(Content.BOND);
-        else if (!bond.equals(Bond.of(this))) this.setData(Content.BOND, bond);
+        if (bond == null) Content.BOND.remove(this);
+        else if (!bond.equals(Bond.of(this))) Content.BOND.set(this, bond);
         if (this.entityData.get(MAKER) != maker.getId()) this.entityData.set(MAKER, maker.getId());
     }
 
@@ -326,7 +340,7 @@ public class Forgeling extends PathfinderMob implements Enemy {
     public LivingEntity getTarget() {
         LivingEntity own = super.getTarget();
         if (own != null || this.level().isClientSide || this.state() == State.BEREFT) return own;
-        if (this.lifter() instanceof Mob lifter) return lifter.getTarget();
+        if ((Object) this.lifter() instanceof Mob lifter) return lifter.getTarget();
         InvarBlaze maker = this.maker();
         return maker == null ? null : maker.getTarget();
     }
@@ -512,7 +526,7 @@ public class Forgeling extends PathfinderMob implements Enemy {
         // Those who belong together do not hit it by accident.
         if (source.getEntity() != null && (Bond.befriends(this, source.getEntity()) || source.getEntity() instanceof Forgeling other && other.maker != null && other.maker.equals(this.maker) || source.getEntity().getUUID().equals(this.maker))) return false;
         boolean hurt = super.hurt(source, amount);
-        if (hurt && this.level() instanceof ServerLevel && source.getEntity() instanceof LivingEntity attacker && this.maker() instanceof InvarBlaze maker && maker.isAlive()) {
+        if (hurt && this.level() instanceof ServerLevel && source.getEntity() instanceof LivingEntity attacker && (Object) this.maker() instanceof InvarBlaze maker && maker.isAlive()) {
             if (this.state() == State.SUMMONED || this.state() == State.FLOATING || this.state() == State.SINKING) maker.interrupt(attacker);
             if (maker.getTarget() == null && maker.canAttack(attacker) && !this.isFriend(attacker)) maker.setTarget(attacker);
         }
@@ -552,7 +566,7 @@ public class Forgeling extends PathfinderMob implements Enemy {
             return;
         }
         Vec3 now = this.getDeltaMovement();
-        if (this.surface() instanceof Double surface) {
+        if ((Object) this.surface() instanceof Double surface) {
             // Half of it looks out, until it has to go down.
             double depth = state == State.SINKING ? Math.min(this.stage * 0.045, 1.3) : 0;
             double lift = Mth.clamp((surface - SIZE * 0.55 - depth - this.getY()) * 0.14, -0.07, 0.07);
@@ -664,7 +678,7 @@ public class Forgeling extends PathfinderMob implements Enemy {
             this.tumble.mul(0.6F);
             this.turn.slerp(looking(new Vec3(aim)), 0.34F);
         } else if (floats) this.turn.slerp(looking(Vec3.directionFromRotation(0, facing(this.blockPosition()))), 0.12F);
-        else if (state == State.NEWBORN) this.turn.slerp(looking(Vec3.directionFromRotation(0, this.maker() instanceof InvarBlaze maker ? maker.yBodyRot : 0)), 0.2F);
+        else if (state == State.NEWBORN) this.turn.slerp(looking(Vec3.directionFromRotation(0, (Object) this.maker() instanceof InvarBlaze maker ? maker.yBodyRot : 0)), 0.2F);
         else if (state == State.ORBIT) {
             Mob lifter = this.lifter();
             if (fast < 0.35F && lifter != null) this.turn.slerp(looking(lifter.getViewVector(1)), 0.16F);
@@ -759,7 +773,7 @@ public class Forgeling extends PathfinderMob implements Enemy {
 
     /** Where the feet of the Flicker are going to be that it becomes. */
     public double base() {
-        return this.surface() instanceof Double surface ? surface + InvarBlaze.ABOVE : this.getY() + SIZE * 0.55 + InvarBlaze.ABOVE;
+        return (Object) this.surface() instanceof Double surface ? surface + InvarBlaze.ABOVE : this.getY() + SIZE * 0.55 + InvarBlaze.ABOVE;
     }
 
     // What it is not
@@ -775,7 +789,7 @@ public class Forgeling extends PathfinderMob implements Enemy {
     }
 
     @Override
-    public boolean canBeLeashed() {
+    public boolean canBeLeashed(Player player) {
         return false;
     }
 

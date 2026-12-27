@@ -53,10 +53,10 @@ public class GoldBlaze extends MetalBlaze {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(OTHER, -1);
-        builder.define(ARMS, 0);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(OTHER, -1);
+        this.entityData.define(ARMS, 0);
     }
 
     @Override

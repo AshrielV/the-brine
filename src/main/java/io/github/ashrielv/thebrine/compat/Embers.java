@@ -16,7 +16,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.fml.ModList;
+import net.minecraftforge.fml.ModList;
 
 /** The weapons of Embers that the dawnstone ones use. Only call its methods while {@link #LOADED} is true. */
 public final class Embers {
@@ -93,7 +93,7 @@ public final class Embers {
         }
 
         static DamageSource ember(LivingEntity shooter) {
-            return new DamageEmber(shooter.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(EmbersDamageTypes.EMBER_KEY), shooter, true);
+            return new DamageEmber(shooter.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(EmbersDamageTypes.EMBER_KEY), shooter, true);
         }
 
         static void play(LivingEntity shooter, SoundEvent sound, float volume) {

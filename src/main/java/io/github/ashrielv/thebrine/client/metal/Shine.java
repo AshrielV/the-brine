@@ -65,7 +65,7 @@ final class Shine<T extends Mob & MetalMob> extends RenderLayer<T, MetalModel<T>
                         for (int corner = 0; corner < 4; corner++) {
                             point(at, axis, side * (size[axis] + ABOVE), a + (corner == 1 || corner == 2 ? 1 : 0), b + corner / 2);
                             pose.transformPosition(at);
-                            buffer.addVertex(at.x, at.y, at.z).setColor(color);
+                            buffer.vertex(at.x, at.y, at.z).color(color).endVertex();
                         }
                     }
                 }

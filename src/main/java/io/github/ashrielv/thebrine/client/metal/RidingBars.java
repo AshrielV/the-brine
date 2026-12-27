@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.client.metal;
 
+import io.github.ashrielv.thebrine.client.Tint;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.metal.ZincFlicker;
@@ -10,7 +11,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import org.joml.Quaternionf;
@@ -77,8 +77,8 @@ public final class RidingBars {
             poseStack.scale(SIZE, -SIZE, -SIZE);
             ModelPart rod = RODS[i % RODS.length];
             rod.render(poseStack, buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), light, OverlayTexture.NO_OVERLAY);
-            rod.render(poseStack, buffers.getBuffer(RenderType.eyes(GLOW)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFB0B0B0);
-            if (jolt > 0.02F) rod.render(poseStack, buffers.getBuffer(RenderType.entityTranslucentEmissive(HEAT)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, FastColor.ARGB32.color((int) (jolt * 230), -1));
+            Tint.render(rod, poseStack, buffers.getBuffer(RenderType.eyes(GLOW)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFB0B0B0);
+            if (jolt > 0.02F) Tint.render(rod, poseStack, buffers.getBuffer(RenderType.entityTranslucentEmissive(HEAT)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, Tint.color((int) (jolt * 230), -1));
             poseStack.popPose();
         }
     }

@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.client.metal;
 
+import io.github.ashrielv.thebrine.client.Tint;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.github.ashrielv.thebrine.TheBrine;
@@ -15,7 +16,6 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
@@ -102,7 +102,7 @@ public class AfterimageRenderer extends EntityRenderer<Afterimage> {
         poseStack.mulPose(Axis.YP.rotationDegrees(180 - look.yaw + fold * 200));
         poseStack.scale(-1, -1, 1);
         poseStack.translate(0, -MIDDLE, 0);
-        this.model.draw(poseStack, buffers.getBuffer(GHOST), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, FastColor.ARGB32.color((int) (255 * Mth.clamp(alpha, 0, 1)), Light.mix(Metal.MITHRIL.flame, 0xFFFFFF, 0.5F)), MetalModel.Pass.NORMAL);
+        this.model.draw(poseStack, buffers.getBuffer(GHOST), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, Tint.color((int) (255 * Mth.clamp(alpha, 0, 1)), Light.mix(Metal.MITHRIL.flame, 0xFFFFFF, 0.5F)), MetalModel.Pass.NORMAL);
         Entity source = image.level().getEntity(image.source());
         if (Rainbow.isOn(source)) this.model.draw(poseStack, buffers.getBuffer(Rainbow.of(source)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, Rainbow.color(source, partialTick, alpha), MetalModel.Pass.RAINBOW);
         poseStack.popPose();

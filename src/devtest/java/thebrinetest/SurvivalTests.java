@@ -7,22 +7,20 @@ import io.github.ashrielv.thebrine.entity.Flicker;
 import io.github.ashrielv.thebrine.metal.CopperBlaze;
 import io.github.ashrielv.thebrine.metal.Metal;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.server.commands.FillBiomeCommand;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Blaze;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import sfiomn.legendarysurvivaloverhaul.api.temperature.TemperatureUtil;
 import sfiomn.legendarysurvivaloverhaul.api.wetness.WetnessUtil;
-import sfiomn.legendarysurvivaloverhaul.util.AttachmentUtil;
+import sfiomn.legendarysurvivaloverhaul.util.CapabilityUtil;
 
 import static thebrinetest.Sea.YARD;
 
@@ -46,7 +44,7 @@ public final class SurvivalTests {
             if (tick == 70) sea.hit(player, blaze);
             player.setHealth(20);
             other.setHealth(20);
-            int now = AttachmentUtil.getWetnessAttachment(player).getWetness(), dry = AttachmentUtil.getWetnessAttachment(other).getWetness();
+            int now = CapabilityUtil.getWetnessCapability(player).getWetness(), dry = CapabilityUtil.getWetnessCapability(other).getWetness();
             helper.assertTrue(tick >= 70 || now == 0, "wet before");
             helper.assertTrue(dry == 0, "the other one is wet");
             if (wet[0] < 0) {
@@ -70,9 +68,8 @@ public final class SurvivalTests {
         Sea sea = new Sea(helper, 0);
         sea.yard(40, 0, 0, -1, 0);
         BlockPos center = BlockPos.containing(sea.origin).above(YARD);
-        var biomes = sea.level.registryAccess().registryOrThrow(Registries.BIOME);
-        FillBiomeCommand.fill(sea.level, center.offset(-40, -8, -16), center.offset(8, 8, 16), biomes.getHolderOrThrow(Biomes.SNOWY_PLAINS));
-        FillBiomeCommand.fill(sea.level, center.offset(9, -8, -16), center.offset(40, 8, 16), biomes.getHolderOrThrow(Biomes.PLAINS));
+        sea.biome(center.offset(-40, -8, -16), center.offset(8, 8, 16), Biomes.SNOWY_PLAINS);
+        sea.biome(center.offset(9, -8, -16), center.offset(40, 8, 16), Biomes.PLAINS);
         for (BlockPos pos : BlockPos.betweenClosed(center.offset(-34, -1, -3), center.offset(-31, -1, 3))) sea.level.setBlock(pos, Blocks.LAVA.defaultBlockState(), 2 | 16);
         Flicker cold = sea.still(Content.FLICKER.get(), 0, YARD, 0), warmed = sea.still(Content.FLICKER.get(), -29.5, YARD, 0), mild = sea.still(Content.FLICKER.get(), 30, YARD, 0);
         Blaze blaze = sea.still(EntityType.BLAZE, 0, YARD, 5);
@@ -80,7 +77,7 @@ public final class SurvivalTests {
         sea.run(1100, tick -> {
             if (tick == 60 || tick == 460) {
                 for (Flicker flicker : new Flicker[]{cold, warmed, mild}) {
-                    DevTest.LOG.info("SURVIVAL {}: {} degrees, {}, shivers {}", sea.level.getBiome(flicker.blockPosition()).getRegisteredName(),
+                    DevTest.LOG.info("SURVIVAL {}: {} degrees, {}, shivers {}", sea.level.getBiome(flicker.blockPosition()).unwrapKey().orElseThrow().location(),
                             TemperatureUtil.getWorldTemperature(sea.level, flicker.blockPosition()), Climate.at(sea.level, flicker.blockPosition()), BlazeCooling.isShivering(flicker));
                 }
                 helper.assertTrue(BlazeCooling.isShivering(cold) && BlazeCooling.isShivering(blaze), "does not shiver");

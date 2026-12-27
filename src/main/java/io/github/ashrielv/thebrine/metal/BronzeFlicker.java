@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.pet.Bond;
 import java.util.Comparator;
@@ -108,9 +109,9 @@ public class BronzeFlicker extends MetalFlicker {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(SHIELD, (byte) 0);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(SHIELD, (byte) 0);
     }
 
     public Stance stance() {
@@ -563,7 +564,7 @@ public class BronzeFlicker extends MetalFlicker {
         switch (this.moves.phase()) {
             case 0 -> {
                 if (ticks < CROUCH) return;
-                Vec3 way = target.position().add(target.getKnownMovement().multiply(4, 0, 4)).subtract(this.position());
+                Vec3 way = target.position().add(Game.movement(target).multiply(4, 0, 4)).subtract(this.position());
                 double time = Mth.clamp(way.horizontalDistance() / 0.8, 7, 15);
                 // Onto their head, more or less.
                 this.heading = new Vec3(way.x / time, Math.max((way.y + target.getBbHeight() * 0.35) / time + GRAVITY * time / 2, 0.35), way.z / time);
@@ -596,7 +597,7 @@ public class BronzeFlicker extends MetalFlicker {
     }
 
     private void smash(ServerLevel level, LivingEntity target, float damage) {
-        if (this.lands(target, this.damageSources().source(Content.POMMEL, this), damage / 3)) {
+        if (this.lands(target, Game.source(this.level(), Content.POMMEL, this), damage / 3)) {
             Vec3 at = Combat.center(target);
             level.sendParticles(ParticleTypes.CRIT, at.x, at.y + 0.3, at.z, 6, 0.2, 0.2, 0.2, 0.25);
             level.sendParticles(Glint.glow(Metal.BRONZE, 1), at.x, at.y + 0.3, at.z, 2, 0.1, 0.1, 0.1, 0.05);
@@ -653,8 +654,8 @@ public class BronzeFlicker extends MetalFlicker {
     }
 
     @Override
-    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
-        super.lerpTo(x, y, z, yRot, xRot, this.flies() || this.moves.is(Move.SLAM) ? 1 : steps);
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {
+        super.lerpTo(x, y, z, yRot, xRot, this.flies() || this.moves.is(Move.SLAM) ? 1 : steps, teleport);
     }
 
     // Looks

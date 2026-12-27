@@ -1,5 +1,8 @@
 package thebrinetest;
 
+import java.util.stream.Stream;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.network.ConnectionProtocol;
 import com.mojang.authlib.GameProfile;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.entity.Brine;
@@ -13,7 +16,6 @@ import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -28,9 +30,8 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
-import net.neoforged.neoforge.network.registration.NetworkRegistry;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -52,9 +53,9 @@ final class Sea {
     private final Map<ServerPlayer, Vec3> places = new HashMap<>();
     /** Damage dealt, by attacker and victim. */
     private final Map<Entity, Map<Entity, Float>> damage = new HashMap<>();
-    private final Consumer<LivingDamageEvent.Post> recorder = event -> {
+    private final Consumer<LivingDamageEvent> recorder = event -> {
         Entity attacker = event.getSource().getEntity();
-        if (attacker != null) this.damage.computeIfAbsent(attacker, a -> new HashMap<>()).merge(event.getEntity(), event.getNewDamage(), Float::sum);
+        if (attacker != null) this.damage.computeIfAbsent(attacker, a -> new HashMap<>()).merge(event.getEntity(), event.getAmount(), Float::sum);
     };
 
     Sea(GameTestHelper helper, int index) {
@@ -63,16 +64,14 @@ final class Sea {
         ChunkPos center = new ChunkPos(new BlockPos(index * SPACING, 0, 4096));
         for (int x = -CHUNKS; x <= CHUNKS; x++) for (int z = -CHUNKS; z <= CHUNKS; z++) this.level.setChunkForced(center.x + x, center.z + z, true);
         this.origin = new Vec3(center.getMiddleBlockX(), 45, center.getMiddleBlockZ());
-        NeoForge.EVENT_BUS.addListener(this.recorder);
+        MinecraftForge.EVENT_BUS.addListener(this.recorder);
     }
 
     static ServerPlayer join(ServerLevel level, String name) {
-        CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), name), false);
-        ServerPlayer player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
+        ServerPlayer player = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), name));
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
-        new EmbeddedChannel(connection);
-        NetworkRegistry.configureMockConnection(connection);
-        level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
+        new EmbeddedChannel(connection).attr(Connection.ATTRIBUTE_PROTOCOL).set(ConnectionProtocol.PLAY);
+        level.getServer().getPlayerList().placeNewPlayer(connection, player);
         player.setGameMode(GameType.SURVIVAL);
         return player;
     }
@@ -165,8 +164,17 @@ final class Sea {
     void claim(StructureStart start) {
         ChunkAccess home = this.level.getChunk(start.getChunkPos().x, start.getChunkPos().z);
         home.setStartForStructure(start.getStructure(), start);
-        start.getBoundingBox().intersectingChunks().forEach(chunk ->
+        Sea.chunks(start.getBoundingBox()).forEach(chunk ->
                 this.level.getChunk(chunk.x, chunk.z).addReferenceForStructure(start.getStructure(), start.getChunkPos().toLong()));
+    }
+
+    static Stream<ChunkPos> chunks(BoundingBox box) {
+        return ChunkPos.rangeClosed(new ChunkPos(box.minX() >> 4, box.minZ() >> 4), new ChunkPos(box.maxX() >> 4, box.maxZ() >> 4));
+    }
+
+    void biome(BlockPos from, BlockPos to, ResourceKey<net.minecraft.world.level.biome.Biome> biome) {
+        this.level.getServer().getCommands().performPrefixedCommand(this.level.getServer().createCommandSourceStack().withLevel(this.level),
+                "fillbiome %d %d %d %d %d %d %s".formatted(from.getX(), from.getY(), from.getZ(), to.getX(), to.getY(), to.getZ(), biome.location()));
     }
 
     /** Runs {@code tick} with the number of ticks so far until it returns true. */
@@ -202,7 +210,7 @@ final class Sea {
 
     private void clear(boolean[] done) {
         done[0] = true;
-        NeoForge.EVENT_BUS.unregister(this.recorder);
+        MinecraftForge.EVENT_BUS.unregister(this.recorder);
         List.copyOf(this.players).forEach(this::leave);
     }
 }

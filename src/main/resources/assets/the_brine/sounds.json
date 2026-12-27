@@ -118,10 +118,9 @@
     "subtitle": "subtitles.the_brine.metal_flicker.lead_smack",
     "sounds": [
       {
-        "name": "minecraft:item.mace.smash_air",
+        "name": "minecraft:entity.player.attack.knockback",
         "type": "event",
-        "volume": 0.8,
-        "pitch": 0.9
+        "pitch": 0.7
       }
     ]
   },
@@ -189,8 +188,10 @@
     "subtitle": "subtitles.the_brine.metal_flicker.lead_impact",
     "sounds": [
       {
-        "name": "minecraft:item.mace.smash_ground",
-        "type": "event"
+        "name": "minecraft:entity.zombie.attack_iron_door",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.6
       }
     ]
   },
@@ -426,10 +427,10 @@
     "subtitle": "subtitles.the_brine.metal_flicker.copper_cock",
     "sounds": [
       {
-        "name": "minecraft:block.copper_trapdoor.open",
+        "name": "minecraft:block.iron_trapdoor.open",
         "type": "event",
-        "volume": 0.7,
-        "pitch": 1.5
+        "volume": 0.6,
+        "pitch": 1.8
       }
     ]
   },
@@ -459,9 +460,10 @@
     "subtitle": "subtitles.the_brine.metal_flicker.copper_open",
     "sounds": [
       {
-        "name": "minecraft:block.copper_door.open",
+        "name": "minecraft:block.iron_door.open",
         "type": "event",
-        "pitch": 1.2
+        "pitch": 1.35,
+        "volume": 0.9
       }
     ]
   },
@@ -479,7 +481,7 @@
     "subtitle": "subtitles.the_brine.metal_flicker.copper_groan",
     "sounds": [
       {
-        "name": "minecraft:block.copper_door.close",
+        "name": "minecraft:block.iron_door.close",
         "type": "event",
         "pitch": 0.5
       }
@@ -587,10 +589,10 @@
     "subtitle": "subtitles.the_brine.metal_flicker.tin_inhale",
     "sounds": [
       {
-        "name": "minecraft:entity.breeze.inhale",
+        "name": "minecraft:entity.puffer_fish.blow_up",
         "type": "event",
         "volume": 0.7,
-        "pitch": 1.2
+        "pitch": 0.7
       }
     ]
   },
@@ -615,10 +617,10 @@
     "subtitle": "subtitles.the_brine.metal_flicker.zinc_zip",
     "sounds": [
       {
-        "name": "minecraft:entity.breeze.slide",
+        "name": "minecraft:entity.phantom.flap",
         "type": "event",
-        "volume": 0.35,
-        "pitch": 1.7
+        "volume": 0.45,
+        "pitch": 1.8
       }
     ]
   },
@@ -694,10 +696,10 @@
     "subtitle": "subtitles.the_brine.metal_flicker.zinc_toss",
     "sounds": [
       {
-        "name": "minecraft:entity.breeze.shoot",
+        "name": "minecraft:entity.ender_dragon.flap",
         "type": "event",
-        "volume": 0.9,
-        "pitch": 0.8
+        "volume": 0.6,
+        "pitch": 1.3
       }
     ]
   },
@@ -720,10 +722,10 @@
     "subtitle": "subtitles.the_brine.metal_flicker.aluminum_land",
     "sounds": [
       {
-        "name": "minecraft:block.copper_grate.place",
+        "name": "minecraft:block.copper.place",
         "type": "event",
         "volume": 0.9,
-        "pitch": 1.6
+        "pitch": 1.8
       }
     ]
   },
@@ -742,10 +744,10 @@
     "subtitle": "subtitles.the_brine.metal_flicker.aluminum_dance",
     "sounds": [
       {
-        "name": "minecraft:entity.breeze.slide",
+        "name": "minecraft:entity.player.attack.sweep",
         "type": "event",
-        "volume": 0.3,
-        "pitch": 1.9
+        "volume": 0.25,
+        "pitch": 1.8
       }
     ]
   },
@@ -753,10 +755,10 @@
     "subtitle": "subtitles.the_brine.metal_flicker.aluminum_wheel",
     "sounds": [
       {
-        "name": "minecraft:entity.breeze.jump",
+        "name": "minecraft:entity.phantom.flap",
         "type": "event",
-        "volume": 0.35,
-        "pitch": 1.8
+        "volume": 0.4,
+        "pitch": 1.5
       }
     ]
   },
@@ -775,10 +777,10 @@
     "subtitle": "subtitles.the_brine.metal_flicker.aluminum_coil",
     "sounds": [
       {
-        "name": "minecraft:entity.breeze.inhale",
+        "name": "minecraft:entity.phantom.swoop",
         "type": "event",
-        "volume": 0.8,
-        "pitch": 1.3
+        "volume": 0.4,
+        "pitch": 0.7
       }
     ]
   },
@@ -792,10 +794,10 @@
     "subtitle": "subtitles.the_brine.metal_flicker.aluminum_hit",
     "sounds": [
       {
-        "name": "minecraft:item.mace.smash_air",
+        "name": "minecraft:entity.player.attack.strong",
         "type": "event",
-        "volume": 0.8,
-        "pitch": 1.3
+        "volume": 0.9,
+        "pitch": 1.4
       }
     ]
   },
@@ -923,10 +925,9 @@
     "subtitle": "subtitles.the_brine.metal_flicker.electrum_break",
     "sounds": [
       {
-        "name": "minecraft:block.copper_grate.break",
+        "name": "minecraft:block.copper.break",
         "type": "event",
-        "volume": 1.0,
-        "pitch": 1.4
+        "pitch": 1.5
       }
     ]
   },
@@ -1018,10 +1019,10 @@
     "subtitle": "subtitles.the_brine.metal_flicker.nickel_spin",
     "sounds": [
       {
-        "name": "minecraft:entity.breeze.whirl",
+        "name": "minecraft:item.trident.riptide_1",
         "type": "event",
-        "volume": 0.7,
-        "pitch": 1.4
+        "volume": 0.35,
+        "pitch": 1.6
       }
     ]
   },
@@ -1184,10 +1185,10 @@
     "subtitle": "subtitles.the_brine.metal_flicker.bronze_strike",
     "sounds": [
       {
-        "name": "minecraft:item.mace.smash_air",
+        "name": "minecraft:entity.player.attack.crit",
         "type": "event",
-        "volume": 0.6,
-        "pitch": 1.3
+        "volume": 0.8,
+        "pitch": 1.1
       }
     ]
   },
@@ -1645,10 +1646,9 @@
     "subtitle": "subtitles.the_brine.metal_flicker.invar_lift",
     "sounds": [
       {
-        "name": "minecraft:entity.breeze.jump",
+        "name": "minecraft:entity.phantom.flap",
         "type": "event",
-        "volume": 0.7,
-        "pitch": 1.2
+        "volume": 0.8
       }
     ]
   },

@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Content;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -48,11 +49,11 @@ final class Flung {
         // The server does not know how fast players are, so it looks at what is ahead of them.
         AABB ahead = box.move(this.way.scale(0.55)).deflate(0, 0.15, 0).move(0, 0.1, 0);
         boolean ceiling = this.victim.verticalCollision && !this.victim.onGround();
-        if (level.noBlockCollision(this.victim, ahead) && !ceiling) return false;
+        if (Game.isFree(level, this.victim, ahead) && !ceiling) return false;
         this.victim.setDeltaMovement(this.way.scale(-0.12));
         this.victim.hurtMarked = true;
         this.victim.invulnerableTime = 0;
-        this.victim.hurt(this.victim.damageSources().source(Content.SLAMMED, this.thrower), DAMAGE);
+        this.victim.hurt(Game.source(this.victim.level(), Content.SLAMMED, this.thrower), DAMAGE);
         Vec3 at = box.getCenter().add(ceiling ? new Vec3(0, box.getYsize() / 2, 0) : this.way.scale(box.getXsize() / 2));
         BlockState wall = level.getBlockState(BlockPos.containing(at.add(ceiling ? new Vec3(0, 0.4, 0) : this.way.scale(0.4))));
         if (!wall.isAir()) level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, wall), at.x, at.y, at.z, 24, 0.2, 0.4, 0.2, 0.15);

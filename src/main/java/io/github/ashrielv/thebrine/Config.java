@@ -1,15 +1,15 @@
 package io.github.ashrielv.thebrine;
 
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 public final class Config {
-    public static final ModConfigSpec.IntValue WANDERING_RARITY;
-    public static final ModConfigSpec.DoubleValue GUARDING_CHANCE;
-    public static final ModConfigSpec.IntValue FLICKER_CAVE_RARITY, FLICKER_SURFACE_RARITY, SPARKLING_RARITY, SCORCHLING_RARITY;
-    static final ModConfigSpec SPEC;
+    public static final ForgeConfigSpec.IntValue WANDERING_RARITY;
+    public static final ForgeConfigSpec.DoubleValue GUARDING_CHANCE;
+    public static final ForgeConfigSpec.IntValue FLICKER_CAVE_RARITY, FLICKER_SURFACE_RARITY, SPARKLING_RARITY, SCORCHLING_RARITY;
+    static final ForgeConfigSpec SPEC;
 
     static {
-        ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
+        ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
         WANDERING_RARITY = builder
                 .comment("Only one in this many attempts to spawn a wandering Brine succeeds. Higher is rarer.")
                 .defineInRange("wanderingRarity", 200, 1, 100_000);

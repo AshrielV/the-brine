@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.client.metal;
 
+import io.github.ashrielv.thebrine.client.Tint;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.metal.HurledRod;
@@ -11,7 +12,6 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
@@ -48,7 +48,7 @@ public class HurledRodRenderer extends EntityRenderer<HurledRod> {
         this.rod.render(poseStack, buffers.getBuffer(RenderType.entityCutoutNoCull(COLD)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         poseStack.scale(1.01F, 1.01F, 1.01F);
         float heat = stuck < 0 ? 1 : Math.max(0, 1 - stuck / 30);
-        this.rod.render(poseStack, buffers.getBuffer(RenderType.entityTranslucentEmissive(HOT)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, FastColor.ARGB32.color((int) (heat * 255), -1));
+        Tint.render(this.rod, poseStack, buffers.getBuffer(RenderType.entityTranslucentEmissive(HOT)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, Tint.color((int) (heat * 255), -1));
         Rainbow.paint(entity.getOwner(), partialTick, poseStack, buffers, this.rod, heat);
         poseStack.popPose();
         super.render(entity, yaw, partialTick, poseStack, buffers, light);

@@ -48,10 +48,10 @@ public class FlickerRenderer extends MobRenderer<Flicker, FlickerModel> {
     }
 
     @Override
-    protected void setupRotations(Flicker flicker, PoseStack poseStack, float age, float yaw, float partialTick, float scale) {
+    protected void setupRotations(Flicker flicker, PoseStack poseStack, float age, float yaw, float partialTick) {
         float shake = flicker.unwinding(partialTick) < 0 ? flicker.heat(partialTick) * 0.045F : 0;
         if (shake > 0) poseStack.translate(Math.sin(age * 2.9) * shake, Math.sin(age * 4.3) * shake * 0.5, Math.cos(age * 3.7) * shake);
-        super.setupRotations(flicker, poseStack, age, yaw, partialTick, scale);
+        super.setupRotations(flicker, poseStack, age, yaw, partialTick);
     }
 
     /** The embers glow unsteadily, and the whole thing turns cherry red as it heats up. */
@@ -70,14 +70,12 @@ public class FlickerRenderer extends MobRenderer<Flicker, FlickerModel> {
             float heat = Math.max(flicker.heat(partialTick), Forged.heat(flicker, partialTick));
             if (heat > 0) {
                 int alpha = (int) (255 * Mth.clamp(heat * 1.15F, 0, 0.92F));
-                this.getParentModel().renderToBuffer(poseStack, buffers.getBuffer(HEAT), LightTexture.FULL_BRIGHT,
-                        LivingEntityRenderer.getOverlayCoords(flicker, 0), FastColor.ARGB32.color(alpha, 255, 255, 255));
+                Tint.render(this.getParentModel(), poseStack, buffers.getBuffer(HEAT), LightTexture.FULL_BRIGHT, LivingEntityRenderer.getOverlayCoords(flicker, 0), FastColor.ARGB32.color(alpha, 255, 255, 255));
             }
             float wobble = age + flicker.getId() * 7;
             float glow = 0.72F + 0.12F * Mth.sin(wobble * 0.13F) + 0.09F * Mth.sin(wobble * 0.41F) + 0.07F * Mth.sin(wobble * 1.07F);
             int brightness = (int) (255 * Math.min(glow + heat * 0.4F, 1));
-            this.getParentModel().renderToBuffer(poseStack, buffers.getBuffer(EMBERS), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
-                    FastColor.ARGB32.color(255, brightness, brightness, brightness));
+            Tint.render(this.getParentModel(), poseStack, buffers.getBuffer(EMBERS), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, FastColor.ARGB32.color(255, brightness, brightness, brightness));
         }
     }
 }

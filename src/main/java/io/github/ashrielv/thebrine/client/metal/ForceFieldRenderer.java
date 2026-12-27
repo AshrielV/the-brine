@@ -88,7 +88,7 @@ public class ForceFieldRenderer extends EntityRenderer<ForceField> {
         private void vertex(float x, float y, int color) {
             x *= this.pixelX;
             y *= this.pixelY;
-            this.buffer.addVertex(this.pose, this.corner.x + this.right.x * x + this.up.x * y, this.corner.y + this.right.y * x + this.up.y * y, this.corner.z + this.right.z * x + this.up.z * y).setColor(color);
+            this.buffer.vertex(this.pose.pose(), this.corner.x + this.right.x * x + this.up.x * y, this.corner.y + this.right.y * x + this.up.y * y, this.corner.z + this.right.z * x + this.up.z * y).color(color).endVertex();
         }
 
         private void rect(float x0, float y0, float x1, float y1, int color) {

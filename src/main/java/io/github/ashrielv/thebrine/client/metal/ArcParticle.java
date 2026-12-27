@@ -53,7 +53,7 @@ public class ArcParticle extends Particle {
     }
 
     @Override
-    public AABB getRenderBoundingBox(float partialTick) {
+    public AABB getBoundingBox() {
         return this.bounds;
     }
 

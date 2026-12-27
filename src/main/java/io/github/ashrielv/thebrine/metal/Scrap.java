@@ -1,5 +1,8 @@
 package io.github.ashrielv.thebrine.metal;
 
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.entity.MobType;
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.core.BlockPos;
@@ -49,8 +52,8 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.neoforged.neoforge.common.util.BlockSnapshot;
-import net.neoforged.neoforge.event.EventHooks;
+import net.minecraftforge.common.util.BlockSnapshot;
+import net.minecraftforge.event.ForgeEventFactory;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
@@ -140,13 +143,13 @@ public class Scrap extends Projectile {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(STATE, (byte) 0);
-        builder.define(MASTER, -1);
-        builder.define(SLOT, (byte) 0);
-        builder.define(ITEM, ItemStack.EMPTY);
-        builder.define(BLOCK, Blocks.AIR.defaultBlockState());
-        builder.define(HEADING, new Vector3f(0, 1, 0));
+    protected void defineSynchedData() {
+        this.entityData.define(STATE, (byte) 0);
+        this.entityData.define(MASTER, -1);
+        this.entityData.define(SLOT, (byte) 0);
+        this.entityData.define(ITEM, ItemStack.EMPTY);
+        this.entityData.define(BLOCK, Blocks.AIR.defaultBlockState());
+        this.entityData.define(HEADING, new Vector3f(0, 1, 0));
     }
 
     private void setItem(ItemStack stack) {
@@ -219,18 +222,20 @@ public class Scrap extends Projectile {
 
     /** Whether it has a point or an edge that should come first. */
     public static boolean isWeapon(ItemStack stack) {
-        boolean[] weapon = {false};
-        stack.forEachModifier(EquipmentSlot.MAINHAND, (attribute, modifier) -> weapon[0] |= attribute.is(Attributes.ATTACK_DAMAGE) && modifier.amount() > 0);
-        return weapon[0];
+        return sharpness(stack) > 0;
+    }
+
+    /** What it adds to a blow, without the enchantments. */
+    private static double sharpness(ItemStack stack) {
+        double sharpness = 0;
+        for (AttributeModifier modifier : stack.getAttributeModifiers(EquipmentSlot.MAINHAND).get(Attributes.ATTACK_DAMAGE)) if (modifier.getOperation() == AttributeModifier.Operation.ADDITION) sharpness += modifier.getAmount();
+        return sharpness;
     }
 
     /** As hard as somebody would hit with it, without a swing. What is no weapon counts as the block that it is, if it is one. */
     static float force(ItemStack stack) {
-        double[] force = {1};
-        stack.forEachModifier(EquipmentSlot.MAINHAND, (attribute, modifier) -> {
-            if (attribute.is(Attributes.ATTACK_DAMAGE) && modifier.operation() == AttributeModifier.Operation.ADD_VALUE) force[0] += modifier.amount();
-        });
-        if (force[0] > 1) return (float) Math.max(force[0], LEAST);
+        double force = 1 + sharpness(stack);
+        if (force > 1) return (float) Math.max(force, LEAST);
         return stack.getItem() instanceof BlockItem item ? force(item.getBlock().defaultBlockState(), EmptyBlockGetter.INSTANCE, BlockPos.ZERO) : LEAST;
     }
 
@@ -337,7 +342,7 @@ public class Scrap extends Projectile {
     /** It rattles for a moment. Then the hole is where the block was. */
     private void tear(ServerLevel level, NickelBlaze master) {
         BlockState state = level.getBlockState(this.origin), held = this.block();
-        if (dry(state) != held || !isLoose(level, this.origin, state) || !EventHooks.canEntityGrief(level, master)) {
+        if (dry(state) != held || !isLoose(level, this.origin, state) || !ForgeEventFactory.getMobGriefingEvent(level, master)) {
             this.discard();
             return;
         }
@@ -348,7 +353,7 @@ public class Scrap extends Projectile {
             level.playSound(null, this.origin, sound.getHitSound(), this.getSoundSource(), 0.6F, 0.6F + this.stage * 0.03F);
         }
         if (this.stage < TEAR) return;
-        if (!EventHooks.onEntityDestroyBlock(master, this.origin, state)) {
+        if (!ForgeEventFactory.onEntityDestroyBlock(master, this.origin, state)) {
             this.discard();
             return;
         }
@@ -394,8 +399,8 @@ public class Scrap extends Projectile {
         // A block goes through everyone in its way. Each turn is for one of them.
         for (int i = 0; i < 8; i++) {
             HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
-            if (hit.getType() == HitResult.Type.MISS || EventHooks.onProjectileImpact(this, hit)) break;
-            this.hitTargetOrDeflectSelf(hit);
+            if (hit.getType() == HitResult.Type.MISS || ForgeEventFactory.onProjectileImpact(this, hit)) break;
+            this.onHit(hit);
             if (this.isRemoved()) return;
             if (!(hit instanceof EntityHitResult on) || !this.passed.contains(on.getEntity())) break;
         }
@@ -413,11 +418,13 @@ public class Scrap extends Projectile {
         return super.canHitEntity(entity) && !this.passed.contains(entity) && !(entity instanceof NickelRod) && !Combat.sparesFrom(this, entity);
     }
 
-    /** What enchantments look at. */
-    @Override
-    @Nullable
-    public ItemStack getWeaponItem() {
-        return this.item().isEmpty() ? null : this.item();
+    /** The enchantments of the item do what they would do in the hand of its master. */
+    private void enchant(Entity victim) {
+        if (!(this.getOwner() instanceof LivingEntity master)) return;
+        if (victim instanceof LivingEntity living) EnchantmentHelper.doPostHurtEffects(living, master);
+        EnchantmentHelper.getEnchantments(this.item()).forEach((enchantment, level) -> enchantment.doPostAttack(master, victim, level));
+        int fire = EnchantmentHelper.getItemEnchantmentLevel(Enchantments.FIRE_ASPECT, this.item());
+        if (fire > 0) victim.setSecondsOnFire(fire * 4);
     }
 
     @Override
@@ -426,12 +433,12 @@ public class Scrap extends Projectile {
         if (!(this.level() instanceof ServerLevel level)) return;
         Entity victim = hit.getEntity();
         Vec3 movement = this.getDeltaMovement();
-        DamageSource source = this.damageSources().source(Content.HURLED, this, this.getOwner());
+        DamageSource source = Game.source(this.level(), Content.HURLED, this, this.getOwner());
         boolean blocked = victim instanceof LivingEntity living && living.isDamageSourceBlocked(source);
         float force = this.force();
-        if (!this.item().isEmpty()) force = EnchantmentHelper.modifyDamage(level, this.item(), victim, source, force);
+        force += EnchantmentHelper.getDamageBonus(this.item(), victim instanceof LivingEntity living ? living.getMobType() : MobType.UNDEFINED);
         if (victim.hurt(source, force)) {
-            EnchantmentHelper.doPostAttackEffectsWithItemSource(level, victim, source, this.getWeaponItem());
+            this.enchant(victim);
             if (victim instanceof LivingEntity living) living.knockback(Math.min(force * 0.07, 0.9), -movement.x, -movement.z);
         }
         if (!this.isBlock()) {
@@ -468,7 +475,7 @@ public class Scrap extends Projectile {
     private void settle(ServerLevel level, BlockPos pos) {
         Direction way = Direction.getNearest(this.course.x, 0, this.course.z);
         List<BlockPos> places = new ArrayList<>();
-        if (EventHooks.canEntityGrief(level, this.getOwner())) for (BlockPos at : BlockPos.betweenClosed(pos.offset(-2, -1, -2), pos.offset(2, 1, 2))) places.add(at.immutable());
+        if (ForgeEventFactory.getMobGriefingEvent(level, this.getOwner())) for (BlockPos at : BlockPos.betweenClosed(pos.offset(-2, -1, -2), pos.offset(2, 1, 2))) places.add(at.immutable());
         places.sort(Comparator.comparingDouble(at -> at.equals(pos) ? -99 : at.distSqr(pos) - 1.5 * ((at.getX() - pos.getX()) * this.course.x + (at.getZ() - pos.getZ()) * this.course.z)));
         for (BlockPos at : places) {
             // Not on the other side of a wall.
@@ -484,7 +491,7 @@ public class Scrap extends Projectile {
 
     private boolean place(ServerLevel level, BlockPos at, Direction way) {
         if (!level.isInWorldBounds(at) || !level.getBlockState(at).canBeReplaced() || level.getBlockState(at.below()).canBeReplaced()) return false;
-        if (EventHooks.onBlockPlace(this.getOwner(), BlockSnapshot.create(level.dimension(), level, at), Direction.UP)) return false;
+        if (ForgeEventFactory.onBlockPlace(this.getOwner(), BlockSnapshot.create(level.dimension(), level, at), Direction.UP)) return false;
         // The way somebody would put it there.
         ItemStack stack = this.item().isEmpty() ? new ItemStack(this.block().getBlock()) : this.item().copy();
         BlockPlaceContext context = new DirectionalPlaceContext(level, at, way, stack, Direction.UP);
@@ -541,7 +548,7 @@ public class Scrap extends Projectile {
     }
 
     @Override
-    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {
         this.sent = new Vec3(x, y, z);
     }
 
@@ -602,7 +609,7 @@ public class Scrap extends Projectile {
     protected void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         if (this.master != null) tag.putUUID("Master", this.master);
-        if (!this.item().isEmpty()) tag.put("Item", this.item().save(this.registryAccess()));
+        if (!this.item().isEmpty()) tag.put("Item", this.item().save(new CompoundTag()));
         if (!this.block().isAir()) tag.put("Block", NbtUtils.writeBlockState(this.block()));
         if (this.origin != null) tag.put("Origin", NbtUtils.writeBlockPos(this.origin));
         tag.putBoolean("Thrown", this.isThrown());
@@ -612,9 +619,9 @@ public class Scrap extends Projectile {
     protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.hasUUID("Master")) this.master = tag.getUUID("Master");
-        if (tag.contains("Item")) this.setItem(ItemStack.parseOptional(this.registryAccess(), tag.getCompound("Item")));
+        if (tag.contains("Item")) this.setItem(ItemStack.of(tag.getCompound("Item")));
         if (tag.contains("Block")) this.entityData.set(BLOCK, NbtUtils.readBlockState(this.level().holderLookup(Registries.BLOCK), tag.getCompound("Block")));
-        this.origin = NbtUtils.readBlockPos(tag, "Origin").orElse(null);
+        this.origin = Game.readBlockPos(tag, "Origin");
         this.setState(tag.getBoolean("Thrown") ? State.THROWN : State.PULLED);
         this.goal = this.center();
         // One that knows neither what it is nor whose has no reason to be here.

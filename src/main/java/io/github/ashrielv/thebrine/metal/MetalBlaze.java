@@ -74,10 +74,10 @@ public abstract class MetalBlaze extends Blaze implements MetalMob {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(MOVE, 0);
-        builder.define(SPECIAL_RODS, 0);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(MOVE, 0);
+        this.entityData.define(SPECIAL_RODS, 0);
     }
 
     @Override

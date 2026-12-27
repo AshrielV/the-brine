@@ -1,5 +1,6 @@
 package thebrinetest;
 
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.metal.ElectrumBlaze;
 import io.github.ashrielv.thebrine.metal.ElectrumFlicker;
@@ -21,8 +22,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -123,8 +124,8 @@ public final class ElectrumTests {
             if (!player.isUsingItem()) player.startUsingItem(InteractionHand.OFF_HAND);
             if (tick == 30) {
                 helper.assertTrue(player.isBlocking(), "does not hold up the shield");
-                helper.assertTrue(player.isDamageSourceBlocked(sea.level.damageSources().source(Content.SKEWER, flicker)), "a rod gets through a shield");
-                helper.assertTrue(!player.isDamageSourceBlocked(sea.level.damageSources().source(Content.SHOCK, flicker)), "a shield stops lightning");
+                helper.assertTrue(player.isDamageSourceBlocked(Game.source(sea.level, Content.SKEWER, flicker)), "a rod gets through a shield");
+                helper.assertTrue(!player.isDamageSourceBlocked(Game.source(sea.level, Content.SHOCK, flicker)), "a shield stops lightning");
             }
             if (sea.damage(flicker, player) < 8) return false;
             DevTest.LOG.info("ELECTRUM: dealt {} through a shield in {} ticks", sea.damage(flicker, player), tick);
@@ -522,7 +523,7 @@ public final class ElectrumTests {
         ElectrumBlaze blaze = blaze(sea, Metal.ELECTRUM, -4, 3);
         ElectrumFlicker flicker = flicker(sea, Metal.ELECTRUM, -4, -3);
         ServerPlayer owner = sea.player(4.2, YARD, 0);
-        for (Mob pet : List.of(blaze, flicker)) pet.setData(Content.BOND, new Bond(owner.getUUID(), Bond.Order.FOLLOW, pet.blockPosition(), 0, Optional.empty()));
+        for (Mob pet : List.of(blaze, flicker)) Content.BOND.set(pet, new Bond(owner.getUUID(), Bond.Order.FOLLOW, pet.blockPosition(), 0, Optional.empty()));
         Husk husk = heavy(sea, 5, 0, 1000);
         int[] strikes = {0};
         sea.run(860, tick -> {

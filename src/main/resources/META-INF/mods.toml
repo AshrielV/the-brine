@@ -1,0 +1,57 @@
+modLoader = "javafml"
+loaderVersion = "[47,)"
+license = "${mod_license}"
+issueTrackerURL = "${mod_url}/issues"
+
+[[mods]]
+modId = "${mod_id}"
+version = "${mod_version}"
+displayName = "${mod_name}"
+authors = "${mod_authors}"
+displayURL = "${mod_url}"
+description = '''${mod_description}'''
+
+[[dependencies.${mod_id}]]
+modId = "forge"
+mandatory = true
+versionRange = "[47.3.0,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "minecraft"
+mandatory = true
+versionRange = "[1.20.1,1.20.2)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "geckolib"
+mandatory = true
+versionRange = "[4.7.5,5)"
+ordering = "NONE"
+side = "BOTH"
+
+# It says how cold a place is.
+[[dependencies.${mod_id}]]
+modId = "legendarysurvivaloverhaul"
+mandatory = false
+versionRange = "[2.4,)"
+ordering = "AFTER"
+side = "BOTH"
+
+# Its molten metals make metal Flickers, and the dawnstone ones use its weapons.
+[[dependencies.${mod_id}]]
+modId = "embers"
+mandatory = false
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+# Metal Flickers and blazes drop its rods.
+[[dependencies.${mod_id}]]
+modId = "vintage"
+mandatory = false
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"

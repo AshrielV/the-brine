@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Content;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -29,9 +30,9 @@ public class PlatinumFlicker extends MetalFlicker implements Beamer {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(BEAM_END, new Vector3f());
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(BEAM_END, new Vector3f());
     }
 
     @Override
@@ -54,7 +55,7 @@ public class PlatinumFlicker extends MetalFlicker implements Beamer {
         if (ticks == FIRE) {
             LivingEntity hit = this.beam.shine(this.aim, RANGE);
             this.playSound(Content.PLATINUM_FLASH.get(), 2, 1);
-            if (hit != null) hit.hurt(this.damageSources().source(Content.LIGHT, this), DAMAGE);
+            if (hit != null) hit.hurt(Game.source(this.level(), Content.LIGHT, this), DAMAGE);
         }
         if (ticks >= END) this.rest(REST);
     }

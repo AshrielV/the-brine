@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.pet.Bond;
 import java.util.ArrayList;
@@ -32,7 +33,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.EventHooks;
 import org.joml.Quaternionf;
 
 /**
@@ -83,9 +83,9 @@ public class BronzeBlaze extends MetalBlaze {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(COMMANDING, false);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(COMMANDING, false);
     }
 
     /** Whether there is anybody who does what it wants. */
@@ -266,8 +266,8 @@ public class BronzeBlaze extends MetalBlaze {
             if (level.noCollision(AABB.ofSize(beside.add(0, 1.05, 0), 0.6, 1.9, 0.6)) && level.getBlockState(ground).isFaceSturdy(level, ground, Direction.UP)) at = beside;
         }
         mob.moveTo(at.x, at.y, at.z, this.random.nextFloat() * 360, 0);
-        EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.MOB_SUMMONED, null);
-        if (bond != null) mob.setData(Content.BOND, new Bond(bond.owner(), Bond.Order.FOLLOW, mob.blockPosition(), 0, Optional.empty()));
+        Game.finalizeSpawn(mob, level, MobSpawnType.MOB_SUMMONED);
+        if (bond != null) Content.BOND.set(mob, new Bond(bond.owner(), Bond.Order.FOLLOW, mob.blockPosition(), 0, Optional.empty()));
         else if (this.raisings++ % 2 == 0) {
             mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.STONE_SWORD));
             mob.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
@@ -305,7 +305,7 @@ public class BronzeBlaze extends MetalBlaze {
         if (this.quiet == PEACE) this.dismiss();
         this.ranks.removeIf(mob -> {
             boolean gone = !mob.isAlive() || mob.isRemoved() || mob.level() != level, strays = !gone && this.distanceTo(mob) > LEASH;
-            if (strays && !Raised.is(mob)) mob.removeData(Content.ORDERS);
+            if (strays && !Raised.is(mob)) Content.ORDERS.remove(mob);
             return gone || strays && !Raised.is(mob);
         });
         this.rods.removeIf(rod -> {
@@ -327,7 +327,7 @@ public class BronzeBlaze extends MetalBlaze {
         }
         for (Mob mob : this.ranks) {
             if (Raised.is(mob)) Raised.crumble(mob);
-            else mob.removeData(Content.ORDERS);
+            else Content.ORDERS.remove(mob);
         }
         this.ranks.clear();
         this.listeners.clear();

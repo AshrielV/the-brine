@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -18,7 +19,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.EventHooks;
+import net.minecraftforge.event.ForgeEventFactory;
 import org.jetbrains.annotations.Nullable;
 
 /** A red-hot lead rod. It sweeps whoever it hits off their feet, and if there is a wall behind them it nails them to that. */
@@ -54,8 +55,8 @@ public class HurledRod extends Projectile {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(STUCK_IN_WALL, false);
+    protected void defineSynchedData() {
+        this.entityData.define(STUCK_IN_WALL, false);
     }
 
     public boolean isStuck() {
@@ -94,7 +95,7 @@ public class HurledRod extends Projectile {
         } else if (this.victim != null) this.carry(level, this.victim);
         else {
             HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
-            if (hit.getType() != HitResult.Type.MISS && !EventHooks.onProjectileImpact(this, hit)) this.hitTargetOrDeflectSelf(hit);
+            if (hit.getType() != HitResult.Type.MISS && !ForgeEventFactory.onProjectileImpact(this, hit)) this.onHit(hit);
             if (this.isRemoved() || this.isStuck() || this.victim != null) return;
             if (this.stage > LIFE) this.discard();
             this.setPos(this.position().add(this.getDeltaMovement()));
@@ -110,10 +111,10 @@ public class HurledRod extends Projectile {
         Vec3 center = Combat.center(victim), ahead = this.direction.multiply(1, 0, 1).normalize().scale(0.6);
         this.setPos(center.subtract(this.direction.scale(0.25)));
         this.setDeltaMovement(Vec3.ZERO);
-        if (level.noBlockCollision(victim, victim.getBoundingBox().move(ahead).deflate(0, 0.1, 0))) return;
+        if (Game.isFree(level, victim, victim.getBoundingBox().move(ahead).deflate(0, 0.1, 0))) return;
         victim.setDeltaMovement(Vec3.ZERO);
         victim.hurtMarked = true;
-        victim.addEffect(new MobEffectInstance(Content.PINNED, PIN, 0, false, false, true), this.getOwner());
+        victim.addEffect(new MobEffectInstance(Content.PINNED.get(), PIN, 0, false, false, true), this.getOwner());
         victim.invulnerableTime = 0;
         victim.hurt(this.damageSources().mobProjectile(this, this.getOwner() instanceof LivingEntity owner ? owner : null), WALL_DAMAGE);
         this.stick(level, PIN);

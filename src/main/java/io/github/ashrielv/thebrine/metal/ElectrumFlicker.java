@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Content;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -12,8 +13,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.pathfinder.PathType;
-import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -50,10 +50,10 @@ public class ElectrumFlicker extends MetalFlicker {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(SPENT, false);
-        builder.define(WAY, new Vector3f());
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(SPENT, false);
+        this.entityData.define(WAY, new Vector3f());
     }
 
     public boolean isSpent() {
@@ -119,7 +119,7 @@ public class ElectrumFlicker extends MetalFlicker {
         Arc.strike(level, from, to, 1, 4, 4);
         this.playSound(Content.ELECTRUM_ZAP.get(), 1.4F, 0.97F + this.random.nextFloat() * 0.06F);
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, to.x, to.y, to.z, hit.getType() == HitResult.Type.MISS ? 3 : 12, 0.05, 0.05, 0.05, 0.3);
-        if (hit instanceof EntityHitResult entity) entity.getEntity().hurt(this.damageSources().source(Content.SHOCK, this), DAMAGE);
+        if (hit instanceof EntityHitResult entity) entity.getEntity().hurt(Game.source(this.level(), Content.SHOCK, this), DAMAGE);
     }
 
     // Somewhere else
@@ -186,8 +186,8 @@ public class ElectrumFlicker extends MetalFlicker {
     private Vec3 ground(BlockPos pos) {
         for (int y = 3; y >= -4; y--) {
             BlockPos at = pos.above(y);
-            if (WalkNodeEvaluator.getPathTypeStatic(this, at) != PathType.WALKABLE || !this.isWithinRestriction(at)) continue;
-            Vec3 feet = at.getBottomCenter();
+            if (Game.pathType(this, at) != BlockPathTypes.WALKABLE || !this.isWithinRestriction(at)) continue;
+            Vec3 feet = Vec3.atBottomCenterOf(at);
             if (this.level().noCollision(this, this.getDimensions(this.getPose()).makeBoundingBox(feet))) return feet;
         }
         return null;
@@ -223,8 +223,8 @@ public class ElectrumFlicker extends MetalFlicker {
 
     /** It does not slide over there. */
     @Override
-    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {
         if (Arc.jumps(this, x, y, z)) steps = 1;
-        super.lerpTo(x, y, z, yRot, xRot, steps);
+        super.lerpTo(x, y, z, yRot, xRot, steps, teleport);
     }
 }

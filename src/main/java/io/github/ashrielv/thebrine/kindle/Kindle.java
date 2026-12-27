@@ -1,5 +1,9 @@
 package io.github.ashrielv.thebrine.kindle;
 
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.Pose;
+import net.minecraftforge.common.ForgeMod;
+import net.minecraftforge.fluids.FluidType;
 import org.joml.Quaternionf;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.entity.ai.flicker.LavaNavigation;
@@ -42,7 +46,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -89,23 +93,28 @@ public class Kindle extends Monster {
     public Kindle(EntityType<? extends Kindle> type, Level level) {
         super(type, level);
         this.xpReward = 2;
-        this.setPathfindingMalus(PathType.WATER, -1);
-        this.setPathfindingMalus(PathType.LAVA, 0);
-        this.setPathfindingMalus(PathType.DANGER_FIRE, 0);
-        this.setPathfindingMalus(PathType.DAMAGE_FIRE, 0);
+        this.setPathfindingMalus(BlockPathTypes.WATER, -1);
+        this.setPathfindingMalus(BlockPathTypes.LAVA, 0);
+        this.setPathfindingMalus(BlockPathTypes.DANGER_FIRE, 0);
+        this.setPathfindingMalus(BlockPathTypes.DAMAGE_FIRE, 0);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 8).add(Attributes.MOVEMENT_SPEED, 0.24).add(Attributes.ATTACK_DAMAGE, 1.5).add(Attributes.FOLLOW_RANGE, 16).add(Attributes.STEP_HEIGHT, 1);
+        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 8).add(Attributes.MOVEMENT_SPEED, 0.24).add(Attributes.ATTACK_DAMAGE, 1.5).add(Attributes.FOLLOW_RANGE, 16).add(ForgeMod.STEP_HEIGHT_ADDITION.get(), 0.4);
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(TUMBLING, false);
-        builder.define(AFRAID, false);
-        builder.define(SOAKED, 0);
-        builder.define(INTO, -1);
+    protected float getStandingEyeHeight(Pose pose, EntityDimensions size) {
+        return 0.42F;
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(TUMBLING, false);
+        this.entityData.define(AFRAID, false);
+        this.entityData.define(SOAKED, 0);
+        this.entityData.define(INTO, -1);
     }
 
     @Override
@@ -377,7 +386,7 @@ public class Kindle extends Monster {
     @Override
     public boolean doHurtTarget(Entity target) {
         if (!super.doHurtTarget(target)) return false;
-        target.igniteForSeconds(4);
+        target.setSecondsOnFire(4);
         this.playSound(Content.KINDLE_BUTT.get(), 0.9F, 0.95F + this.random.nextFloat() * 0.1F);
         if (this.level() instanceof ServerLevel level) level.sendParticles(ParticleTypes.FLAME, target.getX(), this.getY(0.6), target.getZ(), 6, 0.15, 0.15, 0.15, 0.03);
         return true;
@@ -553,7 +562,7 @@ public class Kindle extends Monster {
             this.move(MoverType.SELF, this.getDeltaMovement());
             Vec3 movement = this.getDeltaMovement();
             double slower = this.onGround() ? 0.72 : 0.91;
-            this.setDeltaMovement(movement.x * slower, (movement.y - this.getGravity()) * 0.98, movement.z * slower);
+            this.setDeltaMovement(movement.x * slower, (movement.y - this.getAttributeValue(ForgeMod.ENTITY_GRAVITY.get())) * 0.98, movement.z * slower);
             this.calculateEntityAnimation(false);
         } else super.travel(input);
     }
@@ -566,6 +575,11 @@ public class Kindle extends Monster {
     @Override
     public boolean isPushedByFluid() {
         return false;
+    }
+
+    @Override
+    public boolean canDrownInFluidType(FluidType type) {
+        return !Metal.isAround(this) && super.canDrownInFluidType(type);
     }
 
     /** Rain only makes it hiss, as with Flickers. */

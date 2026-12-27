@@ -9,12 +9,10 @@ import io.github.ashrielv.thebrine.entity.Flicker.Attack;
 import io.github.ashrielv.thebrine.pet.Bond;
 import io.github.ashrielv.thebrine.pet.Bond.Order;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.commands.FillBiomeCommand;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
@@ -42,8 +40,9 @@ import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.common.ForgeHooks;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -423,8 +422,7 @@ public final class FlickerTests {
         Sea sea = new Sea(helper, 8);
         sea.yard(12, 0, 0, -1, 0);
         BlockPos center = BlockPos.containing(sea.origin).above(YARD);
-        FillBiomeCommand.fill(sea.level, center.offset(-16, -8, -16), center.offset(16, 8, 16),
-                sea.level.registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(Biomes.SNOWY_PLAINS));
+        sea.biome(center.offset(-16, -8, -16), center.offset(16, 8, 16), Biomes.SNOWY_PLAINS);
         Flicker flicker = sea.still(Content.FLICKER.get(), 0, YARD, 0), sheltered = sea.still(Content.FLICKER.get(), 6, YARD, 0);
         Blaze blaze = sea.still(EntityType.BLAZE, -6, YARD, 0);
         sea.level.setBlock(sheltered.blockPosition().above(3), Blocks.STONE.defaultBlockState(), 2);
@@ -451,7 +449,7 @@ public final class FlickerTests {
         sea.level.getGameRules().getRule(GameRules.RULE_DOMOBLOOT).set(true, sea.level.getServer());
         sea.run(100, tick -> {
             if (tick != 5) return false;
-            int rods = new ItemStack(Content.FLICKERING_ROD.get()).getBurnTime(RecipeType.SMELTING), coal = new ItemStack(Items.COAL).getBurnTime(RecipeType.SMELTING);
+            int rods = ForgeHooks.getBurnTime(new ItemStack(Content.FLICKERING_ROD.get()), RecipeType.SMELTING), coal = ForgeHooks.getBurnTime(new ItemStack(Items.COAL), RecipeType.SMELTING);
             helper.assertTrue(rods == 3 * coal, rods + " and " + coal);
             for (int i = 0; i < 80; i++) {
                 Flicker flicker = sea.still(Content.FLICKER.get(), 0, YARD, 0);

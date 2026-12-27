@@ -24,7 +24,7 @@ import java.util.function.Function;
 /** A wobbling cube of water with a shiny skin. */
 final class Bubble extends RenderStateShard {
     static final ResourceLocation SKIN = TheBrine.id("textures/entity/bubble.png");
-    private static final ResourceLocation WATER = ResourceLocation.withDefaultNamespace("textures/block/water_still.png");
+    private static final ResourceLocation WATER = new ResourceLocation("textures/block/water_still.png");
     private static final int WATER_FRAMES = 32;
     @Nullable
     static ShaderInstance shader;
@@ -81,9 +81,9 @@ final class Bubble extends RenderStateShard {
 
     private static void face(PoseStack.Pose pose, VertexConsumer buffer, float[][] corners, float u, float v, float vSize, int color, int light) {
         for (int i = 0; i < 4; i++) {
-            buffer.addVertex(pose, corners[i][0], corners[i][1], corners[i][2]).setColor(color)
-                    .setUv(i == 1 || i == 2 ? u : 0, i < 2 ? v + vSize : v)
-                    .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, 0, 1, 0);
+            buffer.vertex(pose.pose(), corners[i][0], corners[i][1], corners[i][2]).color(color)
+                    .uv(i == 1 || i == 2 ? u : 0, i < 2 ? v + vSize : v)
+                    .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(pose.normal(), 0, 1, 0).endVertex();
         }
     }
 }

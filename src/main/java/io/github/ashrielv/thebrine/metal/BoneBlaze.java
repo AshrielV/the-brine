@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Content;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -46,7 +47,7 @@ public class BoneBlaze extends MetalBlaze {
         LivingEntity target = this.getTarget();
         if (ticks == FIRE && target != null) {
             Vec3 look = Combat.center(target).subtract(this.getEyePosition()).normalize(), from = this.getEyePosition().add(look.scale(0.5));
-            Vec3 aim = Combat.center(target).add(target.getKnownMovement().multiply(1, 0, 1).scale(from.distanceTo(Combat.center(target)) / SoulCharge.PACE * 0.5)).subtract(from);
+            Vec3 aim = Combat.center(target).add(Game.movement(target).multiply(1, 0, 1).scale(from.distanceTo(Combat.center(target)) / SoulCharge.PACE * 0.5)).subtract(from);
             level.addFreshEntity(new SoulCharge(this, from, aim.normalize()));
             level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, from.x, from.y, from.z, 6, 0.05, 0.05, 0.05, 0.05);
             this.playSound(Content.BONE_PUFF.get(), 1.2F, 0.9F + this.random.nextFloat() * 0.2F);

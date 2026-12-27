@@ -37,29 +37,25 @@ final class BlazeMotions {
     static void animate(MetalBlaze blaze, Moment now) {
         for (int i = 0; i < RODS; i++) orbit(now, i, now.pose.rod(i));
         now.look(0, Mth.cos(now.age * 0.09F) * 0.4F, 0);
-        switch (blaze) {
-            case LeadBlaze lead -> lead(lead, now);
-            case PlatinumBlaze platinum -> platinum(now);
-            case GoldBlaze gold -> gold(gold, now);
-            case IronBlaze iron -> iron(iron, now);
-            case DawnstoneBlaze dawnstone -> dawnstone(dawnstone, now);
-            case SilverBlaze silver -> silver(silver, now);
-            case CopperBlaze copper -> CopperMotions.blaze(copper, now);
-            case TinBlaze tin -> TinMotions.blaze(tin, now);
-            case ZincBlaze zinc -> ZincMotions.blaze(zinc, now);
-            case AluminumBlaze aluminum -> AluminumMotions.blaze(aluminum, now);
-            case ElectrumBlaze electrum -> ElectrumMotions.blaze(electrum, now);
-            case NickelBlaze nickel -> NickelMotions.blaze(nickel, now);
-            case BronzeBlaze bronze -> BronzeMotions.blaze(bronze, now);
-            case BrassBlaze brass -> BrassMotions.blaze(brass, now);
-            case ConstantanBlaze constantan -> ConstantanMotions.blaze(constantan, now);
-            case InvarBlaze invar -> InvarMotions.blaze(invar, now);
-            case MithrilBlaze mithril -> MithrilMotions.blaze(mithril, now);
-            case UraniumBlaze uranium -> UraniumMotions.blaze(uranium, now);
-            case BoneBlaze bone -> BronzeMotions.bone(bone, now);
-            default -> {
-            }
-        }
+        if (blaze instanceof LeadBlaze lead) lead(lead, now);
+        else if (blaze instanceof PlatinumBlaze platinum) platinum(now);
+        else if (blaze instanceof GoldBlaze gold) gold(gold, now);
+        else if (blaze instanceof IronBlaze iron) iron(iron, now);
+        else if (blaze instanceof DawnstoneBlaze dawnstone) dawnstone(dawnstone, now);
+        else if (blaze instanceof SilverBlaze silver) silver(silver, now);
+        else if (blaze instanceof CopperBlaze copper) CopperMotions.blaze(copper, now);
+        else if (blaze instanceof TinBlaze tin) TinMotions.blaze(tin, now);
+        else if (blaze instanceof ZincBlaze zinc) ZincMotions.blaze(zinc, now);
+        else if (blaze instanceof AluminumBlaze aluminum) AluminumMotions.blaze(aluminum, now);
+        else if (blaze instanceof ElectrumBlaze electrum) ElectrumMotions.blaze(electrum, now);
+        else if (blaze instanceof NickelBlaze nickel) NickelMotions.blaze(nickel, now);
+        else if (blaze instanceof BronzeBlaze bronze) BronzeMotions.blaze(bronze, now);
+        else if (blaze instanceof BrassBlaze brass) BrassMotions.blaze(brass, now);
+        else if (blaze instanceof ConstantanBlaze constantan) ConstantanMotions.blaze(constantan, now);
+        else if (blaze instanceof InvarBlaze invar) InvarMotions.blaze(invar, now);
+        else if (blaze instanceof MithrilBlaze mithril) MithrilMotions.blaze(mithril, now);
+        else if (blaze instanceof UraniumBlaze uranium) UraniumMotions.blaze(uranium, now);
+        else if (blaze instanceof BoneBlaze bone) BronzeMotions.bone(bone, now);
     }
 
     private static float around(Moment now, int rod) {

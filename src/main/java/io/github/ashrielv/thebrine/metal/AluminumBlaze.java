@@ -14,15 +14,12 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
-import net.minecraft.world.entity.monster.breeze.Breeze;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashSet;
@@ -30,7 +27,7 @@ import java.util.Set;
 
 /**
  * Its middle ring is a rotor, and it swims through the air with it, along the line on which it moves. To turn back it does not turn around:
- * its head slips through its rods to the other end. Shots bend away from it, breezes run from it, and it rams people in a very fast and very low pass.
+ * its head slips through its rods to the other end. Shots bend away from it, and it rams people in a very fast and very low pass.
  */
 public class AluminumBlaze extends MetalBlaze {
     /** Ticks it pulls itself together, and until it has caught itself after a pass. */
@@ -43,8 +40,6 @@ public class AluminumBlaze extends MetalBlaze {
     private static final double RANGE = 17, CLOSEST = 4.5;
     /** How far from it shots go past, from how far away it bends them, and by how much in a tick, in radians. */
     private static final double BERTH = 2.4, WIND = 13, BEND = 0.3;
-    /** Within this many blocks no breeze wants to be. */
-    private static final double SCARY = 14;
 
     private int side = 1, sideTicks, waited;
     /** The way of the pass: down to somebody in a curve, and up again behind them. */
@@ -60,13 +55,6 @@ public class AluminumBlaze extends MetalBlaze {
     public AluminumBlaze(EntityType<? extends AluminumBlaze> type, Level level) {
         super(type, level, Metal.ALUMINUM);
         this.moveControl = new SwimControl(this);
-    }
-
-    public static void listen(IEventBus bus) {
-        bus.addListener((LivingChangeTargetEvent event) -> {
-            if (event.getEntity() instanceof Breeze breeze && event.getNewAboutToBeSetTarget() != null
-                    && !breeze.level().getEntitiesOfClass(AluminumBlaze.class, breeze.getBoundingBox().inflate(SCARY), LivingEntity::isAlive).isEmpty()) event.setCanceled(true);
-        });
     }
 
     @Override
@@ -255,37 +243,21 @@ public class AluminumBlaze extends MetalBlaze {
             shot.setYRot((float) (Mth.atan2(bent.x, bent.z) * Mth.RAD_TO_DEG));
             shot.setXRot((float) (Math.asin(bent.y) * Mth.RAD_TO_DEG));
             shot.hasImpulse = true;
-            level.sendParticles(ParticleTypes.SMALL_GUST, shot.getX(), shot.getY(), shot.getZ(), 1, 0, 0, 0, 0);
-        }
-    }
-
-    /** Breezes forget whom they are after and get away from it. */
-    private void scare(ServerLevel level) {
-        for (Breeze breeze : level.getEntitiesOfClass(Breeze.class, this.getBoundingBox().inflate(SCARY), LivingEntity::isAlive)) {
-            Brain<Breeze> brain = breeze.getBrain();
-            brain.eraseMemory(MemoryModuleType.ATTACK_TARGET);
-            if (brain.hasMemoryValue(MemoryModuleType.WALK_TARGET)) continue;
-            Vec3 away = null;
-            for (int i = 0; i < 5; i++) {
-                Vec3 to = DefaultRandomPos.getPosAway(breeze, 16, 7, this.position());
-                if (to != null && (away == null || to.distanceToSqr(this.position()) > away.distanceToSqr(this.position()))) away = to;
-            }
-            if (away != null) brain.setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(away, 1, 1));
+            level.sendParticles(ParticleTypes.CLOUD, shot.getX(), shot.getY(), shot.getZ(), 1, 0, 0, 0, 0);
         }
     }
 
     @Override
     protected void serverTick(ServerLevel level) {
         this.bend(level);
-        if (this.tickCount % 10 == 0) this.scare(level);
     }
 
     // How it looks from outside
 
     /** Clients would see it a few blocks behind where it is, and whoever it rams would fly off before it is there. */
     @Override
-    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
-        super.lerpTo(x, y, z, yRot, xRot, this.moves.is(Move.PASS) && this.moves.phase() > 0 ? 1 : steps);
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {
+        super.lerpTo(x, y, z, yRot, xRot, this.moves.is(Move.PASS) && this.moves.phase() > 0 ? 1 : steps, teleport);
     }
 
     @Override

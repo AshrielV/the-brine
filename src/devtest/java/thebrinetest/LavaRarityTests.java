@@ -18,8 +18,8 @@ import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,7 +37,7 @@ public final class LavaRarityTests {
      */
     @GameTest(template = "pad", timeoutTicks = 1000000)
     public static void flickersAreRare(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel().getServer().getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse("the_brine_devtest:ocean")));
+        ServerLevel level = helper.getLevel().getServer().getLevel(ResourceKey.create(Registries.DIMENSION, new ResourceLocation("the_brine_devtest:ocean")));
         int cave = Config.FLICKER_CAVE_RARITY.get(), surface = Config.FLICKER_SURFACE_RARITY.get(), scorchling = Config.SCORCHLING_RARITY.get();
         level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(true, level.getServer());
         level.getServer().getPlayerList().setViewDistance(8);

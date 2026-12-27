@@ -1,5 +1,10 @@
 package io.github.ashrielv.thebrine.entity;
 
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.Pose;
+import io.github.ashrielv.thebrine.data.Game;
+import net.minecraftforge.common.ForgeMod;
+import net.minecraftforge.fluids.FluidType;
 import io.github.ashrielv.thebrine.Config;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.TheBrine;
@@ -52,7 +57,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -69,7 +74,7 @@ public class Flicker extends Monster {
     private static final EntityDataAccessor<Boolean> DOUSED = SynchedEntityData.defineId(Flicker.class, EntityDataSerializers.BOOLEAN);
     /** The attack, plus four times the ticks it takes to heat up. */
     private static final EntityDataAccessor<Integer> ATTACK = SynchedEntityData.defineId(Flicker.class, EntityDataSerializers.INT);
-    private static final AttributeModifier DOUSED_SPEED = new AttributeModifier(TheBrine.id("doused"), -0.65, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+    private static final AttributeModifier DOUSED_SPEED = Game.modifier("doused", -0.65, AttributeModifier.Operation.MULTIPLY_TOTAL);
 
     /** Ticks for it to regain one health in lava, the same as a Brine under water. */
     private static final int HEAL_INTERVAL = 80;
@@ -98,21 +103,21 @@ public class Flicker extends Monster {
     public Flicker(EntityType<? extends Flicker> type, Level level) {
         super(type, level);
         this.xpReward = 6;
-        this.setPathfindingMalus(PathType.WATER, -1);
-        this.setPathfindingMalus(PathType.LAVA, 0);
-        this.setPathfindingMalus(PathType.DANGER_FIRE, 0);
-        this.setPathfindingMalus(PathType.DAMAGE_FIRE, 0);
+        this.setPathfindingMalus(BlockPathTypes.WATER, -1);
+        this.setPathfindingMalus(BlockPathTypes.LAVA, 0);
+        this.setPathfindingMalus(BlockPathTypes.DANGER_FIRE, 0);
+        this.setPathfindingMalus(BlockPathTypes.DAMAGE_FIRE, 0);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 14).add(Attributes.MOVEMENT_SPEED, 0.23).add(Attributes.ATTACK_DAMAGE, 3)
-                .add(Attributes.FOLLOW_RANGE, 20).add(Attributes.STEP_HEIGHT, 1);
+                .add(Attributes.FOLLOW_RANGE, 20).add(ForgeMod.STEP_HEIGHT_ADDITION.get(), 0.4);
     }
 
     /** Anywhere in a natural pool of lava with air above it. */
     public static boolean checkSpawnRules(EntityType<Flicker> type, ServerLevelAccessor level, MobSpawnType reason, BlockPos pos, RandomSource random) {
         if (level.getDifficulty() == Difficulty.PEACEFUL) return false;
-        if (MobSpawnType.isSpawner(reason)) return true;
+        if (reason == MobSpawnType.SPAWNER) return true;
         BlockPos surface = LavaPools.surface(level, pos);
         if (surface == null || !LavaPools.isNatural(level, surface)) return false;
         int rarity = level.canSeeSky(surface.above()) ? Config.FLICKER_SURFACE_RARITY.get() : Config.FLICKER_CAVE_RARITY.get();
@@ -120,10 +125,15 @@ public class Flicker extends Monster {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(DOUSED, false);
-        builder.define(ATTACK, 0);
+    protected float getStandingEyeHeight(Pose pose, EntityDimensions size) {
+        return 1.05F;
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DOUSED, false);
+        this.entityData.define(ATTACK, 0);
     }
 
     @Override
@@ -399,7 +409,7 @@ public class Flicker extends Monster {
     /** Mostly smoke, now and then a flame. */
     protected void smoke() {
         if (this.isDoused()) {
-            if (this.random.nextInt(9) == 0) this.addParticle(ParticleTypes.WHITE_SMOKE, 0.02);
+            if (this.random.nextInt(9) == 0) this.addParticle(ParticleTypes.POOF, 0.02);
             if (this.random.nextInt(12) == 0) this.addParticle(ParticleTypes.FALLING_WATER, 0);
             return;
         }
@@ -473,6 +483,11 @@ public class Flicker extends Monster {
         return this.isInWaterOrBubble() || !this.isInWaterRainOrBubble();
     }
 
+    @Override
+    public boolean canDrownInFluidType(FluidType type) {
+        return !Metal.isAround(this) && super.canDrownInFluidType(type);
+    }
+
     // Keeping it around
 
     @Override
@@ -520,7 +535,7 @@ public class Flicker extends Monster {
         this.setDoused(tag.getBoolean("Doused"));
         this.frightened = tag.getBoolean("Frightened");
         this.searchedLava = tag.getBoolean("SearchedLava");
-        this.lava = NbtUtils.readBlockPos(tag, "Lava").orElse(null);
+        this.lava = Game.readBlockPos(tag, "Lava");
     }
 
     // Sounds

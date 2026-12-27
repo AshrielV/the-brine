@@ -1,13 +1,13 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.data.Game;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.MoveControl;
-import net.minecraft.world.level.pathfinder.PathType;
-import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -103,16 +103,16 @@ class GlideControl extends MoveControl {
     /** Where someone ends up who takes a step into this block, or null if they had better not. */
     @Nullable
     static BlockPos step(Mob mob, BlockPos pos) {
-        PathType here = WalkNodeEvaluator.getPathTypeStatic(mob, pos);
-        if (here == PathType.BLOCKED) return isGround(WalkNodeEvaluator.getPathTypeStatic(mob, pos.above())) ? pos.above() : null;
-        for (int drop = 0; here == PathType.OPEN && drop < LARGEST_DROP; drop++) {
+        BlockPathTypes here = Game.pathType(mob, pos);
+        if (here == BlockPathTypes.BLOCKED) return isGround(Game.pathType(mob, pos.above())) ? pos.above() : null;
+        for (int drop = 0; here == BlockPathTypes.OPEN && drop < LARGEST_DROP; drop++) {
             pos = pos.below();
-            here = WalkNodeEvaluator.getPathTypeStatic(mob, pos);
+            here = Game.pathType(mob, pos);
         }
         return isGround(here) ? pos : null;
     }
 
-    private static boolean isGround(PathType type) {
-        return type == PathType.WALKABLE || type == PathType.LAVA || type == PathType.DANGER_FIRE || type == PathType.DAMAGE_FIRE;
+    private static boolean isGround(BlockPathTypes type) {
+        return type == BlockPathTypes.WALKABLE || type == BlockPathTypes.LAVA || type == BlockPathTypes.DANGER_FIRE || type == BlockPathTypes.DAMAGE_FIRE;
     }
 }

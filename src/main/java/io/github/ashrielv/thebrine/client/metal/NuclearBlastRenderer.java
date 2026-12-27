@@ -82,8 +82,8 @@ public class NuclearBlastRenderer extends EntityRenderer<NuclearBlast> {
         int color = color(heat), light = LightTexture.pack((int) (15 * Mth.clamp(heat * 1.6F, 0, 1)), sky);
         for (int axis = 0; axis < 3; axis++) for (int side = -1; side <= 1; side += 2) for (int corner = 0; corner < 4; corner++) {
             float a = corner == 1 || corner == 2 ? half : -half, b = corner > 1 ? half : -half, c = side * half;
-            buffer.addVertex(pose, x + (axis == 0 ? c : a), y + (axis == 1 ? c : axis == 0 ? a : b), z + (axis == 2 ? c : b)).setColor(color).setUv(a > 0 ? 1 : 0, b > 0 ? 1 : 0)
-                    .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, axis == 0 ? side : 0, axis == 1 ? side : 0, axis == 2 ? side : 0);
+            buffer.vertex(pose.pose(), x + (axis == 0 ? c : a), y + (axis == 1 ? c : axis == 0 ? a : b), z + (axis == 2 ? c : b)).color(color).uv(a > 0 ? 1 : 0, b > 0 ? 1 : 0)
+                    .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(pose.normal(), axis == 0 ? side : 0, axis == 1 ? side : 0, axis == 2 ? side : 0).endVertex();
         }
     }
 

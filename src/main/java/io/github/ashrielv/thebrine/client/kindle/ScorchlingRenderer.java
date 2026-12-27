@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.client.kindle;
 
+import io.github.ashrielv.thebrine.client.Tint;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.client.metal.Ease;
@@ -49,10 +50,10 @@ public class ScorchlingRenderer extends MobRenderer<Scorchling, ScorchlingRender
 
     /** It is about to go up in flames, so it trembles with joy. */
     @Override
-    protected void setupRotations(Scorchling scorchling, PoseStack poseStack, float age, float yaw, float partialTick, float scale) {
+    protected void setupRotations(Scorchling scorchling, PoseStack poseStack, float age, float yaw, float partialTick) {
         float shake = Math.max(scorchling.warmth(partialTick) - 0.6F, 0) * 0.05F;
         if (shake > 0) poseStack.translate(Math.sin(age * 2.9) * shake, 0, Math.cos(age * 3.7) * shake);
-        super.setupRotations(scorchling, poseStack, age, yaw, partialTick, scale);
+        super.setupRotations(scorchling, poseStack, age, yaw, partialTick);
     }
 
     /** The warmer it gets, the more of its cracks glow. */
@@ -70,7 +71,7 @@ public class ScorchlingRenderer extends MobRenderer<Scorchling, ScorchlingRender
                            float partialTick, float age, float headYaw, float headPitch) {
             if (scorchling.isInvisible()) return;
             // Where they live it is dark, and the eyes are all that one sees of them.
-            this.getParentModel().renderToBuffer(poseStack, buffers.getBuffer(EYES), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+            Tint.render(this.getParentModel(), poseStack, buffers.getBuffer(EYES), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, -1);
             float warmth = scorchling.warmth(partialTick);
             if (warmth <= 0) return;
             float pulse = 0.9F + 0.1F * Mth.sin(age * 0.5F);
@@ -79,7 +80,7 @@ public class ScorchlingRenderer extends MobRenderer<Scorchling, ScorchlingRender
         }
 
         private void paint(PoseStack poseStack, com.mojang.blaze3d.vertex.VertexConsumer buffer, Scorchling scorchling, float strength) {
-            this.getParentModel().renderToBuffer(poseStack, buffer, LightTexture.FULL_BRIGHT, LivingEntityRenderer.getOverlayCoords(scorchling, 0), FastColor.ARGB32.color((int) (255 * Mth.clamp(strength, 0, 1)), 255, 255, 255));
+            Tint.render(this.getParentModel(), poseStack, buffer, LightTexture.FULL_BRIGHT, LivingEntityRenderer.getOverlayCoords(scorchling, 0), FastColor.ARGB32.color((int) (255 * Mth.clamp(strength, 0, 1)), 255, 255, 255));
         }
     }
 

@@ -1,14 +1,12 @@
 package io.github.ashrielv.thebrine.metal;
 
+import net.minecraft.network.FriendlyByteBuf;
+import io.github.ashrielv.thebrine.data.CodecParticle;
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.ashrielv.thebrine.Content;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ExtraCodecs;
@@ -50,28 +48,26 @@ public record Arc(Vector3f way, int grow, int stay, int drain) implements Partic
         return Content.ARC.get();
     }
 
-    public static final class Type extends ParticleType<Arc> {
-        private final MapCodec<Arc> codec = RecordCodecBuilder.mapCodec(fields -> fields.group(
+    @Override
+    public void writeToNetwork(FriendlyByteBuf buffer) {
+        buffer.writeVector3f(this.way);
+        buffer.writeVarInt(this.grow).writeVarInt(this.stay).writeVarInt(this.drain);
+    }
+
+    @Override
+    public String writeToString() {
+        return CodecParticle.write(this);
+    }
+
+    public static final class Type extends CodecParticle<Arc> {
+        public Type() {
+            super(true, type -> RecordCodecBuilder.create(fields -> fields.group(
                 ExtraCodecs.VECTOR3F.fieldOf("way").forGetter(Arc::way),
                 Codec.INT.optionalFieldOf("grow", 3).forGetter(Arc::grow),
                 Codec.INT.optionalFieldOf("stay", 2).forGetter(Arc::stay),
                 Codec.INT.optionalFieldOf("drain", 5).forGetter(Arc::drain)
-        ).apply(fields, Arc::new));
-        private final StreamCodec<RegistryFriendlyByteBuf, Arc> streamCodec = StreamCodec.composite(
-                ByteBufCodecs.VECTOR3F, Arc::way, ByteBufCodecs.VAR_INT, Arc::grow, ByteBufCodecs.VAR_INT, Arc::stay, ByteBufCodecs.VAR_INT, Arc::drain, Arc::new);
-
-        public Type() {
-            super(true);
-        }
-
-        @Override
-        public MapCodec<Arc> codec() {
-            return this.codec;
-        }
-
-        @Override
-        public StreamCodec<? super RegistryFriendlyByteBuf, Arc> streamCodec() {
-            return this.streamCodec;
+        ).apply(fields, Arc::new)),
+                    (type, buffer) -> new Arc(buffer.readVector3f(), buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt()));
         }
     }
 }

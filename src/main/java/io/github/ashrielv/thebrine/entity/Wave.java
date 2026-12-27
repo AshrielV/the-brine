@@ -42,8 +42,8 @@ public class Wave extends Projectile {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(BREAKING, false);
+    protected void defineSynchedData() {
+        this.entityData.define(BREAKING, false);
     }
 
     /** From 0 for a rolling wave to 1 for one that has collapsed. */

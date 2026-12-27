@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.compat.SoulFire;
 import io.github.ashrielv.thebrine.pet.Bond;
@@ -24,7 +25,6 @@ public class SoulCharge extends AbstractHurtingProjectile {
 
     public SoulCharge(EntityType<? extends SoulCharge> type, Level level) {
         super(type, level);
-        this.accelerationPower = 0;
     }
 
     SoulCharge(BoneBlaze owner, Vec3 from, Vec3 direction) {
@@ -59,7 +59,7 @@ public class SoulCharge extends AbstractHurtingProjectile {
         super.onHitEntity(hit);
         if (this.level().isClientSide) return;
         Entity victim = hit.getEntity();
-        if (victim.hurt(this.damageSources().source(Content.SOUL_CHARGE_DAMAGE, this, this.getOwner()), DAMAGE)) SoulFire.ignite(victim, BURN);
+        if (victim.hurt(Game.source(this.level(), Content.SOUL_CHARGE_DAMAGE, this, this.getOwner()), DAMAGE)) SoulFire.ignite(victim, BURN);
     }
 
     @Override

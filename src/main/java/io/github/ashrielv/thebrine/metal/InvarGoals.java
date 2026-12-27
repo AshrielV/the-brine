@@ -12,7 +12,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.EventHooks;
+import net.minecraftforge.event.ForgeEventFactory;
 
 import javax.annotation.Nullable;
 import java.util.Comparator;
@@ -163,7 +163,7 @@ final class InvarGoals {
         @Override
         public boolean canUse() {
             if (--this.wait > 0) return false;
-            if (!this.isAtLeisure() || !this.flicker.isReady() || !EventHooks.canEntityGrief(this.flicker.level(), this.flicker)) return false;
+            if (!this.isAtLeisure() || !this.flicker.isReady() || !ForgeEventFactory.getMobGriefingEvent(this.flicker.level(), this.flicker)) return false;
             this.waitAgain();
             if (this.count() >= ENOUGH) return false;
             boolean wall = this.flicker.getRandom().nextBoolean();

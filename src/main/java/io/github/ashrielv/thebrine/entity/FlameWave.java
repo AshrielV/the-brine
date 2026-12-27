@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.entity;
 
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.core.particles.ParticleOptions;
@@ -53,7 +54,7 @@ public class FlameWave extends Projectile {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+    protected void defineSynchedData() {
     }
 
     /** How far the front has come. */
@@ -97,7 +98,7 @@ public class FlameWave extends Projectile {
     private void scorch() {
         Flicker owner = this.getOwner() instanceof Flicker flicker ? flicker : null;
         float front = this.front(0), damage = owner == null ? 3 : (float) owner.getAttributeValue(Attributes.ATTACK_DAMAGE);
-        DamageSource source = this.damageSources().source(Content.SCORCH, this, owner);
+        DamageSource source = Game.source(this.level(), Content.SCORCH, this, owner);
         for (LivingEntity entity : this.level().getEntitiesOfClass(LivingEntity.class, new AABB(this.position(), this.position()).inflate(front + 1))) {
             if (this.scorched.contains(entity) || Bond.spares(this, entity) || !this.touches(entity, front)) continue;
             this.scorched.add(entity);
@@ -108,7 +109,7 @@ public class FlameWave extends Projectile {
     /** Sets someone on fire, unless they shrug it off. */
     static void ignite(LivingEntity entity, DamageSource source, float damage, int seconds) {
         int before = entity.getRemainingFireTicks();
-        entity.igniteForSeconds(seconds);
+        entity.setSecondsOnFire(seconds);
         if (!entity.hurt(source, damage)) entity.setRemainingFireTicks(before);
     }
 

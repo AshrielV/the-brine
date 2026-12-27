@@ -32,9 +32,9 @@ public class TinFlicker extends MetalFlicker implements TinMob {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(RODS_LEFT, (1 << RODS) - 1);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(RODS_LEFT, (1 << RODS) - 1);
     }
 
     @Override

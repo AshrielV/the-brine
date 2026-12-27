@@ -1,14 +1,12 @@
 package io.github.ashrielv.thebrine.metal;
 
+import net.minecraft.network.FriendlyByteBuf;
+import io.github.ashrielv.thebrine.data.CodecParticle;
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.ashrielv.thebrine.Content;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 
 /**
  * A note of the brass ones, as a particle.
@@ -25,25 +23,23 @@ public record Tune(int target, int ticks) implements ParticleOptions {
         return Content.TUNE.get();
     }
 
-    public static final class Type extends ParticleType<Tune> {
-        private final MapCodec<Tune> codec = RecordCodecBuilder.mapCodec(fields -> fields.group(
+    @Override
+    public void writeToNetwork(FriendlyByteBuf buffer) {
+        buffer.writeVarInt(this.target).writeVarInt(this.ticks);
+    }
+
+    @Override
+    public String writeToString() {
+        return CodecParticle.write(this);
+    }
+
+    public static final class Type extends CodecParticle<Tune> {
+        public Type() {
+            super(true, type -> RecordCodecBuilder.create(fields -> fields.group(
                 Codec.INT.optionalFieldOf("target", -1).forGetter(Tune::target),
                 Codec.INT.optionalFieldOf("ticks", 0).forGetter(Tune::ticks)
-        ).apply(fields, Tune::new));
-        private final StreamCodec<RegistryFriendlyByteBuf, Tune> streamCodec = StreamCodec.composite(ByteBufCodecs.VAR_INT, Tune::target, ByteBufCodecs.VAR_INT, Tune::ticks, Tune::new);
-
-        public Type() {
-            super(true);
-        }
-
-        @Override
-        public MapCodec<Tune> codec() {
-            return this.codec;
-        }
-
-        @Override
-        public StreamCodec<? super RegistryFriendlyByteBuf, Tune> streamCodec() {
-            return this.streamCodec;
+        ).apply(fields, Tune::new)),
+                    (type, buffer) -> new Tune(buffer.readVarInt(), buffer.readVarInt()));
         }
     }
 }

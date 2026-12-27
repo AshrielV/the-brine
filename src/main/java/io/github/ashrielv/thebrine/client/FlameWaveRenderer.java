@@ -73,8 +73,8 @@ public class FlameWaveRenderer extends EntityRenderer<FlameWave> {
     }
 
     private void vertex(VertexConsumer buffer, PoseStack.Pose pose, Vec3 at, float u, float v) {
-        buffer.addVertex(pose, (float) at.x, (float) at.y, (float) at.z).setColor(-1).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY)
-                .setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0, 1, 0);
+        buffer.vertex(pose.pose(), (float) at.x, (float) at.y, (float) at.z).color(-1).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY)
+                .uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0, 1, 0).endVertex();
     }
 
     @Override

@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.core.BlockPos;
@@ -87,7 +88,7 @@ public class ElectrumRod extends Entity {
         this.entityData.set(SLOT, (byte) slot);
         this.entityData.set(HIDDEN, hidden);
         Bond bond = Bond.of(master);
-        if (bond != null) this.setData(Content.BOND, bond);
+        if (bond != null) Content.BOND.set(this, bond);
         this.direction = to.subtract(from).normalize();
         this.goal = to.subtract(this.direction.scale(DEPTH));
         this.entityData.set(HEADING, this.direction.toVector3f());
@@ -97,13 +98,13 @@ public class ElectrumRod extends Entity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(STATE, (byte) 0);
-        builder.define(HIDDEN, false);
-        builder.define(MASTER, -1);
-        builder.define(SLOT, (byte) 0);
-        builder.define(HEADING, new Vector3f(0, -1, 0));
-        for (EntityDataAccessor<Integer> tie : TIES) builder.define(tie, -1);
+    protected void defineSynchedData() {
+        this.entityData.define(STATE, (byte) 0);
+        this.entityData.define(HIDDEN, false);
+        this.entityData.define(MASTER, -1);
+        this.entityData.define(SLOT, (byte) 0);
+        this.entityData.define(HEADING, new Vector3f(0, -1, 0));
+        for (EntityDataAccessor<Integer> tie : TIES) this.entityData.define(tie, -1);
     }
 
     private Vec3 center() {
@@ -178,7 +179,7 @@ public class ElectrumRod extends Entity {
             Vec3 from = this.end(), to = other.end();
             for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(0.2))) {
                 if (Combat.spares(master != null ? master : this, entity) || entity.getBoundingBox().inflate(0.12).clip(from, to).isEmpty()) continue;
-                if (!entity.hurt(this.damageSources().source(Content.SHOCK, this, master), SHOCK)) continue;
+                if (!entity.hurt(Game.source(this.level(), Content.SHOCK, this, master), SHOCK)) continue;
                 level.sendParticles(Glint.glow(Metal.ELECTRUM, 0.9F), entity.getX(), entity.getY(0.6), entity.getZ(), 8, 0.2, 0.3, 0.2, 0.12);
                 entity.playSound(Content.ELECTRUM_HIT.get(), 0.8F, 1.5F);
             }
@@ -310,7 +311,7 @@ public class ElectrumRod extends Entity {
             if (Combat.spares(master != null ? master : this, entity)) continue;
             AABB box = entity.getBoundingBox().inflate(0.3);
             if (!box.contains(from) && box.clip(from, to).isEmpty() || !this.struck.add(entity)) continue;
-            if (!entity.hurt(this.damageSources().source(Content.SKEWER, this, master), damage)) continue;
+            if (!entity.hurt(Game.source(this.level(), Content.SKEWER, this, master), damage)) continue;
             level.sendParticles(Glint.glow(Metal.ELECTRUM, 1.1F), entity.getX(), entity.getY(0.6), entity.getZ(), 7, 0.15, 0.25, 0.15, 0.14);
             this.playSound(Content.ELECTRUM_HIT.get(), 1.1F, 0.9F + this.random.nextFloat() * 0.3F);
         }
@@ -370,7 +371,7 @@ public class ElectrumRod extends Entity {
     }
 
     @Override
-    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {
         this.sent = new Vec3(x, y, z);
     }
 

@@ -1,6 +1,5 @@
 package io.github.ashrielv.thebrine.metal;
 
-import com.mojang.serialization.MapCodec;
 import io.github.ashrielv.thebrine.Content;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -22,12 +21,11 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.common.Tags;
+import net.minecraftforge.common.Tags;
 import org.joml.Vector3f;
 
 /** A black splatter on the ground where somebody has stood. Lies there like an {@link InvarRune}, but does nothing. Whoever scrapes it off gets a piece of coal. */
 public class Stain extends HorizontalDirectionalBlock {
-    public static final MapCodec<Stain> CODEC = simpleCodec(Stain::new);
     public static final int SHAPES = 4;
     public static final IntegerProperty SHAPE = IntegerProperty.create("shape", 0, SHAPES - 1);
     private static final VoxelShape OUTLINE = Block.box(1, 0, 1, 15, 1, 15);
@@ -56,7 +54,7 @@ public class Stain extends HorizontalDirectionalBlock {
         for (int down = 0; down <= DEPTH; down++) {
             BlockPos at = feet.below(down);
             BlockState there = level.getBlockState(at);
-            if (there.is(Content.STAIN) || !there.canBeReplaced() || !there.getFluidState().isEmpty()) return;
+            if (there.is(Content.STAIN.get()) || !there.canBeReplaced() || !there.getFluidState().isEmpty()) return;
             BlockState stain = Content.STAIN.get().defaultBlockState().setValue(FACING, Direction.from2DDataValue(level.random.nextInt(4))).setValue(SHAPE, level.random.nextInt(SHAPES));
             if (!stain.canSurvive(level, at)) continue;
             level.setBlock(at, stain, Block.UPDATE_ALL);
@@ -65,34 +63,29 @@ public class Stain extends HorizontalDirectionalBlock {
     }
 
     @Override
-    protected MapCodec<Stain> codec() {
-        return CODEC;
-    }
-
-    @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING, SHAPE);
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return OUTLINE;
     }
 
     @Override
-    protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
+    public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
         BlockPos below = pos.below();
         BlockState ground = level.getBlockState(below);
         return ground.isFaceSturdy(level, below, Direction.UP) || ground.is(BlockTags.LEAVES);
     }
 
     @Override
-    protected BlockState updateShape(BlockState state, Direction side, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+    public BlockState updateShape(BlockState state, Direction side, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
         return side == Direction.DOWN && !this.canSurvive(state, level, pos) ? Blocks.AIR.defaultBlockState() : state;
     }
 
     @Override
-    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+    public ItemStack getCloneItemStack(BlockGetter level, BlockPos pos, BlockState state) {
         return ItemStack.EMPTY;
     }
 }

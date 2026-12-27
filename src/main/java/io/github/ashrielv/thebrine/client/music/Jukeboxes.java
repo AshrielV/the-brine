@@ -1,5 +1,8 @@
 package io.github.ashrielv.thebrine.client.music;
 
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.world.item.RecordItem;
+import net.minecraft.world.item.Item;
 import io.github.ashrielv.thebrine.metal.BrassBlaze;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -11,14 +14,14 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
-import net.neoforged.neoforge.client.event.sound.PlaySoundSourceEvent;
-import net.neoforged.neoforge.client.event.sound.PlayStreamingSourceEvent;
-import net.neoforged.neoforge.client.event.sound.SoundEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.client.event.sound.PlaySoundEvent;
+import net.minecraftforge.client.event.sound.PlaySoundSourceEvent;
+import net.minecraftforge.client.event.sound.PlayStreamingSourceEvent;
+import net.minecraftforge.client.event.sound.SoundEvent;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -86,7 +89,9 @@ public final class Jukeboxes {
         });
         bus.addListener((PlayStreamingSourceEvent event) -> begin(event));
         bus.addListener((PlaySoundSourceEvent event) -> begin(event));
-        bus.addListener((ClientTickEvent.Post event) -> tick(Minecraft.getInstance()));
+        bus.addListener((TickEvent.ClientTickEvent event) -> {
+            if (event.phase == TickEvent.Phase.END) tick(Minecraft.getInstance());
+        });
         bus.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> forgetAll());
     }
 
@@ -112,20 +117,19 @@ public final class Jukeboxes {
     }
 
     /** Note blocks count as records too, but what they play is over at once. */
-    private static boolean isMusic(ClientLevel level, SoundInstance instance) {
+    private static boolean isMusic(SoundInstance instance) {
         Sound sound = instance.getSound();
         if (sound == null || sound == SoundManager.EMPTY_SOUND || sound == SoundManager.INTENTIONALLY_EMPTY_SOUND) return false;
         if (sound.shouldStream()) return true;
-        Set<ResourceLocation> discs = new HashSet<>();
-        level.registryAccess().registry(Registries.JUKEBOX_SONG).ifPresent(songs -> songs.forEach(song -> discs.add(song.soundEvent().value().getLocation())));
-        return discs.contains(instance.getLocation());
+        for (Item item : ForgeRegistries.ITEMS) if (item instanceof RecordItem disc && disc.getSound().getLocation().equals(instance.getLocation())) return true;
+        return false;
     }
 
     private static void tick(Minecraft minecraft) {
         ClientLevel level = minecraft.level;
         if (level == null || minecraft.player == null) return;
         SONGS.removeIf(song -> {
-            if (!song.isMusic && !isMusic(level, song.sound)) return true;
+            if (!song.isMusic && !isMusic(song.sound)) return true;
             song.isMusic = true;
             return song.isOver(minecraft);
         });

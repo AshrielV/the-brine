@@ -28,7 +28,7 @@ final class Fear extends Goal {
     }
 
     static boolean isAfraid(Entity entity) {
-        Long until = entity.getExistingDataOrNull(Content.AFRAID);
+        Long until = Content.AFRAID.peek(entity);
         return until != null && entity.level().getGameTime() < until;
     }
 
@@ -38,7 +38,7 @@ final class Fear extends Goal {
             level.sendParticles(ParticleTypes.SMOKE, mob.getX(), mob.getY() + mob.getBbHeight() + 0.2, mob.getZ(), 6, 0.15, 0.05, 0.15, 0.01);
             return false;
         }
-        mob.setData(Content.AFRAID, level.getGameTime() + SHORTEST + mob.getRandom().nextInt(LONGEST - SHORTEST));
+        Content.AFRAID.set(mob, level.getGameTime() + SHORTEST + mob.getRandom().nextInt(LONGEST - SHORTEST));
         Fear fear = mob.goalSelector.getAvailableGoals().stream().map(WrappedGoal::getGoal).filter(Fear.class::isInstance).map(Fear.class::cast).findAny().orElse(null);
         // It comes before everything else that this mob may want to do.
         if (fear == null) mob.goalSelector.addGoal(-1, fear = new Fear(mob));

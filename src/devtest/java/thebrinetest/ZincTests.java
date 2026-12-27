@@ -1,5 +1,8 @@
 package thebrinetest;
 
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.portal.PortalInfo;
+import net.minecraftforge.common.util.ITeleporter;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.Move;
@@ -30,10 +33,9 @@ import net.minecraft.world.entity.projectile.Snowball;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -55,7 +57,7 @@ public final class ZincTests {
     }
 
     private static <T extends Mob> T give(ServerPlayer owner, T pet, Bond.Order order) {
-        pet.setData(Content.BOND, new Bond(owner.getUUID(), order, pet.blockPosition(), 0, Optional.empty()));
+        Content.BOND.set(pet, new Bond(owner.getUUID(), order, pet.blockPosition(), 0, Optional.empty()));
         return pet;
     }
 
@@ -324,7 +326,7 @@ public final class ZincTests {
         ServerPlayer owner = Sea.join(sea.level, "traveler");
         owner.moveTo(sea.origin.add(0, YARD, 0));
         ZincFlicker flicker = give(owner, flicker(sea, Metal.ZINC, 3, 0), Bond.Order.FOLLOW);
-        ServerLevel far = sea.level.getServer().getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse("the_brine_devtest:ocean")));
+        ServerLevel far = sea.level.getServer().getLevel(ResourceKey.create(Registries.DIMENSION, new ResourceLocation("the_brine_devtest:ocean")));
         BlockPos there = BlockPos.containing(sea.origin.x, 200, sea.origin.z);
         // Nobody plays there, so somebody has to make sure that time passes.
         for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) far.setChunkForced((there.getX() >> 4) + x, (there.getZ() >> 4) + z, true);
@@ -336,14 +338,19 @@ public final class ZincTests {
                 if (flicker.getVehicle() != owner) return false;
                 at[0] = tick;
             }
-            if (tick == at[0] + 20) owner.changeDimension(new DimensionTransition(far, there.getBottomCenter(), Vec3.ZERO, 0, 0, DimensionTransition.DO_NOTHING));
+            if (tick == at[0] + 20) owner.changeDimension(far, new ITeleporter() {
+                @Override
+                public PortalInfo getPortalInfo(Entity entity, ServerLevel to, java.util.function.Function<ServerLevel, PortalInfo> usual) {
+                    return new PortalInfo(Vec3.atBottomCenterOf(there), Vec3.ZERO, 0, 0);
+                }
+            });
             if (tick < at[0] + 40) return false;
             List<? extends ZincFlicker> found = far.getEntitiesOfClass(ZincFlicker.class, owner.getBoundingBox().inflate(12));
             DevTest.LOG.info("ZINC: {} came along, on its owner again: {}", found.size(), owner.getFirstPassenger());
             helper.assertTrue(found.size() == 1 && flicker.isRemoved(), found.size() + " over there, the old one removed: " + flicker.isRemoved());
             if (tick < at[0] + 200 && !(owner.getFirstPassenger() instanceof ZincFlicker)) return false;
-            helper.assertTrue(owner.getFirstPassenger() == found.getFirst(), "does not sit on its owner");
-            found.getFirst().discard();
+            helper.assertTrue(owner.getFirstPassenger() == found.get(0), "does not sit on its owner");
+            found.get(0).discard();
             sea.level.getServer().getPlayerList().remove(owner);
             return true;
         });
@@ -530,7 +537,7 @@ public final class ZincTests {
             if (since == 5) player.setShiftKeyDown(true);
             if (since == 10) player.setShiftKeyDown(false);
             if (since == 15) {
-                helper.assertTrue(blaze.canRiderInteract() && player.canInteractWithEntity(blaze.getBoundingBox(), 0), "cannot reach it");
+                helper.assertTrue(blaze.canRiderInteract() && player.canReach(blaze, 0), "cannot reach it");
                 float before = blaze.getHealth();
                 sea.hit(player, blaze);
                 helper.assertTrue(blaze.getHealth() < before, "cannot be hit from inside");

@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.data.Deflection;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.nbt.CompoundTag;
@@ -16,7 +17,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.entity.projectile.ProjectileDeflection;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -28,7 +28,7 @@ import org.joml.Vector3f;
  * Whoever strikes it finds out that its {@link MithrilGuard guard} is up, and that they are on its lance: it lifts them up and lets its power loose
  * on them, until they have hurt it enough.
  */
-public class MithrilBlaze extends MetalBlaze implements MithrilMob {
+public class MithrilBlaze extends MetalBlaze implements Deflection.Fencer, MithrilMob {
     private static final EntityDataAccessor<Integer> GUARD = SynchedEntityData.defineId(MithrilBlaze.class, EntityDataSerializers.INT);
     /** Where the one on its lance was when it got them, seen from where it holds that. */
     private static final EntityDataAccessor<Vector3f> PIERCED = SynchedEntityData.defineId(MithrilBlaze.class, EntityDataSerializers.VECTOR3);
@@ -71,11 +71,11 @@ public class MithrilBlaze extends MetalBlaze implements MithrilMob {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(GUARD, 0);
-        builder.define(PIERCED, new Vector3f(0, 0, 2));
-        builder.define(STEEPNESS, 0F);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(GUARD, 0);
+        this.entityData.define(PIERCED, new Vector3f(0, 0, 2));
+        this.entityData.define(STEEPNESS, 0F);
     }
 
     @Override
@@ -508,9 +508,8 @@ public class MithrilBlaze extends MetalBlaze implements MithrilMob {
     }
 
     @Override
-    public ProjectileDeflection deflection(Projectile shot) {
-        ProjectileDeflection parried = this.guard.deflect(shot);
-        return parried == null ? super.deflection(shot) : parried;
+    public Deflection deflection(Projectile shot) {
+        return this.guard.deflect(shot);
     }
 
     @Override
@@ -526,7 +525,7 @@ public class MithrilBlaze extends MetalBlaze implements MithrilMob {
         if (this.isVehicle() && !this.isImpaling()) this.ejectPassengers();
         Player owner = Bond.owner(this);
         if (owner == null) return;
-        boolean ails = owner.getActiveEffects().stream().anyMatch(effect -> effect.getEffect().value().getCategory() == MobEffectCategory.HARMFUL);
+        boolean ails = owner.getActiveEffects().stream().anyMatch(effect -> effect.getEffect().getCategory() == MobEffectCategory.HARMFUL);
         // Nobody knows when the next one comes, but it does not take that long if they need it.
         if (ails && this.gift > 80) this.gift = 20 + this.random.nextInt(60);
         if (--this.gift > 0 || !this.moves.idle() || !owner.isAlive() || owner.isSpectator() || this.distanceToSqr(owner) > 16 * 16 || !this.hasLineOfSight(owner)) return;
@@ -557,8 +556,8 @@ public class MithrilBlaze extends MetalBlaze implements MithrilMob {
 
     /** Clients would see it a few blocks behind where it is, and the one on its lance next to that. */
     @Override
-    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
-        super.lerpTo(x, y, z, yRot, xRot, this.moves.is(Move.SWEEP) || this.moves.is(Move.IMPALE) ? 1 : steps);
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {
+        super.lerpTo(x, y, z, yRot, xRot, this.moves.is(Move.SWEEP) || this.moves.is(Move.IMPALE) ? 1 : steps, teleport);
     }
 
     @Override

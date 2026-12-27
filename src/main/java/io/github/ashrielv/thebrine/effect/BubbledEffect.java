@@ -5,6 +5,7 @@
  */
 package io.github.ashrielv.thebrine.effect;
 
+import net.minecraftforge.event.entity.living.LivingEvent;
 import io.github.ashrielv.thebrine.Content;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -12,10 +13,10 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffectUtil;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.entity.living.LivingBreatheEvent;
-import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.event.entity.living.LivingBreatheEvent;
+import net.minecraftforge.event.entity.living.MobEffectEvent;
 
 /**
  * Stuck in a bubble of water: slow, and drowning twice as fast as under water. Real water washes it off.
@@ -28,15 +29,19 @@ public class BubbledEffect extends MobEffect {
 
     public static void listen(IEventBus bus) {
         bus.addListener(BubbledEffect::onBreathe);
+        bus.addListener((LivingEvent.LivingTickEvent event) -> {
+            LivingEntity entity = event.getEntity();
+            if (!entity.level().isClientSide && entity.hasEffect(Content.BUBBLED.get()) && entity.isInWaterOrBubble()) entity.removeEffect(Content.BUBBLED.get());
+        });
         bus.addListener((MobEffectEvent.Added event) -> show(event.getEntity(), event.getEffectInstance(), true));
         bus.addListener(EventPriority.LOWEST, (MobEffectEvent.Remove event) -> show(event.getEntity(), event.getEffectInstance(), false));
         bus.addListener(EventPriority.LOWEST, (MobEffectEvent.Expired event) -> show(event.getEntity(), event.getEffectInstance(), false));
     }
 
     private static void show(LivingEntity entity, MobEffectInstance effect, boolean bubbled) {
-        if (effect == null || entity.level().isClientSide || !effect.is(Content.BUBBLED) && !effect.is(Content.ALEXS_BUBBLED)) return;
-        if (bubbled) entity.setData(Content.IN_BUBBLE, true);
-        else entity.removeData(Content.IN_BUBBLE);
+        if (effect == null || entity.level().isClientSide || effect.getEffect() != Content.BUBBLED.get() && !(Content.ALEXS_BUBBLED.isPresent() && effect.getEffect() == Content.ALEXS_BUBBLED.get())) return;
+        if (bubbled) Content.IN_BUBBLE.set(entity, true);
+        else Content.IN_BUBBLE.remove(entity);
     }
 
     private static boolean suffocates(LivingEntity entity) {
@@ -45,20 +50,18 @@ public class BubbledEffect extends MobEffect {
     }
 
     private static void onBreathe(LivingBreatheEvent event) {
-        if (!event.getEntity().hasEffect(Content.BUBBLED) || !suffocates(event.getEntity())) return;
+        if (!event.getEntity().hasEffect(Content.BUBBLED.get()) || !suffocates(event.getEntity())) return;
         event.setCanBreathe(false);
         event.setConsumeAirAmount(2);
     }
 
     @Override
-    public boolean applyEffectTick(LivingEntity entity, int amplifier) {
-        if (entity.isInWaterOrBubble()) return false;
+    public void applyEffectTick(LivingEntity entity, int amplifier) {
         if (suffocates(entity)) entity.setDeltaMovement(entity.getDeltaMovement().multiply(0.8, 1, 0.8));
-        return true;
     }
 
     @Override
-    public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
+    public boolean isDurationEffectTick(int duration, int amplifier) {
         return true;
     }
 }

@@ -7,8 +7,8 @@ import io.github.ashrielv.thebrine.pet.Taming;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Blaze;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.event.entity.living.LivingEvent;
 
 /** Away from the heat of the Nether a wild blaze burns down to a Flicker, just as a piglin turns into a zombie there. */
 public final class BlazeCooling {
@@ -19,7 +19,7 @@ public final class BlazeCooling {
     }
 
     public static void listen(IEventBus bus) {
-        bus.addListener((EntityTickEvent.Post event) -> {
+        bus.addListener((LivingEvent.LivingTickEvent event) -> {
             if (event.getEntity() instanceof Blaze blaze && blaze.level() instanceof ServerLevel level && blaze.isAlive()) tick(level, blaze);
         });
     }
@@ -27,11 +27,11 @@ public final class BlazeCooling {
     private static void tick(ServerLevel level, Blaze blaze) {
         Cold.tick(blaze);
         if (!isCooling(blaze)) {
-            blaze.removeData(Content.COOLING);
+            Content.COOLING.remove(blaze);
             return;
         }
-        int ticks = blaze.getData(Content.COOLING) + 1;
-        blaze.setData(Content.COOLING, ticks);
+        int ticks = Content.COOLING.get(blaze) + 1;
+        Content.COOLING.set(blaze, ticks);
         if (ticks > TICKS) Taming.shrink(level, blaze);
     }
 

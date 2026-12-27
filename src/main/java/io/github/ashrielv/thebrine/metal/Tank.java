@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import net.minecraft.util.Mth;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -7,9 +8,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidType;
+import net.minecraftforge.fluids.capability.IFluidHandler;
 
 /** The fluid that a copper blaze carries around. One kind at a time. Buckets and the like can fill and empty it. */
 final class Tank implements IFluidHandler {
@@ -38,7 +39,7 @@ final class Tank implements IFluidHandler {
 
     void set(Fluid fluid, int amount) {
         this.mob.getEntityData().set(this.fluid, BuiltInRegistries.FLUID.getId(fluid));
-        this.mob.getEntityData().set(this.amount, fluid == Fluids.EMPTY ? 0 : Math.clamp(amount, 0, FULL));
+        this.mob.getEntityData().set(this.amount, fluid == Fluids.EMPTY ? 0 : Mth.clamp(amount, 0, FULL));
     }
 
     boolean takes(Fluid fluid) {
@@ -78,12 +79,12 @@ final class Tank implements IFluidHandler {
     /** It would forget everything about a fluid except which one it is. */
     @Override
     public boolean isFluidValid(int tank, FluidStack stack) {
-        return !stack.isEmpty() && stack.isComponentsPatchEmpty();
+        return !stack.isEmpty() && !stack.hasTag();
     }
 
     @Override
     public int fill(FluidStack stack, FluidAction action) {
-        if (!this.isFluidValid(0, stack) || this.amount() > 0 && !stack.is(this.fluid())) return 0;
+        if (!this.isFluidValid(0, stack) || this.amount() > 0 && stack.getFluid() != this.fluid()) return 0;
         int filled = Math.min(stack.getAmount() / UNIT, FULL - this.amount());
         if (filled > 0 && action.execute()) this.set(stack.getFluid(), this.amount() + filled);
         return filled * UNIT;
@@ -91,7 +92,7 @@ final class Tank implements IFluidHandler {
 
     @Override
     public FluidStack drain(FluidStack stack, FluidAction action) {
-        return FluidStack.isSameFluidSameComponents(stack, this.getFluidInTank(0)) ? this.drain(stack.getAmount(), action) : FluidStack.EMPTY;
+        return stack.isFluidEqual(this.getFluidInTank(0)) ? this.drain(stack.getAmount(), action) : FluidStack.EMPTY;
     }
 
     @Override

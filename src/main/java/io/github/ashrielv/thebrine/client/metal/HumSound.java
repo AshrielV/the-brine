@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.client.metal;
 
+import net.minecraft.util.Mth;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.metal.BrassBlaze;
 import io.github.ashrielv.thebrine.metal.Move;
@@ -9,8 +10,8 @@ import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.event.TickEvent;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -29,7 +30,7 @@ public final class HumSound extends AbstractTickableSoundInstance {
     }
 
     public static void listen(IEventBus bus) {
-        bus.addListener((ClientTickEvent.Post event) -> {
+        bus.addListener((TickEvent.ClientTickEvent event) -> {
             Minecraft minecraft = Minecraft.getInstance();
             if (minecraft.level == null) {
                 ALL.clear();
@@ -66,7 +67,7 @@ public final class HumSound extends AbstractTickableSoundInstance {
     @Override
     public void tick() {
         boolean goesOn = hums(this.blaze);
-        this.volume = Math.clamp(this.volume + (goesOn ? 0.3F : -0.25F), 0, 1);
+        this.volume = Mth.clamp(this.volume + (goesOn ? 0.3F : -0.25F), 0, 1);
         if (goesOn) this.follow();
         else if (this.volume <= 0) this.stop();
     }

@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Content;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import java.util.function.Consumer;
@@ -63,7 +64,7 @@ public class NuclearBlast extends Entity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+    protected void defineSynchedData() {
     }
 
     @Override
@@ -81,7 +82,7 @@ public class NuclearBlast extends Entity {
 
     private void burn(ServerLevel level) {
         double max = RADIUS * REACH + 1;
-        DamageSource source = this.damageSources().source(Content.MELTDOWN, this, this.source);
+        DamageSource source = Game.source(this.level(), Content.MELTDOWN, this, this.source);
         for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, new AABB(this.position(), this.position()).inflate(RADIUS * REACH, RADIUS * HEIGHT, RADIUS * REACH))) {
             double far = victim.distanceTo(this), force = (max - far) / max;
             if (force <= 0 || Radiation.isOutOfReach(victim)) continue;

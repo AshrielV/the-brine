@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.pet.Bond;
 import javax.annotation.Nullable;
@@ -49,7 +50,7 @@ public class BronzeCross extends Entity {
         this(Content.BRONZE_CROSS.get(), master.level());
         this.entityData.set(MASTER, master.getId());
         Bond bond = Bond.of(master);
-        if (bond != null) this.setData(Content.BOND, bond);
+        if (bond != null) Content.BOND.set(this, bond);
         this.target = target;
         this.direction = Combat.center(target).subtract(from).normalize();
         this.setPos(from.x, from.y - this.getBbHeight() / 2, from.z);
@@ -58,9 +59,9 @@ public class BronzeCross extends Entity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(BACK, false);
-        builder.define(MASTER, -1);
+    protected void defineSynchedData() {
+        this.entityData.define(BACK, false);
+        this.entityData.define(MASTER, -1);
     }
 
     Vec3 center() {
@@ -117,7 +118,7 @@ public class BronzeCross extends Entity {
         if (hit != null) {
             Vec3 at = nearest <= 0 ? from : from.add(this.direction.scale(Math.sqrt(nearest)));
             // For a shield it matters where it came from.
-            DamageSource source = new DamageSource(this.damageSources().source(Content.POMMEL).typeHolder(), this, master) {
+            DamageSource source = new DamageSource(Game.source(this.level(), Content.POMMEL).typeHolder(), this, master) {
                 @Override
                 public Vec3 getSourcePosition() {
                     return from;
@@ -168,7 +169,7 @@ public class BronzeCross extends Entity {
     }
 
     @Override
-    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {
         this.sent = new Vec3(x, y, z);
     }
 

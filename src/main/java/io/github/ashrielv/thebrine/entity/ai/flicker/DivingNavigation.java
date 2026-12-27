@@ -9,7 +9,7 @@ import net.minecraft.world.level.PathNavigationRegion;
 import net.minecraft.world.level.pathfinder.AmphibiousNodeEvaluator;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.PathFinder;
-import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
 
 /** Like {@link LavaNavigation}, but for one that also swims through water, up and down as well. */
 public class DivingNavigation extends AmphibiousPathNavigation {
@@ -24,19 +24,19 @@ public class DivingNavigation extends AmphibiousPathNavigation {
             @Override
             public void prepare(PathNavigationRegion region, Mob mob) {
                 super.prepare(region, mob);
-                mob.setPathfindingMalus(PathType.WALKABLE, 0);
-                mob.setPathfindingMalus(PathType.WATER_BORDER, 0);
+                mob.setPathfindingMalus(BlockPathTypes.WALKABLE, 0);
+                mob.setPathfindingMalus(BlockPathTypes.WATER_BORDER, 0);
             }
 
             @Override
             public Node getStart() {
-                BlockPos surface = LavaPools.surface(this.currentContext.level(), this.mob.blockPosition(), state -> state.is(Metal.MOLTEN));
+                BlockPos surface = LavaPools.surface(this.level, this.mob.blockPosition(), state -> state.is(Metal.MOLTEN));
                 return surface != null ? this.getStartNode(surface) : super.getStart();
             }
 
             @Override
             protected double getFloorLevel(BlockPos pos) {
-                return this.currentContext.level().getFluidState(pos).is(Metal.MOLTEN) ? pos.getY() : super.getFloorLevel(pos);
+                return this.level.getFluidState(pos).is(Metal.MOLTEN) ? pos.getY() : super.getFloorLevel(pos);
             }
         };
         this.nodeEvaluator.setCanPassDoors(true);

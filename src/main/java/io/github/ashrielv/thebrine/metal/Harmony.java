@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import net.minecraftforge.eventbus.api.Event;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.core.Holder;
@@ -14,8 +15,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.event.entity.living.MobEffectEvent;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -90,7 +91,7 @@ final class Harmony {
     // What they do
 
     /** Regeneration, or the poison that does the same for the undead. */
-    static Holder<MobEffect> cure(LivingEntity friend) {
+    static MobEffect cure(LivingEntity friend) {
         return friend.isInvertedHealAndHarm() ? MobEffects.POISON : MobEffects.REGENERATION;
     }
 
@@ -109,7 +110,7 @@ final class Harmony {
 
     static void listen(IEventBus bus) {
         bus.addListener((MobEffectEvent.Applicable event) -> {
-            if (mending && event.getEffectInstance() != null && event.getEffectInstance().is(MobEffects.POISON)) event.setResult(MobEffectEvent.Applicable.Result.APPLY);
+            if (mending && event.getEffectInstance() != null && event.getEffectInstance().getEffect() == MobEffects.POISON) event.setResult(Event.Result.ALLOW);
         });
     }
 }

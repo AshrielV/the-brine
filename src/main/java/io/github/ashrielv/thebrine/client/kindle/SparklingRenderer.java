@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.client.kindle;
 
+import io.github.ashrielv.thebrine.client.Tint;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.kindle.Sparkling;
@@ -55,7 +56,7 @@ public class SparklingRenderer extends MobRenderer<Sparkling, SparklingRenderer.
         @Override
         public void render(PoseStack poseStack, MultiBufferSource buffers, int light, Sparkling sparkling, float limbSwing, float limbSwingAmount,
                            float partialTick, float age, float headYaw, float headPitch) {
-            if (!sparkling.isInvisible()) this.getParentModel().renderToBuffer(poseStack, buffers.getBuffer(SHINE), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+            if (!sparkling.isInvisible()) Tint.render(this.getParentModel(), poseStack, buffers.getBuffer(SHINE), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, -1);
         }
     }
 

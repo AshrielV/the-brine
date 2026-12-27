@@ -25,7 +25,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.EventHooks;
+import net.minecraftforge.event.ForgeEventFactory;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
@@ -56,8 +56,8 @@ public class WaterBolt extends Projectile {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(BUBBLING, false);
+    protected void defineSynchedData() {
+        this.entityData.define(BUBBLING, false);
     }
 
     public boolean isBubbling() {
@@ -99,7 +99,7 @@ public class WaterBolt extends Projectile {
         this.setPos(this.position().add(movement));
         this.setDeltaMovement(movement.scale(0.9).add(0, -0.07, 0));
         this.growTrail();
-        if (hit.getType() != HitResult.Type.MISS && !EventHooks.onProjectileImpact(this, hit)) this.hitTargetOrDeflectSelf(hit);
+        if (hit.getType() != HitResult.Type.MISS && !ForgeEventFactory.onProjectileImpact(this, hit)) this.onHit(hit);
 
         if (this.dieIn > 0 && --this.dieIn == 0) {
             if (this.level() instanceof ServerLevel level) {

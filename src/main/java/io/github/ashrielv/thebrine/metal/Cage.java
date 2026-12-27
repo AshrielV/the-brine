@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.data.Game;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -126,7 +127,7 @@ final class Cage {
 
     /** The side that needs a wall most: first the one towards somebody, then the one that whoever is in there runs to. The lid comes last. */
     Direction next(Entity whom, Vec3 towards) {
-        Vec3 way = towards.subtract(this.room.getCenter()), run = whom.getKnownMovement().scale(20);
+        Vec3 way = towards.subtract(this.room.getCenter()), run = Game.movement(whom).scale(20);
         boolean first = this.standing() == 0;
         Direction best = null;
         double most = Double.NEGATIVE_INFINITY;

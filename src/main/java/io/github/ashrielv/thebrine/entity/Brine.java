@@ -1,5 +1,8 @@
 package io.github.ashrielv.thebrine.entity;
 
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.MobType;
 import io.github.ashrielv.thebrine.Config;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.entity.ai.AvoidGuardiansGoal;
@@ -50,15 +53,15 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
-import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.object.PlayState;
+import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
@@ -100,8 +103,8 @@ public class Brine extends PathfinderMob implements GeoEntity {
     public Brine(EntityType<? extends Brine> type, Level level) {
         super(type, level);
         this.xpReward = 8;
-        this.setPathfindingMalus(PathType.WATER, 0);
-        this.setPathfindingMalus(PathType.WATER_BORDER, 0);
+        this.setPathfindingMalus(BlockPathTypes.WATER, 0);
+        this.setPathfindingMalus(BlockPathTypes.WATER_BORDER, 0);
         this.moveControl = new SwimControl(this);
     }
 
@@ -112,15 +115,31 @@ public class Brine extends PathfinderMob implements GeoEntity {
 
     public static boolean checkSpawnRules(EntityType<Brine> type, ServerLevelAccessor level, MobSpawnType reason, BlockPos pos, RandomSource random) {
         if (level.getDifficulty() == Difficulty.PEACEFUL) return false;
-        if (MobSpawnType.isSpawner(reason)) return true;
+        if (reason == MobSpawnType.SPAWNER) return true;
         return pos.getY() < level.getSeaLevel() - 5 && level.getFluidState(pos.below()).is(FluidTags.WATER)
                 && random.nextInt(Config.WANDERING_RARITY.get()) == 0;
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(MOVE, (byte) 0);
+    protected float getStandingEyeHeight(Pose pose, EntityDimensions size) {
+        return 1.6F;
+    }
+
+    @Override
+    public boolean canBreatheUnderwater() {
+        return true;
+    }
+
+    /** Tridents that are made for whatever lives in the sea know it when they see it. */
+    @Override
+    public MobType getMobType() {
+        return MobType.WATER;
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(MOVE, (byte) 0);
     }
 
     @Override

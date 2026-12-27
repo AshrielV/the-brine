@@ -25,8 +25,8 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.Map;
 import java.util.Optional;
@@ -49,7 +49,7 @@ public final class PetTests {
 
     /** Gives a pet to someone without all the buckets. */
     private static <T extends Mob> T give(ServerPlayer owner, T pet) {
-        pet.setData(Content.BOND, new Bond(owner.getUUID(), Bond.Order.FOLLOW, pet.blockPosition(), 0, Optional.empty()));
+        Content.BOND.set(pet, new Bond(owner.getUUID(), Bond.Order.FOLLOW, pet.blockPosition(), 0, Optional.empty()));
         return pet;
     }
 
@@ -83,7 +83,7 @@ public final class PetTests {
         ServerPlayer owner = sea.player(8, YARD, 0);
         Husk victim = dummy(sea, 10.5, 0, 200);
         MetalFlicker silver = give(owner, flicker(sea, Metal.SILVER, 0, 0));
-        MetalBlaze lead = give(owner, blaze(sea, Metal.LEAD, 1, 0));
+        MetalBlaze lead = give(owner, blaze(sea, Metal.LEAD, -3, 0));
         MetalFlicker glob = give(owner, flicker(sea, Metal.LEAD, -1, 0));
         Map<Class<? extends Projectile>, Mob> pets = Map.of(SilverSpike.class, silver, HurledRod.class, lead, MoltenGlob.class, glob);
         int[] gone = {0, 0};
@@ -213,7 +213,7 @@ public final class PetTests {
         sea.yard(YARD_SIZE, 60, 60, 0, 0);
         ServerPlayer stranger = sea.player(4, YARD, 0);
         MetalFlicker pet = sea.add(Content.flicker(Metal.GOLD), 0, YARD, 0);
-        pet.setData(Content.BOND, new Bond(UUID.randomUUID(), Bond.Order.STAY, pet.blockPosition(), 0, Optional.empty()));
+        Content.BOND.set(pet, new Bond(UUID.randomUUID(), Bond.Order.STAY, pet.blockPosition(), 0, Optional.empty()));
         sea.run(100, tick -> {
             var server = sea.level.getServer();
             boolean pvp = server.isPvpAllowed();

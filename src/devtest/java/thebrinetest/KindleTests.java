@@ -26,8 +26,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -264,7 +264,7 @@ public final class KindleTests {
                 player.interactOn(scorchling, InteractionHand.MAIN_HAND);
                 kindle[0] = all(sea, Kindle.class).get(0);
                 helper.assertTrue(!scorchling.isAlive() && player.getMainHandItem().getDamageValue() == 1, "not lit");
-                Bond bond = kindle[0].getData(Content.BOND);
+                Bond bond = Content.BOND.get(kindle[0]);
                 helper.assertTrue(bond.owner().equals(player.getUUID()) && bond.order() == Bond.Order.FOLLOW, "does not belong to the player");
                 hold(player, ItemStack.EMPTY);
                 return false;
@@ -274,9 +274,9 @@ public final class KindleTests {
             if (tick == 40) {
                 // Nobody else can tell it what to do.
                 other.interactOn(pet, InteractionHand.MAIN_HAND);
-                helper.assertTrue(pet.getData(Content.BOND).order() == Bond.Order.FOLLOW, "listens to anybody");
+                helper.assertTrue(Content.BOND.get(pet).order() == Bond.Order.FOLLOW, "listens to anybody");
                 player.interactOn(pet, InteractionHand.MAIN_HAND);
-                helper.assertTrue(pet.getData(Content.BOND).order() == Bond.Order.STAY, "does not stay");
+                helper.assertTrue(Content.BOND.get(pet).order() == Bond.Order.STAY, "does not stay");
                 sea.put(player, 0, YARD, 12);
             }
             if (tick < 140) {
@@ -315,7 +315,7 @@ public final class KindleTests {
                 return false;
             }
             Flicker flicker = all(sea, Flicker.class).get(0);
-            helper.assertTrue(!flicker.isWild() && flicker.getData(Content.BOND).owner().equals(player.getUUID()), "it has forgotten its owner");
+            helper.assertTrue(!flicker.isWild() && Content.BOND.get(flicker).owner().equals(player.getUUID()), "it has forgotten its owner");
             return true;
         });
     }

@@ -1,5 +1,6 @@
 package thebrinetest;
 
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.metal.ConstantanBlaze;
 import io.github.ashrielv.thebrine.metal.ConstantanFlicker;
@@ -28,8 +29,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -49,7 +50,7 @@ public final class ConstantanTests {
     }
 
     private static <T extends Mob> T own(ServerPlayer owner, T mob) {
-        mob.setData(Content.BOND, new Bond(owner.getUUID(), Bond.Order.WANDER, mob.blockPosition(), 0, Optional.empty()));
+        Content.BOND.set(mob, new Bond(owner.getUUID(), Bond.Order.WANDER, mob.blockPosition(), 0, Optional.empty()));
         return mob;
     }
 
@@ -190,7 +191,7 @@ public final class ConstantanTests {
                 foe.setNoAi(true);
                 wolf.discard();
                 for (int i = 0; i < 2; i++) {
-                    Arrow arrow = arrows[i] = new Arrow(sea.level, i == 0 ? owner : foe, new ItemStack(Items.ARROW), null);
+                    Arrow arrow = arrows[i] = new Arrow(sea.level, i == 0 ? owner : foe);
                     arrow.setPos(sea.origin.add(i == 0 ? 4 : -2.5, YARD + 1.6, 0));
                     arrow.setNoGravity(true);
                     arrow.shoot(i == 0 ? -1 : 1, 0, 0, 1.2F, 0);
@@ -228,7 +229,7 @@ public final class ConstantanTests {
                 shield.hurt(sources.lightningBolt(), 50);
                 shield.hurt(sources.onFire(), 50);
                 shield.hurt(sources.lava(), 50);
-                shield.hurt(sources.source(Content.SHOCK, player), 50);
+                shield.hurt(Game.source(sea.level, Content.SHOCK, player), 50);
                 helper.assertTrue(shield.health() == 20, "fire or lightning hurt it: " + shield.health());
                 // Through the shield, as those with long arms would do it.
                 flicker.hurt(sources.playerAttack(player), 12);
@@ -344,7 +345,7 @@ public final class ConstantanTests {
                 if (!(golem.getVehicle() instanceof ForceField lid) || blaze.moves().ticks() != 5) return false;
                 var sources = sea.level.damageSources();
                 ForceField wall = fields(sea).stream().filter(field -> field != lid).findFirst().orElseThrow();
-                wall.hurt(sources.source(Content.SCORCH, golem), 100);
+                wall.hurt(Game.source(sea.level, Content.SCORCH, golem), 100);
                 wall.hurt(sources.mobAttack(golem), 9);
                 helper.assertTrue(wall.stands() && golem.isPassenger(), "broke too early");
                 wall.hurt(sources.mobAttack(golem), 1);

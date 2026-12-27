@@ -1,5 +1,7 @@
 package io.github.ashrielv.thebrine.kindle;
 
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.Pose;
 import io.github.ashrielv.thebrine.Config;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.entity.ai.flicker.LavaNavigation;
@@ -45,7 +47,7 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -73,10 +75,10 @@ public class Scorchling extends PathfinderMob {
     public Scorchling(EntityType<? extends Scorchling> type, Level level) {
         super(type, level);
         this.xpReward = 1;
-        this.setPathfindingMalus(PathType.WATER, -1);
-        this.setPathfindingMalus(PathType.LAVA, 0);
-        this.setPathfindingMalus(PathType.DANGER_FIRE, 0);
-        this.setPathfindingMalus(PathType.DAMAGE_FIRE, 0);
+        this.setPathfindingMalus(BlockPathTypes.WATER, -1);
+        this.setPathfindingMalus(BlockPathTypes.LAVA, 0);
+        this.setPathfindingMalus(BlockPathTypes.DANGER_FIRE, 0);
+        this.setPathfindingMalus(BlockPathTypes.DAMAGE_FIRE, 0);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -85,16 +87,21 @@ public class Scorchling extends PathfinderMob {
 
     /** On natural stone, well below the surface. */
     public static boolean checkSpawnRules(EntityType<Scorchling> type, ServerLevelAccessor level, MobSpawnType reason, BlockPos pos, RandomSource random) {
-        if (MobSpawnType.isSpawner(reason)) return true;
+        if (reason == MobSpawnType.SPAWNER) return true;
         return random.nextInt(Config.SCORCHLING_RARITY.get()) == 0 && level.getBlockState(pos.below()).is(BlockTags.BASE_STONE_OVERWORLD) && !level.canSeeSky(pos)
                 && pos.getY() < level.getHeight(Heightmap.Types.WORLD_SURFACE, pos.getX(), pos.getZ()) - DEPTH
                 && level.getEntitiesOfClass(Scorchling.class, new AABB(pos).inflate(SPACING)).isEmpty();
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(WARMTH, 0);
+    protected float getStandingEyeHeight(Pose pose, EntityDimensions size) {
+        return 0.38F;
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(WARMTH, 0);
     }
 
     /** How close it is to burning, from 0 to 1. */
@@ -222,8 +229,8 @@ public class Scorchling extends PathfinderMob {
         if (!(this.level() instanceof ServerLevel level)) return InteractionResult.CONSUME;
         level.playSound(null, this.getX(), this.getY(), this.getZ(), stack.isDamageableItem() ? SoundEvents.FLINTANDSTEEL_USE : SoundEvents.FIRECHARGE_USE, this.getSoundSource(), 1, this.random.nextFloat() * 0.4F + 0.8F);
         if (Kindling.light(level, this, player) == null) return InteractionResult.PASS;
-        if (stack.isDamageableItem()) stack.hurtAndBreak(1, player, getSlotForHand(hand));
-        else stack.consume(1, player);
+        if (stack.isDamageableItem()) stack.hurtAndBreak(1, player, holder -> holder.broadcastBreakEvent(hand));
+        else if (!player.getAbilities().instabuild) stack.shrink(1);
         if (player instanceof ServerPlayer) player.awardStat(net.minecraft.stats.Stats.ITEM_USED.get(stack.getItem()));
         return InteractionResult.SUCCESS;
     }

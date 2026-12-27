@@ -1,5 +1,8 @@
 package io.github.ashrielv.thebrine.kindle;
 
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.Pose;
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Config;
 import io.github.ashrielv.thebrine.Content;
 import net.minecraft.core.BlockPos;
@@ -28,10 +31,10 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.BaseFireBlock;
-import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.EventHooks;
+import net.minecraftforge.event.ForgeEventFactory;
 
 import java.util.EnumSet;
 
@@ -48,9 +51,9 @@ public class Sparkling extends Monster {
     public Sparkling(EntityType<? extends Sparkling> type, Level level) {
         super(type, level);
         this.xpReward = 1;
-        this.setPathfindingMalus(PathType.WATER, -1);
-        this.setPathfindingMalus(PathType.DANGER_FIRE, 0);
-        this.setPathfindingMalus(PathType.DAMAGE_FIRE, 0);
+        this.setPathfindingMalus(BlockPathTypes.WATER, -1);
+        this.setPathfindingMalus(BlockPathTypes.DANGER_FIRE, 0);
+        this.setPathfindingMalus(BlockPathTypes.DAMAGE_FIRE, 0);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -60,7 +63,7 @@ public class Sparkling extends Monster {
     /** Called whenever a fire block takes its turn, which is every two seconds or so. */
     public static void tryToSpawn(ServerLevel level, BlockPos fire, RandomSource random) {
         if (random.nextInt(Config.SPARKLING_RARITY.get()) != 0 || level.getDifficulty() == Difficulty.PEACEFUL || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) return;
-        Vec3 at = fire.getBottomCenter();
+        Vec3 at = Vec3.atBottomCenterOf(fire);
         if (!level.hasNearbyAlivePlayer(at.x, at.y, at.z, WITNESS) || !level.getEntitiesOfClass(Sparkling.class, new AABB(fire).inflate(SPACING)).isEmpty()) return;
         spawn(level, at, random);
     }
@@ -69,11 +72,16 @@ public class Sparkling extends Monster {
         Sparkling sparkling = Content.SPARKLING.get().create(level);
         if (sparkling == null) return;
         sparkling.moveTo(at.x, at.y, at.z, random.nextFloat() * 360, 0);
-        if (!EventHooks.checkSpawnPosition(sparkling, level, MobSpawnType.NATURAL)) return;
-        EventHooks.finalizeMobSpawn(sparkling, level, level.getCurrentDifficultyAt(sparkling.blockPosition()), MobSpawnType.NATURAL, null);
+        if (!ForgeEventFactory.checkSpawnPosition(sparkling, level, MobSpawnType.NATURAL)) return;
+        Game.finalizeSpawn(sparkling, level, MobSpawnType.NATURAL);
         level.addFreshEntityWithPassengers(sparkling);
         sparkling.sparks(level, 6);
         sparkling.playSound(Content.SPARKLING_AMBIENT.get(), 0.6F, 1.2F);
+    }
+
+    @Override
+    protected float getStandingEyeHeight(Pose pose, EntityDimensions size) {
+        return 0.12F;
     }
 
     @Override
@@ -140,14 +148,14 @@ public class Sparkling extends Monster {
         if (!(this.level() instanceof ServerLevel level) || this.isRemoved()) return;
         if (target instanceof Scorchling scorchling) {
             if (Kindling.light(level, scorchling, null) == null) return;
-        } else if (!this.setFire(level, target.blockPosition()) && !this.setFire(level, this.blockPosition())) target.igniteForSeconds(3);
+        } else if (!this.setFire(level, target.blockPosition()) && !this.setFire(level, this.blockPosition())) target.setSecondsOnFire(3);
         this.sparks(level, 12);
         this.playSound(Content.SPARKLING_IGNITE.get(), 1, 0.9F + this.random.nextFloat() * 0.2F);
         this.discard();
     }
 
     private boolean setFire(ServerLevel level, BlockPos pos) {
-        if (!EventHooks.canEntityGrief(level, this) || !BaseFireBlock.canBePlacedAt(level, pos, Direction.UP)) return false;
+        if (!ForgeEventFactory.getMobGriefingEvent(level, this) || !BaseFireBlock.canBePlacedAt(level, pos, Direction.UP)) return false;
         return level.setBlockAndUpdate(pos, BaseFireBlock.getState(level, pos));
     }
 

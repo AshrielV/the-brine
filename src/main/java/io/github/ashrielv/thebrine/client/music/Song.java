@@ -1,11 +1,11 @@
 package io.github.ashrielv.thebrine.client.music;
 
+import com.mojang.blaze3d.audio.OggAudioStream;
 import com.mojang.logging.LogUtils;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.Sound;
 import net.minecraft.client.resources.sounds.SoundInstance;
-import net.minecraft.client.sounds.JOrbisAudioStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.JukeboxBlock;
@@ -66,14 +66,14 @@ final class Song {
 
     private static CompletableFuture<Rhythm> listen(ResourceLocation path) {
         return CompletableFuture.supplyAsync(() -> {
-            try (MonoSource music = new MonoSource(new JOrbisAudioStream(Minecraft.getInstance().getResourceManager().open(path)))) {
+            try (MonoSource music = new MonoSource(new OggAudioStream(Minecraft.getInstance().getResourceManager().open(path)))) {
                 return Rhythm.of(music);
             } catch (Exception e) {
                 // Music that is not in any resource pack, for example. They still nod, only not to the beat.
                 LOGGER.debug("Cannot find the beat of {}", path, e);
                 return Rhythm.PLAIN;
             }
-        }, Util.nonCriticalIoPool());
+        }, Util.ioPool());
     }
 
     boolean isOver(Minecraft minecraft) {

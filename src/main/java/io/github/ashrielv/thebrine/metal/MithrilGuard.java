@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.data.Deflection;
 import io.github.ashrielv.thebrine.Content;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -12,7 +13,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.entity.projectile.ProjectileDeflection;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
@@ -101,15 +101,15 @@ public final class MithrilGuard {
         return new Vec3(this.mob.getX() + Mth.cos(around) * reach, Mth.clamp(height, this.mob.getY(0.45), this.mob.getY(0.85)), this.mob.getZ() + Mth.sin(around) * reach);
     }
 
-    /** For {@link Entity#deflection}: sends back what hits it, or returns null if that is not for the guard to stop. */
+    /** For {@link Deflection.Fencer}: sends back what hits it, or returns null if that is not for the guard to stop. */
     @Nullable
-    ProjectileDeflection deflect(Projectile shot) {
+    Deflection deflect(Projectile shot) {
         if (!((MithrilMob) this.mob).isGuarding() || !Combat.isThreat(this.mob, shot)) return null;
         if (this.mob.level() instanceof ServerLevel level && shot != this.last) {
             this.last = shot;
             this.beat(level, shot.position().subtract(shot.getDeltaMovement()));
         }
-        return ProjectileDeflection.REVERSE;
+        return Deflection.REVERSE;
     }
 
     /** Somebody has got through. */

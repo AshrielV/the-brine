@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.client.metal;
 
+import io.github.ashrielv.thebrine.client.Tint;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.ashrielv.thebrine.entity.Flicker;
@@ -98,8 +99,8 @@ class MetalModel<T extends LivingEntity & MetalMob> extends EntityModel<T> {
     }
 
     @Override
-    public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int light, int overlay, int color) {
-        this.draw(poseStack, buffer, light, overlay, color, Pass.NORMAL);
+    public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int light, int overlay, float red, float green, float blue, float alpha) {
+        this.draw(poseStack, buffer, light, overlay, Tint.color(alpha, red, green, blue), Pass.NORMAL);
     }
 
     void draw(PoseStack poseStack, VertexConsumer buffer, int light, int overlay, int color, Pass pass) {
@@ -120,8 +121,8 @@ class MetalModel<T extends LivingEntity & MetalMob> extends EntityModel<T> {
             // Just enough for what lies on top not to flicker.
             float size = part.size * (pass == Pass.NORMAL ? 1 : 1.004F);
             poseStack.scale(size, size * part.stretch, size);
-            (i == this.pose.rods ? this.head : this.rods[i % DESIGNS]).render(poseStack, buffer, light, overlay,
-                    FastColor.ARGB32.color((int) (Mth.clamp(alpha, 0, 1) * FastColor.ARGB32.alpha(color)), color));
+            Tint.render(i == this.pose.rods ? this.head : this.rods[i % DESIGNS], poseStack, buffer, light, overlay,
+                    Tint.color((int) (Mth.clamp(alpha, 0, 1) * FastColor.ARGB32.alpha(color)), color));
             poseStack.popPose();
         }
     }

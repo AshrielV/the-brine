@@ -31,7 +31,7 @@ public class StayGoal extends Goal {
 
     @Override
     public void tick() {
-        Vec3 post = Bond.of(this.mob).post().getBottomCenter();
+        Vec3 post = Vec3.atBottomCenterOf(Bond.of(this.mob).post());
         if (post.subtract(this.mob.position()).horizontalDistance() < CLOSE_ENOUGH) this.mob.getNavigation().stop();
         else if (--this.nextPath <= 0) {
             this.nextPath = this.adjustedTickDelay(20);

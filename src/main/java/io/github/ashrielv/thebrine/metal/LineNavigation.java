@@ -6,7 +6,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.Path;
-import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
@@ -45,8 +45,17 @@ final class LineNavigation extends LavaNavigation {
         return new Vec3(node.x + 0.5, node.y, node.z + 0.5);
     }
 
+    /** Forge measures from beside the middle of a block here, so that anybody this narrow would be done before the end of a line. */
     @Override
-    public boolean canCutCorner(PathType type) {
+    protected void followThePath() {
+        this.maxDistanceToWaypoint = 0.75F - this.mob.getBbWidth() / 2;
+        Vec3 off = this.path.getNextEntityPos(this.mob).subtract(this.mob.position());
+        if (Math.abs(off.x) <= this.maxDistanceToWaypoint && Math.abs(off.z) <= this.maxDistanceToWaypoint && Math.abs(off.y) < 1) this.path.advance();
+        this.doStuckDetection(this.getTempMobPos());
+    }
+
+    @Override
+    public boolean canCutCorner(BlockPathTypes type) {
         return false;
     }
 

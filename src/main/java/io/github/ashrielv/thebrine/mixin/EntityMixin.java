@@ -1,5 +1,9 @@
 package io.github.ashrielv.thebrine.mixin;
 
+import org.spongepowered.asm.mixin.Unique;
+import org.jetbrains.annotations.Nullable;
+import net.minecraft.nbt.CompoundTag;
+import io.github.ashrielv.thebrine.data.Attached;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import io.github.ashrielv.thebrine.metal.Drench;
 import io.github.ashrielv.thebrine.metal.ForceField;
@@ -10,7 +14,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
-import net.neoforged.neoforge.fluids.FluidType;
+import net.minecraftforge.fluids.FluidType;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -20,14 +24,41 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Whoever is drenched is in that fluid, as far as the game is concerned. */
 @Mixin(Entity.class)
-abstract class EntityMixin {
+abstract class EntityMixin implements Attached.Holder {
+    @Unique
+    @Nullable
+    private Attached theBrine$attached;
+
+    @Override
+    @Nullable
+    public Attached theBrine$attached(boolean needed) {
+        if (this.theBrine$attached == null && needed) this.theBrine$attached = new Attached();
+        return this.theBrine$attached;
+    }
+
+    @Override
+    public void theBrine$attach(@Nullable Attached attached) {
+        this.theBrine$attached = attached;
+    }
+
+    @Inject(method = "saveWithoutId", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;addAdditionalSaveData(Lnet/minecraft/nbt/CompoundTag;)V"))
+    private void theBrine$save(CompoundTag tag, CallbackInfoReturnable<CompoundTag> info) {
+        Attached.save(this, tag);
+    }
+
+    /** First of all, as everything else that gets loaded may ask for it. */
+    @Inject(method = "load", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;readAdditionalSaveData(Lnet/minecraft/nbt/CompoundTag;)V"))
+    private void theBrine$load(CompoundTag tag, CallbackInfo info) {
+        Attached.load(this, tag);
+    }
+
     @Shadow
     private Level level;
 
-    @Shadow
+    @Shadow(remap = false)
     protected abstract void setFluidTypeHeight(FluidType type, double height);
 
-    @Shadow
+    @Shadow(remap = false)
     public abstract double getFluidTypeHeight(FluidType type);
 
     @Shadow
@@ -50,7 +81,7 @@ abstract class EntityMixin {
 
     /** The game has just measured how deep they are in every fluid around them. Everything else follows from that: burning, going out, getting hurt by water. */
     @Inject(method = "updateFluidHeightAndDoFluidPushing(Lnet/minecraft/tags/TagKey;D)Z",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;updateFluidHeightAndDoFluidPushing()V", shift = At.Shift.AFTER))
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;updateFluidHeightAndDoFluidPushing()V", remap = false, shift = At.Shift.AFTER))
     private void theBrine$standInStream(TagKey<Fluid> tag, double scale, CallbackInfoReturnable<Boolean> info) {
         FluidState drenched = Drench.on((Entity) (Object) this);
         if (drenched == null || drenched.getFluidType().isAir()) return;
@@ -59,7 +90,7 @@ abstract class EntityMixin {
     }
 
     /** Many fluids do what they do in the way blocks do it to those inside of them. */
-    @Inject(method = "tryCheckInsideBlocks", at = @At("TAIL"))
+    @Inject(method = "checkInsideBlocks", at = @At("TAIL"))
     private void theBrine$touchStream(CallbackInfo info) {
         FluidState drenched = Drench.on((Entity) (Object) this);
         if (drenched == null || !this.isAlive()) return;

@@ -14,7 +14,7 @@ import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.fml.ModList;
+import net.minecraftforge.fml.ModList;
 import org.slf4j.Logger;
 
 /** The bomb and the sirens of Alex's Caves. It has no API for either, so this asks for the methods by their names, and does without them if they are not there any more. */
@@ -29,7 +29,7 @@ public final class AlexsCaves {
     }
 
     private static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath("alexscaves", path);
+        return new ResourceLocation("alexscaves", path);
     }
 
     /**

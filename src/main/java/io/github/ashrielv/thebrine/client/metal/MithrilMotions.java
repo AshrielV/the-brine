@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.client.metal;
 
+import net.minecraftforge.event.TickEvent;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.MetalBlaze;
@@ -13,7 +14,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -371,10 +371,11 @@ public final class MithrilMotions {
     }
 
     /** While it lifts somebody, all they get to see is its face. */
-    public static void holdHead(RenderFrameEvent.Pre event) {
+    public static void holdHead(TickEvent.RenderTickEvent event) {
+        if (event.phase != TickEvent.Phase.START) return;
         var player = Minecraft.getInstance().player;
         if (player == null || !(player.getVehicle() instanceof MithrilBlaze blaze) || !blaze.moves().is(Move.IMPALE) || blaze.moves().phase() != 1) return;
-        float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(true);
+        float partialTick = event.renderTickTime;
         Vec3 way = blaze.getEyePosition(partialTick).subtract(player.getEyePosition(partialTick));
         float yaw = (float) Math.toDegrees(Math.atan2(way.z, way.x)) - 90, pitch = (float) -Math.toDegrees(Math.atan2(way.y, way.horizontalDistance()));
         yaw = player.getYRot() + Mth.wrapDegrees(yaw - player.getYRot());

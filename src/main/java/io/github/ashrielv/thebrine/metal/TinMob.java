@@ -55,7 +55,7 @@ public interface TinMob extends MetalMob, RodHome {
             Footwork.flee(mob, enemy.position(), speed);
             return;
         }
-        Vec3 refuge = bond.order() == Bond.Order.FOLLOW ? owner.position() : bond.post().getBottomCenter();
+        Vec3 refuge = bond.order() == Bond.Order.FOLLOW ? owner.position() : Vec3.atBottomCenterOf(bond.post());
         if (mob.tickCount % 5 != 0) return;
         Vec3 behind = refuge.subtract(enemy.position()).multiply(1, 0, 1).normalize().scale(LEASH / 2);
         Vec3 to = refuge.add(behind.yRot((mob.getRandom().nextFloat() - 0.5F) * 1.6F));

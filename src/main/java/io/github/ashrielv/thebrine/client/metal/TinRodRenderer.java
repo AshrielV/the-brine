@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.client.metal;
 
+import io.github.ashrielv.thebrine.client.Tint;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.metal.Metal;
@@ -14,7 +15,6 @@ import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -72,10 +72,10 @@ public class TinRodRenderer extends EntityRenderer<TinRod> {
         rod.render(poseStack, buffers.getBuffer(RenderType.entityCutoutNoCull(textures[0])), light, overlay);
         if (heat > 0.02F) {
             poseStack.scale(1.01F, 1.01F, 1.01F);
-            rod.render(poseStack, buffers.getBuffer(RenderType.entityTranslucentEmissive(textures[1])), LightTexture.FULL_BRIGHT, overlay, FastColor.ARGB32.color((int) (heat * 255), -1));
+            Tint.render(rod, poseStack, buffers.getBuffer(RenderType.entityTranslucentEmissive(textures[1])), LightTexture.FULL_BRIGHT, overlay, Tint.color((int) (heat * 255), -1));
         }
         Rainbow.paint(entity.master(), partialTick, poseStack, buffers, rod, heat);
-        if (!entity.isOfBlaze()) rod.render(poseStack, buffers.getBuffer(RenderType.eyes(textures[2])), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFC0C0C0);
+        if (!entity.isOfBlaze()) Tint.render(rod, poseStack, buffers.getBuffer(RenderType.eyes(textures[2])), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFC0C0C0);
         poseStack.popPose();
 
         if (!entity.load().isEmpty()) {

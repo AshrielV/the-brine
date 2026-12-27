@@ -1,0 +1,35 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "the_brine:oxidized_copper_pile",
+          "functions": [
+            {
+              "function": "minecraft:copy_nbt",
+              "source": "block_entity",
+              "ops": [
+                {
+                  "source": "Remains",
+                  "target": "BlockEntityTag.Remains",
+                  "op": "replace"
+                }
+              ]
+            },
+            {
+              "function": "minecraft:copy_state",
+              "block": "the_brine:oxidized_copper_pile",
+              "properties": [
+                "blaze"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "random_sequence": "the_brine:blocks/oxidized_copper_pile"
+}

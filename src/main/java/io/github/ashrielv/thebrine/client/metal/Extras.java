@@ -52,44 +52,40 @@ final class Extras {
     static void render(LivingEntity mob, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
         float age = mob.tickCount + partialTick;
         NickelMotions.sparkle(mob, partialTick, poseStack, buffers);
-        switch (mob) {
-            case LeadFlicker lead -> {
-                trails(poseStack, buffers, lead.spinner(), LeadFlicker.ARMS, LeadFlicker.armRadius(lead.spinner().pace()) * 0.875F / 16, 0.79F, partialTick);
-                if (lead.moves().is(Move.LOB) && lead.moves().ticks() < LeadFlicker.LOB) gather(lead, partialTick, poseStack, buffers);
-            }
-            case LeadBlaze lead -> trails(poseStack, buffers, lead.spinner(), LeadBlaze.ARMS, LeadBlaze.armRadius(lead.spinner().pace()) / 16, 0.85F, partialTick);
-            case PlatinumFlicker platinum -> beam(platinum, partialTick, age, poseStack, buffers);
-            case PlatinumBlaze platinum -> beam(platinum, partialTick, age, poseStack, buffers);
-            case GoldFlicker gold -> mote(gold, partialTick, age, poseStack, buffers);
-            case GoldBlaze gold -> GoldenFire.render(gold, partialTick, age, poseStack, buffers);
-            case DawnstoneFlicker dawnstone -> barrels(dawnstone, partialTick, age, poseStack, buffers);
-            case DawnstoneBlaze dawnstone -> rifle(dawnstone, partialTick, age, poseStack, buffers);
-            case SilverFlicker silver -> arrow(silver, partialTick, poseStack, buffers);
-            case SilverBlaze silver -> halo(silver, partialTick, poseStack, buffers);
-            case CopperFlicker copper -> Liquid.streak(copper, copper.getBbHeight() / 2, partialTick, poseStack, buffers);
-            case CopperBlaze copper -> Liquid.render(copper, partialTick, age, poseStack, buffers);
-            case TinBlaze tin -> shriek(tin, partialTick, poseStack, buffers);
-            case ZincFlicker zinc -> ward(zinc, partialTick, poseStack, buffers);
-            case ZincBlaze zinc -> cage(zinc, partialTick, age, poseStack, buffers);
-            case AluminumFlicker aluminum -> fan(aluminum, partialTick, poseStack, buffers);
-            case AluminumBlaze aluminum -> rotor(aluminum, partialTick, poseStack, buffers);
-            case ElectrumFlicker electrum -> ElectrumMotions.extras(electrum, partialTick, poseStack, buffers);
-            case ElectrumBlaze electrum -> ElectrumMotions.extras(electrum, partialTick, poseStack, buffers);
-            case NickelBlaze nickel -> NickelMotions.extras(nickel, partialTick, poseStack, buffers);
-            case BronzeFlicker bronze -> BronzeMotions.extras(bronze, partialTick, poseStack, buffers);
-            case BronzeBlaze bronze -> BronzeMotions.extras(bronze, partialTick, poseStack, buffers);
-            case BrassFlicker brass -> BrassMotions.extras(brass, partialTick, poseStack, buffers);
-            case BrassBlaze brass -> BrassMotions.extras(brass, partialTick, poseStack, buffers);
-            case MithrilFlicker mithril -> MithrilMotions.extras(mithril, partialTick, poseStack, buffers);
-            case MithrilBlaze mithril -> MithrilMotions.extras(mithril, partialTick, poseStack, buffers);
-            case UraniumFlicker uranium -> UraniumMotions.extras(uranium, partialTick, poseStack, buffers);
-            case UraniumBlaze uranium -> UraniumMotions.extras(uranium, partialTick, age, poseStack, buffers);
-            case InvarFlicker invar -> InvarMotions.extras(invar, partialTick, age, poseStack, buffers);
-            case InvarBlaze invar -> InvarMotions.extras(invar, partialTick, age, poseStack, buffers);
-            case ConstantanBlaze constantan -> ConstantanMotions.extras(constantan, partialTick, poseStack, buffers);
-            default -> {
-            }
+        if (mob instanceof LeadFlicker lead) {
+            trails(poseStack, buffers, lead.spinner(), LeadFlicker.ARMS, LeadFlicker.armRadius(lead.spinner().pace()) * 0.875F / 16, 0.79F, partialTick);
+            if (lead.moves().is(Move.LOB) && lead.moves().ticks() < LeadFlicker.LOB) gather(lead, partialTick, poseStack, buffers);
         }
+        else if (mob instanceof LeadBlaze lead) trails(poseStack, buffers, lead.spinner(), LeadBlaze.ARMS, LeadBlaze.armRadius(lead.spinner().pace()) / 16, 0.85F, partialTick);
+        else if (mob instanceof PlatinumFlicker platinum) beam(platinum, partialTick, age, poseStack, buffers);
+        else if (mob instanceof PlatinumBlaze platinum) beam(platinum, partialTick, age, poseStack, buffers);
+        else if (mob instanceof GoldFlicker gold) mote(gold, partialTick, age, poseStack, buffers);
+        else if (mob instanceof GoldBlaze gold) GoldenFire.render(gold, partialTick, age, poseStack, buffers);
+        else if (mob instanceof DawnstoneFlicker dawnstone) barrels(dawnstone, partialTick, age, poseStack, buffers);
+        else if (mob instanceof DawnstoneBlaze dawnstone) rifle(dawnstone, partialTick, age, poseStack, buffers);
+        else if (mob instanceof SilverFlicker silver) arrow(silver, partialTick, poseStack, buffers);
+        else if (mob instanceof SilverBlaze silver) halo(silver, partialTick, poseStack, buffers);
+        else if (mob instanceof CopperFlicker copper) Liquid.streak(copper, copper.getBbHeight() / 2, partialTick, poseStack, buffers);
+        else if (mob instanceof CopperBlaze copper) Liquid.render(copper, partialTick, age, poseStack, buffers);
+        else if (mob instanceof TinBlaze tin) shriek(tin, partialTick, poseStack, buffers);
+        else if (mob instanceof ZincFlicker zinc) ward(zinc, partialTick, poseStack, buffers);
+        else if (mob instanceof ZincBlaze zinc) cage(zinc, partialTick, age, poseStack, buffers);
+        else if (mob instanceof AluminumFlicker aluminum) fan(aluminum, partialTick, poseStack, buffers);
+        else if (mob instanceof AluminumBlaze aluminum) rotor(aluminum, partialTick, poseStack, buffers);
+        else if (mob instanceof ElectrumFlicker electrum) ElectrumMotions.extras(electrum, partialTick, poseStack, buffers);
+        else if (mob instanceof ElectrumBlaze electrum) ElectrumMotions.extras(electrum, partialTick, poseStack, buffers);
+        else if (mob instanceof NickelBlaze nickel) NickelMotions.extras(nickel, partialTick, poseStack, buffers);
+        else if (mob instanceof BronzeFlicker bronze) BronzeMotions.extras(bronze, partialTick, poseStack, buffers);
+        else if (mob instanceof BronzeBlaze bronze) BronzeMotions.extras(bronze, partialTick, poseStack, buffers);
+        else if (mob instanceof BrassFlicker brass) BrassMotions.extras(brass, partialTick, poseStack, buffers);
+        else if (mob instanceof BrassBlaze brass) BrassMotions.extras(brass, partialTick, poseStack, buffers);
+        else if (mob instanceof MithrilFlicker mithril) MithrilMotions.extras(mithril, partialTick, poseStack, buffers);
+        else if (mob instanceof MithrilBlaze mithril) MithrilMotions.extras(mithril, partialTick, poseStack, buffers);
+        else if (mob instanceof UraniumFlicker uranium) UraniumMotions.extras(uranium, partialTick, poseStack, buffers);
+        else if (mob instanceof UraniumBlaze uranium) UraniumMotions.extras(uranium, partialTick, age, poseStack, buffers);
+        else if (mob instanceof InvarFlicker invar) InvarMotions.extras(invar, partialTick, age, poseStack, buffers);
+        else if (mob instanceof InvarBlaze invar) InvarMotions.extras(invar, partialTick, age, poseStack, buffers);
+        else if (mob instanceof ConstantanBlaze constantan) ConstantanMotions.extras(constantan, partialTick, poseStack, buffers);
     }
 
     private static Vec3 eyes(LivingEntity mob, float height, double ahead, float partialTick) {

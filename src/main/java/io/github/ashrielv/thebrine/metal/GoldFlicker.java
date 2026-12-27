@@ -52,7 +52,7 @@ public class GoldFlicker extends MetalFlicker {
     protected void serverTick(ServerLevel level) {
         super.serverTick(level);
         // Looks after its owner without being told, also when there is no fight.
-        if (this.getTarget() == null && this.tickCount % 20 == 0 && this.isReady() && Bond.owner(this) instanceof Player owner
+        if (this.getTarget() == null && this.tickCount % 20 == 0 && this.isReady() && (Object) Bond.owner(this) instanceof Player owner
                 && owner.getHealth() < owner.getMaxHealth() * 0.6F && this.distanceTo(owner) < RANGE && this.hasLineOfSight(owner)) {
             this.friend = owner;
             this.moves.start(Move.BLESS);

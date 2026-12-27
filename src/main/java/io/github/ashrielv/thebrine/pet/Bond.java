@@ -4,11 +4,8 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.metal.Metal;
-import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.Entity;
@@ -34,7 +31,6 @@ public record Bond(UUID owner, Order order, BlockPos post, int lava, Optional<Me
         FOLLOW("follow"), STAY("stay"), WANDER("wander");
 
         static final Codec<Order> CODEC = StringRepresentable.fromEnum(Order::values);
-        static final StreamCodec<ByteBuf, Order> STREAM_CODEC = ByteBufCodecs.idMapper(i -> values()[i], Order::ordinal);
         private final String name;
 
         Order(String name) {
@@ -54,20 +50,17 @@ public record Bond(UUID owner, Order order, BlockPos post, int lava, Optional<Me
             Codec.INT.optionalFieldOf("lava", 0).forGetter(Bond::lava),
             Metal.CODEC.optionalFieldOf("feed").forGetter(Bond::feed)
     ).apply(fields, Bond::new));
-    public static final StreamCodec<ByteBuf, Bond> STREAM_CODEC = StreamCodec.composite(
-            UUIDUtil.STREAM_CODEC, Bond::owner, Order.STREAM_CODEC, Bond::order, BlockPos.STREAM_CODEC, Bond::post, ByteBufCodecs.VAR_INT, Bond::lava,
-            ByteBufCodecs.optional(ByteBufCodecs.idMapper(i -> Metal.values()[i], Metal::ordinal)), Bond::feed, Bond::new);
     /** How far it strays from its post when it wanders. */
     private static final int WANDER_RADIUS = 8;
 
     /** The bond of this entity, or null if it is wild. */
     @Nullable
     public static Bond of(Entity entity) {
-        return entity.getExistingDataOrNull(Content.BOND);
+        return Content.BOND.peek(entity);
     }
 
     public static void set(Mob mob, Bond bond) {
-        mob.setData(Content.BOND, bond);
+        Content.BOND.set(mob, bond);
         apply(mob, bond);
     }
 
@@ -102,7 +95,7 @@ public record Bond(UUID owner, Order order, BlockPos post, int lava, Optional<Me
     /** What a pet shoots remembers whose it is, as the pet may be gone before it hits something. */
     public static void lend(Mob pet, Projectile shot) {
         Bond bond = of(pet);
-        if (bond != null) shot.setData(Content.BOND, bond);
+        if (bond != null) Content.BOND.set(shot, bond);
     }
 
     /** Whether a shot passes this one by. */

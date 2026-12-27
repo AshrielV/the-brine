@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.nbt.CompoundTag;
@@ -16,8 +17,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.event.EventHooks;
+import net.minecraftforge.common.Tags;
+import net.minecraftforge.event.ForgeEventFactory;
 
 /** Takes a tenth of the health that its victim has at best, however much that is. Only bosses get off lightly. */
 public class SilverSpike extends Projectile {
@@ -54,11 +55,11 @@ public class SilverSpike extends Projectile {
     static Vec3 lead(Vec3 from, LivingEntity target) {
         Vec3 at = Combat.center(target);
         double ticks = Math.min(at.distanceTo(from) / SPEED, 12);
-        return at.add(target.getKnownMovement().multiply(ticks, 0, ticks)).subtract(from).normalize();
+        return at.add(Game.movement(target).multiply(ticks, 0, ticks)).subtract(from).normalize();
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+    protected void defineSynchedData() {
     }
 
     private void point() {
@@ -72,7 +73,7 @@ public class SilverSpike extends Projectile {
         super.tick();
         this.point();
         HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
-        if (hit.getType() != HitResult.Type.MISS && !EventHooks.onProjectileImpact(this, hit)) this.hitTargetOrDeflectSelf(hit);
+        if (hit.getType() != HitResult.Type.MISS && !ForgeEventFactory.onProjectileImpact(this, hit)) this.onHit(hit);
         Vec3 movement = this.getDeltaMovement();
         if (this.level().isClientSide) {
             for (int i = 0; i < 8; i++) {
@@ -94,7 +95,7 @@ public class SilverSpike extends Projectile {
         if (!(this.level() instanceof ServerLevel level)) return;
         Entity victim = hit.getEntity();
         float damage = victim.getType().is(Tags.EntityTypes.BOSSES) ? this.bossDamage : victim instanceof LivingEntity living ? living.getMaxHealth() * this.share : 1;
-        victim.hurt(this.damageSources().source(Content.SILVER, this, this.getOwner()), damage);
+        victim.hurt(Game.source(this.level(), Content.SILVER, this, this.getOwner()), damage);
         this.shatter(level, hit.getLocation());
     }
 

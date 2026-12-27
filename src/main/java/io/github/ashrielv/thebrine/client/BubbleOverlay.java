@@ -8,7 +8,6 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.TheBrine;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
@@ -25,10 +24,10 @@ final class BubbleOverlay {
     private BubbleOverlay() {
     }
 
-    static void render(GuiGraphics graphics, DeltaTracker delta) {
+    static void render(GuiGraphics graphics, float partialTick) {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
-        if (player == null || !player.hasEffect(Content.BUBBLED) || !minecraft.options.getCameraType().isFirstPerson()) return;
+        if (player == null || !player.hasEffect(Content.BUBBLED.get()) || !minecraft.options.getCameraType().isFirstPerson()) return;
         BlockPos eyes = BlockPos.containing(player.getEyePosition());
         float light = LightTexture.getBrightness(player.level().dimensionType(), player.level().getMaxLocalRawBrightness(eyes));
         float yaw = -player.getYRot() / 64, pitch = player.getXRot() / 64;
@@ -43,12 +42,13 @@ final class BubbleOverlay {
         RenderSystem.defaultBlendFunc();
         RenderSystem.setShaderColor(light, light, light, alpha);
         Matrix4f pose = graphics.pose().last().pose();
-        BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-        buffer.addVertex(pose, 0, graphics.guiHeight(), 0).setUv(u, v + tiles);
-        buffer.addVertex(pose, graphics.guiWidth(), graphics.guiHeight(), 0).setUv(u + tiles, v + tiles);
-        buffer.addVertex(pose, graphics.guiWidth(), 0, 0).setUv(u + tiles, v);
-        buffer.addVertex(pose, 0, 0, 0).setUv(u, v);
-        BufferUploader.drawWithShader(buffer.buildOrThrow());
+        BufferBuilder buffer = Tesselator.getInstance().getBuilder();
+        buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+        buffer.vertex(pose, 0, graphics.guiHeight(), 0).uv(u, v + tiles).endVertex();
+        buffer.vertex(pose, graphics.guiWidth(), graphics.guiHeight(), 0).uv(u + tiles, v + tiles).endVertex();
+        buffer.vertex(pose, graphics.guiWidth(), 0, 0).uv(u + tiles, v).endVertex();
+        buffer.vertex(pose, 0, 0, 0).uv(u, v).endVertex();
+        BufferUploader.drawWithShader(buffer.end());
         RenderSystem.setShaderColor(1, 1, 1, 1);
         RenderSystem.disableBlend();
     }

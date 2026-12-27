@@ -1,9 +1,0 @@
-modLoader = "javafml"
-loaderVersion = "[4,)"
-license = "GPL-3.0-only"
-
-[[mods]]
-modId = "the_brine_devtest"
-version = "1"
-displayName = "The Brine tests"
-description = "Game tests and screenshots, not for release"

@@ -1,9 +1,9 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.compat.AlexsCaves;
 import java.util.function.Consumer;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -18,7 +18,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.EventHooks;
+import net.minecraftforge.event.ForgeEventFactory;
 import org.joml.Vector3f;
 
 /**
@@ -56,11 +56,11 @@ public class UraniumBlaze extends MetalBlaze {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(END, new Vector3f());
-        builder.define(VICTIM, -1);
-        builder.define(WIDE, 0.5F);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(END, new Vector3f());
+        this.entityData.define(VICTIM, -1);
+        this.entityData.define(WIDE, 0.5F);
     }
 
     /** Where the beam ends, seen from its feet. */
@@ -165,7 +165,7 @@ public class UraniumBlaze extends MetalBlaze {
         Vec3 from = this.core(), to = Combat.center(target);
         this.entityData.set(END, to.subtract(this.position()).toVector3f());
         this.entityData.set(VICTIM, target.getId());
-        this.entityData.set(WIDE, Math.clamp(Math.min(target.getBbWidth(), target.getBbHeight()) * 0.9F, 0.3F, 4));
+        this.entityData.set(WIDE, Mth.clamp(Math.min(target.getBbWidth(), target.getBbHeight()) * 0.9F, 0.3F, 4));
         this.moves.start(Move.NOVA);
         this.getNavigation().stop();
         this.playSound(Content.URANIUM_BEAM.get(), 3, 0.97F + this.random.nextFloat() * 0.06F);
@@ -176,7 +176,7 @@ public class UraniumBlaze extends MetalBlaze {
             return;
         }
         target.invulnerableTime = 0;
-        boolean hurt = target.hurt(this.damageSources().source(Content.GAMMA, this), DAMAGE);
+        boolean hurt = target.hurt(Game.source(this.level(), Content.GAMMA, this), DAMAGE);
         if (hurt && target.isDeadOrDying()) Stain.vaporize(level, target);
         else if (hurt) Radiation.contaminate(level, target, 2, 1200, 0.5F);
         this.setDeltaMovement(this.getDeltaMovement().scale(0.3).add(from.subtract(to).normalize().scale(0.25)));
@@ -187,15 +187,15 @@ public class UraniumBlaze extends MetalBlaze {
         InteractionHand hand = target.getUsedItemHand();
         ItemStack shield = target.getUseItem(), before = shield.copy();
         if (target instanceof Player player) player.getCooldowns().addCooldown(shield.getItem(), SHIELD_COOLDOWN);
-        if (!shield.isDamageableItem() || shield.has(DataComponents.UNBREAKABLE)) {
+        if (!shield.isDamageableItem()) {
             target.stopUsingItem();
             level.broadcastEntityEvent(target, (byte) 30);
             return;
         }
         shield.shrink(1);
-        target.onEquippedItemBroken(before.getItem(), LivingEntity.getSlotForHand(hand));
+        target.broadcastBreakEvent(hand);
         target.stopUsingItem();
-        if (target instanceof Player player) EventHooks.onPlayerDestroyItem(player, before, hand);
+        if (target instanceof Player player) ForgeEventFactory.onPlayerDestroyItem(player, before, hand);
     }
 
     @Override
@@ -239,7 +239,7 @@ public class UraniumBlaze extends MetalBlaze {
         // Up there most of it would go to waste.
         double ground = this.hover().ground();
         Vec3 at = this.getY() - ground > CEILING + 2 ? this.position().add(0, 1.5, 0) : new Vec3(this.getX(), Math.min(ground + BURST, this.getY() + 1.5), this.getZ());
-        boolean griefing = EventHooks.canEntityGrief(level, this);
+        boolean griefing = ForgeEventFactory.getMobGriefingEvent(level, this);
         this.discard();
         if (!AlexsCaves.explode(level, at, griefing)) level.addFreshEntity(new NuclearBlast(this, at, griefing));
     }

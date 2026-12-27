@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.core.particles.ParticleTypes;
@@ -73,7 +74,7 @@ public class NickelRod extends Entity {
         this.entityData.set(MASTER, master.mob().getId());
         this.entityData.set(ARM, (byte) arm);
         Bond bond = Bond.of(master.mob());
-        if (bond != null) this.setData(Content.BOND, bond);
+        if (bond != null) Content.BOND.set(this, bond);
         this.point(direction);
         this.setPos(from.x, from.y - this.getBbHeight() / 2, from.z);
         this.setOldPosAndRot();
@@ -82,11 +83,11 @@ public class NickelRod extends Entity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(STATE, (byte) 0);
-        builder.define(MASTER, -1);
-        builder.define(ARM, (byte) 0);
-        builder.define(HEADING, new Vector3f(0, -1, 0));
+    protected void defineSynchedData() {
+        this.entityData.define(STATE, (byte) 0);
+        this.entityData.define(MASTER, -1);
+        this.entityData.define(ARM, (byte) 0);
+        this.entityData.define(HEADING, new Vector3f(0, -1, 0));
     }
 
     Vec3 center() {
@@ -210,7 +211,7 @@ public class NickelRod extends Entity {
         Vec3 step = this.center().subtract(from);
         boolean stopped = step.lengthSqr() < wish.lengthSqr() * 0.6, blocked = false;
         // It may already be on the other side of somebody. For a shield it matters from where it came.
-        DamageSource source = new DamageSource(this.damageSources().source(Content.POMMEL).typeHolder(), this, master.mob()) {
+        DamageSource source = new DamageSource(Game.source(this.level(), Content.POMMEL).typeHolder(), this, master.mob()) {
             @Override
             public Vec3 getSourcePosition() {
                 return from;
@@ -297,7 +298,7 @@ public class NickelRod extends Entity {
     }
 
     @Override
-    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {
         this.sent = new Vec3(x, y, z);
     }
 

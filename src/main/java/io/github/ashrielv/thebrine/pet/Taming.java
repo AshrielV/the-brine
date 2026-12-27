@@ -1,5 +1,7 @@
 package io.github.ashrielv.thebrine.pet;
 
+import net.minecraftforge.eventbus.api.EventPriority;
+import io.github.ashrielv.thebrine.data.Blows;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.entity.Flicker;
 import io.github.ashrielv.thebrine.kindle.Kindle;
@@ -28,13 +30,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SpawnEggItem;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.EventHooks;
-import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.neoforge.event.entity.living.MobDespawnEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.event.ForgeEventFactory;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
@@ -66,19 +66,15 @@ public final class Taming {
             if (mob instanceof Blaze blaze) domesticate(blaze);
         });
         bus.addListener((LivingChangeTargetEvent event) -> {
-            LivingEntity target = event.getNewAboutToBeSetTarget();
+            LivingEntity target = event.getNewTarget();
             if (target == null || !(event.getEntity() instanceof Mob mob)) return;
             // Golems go for everything that is a monster. A pet is only one if it attacks them.
             boolean harmless = mob instanceof AbstractGolem && target instanceof Mob pet && Bond.of(pet) != null && pet.getTarget() != mob;
             if (harmless || Bond.protects(mob, target)) event.setCanceled(true);
         });
         // Stray fireballs.
-        bus.addListener((LivingIncomingDamageEvent event) -> {
+        Blows.before(bus, EventPriority.NORMAL, (event, amount) -> {
             if (event.getSource().getEntity() instanceof Mob mob && mob != event.getEntity() && Bond.protects(mob, event.getEntity())) event.setCanceled(true);
-        });
-        // Pets stay in peaceful worlds, although blazes are monsters.
-        bus.addListener((MobDespawnEvent event) -> {
-            if (Bond.of(event.getEntity()) != null) event.setResult(MobDespawnEvent.Result.DENY);
         });
     }
 
@@ -167,13 +163,13 @@ public final class Taming {
 
     /** Makes an ordinary Flicker of one that burnt with a metal. */
     private static Flicker revert(ServerLevel level, Flicker flicker) {
-        if (!EventHooks.canLivingConvert(flicker, Content.FLICKER.get(), timer -> {
+        if (!ForgeEventFactory.canLivingConvert(flicker, Content.FLICKER.get(), timer -> {
         })) return flicker;
         Bond bond = Bond.of(flicker);
         Flicker plain = flicker.convertTo(Content.FLICKER.get(), false);
         if (plain == null) return flicker;
         if (bond != null) Bond.set(plain, bond);
-        EventHooks.onLivingConvert(flicker, plain);
+        ForgeEventFactory.onLivingConvert(flicker, plain);
         return plain;
     }
 
@@ -184,7 +180,7 @@ public final class Taming {
     private static void mature(ServerLevel level, Flicker flicker, Player player, @Nullable Metal metal) {
         Bond bond = Bond.of(flicker);
         EntityType<? extends Blaze> type = metal == null ? EntityType.BLAZE : Content.blaze(metal);
-        if (!EventHooks.canLivingConvert(flicker, type, timer -> {
+        if (!ForgeEventFactory.canLivingConvert(flicker, type, timer -> {
         })) return;
         Component name = flicker.getDisplayName();
         Blaze blaze = flicker.convertTo(type, false);
@@ -195,7 +191,7 @@ public final class Taming {
         burst(level, blaze, ParticleTypes.LAVA, 12);
         blaze.playSound(SoundEvents.FIRECHARGE_USE, 1, 0.8F);
         blaze.playSound(SoundEvents.BLAZE_AMBIENT, 1, 1);
-        EventHooks.onLivingConvert(flicker, blaze);
+        ForgeEventFactory.onLivingConvert(flicker, blaze);
         player.displayClientMessage(Component.translatable(metal == null ? "the_brine.matured" : "the_brine.matured.metal", name, metal == null ? "" : Component.translatable("the_brine.metal." + metal.getSerializedName())), true);
     }
 
@@ -204,7 +200,7 @@ public final class Taming {
     public static Flicker shrink(ServerLevel level, Blaze blaze) {
         Bond bond = Bond.of(blaze);
         EntityType<? extends Flicker> type = blaze instanceof MetalBlaze own ? Content.flicker(own.metal()) : Content.FLICKER.get();
-        if (!EventHooks.canLivingConvert(blaze, type, timer -> {
+        if (!ForgeEventFactory.canLivingConvert(blaze, type, timer -> {
         })) return null;
         LivingEntity target = blaze.getTarget();
         Flicker flicker = blaze.convertTo(type, false);
@@ -214,7 +210,7 @@ public final class Taming {
         burst(level, flicker, ParticleTypes.CLOUD, 16);
         burst(level, flicker, ParticleTypes.LARGE_SMOKE, 16);
         flicker.playSound(SoundEvents.FIRE_EXTINGUISH, 0.7F, 0.9F);
-        EventHooks.onLivingConvert(blaze, flicker);
+        ForgeEventFactory.onLivingConvert(blaze, flicker);
         return flicker;
     }
 
@@ -223,7 +219,7 @@ public final class Taming {
         burst(level, flicker, fire(metal), 2);
         if (flicker.tickCount % 12 == 0) flicker.playSound(SoundEvents.LAVA_POP, 0.6F, 0.8F + flicker.getRandom().nextFloat() * 0.5F);
         EntityType<? extends Flicker> type = Content.flicker(metal);
-        if (!done || !EventHooks.canLivingConvert(flicker, type, timer -> {
+        if (!done || !ForgeEventFactory.canLivingConvert(flicker, type, timer -> {
         })) return;
         Bond bond = Bond.of(flicker);
         LivingEntity target = flicker.getTarget();
@@ -237,7 +233,7 @@ public final class Taming {
         burst(level, changed, ParticleTypes.LAVA, 10);
         changed.playSound(SoundEvents.FIRECHARGE_USE, 0.8F, 1.3F);
         changed.playSound(Content.FLICKER_SHOOT.get(), 0.8F, 1.2F);
-        EventHooks.onLivingConvert(flicker, changed);
+        ForgeEventFactory.onLivingConvert(flicker, changed);
     }
 
     private static void burst(ServerLevel level, Mob mob, ParticleOptions particle, int count) {

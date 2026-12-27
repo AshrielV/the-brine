@@ -23,11 +23,11 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.level.BlockEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.event.entity.player.PlayerContainerEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.level.BlockEvent;
 
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -97,13 +97,13 @@ public final class RuinGuards {
         place.run();
 
         ChunkAccess owner = level.getChunk(chunk.x, chunk.z);
-        LongOpenHashSet blocks = new LongOpenHashSet(owner.getExistingData(Content.RUIN_BLOCKS).orElseGet(LongOpenHashSet::new));
+        LongOpenHashSet blocks = new LongOpenHashSet(Content.RUIN_BLOCKS.find(owner).orElseGet(LongOpenHashSet::new));
         i = 0;
         for (BlockPos pos : BlockPos.betweenClosed(from, to)) {
             BlockState now = level.getBlockState(pos);
             if (now != before[i++] && !now.isAir() && !(now.getBlock() instanceof LiquidBlock)) blocks.add(pos.asLong());
         }
-        if (!blocks.isEmpty()) owner.setData(Content.RUIN_BLOCKS, blocks);
+        if (!blocks.isEmpty()) Content.RUIN_BLOCKS.set(owner, blocks);
     }
 
     private static boolean isGuarded(StructureStart start, WorldGenLevel level) {
@@ -130,23 +130,23 @@ public final class RuinGuards {
             if (brine == null) return;
             brine.moveTo(pos, random.nextFloat() * 360, 0);
             brine.guard(post);
-            brine.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.STRUCTURE, null);
+            brine.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.STRUCTURE, null, null);
             level.addFreshEntityWithPassengers(brine);
             return;
         }
     }
 
     public static boolean isRuinBlock(ServerLevel level, BlockPos pos) {
-        return level.getChunk(pos).getExistingData(Content.RUIN_BLOCKS).filter(blocks -> blocks.contains(pos.asLong())).isPresent();
+        return Content.RUIN_BLOCKS.find(level.getChunk(pos)).filter(blocks -> blocks.contains(pos.asLong())).isPresent();
     }
 
     private static void onBreak(BlockEvent.BreakEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level) || !(event.getPlayer() instanceof ServerPlayer player)) return;
         if (!isRuinBlock(level, event.getPos())) return;
         ChunkAccess chunk = level.getChunk(event.getPos());
-        LongOpenHashSet left = new LongOpenHashSet(chunk.getData(Content.RUIN_BLOCKS));
+        LongOpenHashSet left = new LongOpenHashSet(Content.RUIN_BLOCKS.get(chunk));
         left.remove(event.getPos().asLong());
-        chunk.setData(Content.RUIN_BLOCKS, left);
+        Content.RUIN_BLOCKS.set(chunk, left);
         alarm(level, event.getPos(), player);
     }
 

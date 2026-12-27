@@ -4,14 +4,11 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.entity.Flicker;
-import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.event.entity.living.LivingEvent;
 
 /**
  * On a Flicker that an invar blaze is just making of a forgeling. It rises out of what is molten into the bars that hang in the air there,
@@ -23,7 +20,6 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 public record Forged(long since, double height) {
     public static final Codec<Forged> CODEC = RecordCodecBuilder.create(fields -> fields.group(
             Codec.LONG.fieldOf("since").forGetter(Forged::since), Codec.DOUBLE.fieldOf("height").forGetter(Forged::height)).apply(fields, Forged::new));
-    public static final StreamCodec<ByteBuf, Forged> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.VAR_LONG, Forged::since, ByteBufCodecs.DOUBLE, Forged::height, Forged::new);
     /** Ticks until it is up, until it moves on its own, and until all of it has cooled. */
     public static final int RISE = 34, FREE = 66, COOL = 120;
     /** How far below that it starts. */
@@ -31,7 +27,7 @@ public record Forged(long since, double height) {
 
     /** Ticks since it began, or -1 if there is nothing of that. */
     public static float ticks(Entity entity, float partialTick) {
-        Forged forged = entity.getExistingDataOrNull(Content.FORGED);
+        Forged forged = Content.FORGED.peek(entity);
         return forged == null ? -1 : Math.max(0, entity.level().getGameTime() - forged.since + partialTick);
     }
 
@@ -50,24 +46,24 @@ public record Forged(long since, double height) {
     /** How far its bars are above where they belong. */
     public static double lift(Entity entity, float partialTick) {
         float ticks = ticks(entity, partialTick);
-        return ticks < 0 || ticks > FREE ? 0 : Math.max(0, entity.getExistingDataOrNull(Content.FORGED).height - entity.getPosition(partialTick).y);
+        return ticks < 0 || ticks > FREE ? 0 : Math.max(0, Content.FORGED.peek(entity).height - entity.getPosition(partialTick).y);
     }
 
     static void begin(ServerLevel level, Flicker flicker, double height) {
-        flicker.setData(Content.FORGED, new Forged(level.getGameTime(), height));
+        Content.FORGED.set(flicker, new Forged(level.getGameTime(), height));
         flicker.setNoAi(true);
         flicker.setPos(flicker.getX(), height - DEPTH, flicker.getZ());
     }
 
     public static void listen(IEventBus bus) {
-        bus.addListener((EntityTickEvent.Post event) -> {
+        bus.addListener((LivingEvent.LivingTickEvent event) -> {
             if (!(event.getEntity() instanceof Flicker flicker) || !(flicker.level() instanceof ServerLevel level)) return;
-            Forged forged = flicker.getExistingDataOrNull(Content.FORGED);
+            Forged forged = Content.FORGED.peek(flicker);
             if (forged == null) return;
             long ticks = level.getGameTime() - forged.since;
             if (ticks > COOL) {
                 flicker.setNoAi(false);
-                flicker.removeData(Content.FORGED);
+                Content.FORGED.remove(flicker);
             } else if (ticks >= FREE) {
                 if (flicker.isNoAi()) flicker.setNoAi(false);
             } else {

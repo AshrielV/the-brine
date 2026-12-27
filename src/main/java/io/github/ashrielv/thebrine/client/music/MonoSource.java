@@ -1,7 +1,6 @@
 package io.github.ashrielv.thebrine.client.music;
 
 import net.minecraft.client.sounds.AudioStream;
-import net.minecraft.client.sounds.FloatSampleSource;
 
 import java.io.Closeable;
 import java.io.IOException;
@@ -44,7 +43,6 @@ final class MonoSource implements Closeable {
 
     /** Reads some more, or returns false if there are none left. */
     boolean more() throws IOException {
-        if (this.source instanceof FloatSampleSource floats) return floats.readChunk(this::accept);
         ByteBuffer bytes = this.source.read(BITE);
         if (bytes == null || !bytes.hasRemaining()) return false;
         bytes.order(ByteOrder.nativeOrder());

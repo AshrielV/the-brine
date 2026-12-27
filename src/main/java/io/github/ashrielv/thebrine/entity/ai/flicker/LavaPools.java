@@ -42,12 +42,12 @@ public final class LavaPools {
     /** Whether world generation made this: a source that nobody placed. What was placed before version 1.2.1 cannot be told from it. */
     public static boolean isNatural(LevelReader level, BlockPos pos) {
         return level.getFluidState(pos).isSource()
-                && level.getChunk(pos).getExistingData(Content.PLACED_LAVA).filter(placed -> placed.contains(pos.asLong())).isEmpty();
+                && Content.PLACED_LAVA.find(level.getChunk(pos)).filter(placed -> placed.contains(pos.asLong())).isEmpty();
     }
 
     public static void rememberPlaced(ServerLevel level, BlockPos pos) {
         LevelChunk chunk = level.getChunkAt(pos);
-        if (chunk.getData(Content.PLACED_LAVA).add(pos.asLong())) chunk.setUnsaved(true);
+        if (Content.PLACED_LAVA.get(chunk).add(pos.asLong())) chunk.setUnsaved(true);
     }
 
     /**

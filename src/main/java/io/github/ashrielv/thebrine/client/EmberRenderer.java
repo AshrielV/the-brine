@@ -16,7 +16,7 @@ import net.minecraft.util.Mth;
 
 /** Draws an ember like a vanilla lava particle: bright, and always facing the camera. */
 public class EmberRenderer extends EntityRenderer<Ember> {
-    private static final ResourceLocation LAVA = ResourceLocation.withDefaultNamespace("textures/particle/lava.png");
+    private static final ResourceLocation LAVA = new ResourceLocation("textures/particle/lava.png");
     private static final RenderType RENDER_TYPE = RenderType.entityCutoutNoCull(LAVA);
 
     public EmberRenderer(EntityRendererProvider.Context context) {
@@ -39,8 +39,8 @@ public class EmberRenderer extends EntityRenderer<Ember> {
         VertexConsumer buffer = buffers.getBuffer(RENDER_TYPE);
         for (int i = 0; i < 4; i++) {
             float x = i == 1 || i == 2 ? 1 : 0, y = i / 2;
-            buffer.addVertex(poseStack.last(), x - 0.5F, y - 0.5F, 0).setColor(-1).setUv(x, 1 - y).setOverlay(OverlayTexture.NO_OVERLAY)
-                    .setLight(LightTexture.FULL_BRIGHT).setNormal(poseStack.last(), 0, 1, 0);
+            buffer.vertex(poseStack.last().pose(), x - 0.5F, y - 0.5F, 0).color(-1).uv(x, 1 - y).overlayCoords(OverlayTexture.NO_OVERLAY)
+                    .uv2(LightTexture.FULL_BRIGHT).normal(poseStack.last().normal(), 0, 1, 0).endVertex();
         }
         poseStack.popPose();
         super.render(ember, yaw, partialTick, poseStack, buffers, light);

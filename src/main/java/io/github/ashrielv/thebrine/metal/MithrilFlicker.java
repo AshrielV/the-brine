@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.data.Deflection;
 import io.github.ashrielv.thebrine.Content;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -15,7 +16,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.entity.projectile.ProjectileDeflection;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -26,7 +26,7 @@ import javax.annotation.Nullable;
  * between their ribs right away. Of its own accord it only strikes at those who do not look its way: it stays close, dashes around its target, and
  * stabs as soon as it is beside or behind them.
  */
-public class MithrilFlicker extends MetalFlicker implements MithrilMob {
+public class MithrilFlicker extends MetalFlicker implements Deflection.Fencer, MithrilMob {
     private static final EntityDataAccessor<Integer> GUARD = SynchedEntityData.defineId(MithrilFlicker.class, EntityDataSerializers.INT);
     /** How far the rod goes. */
     private static final EntityDataAccessor<Float> FAR = SynchedEntityData.defineId(MithrilFlicker.class, EntityDataSerializers.FLOAT);
@@ -57,10 +57,10 @@ public class MithrilFlicker extends MetalFlicker implements MithrilMob {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(GUARD, 0);
-        builder.define(FAR, 2F);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(GUARD, 0);
+        this.entityData.define(FAR, 2F);
     }
 
     @Override
@@ -264,9 +264,8 @@ public class MithrilFlicker extends MetalFlicker implements MithrilMob {
     }
 
     @Override
-    public ProjectileDeflection deflection(Projectile shot) {
-        ProjectileDeflection parried = this.guard.deflect(shot);
-        return parried == null ? super.deflection(shot) : parried;
+    public Deflection deflection(Projectile shot) {
+        return this.guard.deflect(shot);
     }
 
     // Moving
@@ -293,8 +292,8 @@ public class MithrilFlicker extends MetalFlicker implements MithrilMob {
 
     /** Clients would see it a few blocks behind where it is. */
     @Override
-    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
-        super.lerpTo(x, y, z, yRot, xRot, this.moves.is(Move.SIDESTEP) || this.moves.is(Move.RIPOSTE) ? 1 : steps);
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {
+        super.lerpTo(x, y, z, yRot, xRot, this.moves.is(Move.SIDESTEP) || this.moves.is(Move.RIPOSTE) ? 1 : steps, teleport);
     }
 
     @Override

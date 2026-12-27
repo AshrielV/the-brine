@@ -1,5 +1,7 @@
 package io.github.ashrielv.thebrine.entity;
 
+import net.minecraftforge.common.util.FakePlayer;
+import io.github.ashrielv.thebrine.data.Blows;
 import io.github.ashrielv.thebrine.Content;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
@@ -14,10 +16,9 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Iterator;
@@ -53,13 +54,13 @@ public final class Allegiance {
     }
 
     public static void listen(IEventBus bus) {
-        bus.addListener(Allegiance::onDamage);
+        Blows.after(Allegiance::onDamage);
         bus.addListener(EventPriority.LOWEST, Allegiance::onDeath);
     }
 
-    private static void onDamage(LivingDamageEvent.Post event) {
-        if (!(event.getEntity() instanceof Guardian guardian) || !(guardian.level() instanceof ServerLevel level)) return;
-        if (!(event.getSource().getEntity() instanceof ServerPlayer player) || player.isFakePlayer()) return;
+    private static void onDamage(Blows.Dealt blow) {
+        if (!(blow.victim() instanceof Guardian guardian) || !(guardian.level() instanceof ServerLevel level)) return;
+        if (!(blow.source().getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer) return;
         for (Brine brine : level.getEntitiesOfClass(Brine.class, guardian.getBoundingBox().inflate(SIGHT * 2))) {
             brine.allegiance().witness(player, guardian);
         }

@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.client.kindle;
 
+import io.github.ashrielv.thebrine.client.Tint;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.client.metal.Ease;
@@ -76,7 +77,7 @@ public class KindleRenderer extends MobRenderer<Kindle, KindleRenderer.Model> {
     }
 
     @Override
-    protected void setupRotations(Kindle kindle, PoseStack poseStack, float age, float yaw, float partialTick, float scale) {
+    protected void setupRotations(Kindle kindle, PoseStack poseStack, float age, float yaw, float partialTick) {
         // On its way through the air and over the ground it turns with whatever hit it, wherever it was looking.
         float loose = kindle.loose(partialTick), middle = Mth.lerp(loose, Model.HOVER, 3.5F) / 16;
         Quaternionf rolled = kindle.rolled(partialTick);
@@ -85,7 +86,7 @@ public class KindleRenderer extends MobRenderer<Kindle, KindleRenderer.Model> {
         poseStack.translate(0, -middle, 0);
         float trembling = Math.max(kindle.isAfraid() && !kindle.isTumbling() ? 0.012F : 0, Math.max(kindle.ripeness(partialTick) - 0.9F, 0) * 0.4F);
         if (trembling > 0) poseStack.translate(Math.sin(age * 2.9) * trembling, Math.sin(age * 4.3) * trembling * 0.5, Math.cos(age * 3.7) * trembling);
-        super.setupRotations(kindle, poseStack, age, yaw, partialTick, scale);
+        super.setupRotations(kindle, poseStack, age, yaw, partialTick);
     }
 
     /** The embers glow unsteadily, and all of it when it is hot. */
@@ -100,14 +101,12 @@ public class KindleRenderer extends MobRenderer<Kindle, KindleRenderer.Model> {
             if (kindle.isInvisible()) return;
             float heat = heat(kindle, partialTick);
             if (heat > 0) {
-                this.getParentModel().renderToBuffer(poseStack, buffers.getBuffer(RenderType.entityTranslucentEmissive(texture(kindle, "_heat"))), LightTexture.FULL_BRIGHT,
-                        LivingEntityRenderer.getOverlayCoords(kindle, 0), FastColor.ARGB32.color((int) (255 * Mth.clamp(heat * 1.1F, 0, 0.95F)), 255, 255, 255));
+                Tint.render(this.getParentModel(), poseStack, buffers.getBuffer(RenderType.entityTranslucentEmissive(texture(kindle, "_heat"))), LightTexture.FULL_BRIGHT, LivingEntityRenderer.getOverlayCoords(kindle, 0), FastColor.ARGB32.color((int) (255 * Mth.clamp(heat * 1.1F, 0, 0.95F)), 255, 255, 255));
             }
             float wobble = age + kindle.getId() * 7;
             float glow = 0.76F + 0.12F * Mth.sin(wobble * 0.17F) + 0.09F * Mth.sin(wobble * 0.47F) + 0.05F * Mth.sin(wobble * 1.07F);
             int brightness = (int) (255 * Math.min(glow + heat * 0.4F, 1));
-            this.getParentModel().renderToBuffer(poseStack, buffers.getBuffer(RenderType.eyes(texture(kindle, "_glow"))), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
-                    FastColor.ARGB32.color(255, brightness, brightness, brightness));
+            Tint.render(this.getParentModel(), poseStack, buffers.getBuffer(RenderType.eyes(texture(kindle, "_glow"))), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, FastColor.ARGB32.color(255, brightness, brightness, brightness));
         }
     }
 

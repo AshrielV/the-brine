@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Content;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -39,9 +40,9 @@ public class PlatinumBlaze extends MetalBlaze implements Beamer {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(BEAM_END, new Vector3f());
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(BEAM_END, new Vector3f());
     }
 
     @Override
@@ -99,7 +100,7 @@ public class PlatinumBlaze extends MetalBlaze implements Beamer {
         this.yBodyRot = yaw;
         this.setXRot((float) -(Math.asin(this.direction.y) * Mth.RAD_TO_DEG));
         LivingEntity hit = this.beam.shine(this.direction, RANGE);
-        if (hit != null) hit.hurt(this.damageSources().source(Content.LIGHT, this), DAMAGE);
+        if (hit != null) hit.hurt(Game.source(this.level(), Content.LIGHT, this), DAMAGE);
         if (ticks % 8 == 0) this.playSound(Content.PLATINUM_SHINE.get(), 1.4F, 1);
     }
 

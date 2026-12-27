@@ -2,7 +2,7 @@ package io.github.ashrielv.thebrine.compat;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
-import net.neoforged.fml.ModList;
+import net.minecraftforge.fml.ModList;
 import sfiomn.legendarysurvivaloverhaul.api.temperature.TemperatureUtil;
 
 /** How cold a place is: what Legendary Survival Overhaul says if it is installed, else it is freezing wherever snow would fall. */

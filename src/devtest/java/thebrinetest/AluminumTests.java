@@ -16,14 +16,13 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.monster.Husk;
-import net.minecraft.world.entity.monster.breeze.Breeze;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.SmallFireball;
 import net.minecraft.world.entity.projectile.Snowball;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -37,7 +36,7 @@ import static thebrinetest.MetalTests.dummy;
 import static thebrinetest.MetalTests.flicker;
 import static thebrinetest.Sea.YARD;
 
-/** The aluminum ones: leaps, dives, stabs, cartwheels, swimming through the air, low passes, bent shots, and scared breezes. */
+/** The aluminum ones: leaps, dives, stabs, cartwheels, swimming through the air, low passes, and bent shots. */
 @GameTestHolder("the_brine_aluminum")
 @PrefixGameTestTemplate(false)
 public final class AluminumTests {
@@ -47,7 +46,7 @@ public final class AluminumTests {
     }
 
     private static <T extends Mob> T give(ServerPlayer owner, T pet, Bond.Order order) {
-        pet.setData(Content.BOND, new Bond(owner.getUUID(), order, pet.blockPosition(), 0, Optional.empty()));
+        Content.BOND.set(pet, new Bond(owner.getUUID(), order, pet.blockPosition(), 0, Optional.empty()));
         return pet;
     }
 
@@ -330,7 +329,7 @@ public final class AluminumTests {
                     Projectile shot = switch (i) {
                         case 0 -> new Arrow(EntityType.ARROW, sea.level);
                         case 1 -> new Snowball(sea.level, from.x, from.y, from.z);
-                        default -> new SmallFireball(sea.level, from.x, from.y, from.z, Vec3.ZERO);
+                        default -> new SmallFireball(sea.level, from.x, from.y, from.z, 0, 0, 0);
                     };
                     shots.add(shoot(sea, shot, from, middle, i == 0 ? 2.5 : 1.2, null));
                     count[0]++;
@@ -362,40 +361,6 @@ public final class AluminumTests {
             if (tick == 100) shoot(sea, new Arrow(EntityType.ARROW, sea.level), sea.origin.add(-10, YARD + 1.5, 0), sea.origin.add(12, YARD + 1.9, 0), 3, owner);
             if (tick < 130) return false;
             helper.assertTrue(sea.damage(owner, husk) > 0, "the arrow did not get there");
-            return true;
-        });
-    }
-
-    /** Breezes want nothing but to get away from it. */
-    @GameTest(template = "pad", timeoutTicks = 700)
-    public static void scaresBreezes(GameTestHelper helper) {
-        Sea sea = new Sea(helper, 10);
-        sea.yard(SIZE, 60, 60, 0, 0);
-        Breeze breeze = sea.add(EntityType.BREEZE, 2, YARD, 0);
-        ServerPlayer player = sea.player(8, YARD, 4);
-        AluminumBlaze[] blaze = {null};
-        int[] angry = {0, 0};
-        double[] distance = {0, 0};
-        sea.run(660, tick -> {
-            player.setHealth(20);
-            boolean fights = breeze.getBrain().hasMemoryValue(MemoryModuleType.ATTACK_TARGET);
-            if (tick < 160) {
-                if (tick > 90 && fights) angry[0]++;
-                return false;
-            }
-            if (tick == 160) {
-                blaze[0] = blaze(sea, Metal.ALUMINUM, 0, 0);
-                blaze[0].setNoAi(true);
-                breeze.moveTo(sea.origin.add(3, YARD, 0));
-                return false;
-            }
-            if (tick > 175 && fights && breeze.distanceTo(blaze[0]) < 12) angry[1]++;
-            distance[0] = Math.max(distance[0], breeze.distanceTo(blaze[0]));
-            if (tick < 400) return false;
-            DevTest.LOG.info("ALUMINUM: the breeze was after the player for {} of 70 ticks before, {} after, and got {} blocks away", angry[0], angry[1], distance[0]);
-            helper.assertTrue(angry[0] > 20, "the breeze had nothing against the player anyway");
-            helper.assertTrue(angry[1] <= 10, "still after the player for " + angry[1] + " ticks");
-            helper.assertTrue(distance[0] > 10, "only got " + distance[0] + " blocks away");
             return true;
         });
     }

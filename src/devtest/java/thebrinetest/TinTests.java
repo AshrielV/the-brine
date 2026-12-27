@@ -23,8 +23,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.HashMap;
 import java.util.List;
@@ -52,7 +52,7 @@ public final class TinTests {
     }
 
     private static <T extends Mob> T give(ServerPlayer owner, T pet, Bond.Order order) {
-        pet.setData(Content.BOND, new Bond(owner.getUUID(), order, pet.blockPosition(), 0, Optional.empty()));
+        Content.BOND.set(pet, new Bond(owner.getUUID(), order, pet.blockPosition(), 0, Optional.empty()));
         return pet;
     }
 
@@ -323,7 +323,7 @@ public final class TinTests {
         var things = List.of(Items.DIAMOND, Items.EMERALD, Items.BLAZE_ROD, Items.COAL);
         for (int i = 0; i < 4; i++) sea.level.addFreshEntity(new ItemEntity(sea.level, sea.origin.x + spots[i][0], sea.origin.y + YARD, sea.origin.z + spots[i][1], new ItemStack(things.get(i), 3), 0, 0, 0));
         ItemEntity rubbish = new ItemEntity(sea.level, sea.origin.x + 5, sea.origin.y + YARD, sea.origin.z - 5, new ItemStack(Items.ROTTEN_FLESH), 0, 0, 0);
-        rubbish.setThrower(owner);
+        rubbish.setThrower(owner.getUUID());
         sea.level.addFreshEntity(rubbish);
         int[] carried = {0}, got = new int[4];
         sea.run(850, tick -> {
@@ -364,8 +364,8 @@ public final class TinTests {
             if (tick == 11) {
                 List<TinRod> rods = loose(sea);
                 boxed[0] = rods.get(0);
-                boxed[0].moveTo(center.offset(9, 1, 0).getBottomCenter());
-                edit(boxed[0], tag -> tag.put("Load", new ItemStack(Items.DIAMOND).save(sea.level.registryAccess())));
+                boxed[0].moveTo(Vec3.atBottomCenterOf(center.offset(9, 1, 0)));
+                edit(boxed[0], tag -> tag.put("Load", new ItemStack(Items.DIAMOND).save(new net.minecraft.nbt.CompoundTag())));
                 for (int i = 1; i < rods.size(); i++) rods.get(i).moveTo(sea.origin.add(-9 + i, YARD, 9));
                 sea.put(player, 0, YARD, -20);
             }

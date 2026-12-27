@@ -20,7 +20,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.EventHooks;
+import net.minecraftforge.event.ForgeEventFactory;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
@@ -80,8 +80,10 @@ public class Afterimage extends Projectile {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(SOURCE, 0).define(TURNS, 20).define(GIFT, false);
+    protected void defineSynchedData() {
+        this.entityData.define(SOURCE, 0);
+        this.entityData.define(TURNS, 20);
+        this.entityData.define(GIFT, false);
     }
 
     /** The number of the one that it looks like. */
@@ -149,7 +151,7 @@ public class Afterimage extends Projectile {
         HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
         // Nothing keeps it from its owner.
         if (gift && hit instanceof BlockHitResult) hit = BlockHitResult.miss(this.position(), this.getDirection(), this.blockPosition());
-        if (hit.getType() != HitResult.Type.MISS && !EventHooks.onProjectileImpact(this, hit)) this.hitTargetOrDeflectSelf(hit);
+        if (hit.getType() != HitResult.Type.MISS && !ForgeEventFactory.onProjectileImpact(this, hit)) this.onHit(hit);
         if (this.isRemoved()) return;
         this.setPos(this.position().add(this.getDeltaMovement()));
     }
@@ -180,9 +182,9 @@ public class Afterimage extends Projectile {
     private static void cleanse(ServerLevel level, LivingEntity victim, MobEffectCategory what) {
         boolean any = false;
         for (MobEffectInstance effect : List.copyOf(victim.getActiveEffects())) {
-            if (effect.getEffect().value().getCategory() != what || !victim.removeEffect(effect.getEffect())) continue;
+            if (effect.getEffect().getCategory() != what || !victim.removeEffect(effect.getEffect())) continue;
             any = true;
-            int color = effect.getEffect().value().getColor();
+            int color = effect.getEffect().getColor();
             // It rises from them and is gone.
             level.sendParticles(Glint.glow(color, 0xFFFFFF, 0.9F), victim.getX(), victim.getY(0.6), victim.getZ(), 10, victim.getBbWidth() * 0.4, victim.getBbHeight() * 0.25, victim.getBbWidth() * 0.4, 0.05);
         }

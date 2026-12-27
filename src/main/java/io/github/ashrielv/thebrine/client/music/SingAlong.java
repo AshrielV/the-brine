@@ -44,7 +44,7 @@ final class SingAlong extends AbstractSoundInstance implements TickableSoundInst
     /** The very file that the jukebox has picked, but always read bit by bit. */
     @Override
     public WeighedSoundEvents resolve(SoundManager manager) {
-        this.sound = new Sound(this.song.file().getLocation(), ConstantFloat.of(1), ConstantFloat.of(1), 1, Sound.Type.FILE, true, false, HEARD);
+        this.sound = new Sound(this.song.file().getLocation().toString(), ConstantFloat.of(1), ConstantFloat.of(1), 1, Sound.Type.FILE, true, false, HEARD);
         return manager.getSoundEvent(this.location);
     }
 
@@ -58,7 +58,7 @@ final class SingAlong extends AbstractSoundInstance implements TickableSoundInst
             } catch (IOException e) {
                 throw new CompletionException(e);
             }
-        }, net.minecraft.Util.nonCriticalIoPool());
+        }, net.minecraft.Util.ioPool());
     }
 
     @Override

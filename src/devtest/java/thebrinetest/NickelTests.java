@@ -1,5 +1,7 @@
 package thebrinetest;
 
+import net.minecraft.world.item.alchemy.PotionUtils;
+import net.minecraftforge.eventbus.api.Event;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.metal.Arms;
 import io.github.ashrielv.thebrine.metal.Metal;
@@ -10,7 +12,6 @@ import io.github.ashrielv.thebrine.metal.NickelRod;
 import io.github.ashrielv.thebrine.metal.Scrap;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -33,7 +34,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.Potion;
-import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -42,11 +42,11 @@ import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.PlayLevelSoundEvent;
-import net.neoforged.neoforge.event.entity.EntityMobGriefingEvent;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.PlayLevelSoundEvent;
+import net.minecraftforge.event.entity.EntityMobGriefingEvent;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -179,7 +179,7 @@ public final class NickelTests {
             flicker.setTarget(player);
             helper.assertTrue(flicker.getHealth() == flicker.getMaxHealth(), "got hurt");
             int phase = flicker.moves().is(Move.REACH) ? flicker.moves().phase() : -1;
-            if (phases.isEmpty() || phases.getLast() != phase) {
+            if (phases.isEmpty() || phases.get(phases.size() - 1) != phase) {
                 phases.add(phase);
                 if (phase == Arms.TAKE_BACK) state[3] = tick;
                 if (phase == Arms.RESET) {
@@ -300,10 +300,10 @@ public final class NickelTests {
 
     // Effects
 
-    private static void splash(Sea sea, net.minecraft.core.Holder<Potion> potion, Entity target) {
+    private static void splash(Sea sea, Potion potion, Entity target) {
         ThrownPotion thrown = new ThrownPotion(sea.level, target.getX(), target.getY() + 3, target.getZ());
         ItemStack stack = new ItemStack(Items.SPLASH_POTION);
-        stack.set(DataComponents.POTION_CONTENTS, new PotionContents(potion));
+        PotionUtils.setPotion(stack, potion);
         thrown.setItem(stack);
         thrown.setDeltaMovement(0, -0.6, 0);
         sea.level.addFreshEntity(thrown);
@@ -320,7 +320,7 @@ public final class NickelTests {
             if (event.getSound() == null || !event.getSound().is(Content.NICKEL_PING.getId()) || event.getLevel() != sea.level) return;
             for (int i = 0; i < 2; i++) if (event.getPosition().distanceToSqr(both.get(i).position()) < 4) pings[i]++;
         };
-        NeoForge.EVENT_BUS.addListener(listener);
+        MinecraftForge.EVENT_BUS.addListener(listener);
         int[][] seen = new int[6][];
         sea.run(660, tick -> {
             for (Mob mob : both) {
@@ -331,7 +331,7 @@ public final class NickelTests {
                 if (tick == 110) helper.assertTrue(!mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100)), "got faster");
                 if (tick == 160) mob.forceAddEffect(new MobEffectInstance(MobEffects.GLOWING, 100), null);
                 if (tick == 210) {
-                    Arrow arrow = new Arrow(sea.level, mob.getX() - 2, mob.getY() + 1, mob.getZ(), new ItemStack(Items.ARROW), null);
+                    Arrow arrow = new Arrow(sea.level, mob.getX() - 2, mob.getY() + 1, mob.getZ());
                     arrow.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100));
                     arrow.shoot(1, 0, 0, 1.5F, 0);
                     sea.level.addFreshEntity(arrow);
@@ -339,7 +339,7 @@ public final class NickelTests {
                 if (tick == 270) mob.setHealth(mob.getMaxHealth());
                 if (tick == 280) {
                     AreaEffectCloud cloud = new AreaEffectCloud(sea.level, mob.getX(), mob.getY(), mob.getZ());
-                    cloud.setPotionContents(new PotionContents(Potions.POISON));
+                    cloud.setPotion(Potions.POISON);
                     cloud.setRadius(2);
                     cloud.setDuration(200);
                     sea.level.addFreshEntity(cloud);
@@ -347,7 +347,7 @@ public final class NickelTests {
             }
             if (tick % 50 == 9 && tick / 50 < 6) seen[tick / 50] = pings.clone();
             if (tick < 520) return false;
-            NeoForge.EVENT_BUS.unregister(listener);
+            MinecraftForge.EVENT_BUS.unregister(listener);
             DevTest.LOG.info("NICKEL: pings after nothing, poison, harming, addEffect, forceAddEffect and an arrow {}, after a cloud {}", java.util.Arrays.deepToString(seen), pings);
             for (int i = 0; i < 2; i++) {
                 for (int step = 0; step < 6; step++) helper.assertTrue(seen[step][i] == step, "pings " + java.util.Arrays.deepToString(seen));
@@ -366,8 +366,8 @@ public final class NickelTests {
         List<LivingEntity> both = List.of(flicker(sea, Metal.NICKEL, -3, 0), blaze(sea, Metal.NICKEL, 3, 0));
         for (LivingEntity mob : both) CopperTests.edit(mob, tag -> {
             net.minecraft.nbt.ListTag effects = new net.minecraft.nbt.ListTag();
-            effects.add(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 1000, 1).save());
-            tag.put("active_effects", effects);
+            effects.add(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 1000, 1).save(new net.minecraft.nbt.CompoundTag()));
+            tag.put("ActiveEffects", effects);
         });
         for (LivingEntity mob : both) helper.assertTrue(!mob.getActiveEffects().isEmpty(), "the test does not work");
         sea.run(60, tick -> {
@@ -399,7 +399,7 @@ public final class NickelTests {
             List<Scrap> scraps = scraps(sea);
             for (Scrap scrap : scraps) {
                 helper.assertTrue(scrap.item().is(Items.IRON_SWORD), "took " + scrap.item() + scrap.block());
-                if (states.isEmpty() || states.getLast() != scrap.state()) states.add(scrap.state());
+                if (states.isEmpty() || states.get(states.size() - 1) != scrap.state()) states.add(scrap.state());
                 if (scrap.state() == Scrap.State.RAISED && blaze.moves().phase() == NickelBlaze.RING)
                     helper.assertTrue(scrap.getY() > blaze.getY() + blaze.getBbHeight() && flat(scrap, blaze) < 0.8, "holds it at " + scrap.position().subtract(blaze.position()));
             }
@@ -417,7 +417,7 @@ public final class NickelTests {
 
     /** What the armor of a husk leaves of a blow of 6. */
     private static float armor(LivingEntity victim) {
-        return net.minecraft.world.damagesource.CombatRules.getDamageAfterAbsorb(victim, 6, victim.level().damageSources().generic(), victim.getArmorValue(), (float) victim.getAttributeValue(Attributes.ARMOR_TOUGHNESS)) / 6;
+        return net.minecraft.world.damagesource.CombatRules.getDamageAfterAbsorb(6, victim.getArmorValue(), (float) victim.getAttributeValue(Attributes.ARMOR_TOUGHNESS)) / 6;
     }
 
     /** Watches what is thrown: from where it came, and what is there once it has come down. */
@@ -592,9 +592,9 @@ public final class NickelTests {
         Husk husk = heavy(sea, 5, 0, 500);
         boolean[] may = {false};
         Consumer<EntityMobGriefingEvent> tame = event -> {
-            if (event.getEntity() == blaze) event.setCanGrief(may[0]);
+            if (event.getEntity() == blaze) event.setResult(may[0] ? Event.Result.ALLOW : Event.Result.DENY);
         };
-        NeoForge.EVENT_BUS.addListener(tame);
+        MinecraftForge.EVENT_BUS.addListener(tame);
         MetalTests.Blows blows = new MetalTests.Blows();
         int[] arms = {0, 0, 0}, most = {0, 0, 0};
         List<Integer> phases = new ArrayList<>();
@@ -626,9 +626,9 @@ public final class NickelTests {
                 return false;
             }
             int phase = blaze.moves().is(Move.REACH) ? blaze.moves().phase() : blaze.moves().is(Move.HEAVE) ? 10 : -1;
-            if (phases.isEmpty() || phases.getLast() != phase) phases.add(phase);
+            if (phases.isEmpty() || phases.get(phases.size() - 1) != phase) phases.add(phase);
             if (!blaze.moves().is(Move.HEAVE)) return false;
-            NeoForge.EVENT_BUS.unregister(tame);
+            MinecraftForge.EVENT_BUS.unregister(tame);
             DevTest.LOG.info("NICKEL: took {} ticks from its arms to a throw, phases {}", tick - 600, phases);
             helper.assertTrue(rods(sea).isEmpty() && !blaze.arms().isOut(0) && !blaze.arms().isOut(1) && !blaze.arms().isOut(2), "throws with its arms out");
             helper.assertTrue(tick < 760, "took " + (tick - 600) + " ticks");

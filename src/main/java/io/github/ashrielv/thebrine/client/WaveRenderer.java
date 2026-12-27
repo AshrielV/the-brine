@@ -62,8 +62,8 @@ public class WaveRenderer extends EntityRenderer<Wave> {
         poseStack.translate(0, -0.1 - (1 - age / 10), -0.5);
         poseStack.scale(1, -(0.2F + age / 10 * 0.9F), 1);
         int frame = wave.tickCount % 12 / 3;
-        this.root.render(poseStack, buffers.getBuffer(RenderType.entityTranslucent(TEXTURES[frame])), light, OverlayTexture.NO_OVERLAY, Bubble.waterColor(wave));
-        this.root.render(poseStack, buffers.getBuffer(RenderType.entityTranslucent(OVERLAYS[frame])), light, OverlayTexture.NO_OVERLAY, -1);
+        Tint.render(this.root, poseStack, buffers.getBuffer(RenderType.entityTranslucent(TEXTURES[frame])), light, OverlayTexture.NO_OVERLAY, Bubble.waterColor(wave));
+        Tint.render(this.root, poseStack, buffers.getBuffer(RenderType.entityTranslucent(OVERLAYS[frame])), light, OverlayTexture.NO_OVERLAY, -1);
         poseStack.popPose();
         super.render(wave, yaw, partialTick, poseStack, buffers, light);
     }

@@ -30,9 +30,9 @@ public class SilverFlicker extends MetalFlicker implements Veiled {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(VEILED, false);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(VEILED, false);
     }
 
     @Override

@@ -10,8 +10,8 @@ import io.github.ashrielv.thebrine.metal.MetalBlaze;
 import io.github.ashrielv.thebrine.metal.MetalFlicker;
 import io.github.ashrielv.thebrine.metal.Move;
 import io.github.ashrielv.thebrine.pet.Bond;
-import it.crystalnest.prometheus.api.FireManager;
-import it.crystalnest.prometheus.api.type.FireTyped;
+import it.crystalnest.soul_fire_d.api.FireManager;
+import it.crystalnest.soul_fire_d.api.type.FireTyped;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
@@ -19,8 +19,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.EntityType;
@@ -31,8 +31,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -56,11 +56,11 @@ public final class EmbersTests {
     }
 
     private static Item item(String id) {
-        return BuiltInRegistries.ITEM.get(ResourceLocation.parse(id));
+        return BuiltInRegistries.ITEM.get(new ResourceLocation(id));
     }
 
     private static BlockState molten(String metal) {
-        BlockState state = BuiltInRegistries.FLUID.get(ResourceLocation.parse("embers:molten_" + metal)).defaultFluidState().createLegacyBlock();
+        BlockState state = BuiltInRegistries.FLUID.get(new ResourceLocation("embers:molten_" + metal)).defaultFluidState().createLegacyBlock();
         if (state.isAir()) throw new IllegalStateException("no molten " + metal);
         return state;
     }
@@ -199,10 +199,10 @@ public final class EmbersTests {
         Husk husk = MetalTests.dummy(sea, 9, 0, 200);
         husk.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
         Set<String> sources = new TreeSet<>();
-        java.util.function.Consumer<LivingDamageEvent.Post> record = event -> {
-            if (event.getEntity() == husk) sources.add(event.getSource().getMsgId() + " " + event.getNewDamage());
+        java.util.function.Consumer<LivingDamageEvent> record = event -> {
+            if (event.getEntity() == husk) sources.add(event.getSource().getMsgId() + " " + event.getAmount());
         };
-        NeoForge.EVENT_BUS.addListener(record);
+        MinecraftForge.EVENT_BUS.addListener(record);
         boolean[] sprayed = {false};
         sea.run(380, tick -> {
             husk.moveTo(sea.origin.add(9, YARD, 0));
@@ -212,7 +212,7 @@ public final class EmbersTests {
             if (!sprayed[0] || blaze.moves().is(Move.JET)) return false;
             DevTest.LOG.info("EMBERS: the stream of {} did {}", fluid, sources);
             helper.assertTrue(husk.isOnFire() && sources.stream().anyMatch(source -> source.startsWith("lava")), "did " + sources);
-            NeoForge.EVENT_BUS.unregister(record);
+            MinecraftForge.EVENT_BUS.unregister(record);
             return true;
         });
     }
@@ -270,7 +270,7 @@ public final class EmbersTests {
         Flicker flicker = sea.add(Content.FLICKER.get(), 0, YARD - 1.5, 0);
         sea.run(300, tick -> {
             helper.assertTrue(flicker.isAlive() && sea.level.getEntitiesOfClass(MetalFlicker.class, MetalTests.around(sea)).isEmpty(), "it changed");
-            if (tick == 120) fill(sea, BuiltInRegistries.BLOCK.get(ResourceLocation.parse("embers:dwarven_oil_block")).defaultBlockState());
+            if (tick == 120) fill(sea, BuiltInRegistries.BLOCK.get(new ResourceLocation("embers:dwarven_oil_block")).defaultBlockState());
             return tick > 280;
         });
     }

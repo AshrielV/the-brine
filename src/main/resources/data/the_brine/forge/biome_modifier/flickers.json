@@ -1,0 +1,10 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": "#the_brine:spawns_flickers",
+  "spawners": {
+    "type": "the_brine:flicker",
+    "weight": 10,
+    "minCount": 1,
+    "maxCount": 1
+  }
+}

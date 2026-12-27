@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.client;
 
+import software.bernie.geckolib.core.animatable.model.CoreGeoBone;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -12,9 +13,8 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.constant.DataTickets;
 import software.bernie.geckolib.model.DefaultedEntityGeoModel;
 import software.bernie.geckolib.model.data.EntityModelData;
@@ -59,8 +59,8 @@ public class BrineRenderer extends GeoEntityRenderer<Brine> {
     }
 
     @Override
-    protected void applyRotations(Brine brine, PoseStack poseStack, float age, float yaw, float partialTick, float scale) {
-        super.applyRotations(brine, poseStack, age, yaw, partialTick, scale);
+    protected void applyRotations(Brine brine, PoseStack poseStack, float age, float yaw, float partialTick) {
+        super.applyRotations(brine, poseStack, age, yaw, partialTick);
         float ticks = brine.getMoveTicks() + partialTick;
         if (brine.getMove() == Move.SPIN) {
             poseStack.mulPose(Axis.YP.rotationDegrees(spin(ticks)));
@@ -92,7 +92,7 @@ public class BrineRenderer extends GeoEntityRenderer<Brine> {
 
         @Override
         public void setCustomAnimations(Brine brine, long instanceId, AnimationState<Brine> state) {
-            GeoBone head = this.getAnimationProcessor().getBone("realhead");
+            CoreGeoBone head = this.getAnimationProcessor().getBone("realhead");
             EntityModelData look = state.getData(DataTickets.ENTITY_MODEL_DATA);
             if (head == null || look == null) return;
             head.setRotX(look.headPitch() * Mth.DEG_TO_RAD);
@@ -110,7 +110,7 @@ public class BrineRenderer extends GeoEntityRenderer<Brine> {
         @Override
         public void render(PoseStack poseStack, Brine brine, BakedGeoModel model, @Nullable RenderType renderType, MultiBufferSource buffers,
                            @Nullable VertexConsumer buffer, float partialTick, int light, int overlay) {
-            this.getRenderer().reRender(model, poseStack, buffers, brine, GLOW, buffers.getBuffer(GLOW), partialTick, light, overlay, -1);
+            this.getRenderer().reRender(model, poseStack, buffers, brine, GLOW, buffers.getBuffer(GLOW), partialTick, light, overlay, 1, 1, 1, 1);
         }
     }
 }

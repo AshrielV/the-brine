@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.pet.Bond;
 import java.util.HashSet;
@@ -56,8 +57,8 @@ public class RadiationWave extends Entity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(SIZE, 10F);
+    protected void defineSynchedData() {
+        this.entityData.define(SIZE, 10F);
     }
 
     public float size() {
@@ -99,7 +100,7 @@ public class RadiationWave extends Entity {
     private DamageSource damageBy(LivingEntity victim) {
         return this.source == null || Bond.protects(this.source, victim)
                 ? new DamageSource(this.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(Content.RADIATION), this.position())
-                : this.damageSources().source(Content.RADIATION, this, this.source);
+                : Game.source(this.level(), Content.RADIATION, this, this.source);
     }
 
     @Override

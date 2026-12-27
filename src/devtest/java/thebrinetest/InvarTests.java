@@ -41,8 +41,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -121,7 +121,7 @@ public final class InvarTests {
     }
 
     private static <T extends Mob> T own(ServerPlayer owner, T mob) {
-        mob.setData(Content.BOND, new Bond(owner.getUUID(), Bond.Order.WANDER, mob.blockPosition(), 0, Optional.empty()));
+        Content.BOND.set(mob, new Bond(owner.getUUID(), Bond.Order.WANDER, mob.blockPosition(), 0, Optional.empty()));
         return mob;
     }
 
@@ -234,8 +234,8 @@ public final class InvarTests {
                 helper.assertTrue(around <= 1, around + " at once");
                 if (tick < 14) helper.assertTrue(victim.getActiveEffects().isEmpty(), "too early, after " + tick);
                 for (MobEffectInstance effect : victim.getActiveEffects()) {
-                    helper.assertTrue(effect.getDuration() <= 160 && !effect.getEffect().value().isInstantenous(), "got " + effect);
-                    effects.add(effect.getEffect().getRegisteredName());
+                    helper.assertTrue(effect.getDuration() <= 160 && !effect.getEffect().isInstantenous(), "got " + effect);
+                    effects.add(net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.getKey(effect.getEffect()).toString());
                 }
             }
             for (LivingEntity victim : spared) helper.assertTrue(victim.getActiveEffects().isEmpty() && sea.level.getBlockState(victim.blockPosition()).is(Content.INVAR_RUNE.get()), "hit " + victim);
@@ -298,7 +298,7 @@ public final class InvarTests {
             List<Metal> all = new ArrayList<>(List.of(Metal.values()));
             all.removeAll(List.of(Metal.LEAD, Metal.COPPER, Metal.INVAR));
             for (int rod = 2; rod < InvarFlicker.RODS; rod++) call(flicker, "copy", rod, all.get(rod));
-            Mob another = blaze(sea, all.getLast(), 3, 3);
+            Mob another = blaze(sea, all.get(all.size() - 1), 3, 3);
             helper.assertFalse((boolean) call(flicker, "isCurious", another), "wants a ninth one");
             return true;
         });
@@ -329,7 +329,7 @@ public final class InvarTests {
                 }
                 helper.assertFalse(me.moves().is(Move.SPARK), "strikes sparks although it can do " + what);
                 if (what == Imitation.BAT && at[1] == 40) {
-                    Arrow arrow = new Arrow(sea.level, victim, new ItemStack(Items.ARROW), null);
+                    Arrow arrow = new Arrow(sea.level, victim);
                     arrow.setPos(me.getEyePosition().add(victim.position().subtract(me.position()).normalize().scale(5)));
                     arrow.setNoGravity(true);
                     Vec3 way = me.getEyePosition().subtract(arrow.position());
@@ -351,7 +351,7 @@ public final class InvarTests {
                     seen[0] = true;
                 }
                 Outcome outcome = new Outcome(400 - victim.getHealth(), victim.isOnFire(), sea.offset(victim).subtract(0, YARD, 0), new HashSet<>());
-                victim.getActiveEffects().forEach(effect -> outcome.effects.add(effect.getEffect().getRegisteredName()));
+                victim.getActiveEffects().forEach(effect -> outcome.effects.add(net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.getKey(effect.getEffect()).toString()));
                 boolean worked = seen[0] && switch (what) {
                     case MOTE -> !friend[0].getActiveEffects().isEmpty();
                     case BREATH -> outcome.burning && outcome.lost > 0;
@@ -461,8 +461,8 @@ public final class InvarTests {
             set(blaze, "broodRest", 0);
             List<Forgeling> all = forgelings(sea);
             helper.assertTrue(all.size() <= 6, all.size() + " of them");
-            if (!checked[0] && all.size() == 1 && all.getFirst().state() == Forgeling.State.ROLLING) {
-                Forgeling first = all.getFirst();
+            if (!checked[0] && all.size() == 1 && all.get(0).state() == Forgeling.State.ROLLING) {
+                Forgeling first = all.get(0);
                 checked[0] = true;
                 helper.assertTrue(first.getMaxHealth() == 6 && first.getHealth() == 6 && first.heat() > 0.9F, "health " + first.getHealth() + ", heat " + first.heat());
                 helper.assertFalse(first.hurt(sea.level.damageSources().lava(), 4) || first.hurt(sea.level.damageSources().onFire(), 4), "burns");
@@ -538,7 +538,7 @@ public final class InvarTests {
             if (rams[0] < 4) return false;
             DevTest.LOG.info("Rammed {} times in {} ticks", rams[0], tick);
             // They are mortal.
-            Forgeling one = forgelings(sea).getFirst();
+            Forgeling one = forgelings(sea).get(0);
             one.hurt(sea.level.damageSources().playerAttack(player), 50);
             return true;
         });
@@ -556,7 +556,7 @@ public final class InvarTests {
     static void forge(GameTestHelper helper, Sea sea, EntityType<? extends Flicker> kind) {
         ServerPlayer owner = sea.player(-5, YARD, 0);
         InvarBlaze blaze = own(owner, blaze(sea, Metal.INVAR, 0, 0));
-        Forgeling forgeling = make(sea, blaze, 1).getFirst();
+        Forgeling forgeling = make(sea, blaze, 1).get(0);
         int[] bars = {0}, made = {-1};
         double[] low = {99};
         sea.run(1180, tick -> {
@@ -580,7 +580,7 @@ public final class InvarTests {
             if (tick == made[0] + Forged.RISE + 2) helper.assertTrue(flicker.getY() > low[0] + 1.2 && Forged.lift(flicker, 0) < 0.05, "still down there: " + (flicker.getY() - low[0]));
             if (tick < made[0] + Forged.COOL + 5) return false;
             DevTest.LOG.info("Made {} after {} ticks, now at {}", flicker.getType(), made[0], sea.offset(flicker));
-            helper.assertTrue(!flicker.isNoAi() && Forged.heat(flicker, 0) == 0 && flicker.getExistingDataOrNull(Content.FORGED) == null, "never gets going");
+            helper.assertTrue(!flicker.isNoAi() && Forged.heat(flicker, 0) == 0 && Content.FORGED.peek(flicker) == null, "never gets going");
             return true;
         });
     }
@@ -592,7 +592,7 @@ public final class InvarTests {
         sea.yard(SIZE, 5, 0, 2, 2);
         InvarBlaze blaze = blaze(sea, Metal.INVAR, 0, 0);
         blaze.targetSelector.removeAllGoals(goal -> true);
-        Forgeling forgeling = make(sea, blaze, 1).getFirst();
+        Forgeling forgeling = make(sea, blaze, 1).get(0);
         Husk foe = still(sea, EntityType.HUSK, 11, 0);
         int[] hit = {-1};
         sea.run(880, tick -> {
@@ -704,7 +704,7 @@ public final class InvarTests {
         List<Forgeling> all = make(sea, maker, 4);
         InvarBlaze stranger = blaze(sea, Metal.INVAR, 0, -9);
         stranger.targetSelector.removeAllGoals(goal -> true);
-        Forgeling other = make(sea, stranger, 1).getFirst();
+        Forgeling other = make(sea, stranger, 1).get(0);
         Husk foe = still(sea, EntityType.HUSK, 8, 0);
         foe.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
         boolean[] shot = {false};

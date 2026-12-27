@@ -62,7 +62,7 @@ public class BronzeRod extends Entity {
         this.entityData.set(MASTER, master.getId());
         this.entityData.set(SLOT, (byte) slot);
         Bond bond = Bond.of(master);
-        if (bond != null) this.setData(Content.BOND, bond);
+        if (bond != null) Content.BOND.set(this, bond);
         this.spot = spot;
         this.center(from);
         this.setOldPosAndRot();
@@ -70,10 +70,10 @@ public class BronzeRod extends Entity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(STATE, (byte) 0);
-        builder.define(MASTER, -1);
-        builder.define(SLOT, (byte) 0);
+    protected void defineSynchedData() {
+        this.entityData.define(STATE, (byte) 0);
+        this.entityData.define(MASTER, -1);
+        this.entityData.define(SLOT, (byte) 0);
     }
 
     private Vec3 center() {
@@ -208,7 +208,7 @@ public class BronzeRod extends Entity {
     }
 
     @Override
-    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {
         this.sent = new Vec3(x, y, z);
     }
 

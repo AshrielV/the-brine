@@ -1,5 +1,6 @@
 package thebrinetest;
 
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.entity.Flicker;
 import io.github.ashrielv.thebrine.metal.DawnstoneBlaze;
@@ -45,9 +46,9 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.common.Tags;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -208,7 +209,7 @@ public final class MetalTests {
         sea.run(800, tick -> {
             blaze.setTarget(victim);
             cool(victim);
-            if (!victim.hasEffect(Content.PINNED)) {
+            if (!victim.hasEffect(Content.PINNED.get())) {
                 if (pinned[0] == 0) return false;
                 helper.assertTrue(pinned[0] >= 25, "only pinned for " + pinned[0]);
                 DevTest.LOG.info("pinned for {} ticks at {} to {}, lost {}", pinned[0], range[0], range[1], 100 - victim.getHealth());
@@ -298,7 +299,7 @@ public final class MetalTests {
             helper.assertTrue(sea.damage(flicker, player) == 0, "it attacked");
             helper.assertTrue(sea.damage(flicker, husk) == 0, "it hurt the husk");
             if (husk.getHealth() > 14) seen.add("healed");
-            pillager.getActiveEffects().forEach(effect -> seen.add(effect.getEffect().getRegisteredName()));
+            pillager.getActiveEffects().forEach(effect -> seen.add(net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.getKey(effect.getEffect()).toString()));
             if (seen.contains("minecraft:strength") && !wounded[0]) {
                 wounded[0] = true;
                 pillager.setHealth(8);
@@ -369,7 +370,7 @@ public final class MetalTests {
         flicker.discard();
         GoldBlaze blaze = blaze(sea, Metal.GOLD, 5, 0);
         // The only other way to a tamed blaze leads through a lot of molten gold.
-        blaze.setData(Content.BOND, Bond.of(flicker));
+        Content.BOND.set(blaze, Bond.of(flicker));
         player.setHealth(2);
         player.getFoodData().setFoodLevel(6);
         player.getFoodData().setSaturation(0);
@@ -380,7 +381,7 @@ public final class MetalTests {
             if (tied[0] == 0) return false;
             int since = tick - tied[0];
             if (since == 5) {
-                player.igniteForSeconds(5);
+                player.setSecondsOnFire(5);
                 player.hurt(player.damageSources().lava(), 4);
             }
             if (since == 25) helper.assertTrue(!player.isOnFire() && player.hasEffect(MobEffects.FIRE_RESISTANCE), "still burns");
@@ -591,13 +592,12 @@ public final class MetalTests {
         Sea sea = new Sea(helper, 21);
         sea.yard(YARD_SIZE, 60, 60, 0, 0);
         Husk bare = dummy(sea, 0, 0, 100), armored = dummy(sea, 3, 0, 100), enchanted = dummy(sea, 6, 0, 100), resistant = dummy(sea, 9, 0, 100);
-        var protection = sea.level.registryAccess().holderOrThrow(Enchantments.PROTECTION);
         EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
         Item[] armor = {Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS};
         for (int i = 0; i < 4; i++) {
             armored.setItemSlot(slots[i], new ItemStack(armor[i]));
             ItemStack better = new ItemStack(armor[i]);
-            better.enchant(protection, 4);
+            better.enchant(Enchantments.ALL_DAMAGE_PROTECTION, 4);
             enchanted.setItemSlot(slots[i], better);
         }
         resistant.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 1000, 1));
@@ -607,7 +607,7 @@ public final class MetalTests {
             Husk[] husks = {bare, armored, enchanted, resistant};
             for (int i = 0; i < 4; i++) {
                 float base = husks[i].getArmorValue();
-                husks[i].hurt(sea.level.damageSources().source(Content.SILVER), 10);
+                husks[i].hurt(Game.source(sea.level, Content.SILVER), 10);
                 lost[i] = 100 - husks[i].getHealth();
                 DevTest.LOG.info("SILVER: a spike of 10 does {} against {} armor, {}", lost[i], base, husks[i].getActiveEffects());
             }
@@ -635,7 +635,7 @@ public final class MetalTests {
             blows.check(victim, tick);
             if (blows.ticks.size() < 3) return false;
             DevTest.LOG.info("silver Flicker against {}: {} at {}, unseen for {} ticks, never closer than {}", victim.getType(), blows.amounts, blows.ticks, unseen[0], closest[0]);
-            float expected = wither[0] == null ? 10 : CombatRules.getDamageAfterAbsorb(wither[0], 5, sea.level.damageSources().generic(), 4, 0);
+            float expected = wither[0] == null ? 10 : CombatRules.getDamageAfterAbsorb(5, 4, 0);
             helper.assertTrue(blows.amounts.stream().allMatch(amount -> Math.abs(amount - expected) < 0.01), "wrong damage: " + blows.amounts);
             if (wither[0] == null) {
                 wither[0] = sea.still(EntityType.WITHER, 10, YARD, 0);
@@ -707,7 +707,7 @@ public final class MetalTests {
             List<MetalFlicker> small = sea.level.getEntitiesOfClass(MetalFlicker.class, around(sea));
             helper.assertTrue(blaze.isRemoved() && small.size() == 1 && small.get(0).metal() == metal, metal + ": water left " + small);
             // Copper cannot be lit with lava without turning into an ordinary one, see CopperTests.
-            if (metal == Metal.COPPER) small.get(0).setData(Content.BOND, new Bond(player.getUUID(), Bond.Order.FOLLOW, player.blockPosition(), 0, java.util.Optional.empty()));
+            if (metal == Metal.COPPER) Content.BOND.set(small.get(0), new Bond(player.getUUID(), Bond.Order.FOLLOW, player.blockPosition(), 0, java.util.Optional.empty()));
             MetalFlicker flicker = metal == Metal.COPPER ? small.get(0) : tame(sea, player, small.get(0));
             if (metal != Metal.COPPER) for (int i = 0; i < 12; i++) helper.assertTrue(use(player, flicker, Items.LAVA_BUCKET).is(Items.BUCKET), "did not drink");
             helper.assertTrue(flicker.isAlive() && Bond.of(flicker) != null && Bond.of(flicker).lava() == 0, metal + ": lava counts");
@@ -725,7 +725,7 @@ public final class MetalTests {
     static Item strangeRod(Metal metal, Mob mob) {
         return switch (metal) {
             case DAWNSTONE -> Items.LIGHTNING_ROD;
-            case ALUMINUM -> Items.BREEZE_ROD;
+            case ALUMINUM -> Items.STICK;
             default -> mob instanceof MetalFlicker ? Content.FLICKERING_ROD.get() : Items.BLAZE_ROD;
         };
     }
@@ -776,9 +776,9 @@ public final class MetalTests {
             // Those spare nobody.
             if (metal == Metal.URANIUM) continue;
             MetalBlaze blaze = blaze(sea, metal, -1, metal.ordinal() - 3);
-            blaze.setData(Content.BOND, Bond.of(first));
+            Content.BOND.set(blaze, Bond.of(first));
             MetalFlicker flicker = flicker(sea, metal, -3, metal.ordinal() - 3);
-            flicker.setData(Content.BOND, Bond.of(first));
+            Content.BOND.set(flicker, Bond.of(first));
             pets.addAll(List.of(blaze, flicker));
         }
         sea.run(800, tick -> {

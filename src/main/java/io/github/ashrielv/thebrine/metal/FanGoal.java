@@ -47,7 +47,7 @@ final class FanGoal<T extends PathfinderMob & MetalMob> extends Goal {
         if (!Bond.befriends(this.mob, smith)) return false;
         return switch (bond.order()) {
             case STAY -> this.mob.distanceTo(smith) < FAR + 0.6;
-            case FOLLOW -> Bond.owner(this.mob) instanceof Player owner && owner.distanceTo(smith) < LEASH;
+            case FOLLOW -> (Object) Bond.owner(this.mob) instanceof Player owner && owner.distanceTo(smith) < LEASH;
             default -> this.mob.isWithinRestriction(smith.blockPosition());
         };
     }

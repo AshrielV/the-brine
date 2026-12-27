@@ -36,10 +36,10 @@ public class SilverBlaze extends MetalBlaze implements Veiled {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(VEILED, true);
-        builder.define(SPIKES, 0);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(VEILED, true);
+        this.entityData.define(SPIKES, 0);
     }
 
     public int spikes() {

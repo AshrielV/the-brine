@@ -27,11 +27,11 @@ public class Mote extends Projectile {
         /** Heals the undead. */
         HARM(MobEffects.HARM, 1, 0, 0x9A5BD0, 0xFFE28A);
 
-        private final Holder<MobEffect> effect;
+        private final MobEffect effect;
         private final int duration, amplifier;
         public final int color, core;
 
-        Gift(Holder<MobEffect> effect, int duration, int amplifier, int color, int core) {
+        Gift(MobEffect effect, int duration, int amplifier, int color, int core) {
             this.effect = effect;
             this.duration = duration;
             this.amplifier = amplifier;
@@ -72,8 +72,8 @@ public class Mote extends Projectile {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(GIFT, 0);
+    protected void defineSynchedData() {
+        this.entityData.define(GIFT, 0);
     }
 
     public Gift gift() {
@@ -107,7 +107,7 @@ public class Mote extends Projectile {
 
     private void arrive(ServerLevel level, LivingEntity friend) {
         Gift gift = this.gift();
-        if (gift.effect.value().isInstantenous()) gift.effect.value().applyInstantenousEffect(this, this.getOwner(), friend, gift.amplifier, this.strength);
+        if (gift.effect.isInstantenous()) gift.effect.applyInstantenousEffect(this, this.getOwner(), friend, gift.amplifier, this.strength);
         else friend.addEffect(new MobEffectInstance(gift.effect, (int) (gift.duration * this.strength), gift.amplifier), this.getOwner());
         // A ring of light that runs up the body.
         int count = 24;

@@ -29,8 +29,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 
@@ -54,9 +54,9 @@ public final class AlexsCavesTests {
 
     private static void checkBubble(GameTestHelper helper, LivingEntity entity) {
         String name = entity.getType().toShortString();
-        helper.assertTrue(entity.hasEffect(Content.ALEXS_BUBBLED), name + " does not have the effect of Alex's Caves");
-        helper.assertTrue(!entity.hasEffect(Content.BUBBLED), name + " has the Brine's own effect");
-        helper.assertTrue(entity.hasData(Content.IN_BUBBLE), "nobody can see the bubble of the " + name);
+        helper.assertTrue(entity.hasEffect(Content.ALEXS_BUBBLED.get()), name + " does not have the effect of Alex's Caves");
+        helper.assertTrue(!entity.hasEffect(Content.BUBBLED.get()), name + " has the Brine's own effect");
+        helper.assertTrue(Content.IN_BUBBLE.has(entity), "nobody can see the bubble of the " + name);
     }
 
     /** The waves of a uranium Flicker irradiate, natives of the Toxic Caves do not mind, and neither does somebody in a hazmat suit. */
@@ -67,7 +67,7 @@ public final class AlexsCavesTests {
         UraniumFlicker flicker = MetalTests.flicker(sea, Metal.URANIUM, 0, 0);
         flicker.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
         ServerPlayer bare = sea.player(5, Sea.YARD, 0), half = sea.player(-5, Sea.YARD, 0), suited = sea.player(0, Sea.YARD, 5);
-        Mob native1 = (Mob) BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse("alexscaves:gammaroach")).create(sea.level);
+        Mob native1 = (Mob) BuiltInRegistries.ENTITY_TYPE.get(new ResourceLocation("alexscaves:gammaroach")).create(sea.level);
         native1.moveTo(sea.origin.add(3, Sea.YARD, -3));
         native1.goalSelector.removeAllGoals(goal -> true);
         native1.targetSelector.removeAllGoals(goal -> true);
@@ -75,7 +75,7 @@ public final class AlexsCavesTests {
         List<EquipmentSlot> slots = List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET);
         List<String> pieces = List.of("mask", "chestplate", "leggings", "boots");
         for (int i = 0; i < 4; i++) {
-            Item piece = BuiltInRegistries.ITEM.get(ResourceLocation.parse("alexscaves:hazmat_" + pieces.get(i)));
+            Item piece = BuiltInRegistries.ITEM.get(new ResourceLocation("alexscaves:hazmat_" + pieces.get(i)));
             helper.assertTrue(piece != Items.AIR, "there is no " + pieces.get(i));
             suited.setItemSlot(slots.get(i), new ItemStack(piece));
             if (i < 2) half.setItemSlot(slots.get(i), new ItemStack(piece));
@@ -93,11 +93,11 @@ public final class AlexsCavesTests {
             if (tick == 110) first[0] = half.getHealth();
             if (tick < 300) return false;
             DevTest.LOG.info("ALEX radiation: bare {}, half {}, suited {}, native {}", bare.getHealth(), half.getHealth(), suited.getHealth(), native1.getHealth());
-            helper.assertTrue(bare.hasEffect(Content.IRRADIATED) && half.hasEffect(Content.IRRADIATED), "nobody is irradiated");
+            helper.assertTrue(bare.hasEffect(Content.IRRADIATED.get()) && half.hasEffect(Content.IRRADIATED.get()), "nobody is irradiated");
             helper.assertTrue(!bare.hasEffect(MobEffects.POISON), "poisoned as well");
-            helper.assertTrue(!suited.hasEffect(Content.IRRADIATED) && suited.getHealth() == 20, "the suit does not help");
+            helper.assertTrue(!suited.hasEffect(Content.IRRADIATED.get()) && suited.getHealth() == 20, "the suit does not help");
             helper.assertTrue(bare.getHealth() < half.getHealth() && half.getHealth() < 20, "half a suit does not help half: " + bare.getHealth() + ", " + half.getHealth());
-            helper.assertTrue(!native1.hasEffect(Content.IRRADIATED) && native1.getHealth() == native1.getMaxHealth(), "the native got hurt");
+            helper.assertTrue(!native1.hasEffect(Content.IRRADIATED.get()) && native1.getHealth() == native1.getMaxHealth(), "the native got hurt");
             helper.assertTrue(native1.goalSelector.getAvailableGoals().isEmpty(), "the native is afraid");
             return true;
         });
@@ -110,7 +110,7 @@ public final class AlexsCavesTests {
         sea.yard(20, 60, 60, 0, 0);
         UraniumBlaze blaze = MetalTests.blaze(sea, Metal.URANIUM, 0, 0);
         BlockPos at = BlockPos.containing(sea.origin.add(60, Sea.YARD, 20));
-        Block siren = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("alexscaves:nuclear_siren"));
+        Block siren = BuiltInRegistries.BLOCK.get(new ResourceLocation("alexscaves:nuclear_siren"));
         helper.assertTrue(siren != Blocks.AIR, "there is no siren");
         sea.level.setBlockAndUpdate(at.below(), Blocks.STONE.defaultBlockState());
         sea.level.setBlockAndUpdate(at, siren.defaultBlockState());
@@ -164,7 +164,7 @@ public final class AlexsCavesTests {
         float[] healthBefore = {0};
         sea.run(600, tick -> {
             if (tick == 5) {
-                ResourceLocation id = BuiltInRegistries.MOB_EFFECT.getKey(Content.bubbled().value());
+                ResourceLocation id = BuiltInRegistries.MOB_EFFECT.getKey(Content.bubbled());
                 helper.assertTrue(id.toString().equals("alexscaves:bubbled"), "uses " + id);
             }
             if (tick == 70) {
@@ -175,7 +175,7 @@ public final class AlexsCavesTests {
                 checkBubble(helper, player);
                 checkBubble(helper, villager);
                 healthBefore[0] = player.getHealth();
-                brine.addEffect(new MobEffectInstance(Content.ALEXS_BUBBLED, 100));
+                brine.addEffect(new MobEffectInstance(Content.ALEXS_BUBBLED.get(), 100));
             }
             if (tick == 100) helper.assertTrue(!brine.isInWater(), "a bubbled Brine on land believes that it is in water");
             if (tick == 265) {
@@ -183,8 +183,8 @@ public final class AlexsCavesTests {
                 helper.assertTrue(player.getHealth() < healthBefore[0], "does not drown, air " + player.getAirSupply());
             }
             if (tick == 300) {
-                helper.assertTrue(!player.hasEffect(Content.ALEXS_BUBBLED) && !player.hasData(Content.IN_BUBBLE), "the player's bubble never pops");
-                helper.assertTrue(!villager.hasEffect(Content.ALEXS_BUBBLED) && !villager.hasData(Content.IN_BUBBLE), "the villager's bubble never pops");
+                helper.assertTrue(!player.hasEffect(Content.ALEXS_BUBBLED.get()) && !Content.IN_BUBBLE.has(player), "the player's bubble never pops");
+                helper.assertTrue(!villager.hasEffect(Content.ALEXS_BUBBLED.get()) && !Content.IN_BUBBLE.has(villager), "the villager's bubble never pops");
                 player.setHealth(20);
                 shoot(brine, player);
             }
@@ -193,7 +193,7 @@ public final class AlexsCavesTests {
                 sea.put(player, 20, 0, 0);
             }
             if (tick < 340) return false;
-            helper.assertTrue(!player.hasEffect(Content.ALEXS_BUBBLED) && !player.hasData(Content.IN_BUBBLE), "water does not wash the bubble off");
+            helper.assertTrue(!player.hasEffect(Content.ALEXS_BUBBLED.get()) && !Content.IN_BUBBLE.has(player), "water does not wash the bubble off");
             return true;
         });
     }

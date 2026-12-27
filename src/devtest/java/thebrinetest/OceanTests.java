@@ -26,8 +26,8 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.storage.PrimaryLevelData;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.lang.reflect.Field;
 import java.util.HashMap;
@@ -41,7 +41,7 @@ import java.util.concurrent.locks.LockSupport;
 @GameTestHolder("the_brine_ocean")
 @PrefixGameTestTemplate(false)
 public final class OceanTests {
-    private static final ResourceKey<Level> OCEAN = ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse("the_brine_devtest:ocean"));
+    private static final ResourceKey<Level> OCEAN = ResourceKey.create(Registries.DIMENSION, new ResourceLocation("the_brine_devtest:ocean"));
 
     private OceanTests() {
     }

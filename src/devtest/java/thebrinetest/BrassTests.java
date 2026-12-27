@@ -29,8 +29,8 @@ import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.monster.Spider;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -55,7 +55,7 @@ public final class BrassTests {
     }
 
     private static <T extends Mob> T own(ServerPlayer owner, T mob) {
-        mob.setData(Content.BOND, new Bond(owner.getUUID(), Bond.Order.WANDER, mob.blockPosition(), 0, Optional.empty()));
+        Content.BOND.set(mob, new Bond(owner.getUUID(), Bond.Order.WANDER, mob.blockPosition(), 0, Optional.empty()));
         return mob;
     }
 
@@ -76,7 +76,7 @@ public final class BrassTests {
         return mob;
     }
 
-    private static boolean has(LivingEntity mob, Holder<MobEffect> effect, int amplifier) {
+    private static boolean has(LivingEntity mob, MobEffect effect, int amplifier) {
         MobEffectInstance instance = mob.getEffect(effect);
         return instance != null && instance.getAmplifier() == amplifier;
     }
@@ -314,7 +314,7 @@ public final class BrassTests {
                     Husk last = safe.get(safe.size() - 1);
                     long left = GuardNote.of(last).until() - sea.level.getGameTime();
                     helper.assertTrue(left > 1000 && left < 1200, left + " ticks left");
-                    last.setData(Content.GUARD_NOTE, new GuardNote(sea.level.getGameTime() + 5));
+                    Content.GUARD_NOTE.set(last, new GuardNote(sea.level.getGameTime() + 5));
                     kept[0] = last;
                 }
                 case 80 -> {

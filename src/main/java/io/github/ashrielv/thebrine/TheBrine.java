@@ -1,5 +1,16 @@
 package io.github.ashrielv.thebrine;
 
+import io.github.ashrielv.thebrine.effect.PinnedEffect;
+import io.github.ashrielv.thebrine.data.Game;
+import io.github.ashrielv.thebrine.data.Deflection;
+import io.github.ashrielv.thebrine.data.Blows;
+import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.loading.FMLEnvironment;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.ModLoadingContext;
+import io.github.ashrielv.thebrine.client.TheBrineClient;
+import io.github.ashrielv.thebrine.data.Attached;
 import io.github.ashrielv.thebrine.effect.BubbledEffect;
 import io.github.ashrielv.thebrine.entity.Allegiance;
 import io.github.ashrielv.thebrine.entity.BlazeCooling;
@@ -26,25 +37,26 @@ import io.github.ashrielv.thebrine.metal.ZincFlicker;
 import io.github.ashrielv.thebrine.pet.Taming;
 import io.github.ashrielv.thebrine.ruin.RuinGuards;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.config.ModConfig;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
-import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
-import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
+import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
+import net.minecraftforge.event.entity.SpawnPlacementRegisterEvent;
 
 @Mod(TheBrine.MODID)
 public final class TheBrine {
     public static final String MODID = "the_brine";
 
-    public TheBrine(IEventBus modBus, ModContainer container) {
+    public TheBrine() {
+        IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         Content.register(modBus);
-        container.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+        Attached.listen(MinecraftForge.EVENT_BUS);
+        if (FMLEnvironment.dist == Dist.CLIENT) TheBrineClient.begin(modBus);
 
         modBus.addListener((EntityAttributeCreationEvent event) -> {
             event.put(Content.BRINE.get(), Brine.createAttributes().build());
@@ -60,13 +72,13 @@ public final class TheBrine {
                 event.put(Content.blaze(metal), Strength.ofBlaze(metal).build());
             }
         });
-        modBus.addListener((RegisterSpawnPlacementsEvent event) -> {
-            event.register(Content.BRINE.get(), SpawnPlacementTypes.IN_WATER,
-                    Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Brine::checkSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
-            event.register(Content.FLICKER.get(), SpawnPlacementTypes.IN_LAVA,
-                    Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Flicker::checkSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
-            event.register(Content.SCORCHLING.get(), SpawnPlacementTypes.ON_GROUND,
-                    Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Scorchling::checkSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        modBus.addListener((SpawnPlacementRegisterEvent event) -> {
+            event.register(Content.BRINE.get(), SpawnPlacements.Type.IN_WATER,
+                    Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Brine::checkSpawnRules, SpawnPlacementRegisterEvent.Operation.REPLACE);
+            event.register(Content.FLICKER.get(), SpawnPlacements.Type.IN_LAVA,
+                    Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Flicker::checkSpawnRules, SpawnPlacementRegisterEvent.Operation.REPLACE);
+            event.register(Content.SCORCHLING.get(), SpawnPlacements.Type.ON_GROUND,
+                    Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Scorchling::checkSpawnRules, SpawnPlacementRegisterEvent.Operation.REPLACE);
         });
         modBus.addListener((BuildCreativeModeTabContentsEvent event) -> {
             if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
@@ -84,24 +96,27 @@ public final class TheBrine {
             }
         });
 
-        Allegiance.listen(NeoForge.EVENT_BUS);
-        RuinGuards.listen(NeoForge.EVENT_BUS);
-        BubbledEffect.listen(NeoForge.EVENT_BUS);
-        Taming.listen(NeoForge.EVENT_BUS);
-        BlazeCooling.listen(NeoForge.EVENT_BUS);
-        Truce.listen(NeoForge.EVENT_BUS);
-        CopperBlaze.listen(NeoForge.EVENT_BUS);
-        ZincFlicker.listen(NeoForge.EVENT_BUS);
-        ZincBlaze.listen(NeoForge.EVENT_BUS);
-        AluminumBlaze.listen(NeoForge.EVENT_BUS);
-        Orders.listen(NeoForge.EVENT_BUS);
-        Raised.listen(NeoForge.EVENT_BUS);
-        GuardNote.listen(NeoForge.EVENT_BUS);
-        ForceField.listen(NeoForge.EVENT_BUS);
-        Forged.listen(NeoForge.EVENT_BUS);
+        Blows.listen(MinecraftForge.EVENT_BUS);
+        Game.listen(MinecraftForge.EVENT_BUS);
+        PinnedEffect.listen(MinecraftForge.EVENT_BUS);
+        Deflection.listen(MinecraftForge.EVENT_BUS);
+        Allegiance.listen(MinecraftForge.EVENT_BUS);
+        RuinGuards.listen(MinecraftForge.EVENT_BUS);
+        BubbledEffect.listen(MinecraftForge.EVENT_BUS);
+        Taming.listen(MinecraftForge.EVENT_BUS);
+        BlazeCooling.listen(MinecraftForge.EVENT_BUS);
+        Truce.listen(MinecraftForge.EVENT_BUS);
+        CopperBlaze.listen();
+        ZincFlicker.listen(MinecraftForge.EVENT_BUS);
+        ZincBlaze.listen(MinecraftForge.EVENT_BUS);
+        Orders.listen(MinecraftForge.EVENT_BUS);
+        Raised.listen(MinecraftForge.EVENT_BUS);
+        GuardNote.listen(MinecraftForge.EVENT_BUS);
+        ForceField.listen(MinecraftForge.EVENT_BUS);
+        Forged.listen(MinecraftForge.EVENT_BUS);
     }
 
     public static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(MODID, path);
+        return new ResourceLocation(MODID, path);
     }
 }

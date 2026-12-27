@@ -76,10 +76,10 @@ public class InvarBlaze extends MetalBlaze implements Lifter {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(SPOT, BlockPos.ZERO);
-        builder.define(FANNED, 0);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(SPOT, BlockPos.ZERO);
+        this.entityData.define(FANNED, 0);
     }
 
     @Override
@@ -395,7 +395,7 @@ public class InvarBlaze extends MetalBlaze implements Lifter {
         flicker.yBodyRot = flicker.yBodyRotO = flicker.yHeadRot = flicker.yHeadRotO = Forgeling.facing(spot);
         // It belongs to the same one.
         Bond bond = Bond.of(this);
-        if (bond != null) flicker.setData(Content.BOND, new Bond(bond.owner(), bond.order(), bond.order() == Bond.Order.FOLLOW ? spot : bond.post(), 0, Optional.empty()));
+        if (bond != null) Content.BOND.set(flicker, new Bond(bond.owner(), bond.order(), bond.order() == Bond.Order.FOLLOW ? spot : bond.post(), 0, Optional.empty()));
         if (this.isPersistenceRequired()) flicker.setPersistenceRequired();
         Forged.begin(level, flicker, height);
         level.addFreshEntity(flicker);
@@ -470,7 +470,7 @@ public class InvarBlaze extends MetalBlaze implements Lifter {
             boolean[] taken = new boolean[CIRCLE];
             for (Forgeling one : this.lifted()) taken[one.slot() % CIRCLE] = true;
             List<Forgeling> waiting = new ArrayList<>(this.forgelings(Forgeling.State.ROLLING).stream().filter(one -> this.distanceTo(one) < GATHER).sorted(Comparator.comparingDouble(this::distanceTo)).toList());
-            for (int slot = 0; slot < CIRCLE && !waiting.isEmpty(); slot++) if (!taken[slot]) waiting.removeFirst().orbit(this, slot);
+            for (int slot = 0; slot < CIRCLE && !waiting.isEmpty(); slot++) if (!taken[slot]) waiting.remove(0).orbit(this, slot);
             this.playSound(Content.INVAR_LIFT.get(), 1, 1);
         }
         if (ticks < MUSTER_END) return;

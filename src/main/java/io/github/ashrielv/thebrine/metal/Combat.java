@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.core.BlockPos;
@@ -20,7 +21,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.EventHooks;
+import net.minecraftforge.event.ForgeEventFactory;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
@@ -120,15 +121,15 @@ final class Combat {
     /** Hurts someone with metal fire. It only burns those that it hurts. */
     static boolean scorch(LivingEntity entity, Entity direct, @Nullable Entity attacker, float damage, int seconds) {
         int before = entity.getRemainingFireTicks();
-        entity.igniteForSeconds(seconds);
-        if (entity.hurt(direct.damageSources().source(Content.SCORCH, direct, attacker), damage)) return true;
+        entity.setSecondsOnFire(seconds);
+        if (entity.hurt(Game.source(direct.level(), Content.SCORCH, direct, attacker), damage)) return true;
         entity.setRemainingFireTicks(before);
         return false;
     }
 
     /** Lights a fire here, where mobs may change the world. Fire would never go out while doFireTick is off, so then it lights none. */
     static void light(ServerLevel level, @Nullable Entity arsonist, BlockPos pos) {
-        if (!level.getGameRules().getBoolean(GameRules.RULE_DOFIRETICK) || !EventHooks.canEntityGrief(level, arsonist)) return;
+        if (!level.getGameRules().getBoolean(GameRules.RULE_DOFIRETICK) || !ForgeEventFactory.getMobGriefingEvent(level, arsonist)) return;
         for (BlockPos fire : new BlockPos[]{pos, pos.above()}) {
             if (!BaseFireBlock.canBePlacedAt(level, fire, Direction.UP)) continue;
             level.setBlock(fire, BaseFireBlock.getState(level, fire), Block.UPDATE_ALL_IMMEDIATE);

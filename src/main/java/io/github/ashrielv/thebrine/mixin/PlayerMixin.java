@@ -1,5 +1,10 @@
 package io.github.ashrielv.thebrine.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.damagesource.DamageSource;
+import io.github.ashrielv.thebrine.data.Blows;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import io.github.ashrielv.thebrine.metal.ForceField;
 import io.github.ashrielv.thebrine.metal.Rattled;
@@ -23,5 +28,10 @@ abstract class PlayerMixin {
     @ModifyReturnValue(method = "getAttackStrengthScale", at = @At("RETURN"))
     private float theBrine$rattle(float strength, float ahead) {
         return Rattled.limit((Player) (Object) this, strength, ahead);
+    }
+
+    @WrapMethod(method = "actuallyHurt")
+    private void theBrine$tellAfter(DamageSource source, float amount, Operation<Void> original) {
+        Blows.hurt((LivingEntity) (Object) this, source, () -> original.call(source, amount));
     }
 }

@@ -47,8 +47,8 @@ public class RadiationWaveRenderer extends EntityRenderer<RadiationWave> {
         for (int axis = 0; axis < 3; axis++) for (int side = -1; side <= 1; side += 2) for (int corner = 0; corner < 4; corner++) {
             float a = corner == 1 || corner == 2 ? half : -half, b = corner > 1 ? half : -half, c = side * half;
             // The pattern stays where it is while the cube grows over it.
-            buffer.addVertex(pose, axis == 0 ? c : a, axis == 1 ? c : axis == 0 ? a : b, axis == 2 ? c : b).setColor(tint).setUv((a + axis * 1.5F) / TILE, (b + side) / TILE)
-                    .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0, 1, 0);
+            buffer.vertex(pose.pose(), axis == 0 ? c : a, axis == 1 ? c : axis == 0 ? a : b, axis == 2 ? c : b).color(tint).uv((a + axis * 1.5F) / TILE, (b + side) / TILE)
+                    .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0, 1, 0).endVertex();
         }
         for (int axis = 0; axis < 3; axis++) for (int side = -1; side <= 1; side += 2) this.frame(poseStack, buffers, axis, side * half, half, color, left);
         int edge = Light.mix(color, 0xFFFFFF, 0.35F);

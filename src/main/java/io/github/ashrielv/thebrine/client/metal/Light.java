@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.client.metal;
 
+import io.github.ashrielv.thebrine.client.Tint;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -77,10 +78,10 @@ final class Light extends RenderStateShard {
             poseStack.mulPose(Axis.ZP.rotation(Mth.HALF_PI));
             float length = size * (0.85F + 0.25F * Mth.sin(age * 1.3F + i * 2)), width = size * 0.07F;
             PoseStack.Pose pose = poseStack.last();
-            buffer.addVertex(pose, 0, -width, 0).setColor(core | 0xFF000000);
-            buffer.addVertex(pose, length, 0, 0).setColor(color & 0xFFFFFF);
-            buffer.addVertex(pose, length, 0, 0).setColor(color & 0xFFFFFF);
-            buffer.addVertex(pose, 0, width, 0).setColor(core | 0xFF000000);
+            buffer.vertex(pose.pose(), 0, -width, 0).color(core | 0xFF000000).endVertex();
+            buffer.vertex(pose.pose(), length, 0, 0).color(color & 0xFFFFFF).endVertex();
+            buffer.vertex(pose.pose(), length, 0, 0).color(color & 0xFFFFFF).endVertex();
+            buffer.vertex(pose.pose(), 0, width, 0).color(core | 0xFF000000).endVertex();
         }
         poseStack.popPose();
     }
@@ -92,7 +93,7 @@ final class Light extends RenderStateShard {
 
     /** A lick of fire. Those with the same frame should be drawn one after the other, as each change costs time. */
     static void flame(PoseStack poseStack, MultiBufferSource buffers, Vec3 at, float size, int color, int frame, float alpha) {
-        sprite(poseStack, buffers.getBuffer(FLAMES[frame]), at, size, 0, FastColor.ARGB32.color((int) (255 * Mth.clamp(alpha, 0, 1)), color), 0, 1);
+        sprite(poseStack, buffers.getBuffer(FLAMES[frame]), at, size, 0, Tint.color((int) (255 * Mth.clamp(alpha, 0, 1)), color), 0, 1);
     }
 
     static void sprite(PoseStack poseStack, VertexConsumer buffer, Vec3 at, float size, float roll, int color, float v0, float v1) {
@@ -104,8 +105,8 @@ final class Light extends RenderStateShard {
         PoseStack.Pose pose = poseStack.last();
         for (int i = 0; i < 4; i++) {
             float x = i == 1 || i == 2 ? 1 : 0, y = i / 2;
-            buffer.addVertex(pose, x - 0.5F, y - 0.5F, 0).setColor(color).setUv(x, Mth.lerp(y, v1, v0)).setOverlay(OverlayTexture.NO_OVERLAY)
-                    .setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0, 1, 0);
+            buffer.vertex(pose.pose(), x - 0.5F, y - 0.5F, 0).color(color).uv(x, Mth.lerp(y, v1, v0)).overlayCoords(OverlayTexture.NO_OVERLAY)
+                    .uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0, 1, 0).endVertex();
         }
         poseStack.popPose();
     }
@@ -256,7 +257,7 @@ final class Light extends RenderStateShard {
             for (int side = -1; side <= 1; side += 2) {
                 for (int corner = 0; corner < 4; corner++) {
                     float a = corner == 1 || corner == 2 ? half : -half, b = corner > 1 ? half : -half, c = side * half;
-                    buffer.addVertex(pose, x + (axis == 0 ? c : a), y + (axis == 1 ? c : axis == 0 ? a : b), z + (axis == 2 ? c : b)).setColor(color);
+                    buffer.vertex(pose.pose(), x + (axis == 0 ? c : a), y + (axis == 1 ? c : axis == 0 ? a : b), z + (axis == 2 ? c : b)).color(color).endVertex();
                 }
             }
         }
@@ -335,10 +336,10 @@ final class Light extends RenderStateShard {
             for (int i = arm == 0 ? 0 : 1; i <= length; i++) {
                 float share = i / (length + 1F), x = dx * i * PIXEL, y = dy * i * PIXEL, half = PIXEL / 2;
                 int tint = fadeAlpha(mix(core, color, share), strength * (1 - share * 0.7F));
-                buffer.addVertex(pose, x - half, y - half, 0).setColor(tint);
-                buffer.addVertex(pose, x + half, y - half, 0).setColor(tint);
-                buffer.addVertex(pose, x + half, y + half, 0).setColor(tint);
-                buffer.addVertex(pose, x - half, y + half, 0).setColor(tint);
+                buffer.vertex(pose.pose(), x - half, y - half, 0).color(tint).endVertex();
+                buffer.vertex(pose.pose(), x + half, y - half, 0).color(tint).endVertex();
+                buffer.vertex(pose.pose(), x + half, y + half, 0).color(tint).endVertex();
+                buffer.vertex(pose.pose(), x - half, y + half, 0).color(tint).endVertex();
             }
         }
         poseStack.popPose();
@@ -346,7 +347,7 @@ final class Light extends RenderStateShard {
     }
 
     static int fadeAlpha(int color, float alpha) {
-        return FastColor.ARGB32.color((int) (255 * Mth.clamp(alpha, 0, 1)), color);
+        return Tint.color((int) (255 * Mth.clamp(alpha, 0, 1)), color);
     }
 
     private static void tube(PoseStack poseStack, VertexConsumer buffer, Vec3 from, Vec3 ahead, Vec3 side, Vec3 up, float length, float wider, float radius, int color, float age) {
@@ -383,7 +384,7 @@ final class Light extends RenderStateShard {
     }
 
     private static void vertex(VertexConsumer buffer, PoseStack.Pose pose, Vec3 at, int color) {
-        buffer.addVertex(pose, (float) at.x, (float) at.y, (float) at.z).setColor(color);
+        buffer.vertex(pose.pose(), (float) at.x, (float) at.y, (float) at.z).color(color).endVertex();
     }
 
     /** What the eye still sees of a rod that whirls around: a sector of a ring that fades out behind it. Angles count like atan2(z, x). */

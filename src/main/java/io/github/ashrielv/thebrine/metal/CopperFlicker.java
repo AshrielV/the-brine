@@ -19,7 +19,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -41,16 +41,21 @@ public class CopperFlicker extends MetalFlicker implements CopperMob {
 
     public CopperFlicker(EntityType<? extends CopperFlicker> type, Level level) {
         super(type, level, Metal.COPPER);
-        this.setPathfindingMalus(PathType.WATER, 0);
-        this.setPathfindingMalus(PathType.WATER_BORDER, 0);
+        this.setPathfindingMalus(BlockPathTypes.WATER, 0);
+        this.setPathfindingMalus(BlockPathTypes.WATER_BORDER, 0);
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(OXIDATION, 0);
-        builder.define(KICKED, (float) REACH);
-        builder.define(SCARED, false);
+    public boolean canBreatheUnderwater() {
+        return true;
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(OXIDATION, 0);
+        this.entityData.define(KICKED, (float) REACH);
+        this.entityData.define(SCARED, false);
     }
 
     @Override

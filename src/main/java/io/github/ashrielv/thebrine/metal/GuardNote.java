@@ -1,19 +1,16 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.data.Blows;
 import com.mojang.serialization.Codec;
 import io.github.ashrielv.thebrine.Content;
-import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.event.entity.living.LivingEvent;
 
 /**
  * A note of the harp of a brass blaze that floats above somebody. It takes the next hit for them, and that is the end of it.
@@ -22,16 +19,15 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
  */
 public record GuardNote(long until) {
     public static final Codec<GuardNote> CODEC = Codec.LONG.xmap(GuardNote::new, GuardNote::until);
-    public static final StreamCodec<ByteBuf, GuardNote> STREAM_CODEC = ByteBufCodecs.VAR_LONG.map(GuardNote::new, GuardNote::until);
     /** A minute. */
     public static final int LASTS = 1200;
 
     public static GuardNote of(Entity entity) {
-        return entity.getExistingDataOrNull(Content.GUARD_NOTE);
+        return Content.GUARD_NOTE.peek(entity);
     }
 
     static void give(ServerLevel level, LivingEntity friend) {
-        friend.setData(Content.GUARD_NOTE, new GuardNote(level.getGameTime() + LASTS));
+        Content.GUARD_NOTE.set(friend, new GuardNote(level.getGameTime() + LASTS));
         level.playSound(null, friend, Content.BRASS_KEEP.get(), friend.getSoundSource(), 0.6F, 0.95F + level.random.nextFloat() * 0.1F);
     }
 
@@ -44,7 +40,7 @@ public record GuardNote(long until) {
     }
 
     private static void snap(ServerLevel level, LivingEntity victim) {
-        victim.removeData(Content.GUARD_NOTE);
+        Content.GUARD_NOTE.remove(victim);
         level.playSound(null, victim, Content.BRASS_SNAP.get(), victim.getSoundSource(), 1.2F, 0.95F + level.random.nextFloat() * 0.1F);
         double y = victim.getY() + victim.getBbHeight() + 0.5;
         level.sendParticles(Glint.glow(Metal.BRASS, 1.3F), victim.getX(), y, victim.getZ(), 10, 0.12, 0.12, 0.12, 0.09);
@@ -53,17 +49,17 @@ public record GuardNote(long until) {
 
     public static void listen(IEventBus bus) {
         // Last, so that it is not used up by what somebody else keeps away from them.
-        bus.addListener(EventPriority.LOWEST, (LivingIncomingDamageEvent event) -> {
+        Blows.before(bus, EventPriority.LOWEST, (event, amount) -> {
             LivingEntity victim = event.getEntity();
-            if (!(victim.level() instanceof ServerLevel level) || of(victim) == null || !isHit(victim, event.getSource(), event.getAmount())) return;
+            if (!(victim.level() instanceof ServerLevel level) || of(victim) == null || !isHit(victim, event.getSource(), amount)) return;
             event.setCanceled(true);
             snap(level, victim);
         });
-        bus.addListener((EntityTickEvent.Post event) -> {
+        bus.addListener((LivingEvent.LivingTickEvent event) -> {
             Entity entity = event.getEntity();
             if (entity.tickCount % 10 != 0 || entity.level().isClientSide) return;
             GuardNote note = of(entity);
-            if (note != null && entity.level().getGameTime() >= note.until) entity.removeData(Content.GUARD_NOTE);
+            if (note != null && entity.level().getGameTime() >= note.until) Content.GUARD_NOTE.remove(entity);
         });
         Harmony.listen(bus);
     }

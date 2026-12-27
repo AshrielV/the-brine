@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.client.metal;
 
+import io.github.ashrielv.thebrine.client.Tint;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.metal.InvarFlicker;
@@ -35,7 +36,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.EntityRenderersEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumMap;
@@ -63,12 +64,16 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
 
     /** @param embers whether it glows only here and there, and not all over */
     private MetalRenderer(EntityRendererProvider.Context context, ModelLayerLocation model, String name, boolean flicker, boolean embers, int rods, BiConsumer<T, Moment> animation) {
-        super(context, new MetalModel<>(context.bakeLayer(model), rods, flicker ? 1 : -1, animation), flicker ? 0.35F : 0.5F);
+        super(context, new MetalModel<>(context.bakeLayer(model), rods, flicker ? 1 : -1, animation), shadow(flicker));
         this.texture = TheBrine.id("textures/entity/metal/" + name + ".png");
         this.flicker = flicker;
         this.embers = embers;
         this.addLayer(new Fire<>(this, "textures/entity/metal/" + name));
         if (name.equals("uranium_blaze")) this.addLayer(new Whiteout<>(this));
+    }
+
+    private static float shadow(boolean flicker) {
+        return flicker ? 0.35F : 0.5F;
     }
 
     private static MetalRenderer<BoneBlaze> bones(EntityRendererProvider.Context context) {
@@ -130,11 +135,8 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
 
     /** How much of its glow is left, from 0 to 1. */
     private static float brightness(Mob mob, float partialTick) {
-        return switch (mob) {
-            case ElectrumFlicker electrum -> 0.45F + 0.55F * electrum.glow(partialTick);
-            case ConstantanFlicker constantan -> ConstantanMotions.fire(constantan, partialTick);
-            default -> 1 - oxidation(mob);
-        };
+        if (mob instanceof ElectrumFlicker electrum) return 0.45F + 0.55F * electrum.glow(partialTick);
+        return mob instanceof ConstantanFlicker constantan ? ConstantanMotions.fire(constantan, partialTick) : 1 - oxidation(mob);
     }
 
     private static float presence(Mob mob, float partialTick) {
@@ -144,6 +146,7 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
     @Override
     public void render(T mob, float yaw, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light) {
         this.model.presence = presence(mob, partialTick);
+        this.shadowRadius = shadow(this.flicker) * this.model.presence;
         int hurt = mob.hurtTime;
         // What frees somebody from its lance makes it flash white, and red would win.
         if (mob instanceof MithrilBlaze && mob.moves().is(Move.IMPALE) && mob.moves().phase() == 4) mob.hurtTime = 0;
@@ -159,11 +162,6 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
         if (!(mob instanceof Veiled) || this.model.presence >= 1 && visible) return super.getRenderType(mob, visible, translucent, glowing);
         if (this.model.presence > 0.02F) return RenderType.entityTranslucent(this.getTextureLocation(mob));
         return glowing ? RenderType.outline(this.getTextureLocation(mob)) : null;
-    }
-
-    @Override
-    protected float getShadowRadius(T mob) {
-        return super.getShadowRadius(mob) * this.model.presence;
     }
 
     @Override
@@ -207,7 +205,7 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
             int real = LevelRenderer.getLightColor(mob.level(), BlockPos.containing(mob.getEyePosition(partialTick))), overlay = LivingEntityRenderer.getOverlayCoords(mob, 0), full = (int) stage;
             if (full > 0) this.getParentModel().draw(poseStack, buffers.getBuffer(this.stages[full - 1]), real, overlay, -1, MetalModel.Pass.NORMAL);
             // The next spots fade in.
-            if (full < STAGES) this.getParentModel().draw(poseStack, buffers.getBuffer(this.stages[full]), real, overlay, FastColor.ARGB32.color((int) (255 * (stage - full)), -1), MetalModel.Pass.NORMAL);
+            if (full < STAGES) this.getParentModel().draw(poseStack, buffers.getBuffer(this.stages[full]), real, overlay, Tint.color((int) (255 * (stage - full)), -1), MetalModel.Pass.NORMAL);
             if (CopperMotions.isBlank(mob)) this.getParentModel().draw(poseStack, buffers.getBuffer(this.blank), real, overlay, -1, MetalModel.Pass.NORMAL);
         }
     }
@@ -228,7 +226,7 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
             int overlay = LivingEntityRenderer.getOverlayCoords(mob, 0);
             float fire = ConstantanMotions.fire(flicker, partialTick);
             if (ConstantanMotions.isBlank(flicker)) this.getParentModel().draw(poseStack, buffers.getBuffer(this.blank), light, overlay, -1, MetalModel.Pass.NORMAL);
-            else if (fire > 0 && fire < 1) this.getParentModel().draw(poseStack, buffers.getBuffer(this.metal), light, overlay, FastColor.ARGB32.color((int) (255 * fire), -1), MetalModel.Pass.NORMAL);
+            else if (fire > 0 && fire < 1) this.getParentModel().draw(poseStack, buffers.getBuffer(this.metal), light, overlay, Tint.color((int) (255 * fire), -1), MetalModel.Pass.NORMAL);
         }
     }
 
@@ -268,7 +266,7 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
 
     /** The head of a bone blaze is that of a skeleton, however those look in the resource pack at hand. */
     private static class Skull extends RenderLayer<BoneBlaze, MetalModel<BoneBlaze>> {
-        private static final RenderType SKELETON = RenderType.entityCutoutNoCull(ResourceLocation.withDefaultNamespace("textures/entity/skeleton/skeleton.png"));
+        private static final RenderType SKELETON = RenderType.entityCutoutNoCull(new ResourceLocation("textures/entity/skeleton/skeleton.png"));
 
         Skull(MetalRenderer<BoneBlaze> renderer) {
             super(renderer);
@@ -292,7 +290,7 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
         public void render(PoseStack poseStack, MultiBufferSource buffers, int light, T mob, float limbSwing, float limbSwingAmount, float partialTick, float age, float headYaw, float headPitch) {
             float white = mob instanceof UraniumBlaze uranium ? UraniumMotions.whiteness(uranium, partialTick) : 0;
             // This is light that gets added, so nothing shades it, and there is less of it the darker it is.
-            if (white > 0.02F && !mob.isInvisible()) this.getParentModel().draw(poseStack, buffers.getBuffer(WHITE), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, FastColor.ARGB32.colorFromFloat(1, white, white, white), MetalModel.Pass.HEAD);
+            if (white > 0.02F && !mob.isInvisible()) this.getParentModel().draw(poseStack, buffers.getBuffer(WHITE), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, Tint.color(1, white, white, white), MetalModel.Pass.HEAD);
         }
     }
 

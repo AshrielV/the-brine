@@ -24,10 +24,10 @@ abstract class LivingEntityRendererMixin {
 
     /** Whoever is in the cage of a zinc blaze swings with it. */
     @Inject(method = "setupRotations", at = @At("HEAD"))
-    private void theBrine$swing(LivingEntity entity, PoseStack poseStack, float bob, float bodyYaw, float partialTick, float scale, CallbackInfo info) {
+    private void theBrine$swing(LivingEntity entity, PoseStack poseStack, float bob, float bodyYaw, float partialTick, CallbackInfo info) {
         if (!(entity.getVehicle() instanceof ZincBlaze blaze)) return;
         Vec3 lean = blaze.lean(partialTick);
         float angle = (float) lean.length();
-        if (angle > 0.001F) poseStack.rotateAround(new Quaternionf().rotationAxis(angle, new Vector3f((float) -lean.z, 0, (float) lean.x).normalize()), 0, entity.getBbHeight() / scale / 2, 0);
+        if (angle > 0.001F) poseStack.rotateAround(new Quaternionf().rotationAxis(angle, new Vector3f((float) -lean.z, 0, (float) lean.x).normalize()), 0, entity.getBbHeight() / 2, 0);
     }
 }

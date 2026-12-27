@@ -1,11 +1,9 @@
 package io.github.ashrielv.thebrine.metal;
 
-import com.mojang.serialization.MapCodec;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
@@ -47,7 +45,6 @@ import java.util.UUID;
  * nobody ever gets hold of one. Whoever touches it without being a friend of the one that carved it has something coming, see {@link RuneBurst}.
  */
 public class InvarRune extends BaseEntityBlock {
-    public static final MapCodec<InvarRune> CODEC = simpleCodec(InvarRune::new);
     /** Away from the block that it is carved into. There are none on ceilings. */
     public static final DirectionProperty FACING = DirectionProperty.create("facing", side -> side != Direction.DOWN);
     public static final int SIGNS = 16;
@@ -93,7 +90,7 @@ public class InvarRune extends BaseEntityBlock {
         for (int i = 0; i < shape.length(); i++) if (shape.charAt(i) == '#') left.add(i);
         int[] stroke = new int[left.size()];
         for (int i = 0; i < stroke.length; i++) {
-            int last = i == 0 ? left.getFirst() : stroke[i - 1];
+            int last = i == 0 ? left.get(0) : stroke[i - 1];
             int next = left.stream().min((a, b) -> Integer.compare(away(a, last), away(b, last))).orElseThrow();
             left.remove(Integer.valueOf(next));
             stroke[i] = next;
@@ -166,7 +163,7 @@ public class InvarRune extends BaseEntityBlock {
     // Touching
 
     @Override
-    protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+    public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
         if (!(level instanceof ServerLevel server) || !(entity instanceof LivingEntity victim) || !victim.isAlive() || victim.isSpectator()) return;
         UUID owner = level.getBlockEntity(pos) instanceof Origin origin ? origin.owner : null;
         Direction face = state.getValue(FACING);
@@ -189,42 +186,37 @@ public class InvarRune extends BaseEntityBlock {
     // The block
 
     @Override
-    protected MapCodec<InvarRune> codec() {
-        return CODEC;
-    }
-
-    @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING, SIGN);
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return OUTLINES[state.getValue(FACING).ordinal()];
     }
 
     @Override
-    protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
+    public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
         return isCarvable(level, pos.relative(state.getValue(FACING).getOpposite()));
     }
 
     @Override
-    protected BlockState updateShape(BlockState state, Direction side, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+    public BlockState updateShape(BlockState state, Direction side, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
         return side == state.getValue(FACING).getOpposite() && !this.canSurvive(state, level, pos) ? Blocks.AIR.defaultBlockState() : state;
     }
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
     }
 
     @Override
-    protected BlockState rotate(BlockState state, Rotation rotation) {
+    public BlockState rotate(BlockState state, Rotation rotation) {
         return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
     }
 
     @Override
-    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+    public ItemStack getCloneItemStack(BlockGetter level, BlockPos pos, BlockState state) {
         return ItemStack.EMPTY;
     }
 
@@ -243,14 +235,14 @@ public class InvarRune extends BaseEntityBlock {
         }
 
         @Override
-        protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-            super.saveAdditional(tag, registries);
+        protected void saveAdditional(CompoundTag tag) {
+            super.saveAdditional(tag);
             if (this.owner != null) tag.putUUID("Owner", this.owner);
         }
 
         @Override
-        protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-            super.loadAdditional(tag, registries);
+        public void load(CompoundTag tag) {
+            super.load(tag);
             this.owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         }
     }

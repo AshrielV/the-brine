@@ -1,14 +1,13 @@
 package io.github.ashrielv.thebrine.metal;
 
-import com.mojang.serialization.MapCodec;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.InteractionResult;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.ChatFormatting;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -16,14 +15,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -48,14 +45,13 @@ import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.common.ItemAbilities;
+import net.minecraftforge.common.ToolActions;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
 /** A head and some rods, green all over: what is left of a copper Flicker or blaze that was under water for too long. An axe brings it back. */
 public class OxidizedPile extends BaseEntityBlock implements SimpleWaterloggedBlock {
-    public static final MapCodec<OxidizedPile> CODEC = simpleCodec(OxidizedPile::new);
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     /** Whether it was a blaze, which leaves more rods. */
@@ -90,7 +86,7 @@ public class OxidizedPile extends BaseEntityBlock implements SimpleWaterloggedBl
         }
         // Somebody has walled it in.
         ItemStack item = new ItemStack(Content.OXIDIZED_PILE.get());
-        item.set(Content.REMAINS.get(), CustomData.of(remains));
+        Remains.put(item, remains);
         Block.popResource(level, mob.blockPosition(), item);
         return false;
     }
@@ -104,17 +100,18 @@ public class OxidizedPile extends BaseEntityBlock implements SimpleWaterloggedBl
     // And back
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!stack.canPerformAction(ItemAbilities.AXE_SCRAPE) || !player.mayBuild()) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (!stack.canPerformAction(ToolActions.AXE_SCRAPE) || !player.mayBuild()) return InteractionResult.PASS;
         if (level instanceof ServerLevel server) {
             if (player instanceof ServerPlayer scraper) CriteriaTriggers.ITEM_USED_ON_BLOCK.trigger(scraper, pos, stack);
             level.playSound(null, pos, SoundEvents.AXE_SCRAPE, SoundSource.BLOCKS, 1, 1);
             level.levelEvent(null, LevelEvent.PARTICLES_SCRAPE, pos, 0);
-            stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
+            stack.hurtAndBreak(1, player, scraper -> scraper.broadcastBreakEvent(hand));
             awaken(server, pos, state);
             level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
         }
-        return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     private static void awaken(ServerLevel level, BlockPos pos, BlockState state) {
@@ -133,11 +130,6 @@ public class OxidizedPile extends BaseEntityBlock implements SimpleWaterloggedBl
     // The block
 
     @Override
-    protected MapCodec<OxidizedPile> codec() {
-        return CODEC;
-    }
-
-    @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING, WATERLOGGED, BLAZE);
     }
@@ -148,12 +140,12 @@ public class OxidizedPile extends BaseEntityBlock implements SimpleWaterloggedBl
     }
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;
     }
 
@@ -165,28 +157,28 @@ public class OxidizedPile extends BaseEntityBlock implements SimpleWaterloggedBl
     }
 
     @Override
-    protected BlockState updateShape(BlockState state, Direction side, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+    public BlockState updateShape(BlockState state, Direction side, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
         if (state.getValue(WATERLOGGED)) level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
         return super.updateShape(state, side, neighbor, level, pos, neighborPos);
     }
 
     @Override
-    protected FluidState getFluidState(BlockState state) {
+    public FluidState getFluidState(BlockState state) {
         return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
     }
 
     @Override
-    protected BlockState rotate(BlockState state, Rotation rotation) {
+    public BlockState rotate(BlockState state, Rotation rotation) {
         return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
     }
 
     @Override
-    protected BlockState mirror(BlockState state, Mirror mirror) {
+    public BlockState mirror(BlockState state, Mirror mirror) {
         return state.rotate(mirror.getRotation(state.getValue(FACING)));
     }
 
     @Override
-    protected boolean isPathfindable(BlockState state, PathComputationType type) {
+    public boolean isPathfindable(BlockState state, BlockGetter level, BlockPos pos, PathComputationType type) {
         return false;
     }
 
@@ -207,7 +199,7 @@ public class OxidizedPile extends BaseEntityBlock implements SimpleWaterloggedBl
                 flicker.setCustomName(mob.getCustomName());
                 flicker.setCustomNameVisible(mob.isCustomNameVisible());
                 Bond bond = Bond.of(mob);
-                if (bond != null) flicker.setData(Content.BOND, bond);
+                if (bond != null) Content.BOND.set(flicker, bond);
             }
             CompoundTag tag = flicker.saveWithoutId(new CompoundTag());
             for (String key : new String[]{"UUID", "Pos", "Motion", "Rotation", "Passengers", "Oxidation", "leash", "FallDistance", "HurtTime", "DeathTime", "Fire", "PortalCooldown"}) tag.remove(key);
@@ -224,42 +216,37 @@ public class OxidizedPile extends BaseEntityBlock implements SimpleWaterloggedBl
         }
 
         @Override
-        protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-            super.saveAdditional(tag, registries);
+        protected void saveAdditional(CompoundTag tag) {
+            super.saveAdditional(tag);
             if (!this.mob.isEmpty()) tag.put(KEY, this.mob);
         }
 
         @Override
-        protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-            super.loadAdditional(tag, registries);
+        public void load(CompoundTag tag) {
+            super.load(tag);
             this.mob = tag.getCompound(KEY);
         }
 
-        @Override
-        protected void applyImplicitComponents(DataComponentInput input) {
-            super.applyImplicitComponents(input);
-            this.mob = input.getOrDefault(Content.REMAINS.get(), CustomData.EMPTY).copyTag();
+        /** Items carry them the way the game does it with all blocks, so placing one is all it takes to get them back. */
+        static void put(ItemStack item, CompoundTag mob) {
+            CompoundTag tag = new CompoundTag();
+            tag.put(KEY, mob);
+            BlockItem.setBlockEntityData(item, Content.REMAINS_ENTITY.get(), tag);
         }
 
-        @Override
-        protected void collectImplicitComponents(DataComponentMap.Builder builder) {
-            super.collectImplicitComponents(builder);
-            if (!this.mob.isEmpty()) builder.set(Content.REMAINS.get(), CustomData.of(this.mob));
-        }
-
-        @Override
-        @Deprecated
-        public void removeComponentsFromTag(CompoundTag tag) {
-            tag.remove(KEY);
+        /** Whose remains this item is, or nothing. */
+        public static CompoundTag in(ItemStack item) {
+            CompoundTag tag = BlockItem.getBlockEntityData(item);
+            return tag == null ? new CompoundTag() : tag.getCompound(KEY);
         }
     }
 
     /** Shows the name of the one that it was. */
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
-        CustomData remains = stack.get(Content.REMAINS.get());
-        if (remains == null || context.registries() == null || !remains.contains("CustomName")) return;
-        Component name = Component.Serializer.fromJson(remains.copyTag().getString("CustomName"), context.registries());
+    public void appendHoverText(ItemStack stack, @Nullable BlockGetter level, List<Component> lines, TooltipFlag flag) {
+        CompoundTag remains = Remains.in(stack);
+        if (!remains.contains("CustomName")) return;
+        Component name = Component.Serializer.fromJson(remains.getString("CustomName"));
         if (name != null) lines.add(name.copy().withStyle(ChatFormatting.GRAY));
     }
 }

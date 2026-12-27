@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.TheBrine;
 import net.minecraft.core.Direction;
@@ -58,7 +59,7 @@ final class Patina {
         if (percent == this.mob.getEntityData().get(this.key)) return;
         this.mob.getEntityData().set(this.key, percent);
         AttributeInstance speed = this.mob.getAttribute(Attributes.MOVEMENT_SPEED);
-        speed.addOrUpdateTransientModifier(new AttributeModifier(TheBrine.id("oxidized"), SLOWEST * this.share(), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        Game.put(speed, Game.modifier("oxidized", SLOWEST * this.share(), AttributeModifier.Operation.MULTIPLY_TOTAL));
     }
 
     /** What to save. One that has just been scraped clean is clean. */
@@ -74,7 +75,7 @@ final class Patina {
     /** First it goes down to the ground, turning to where the pile will face, then it loses one rod after the other. */
     private void collapse(ServerLevel level) {
         this.mob.setYRot(Mth.approachDegrees(this.mob.getYRot(), Direction.fromYRot(this.mob.getYRot()).toYRot(), 6));
-        Vec3 off = this.mob.blockPosition().getBottomCenter().subtract(this.mob.position());
+        Vec3 off = Vec3.atBottomCenterOf(this.mob.blockPosition()).subtract(this.mob.position());
         this.mob.setDeltaMovement(off.x * 0.2, this.mob.getDeltaMovement().y, off.z * 0.2);
         int now = this.moves.ticks();
         if (this.moves.phase() == 0) {

@@ -69,8 +69,8 @@ public class WaterBoltRenderer extends EntityRenderer<WaterBolt> {
         poseStack.translate(0, 0.25, 0);
         poseStack.mulPose(Axis.YP.rotationDegrees(Mth.rotLerp(partialTick, bolt.yRotO, bolt.getYRot()) - 180));
         poseStack.mulPose(Axis.XP.rotationDegrees(Mth.lerp(partialTick, bolt.xRotO, bolt.getXRot())));
-        this.body.render(poseStack, buffers.getBuffer(Bubble.wobbling(TEXTURE)), light, OverlayTexture.NO_OVERLAY, color);
-        this.body.render(poseStack, buffers.getBuffer(Bubble.wobbling(OVERLAY)), light, OverlayTexture.NO_OVERLAY, -1);
+        Tint.render(this.body, poseStack, buffers.getBuffer(Bubble.wobbling(TEXTURE)), light, OverlayTexture.NO_OVERLAY, color);
+        Tint.render(this.body, poseStack, buffers.getBuffer(Bubble.wobbling(OVERLAY)), light, OverlayTexture.NO_OVERLAY, -1);
         poseStack.popPose();
 
         if (bolt.hasTrail()) {
@@ -97,8 +97,8 @@ public class WaterBoltRenderer extends EntityRenderer<WaterBolt> {
     }
 
     private static void vertex(PoseStack.Pose pose, VertexConsumer buffer, Vec3 at, float up, float u, float v, int color, int light) {
-        buffer.addVertex(pose, (float) at.x, (float) at.y + up, (float) at.z).setColor(color).setUv(u, v)
-                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, 0, 1, 0);
+        buffer.vertex(pose.pose(), (float) at.x, (float) at.y + up, (float) at.z).color(color).uv(u, v)
+                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(pose.normal(), 0, 1, 0).endVertex();
     }
 
     @Override

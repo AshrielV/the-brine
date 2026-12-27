@@ -4,6 +4,7 @@
  */
 package io.github.ashrielv.thebrine.entity;
 
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.core.BlockPos;
@@ -23,7 +24,7 @@ import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.EventHooks;
+import net.minecraftforge.event.ForgeEventFactory;
 
 /** A glowing ember that flies like the ones that lava spits out, and lights a fire where it lands. */
 public class Ember extends Projectile {
@@ -57,7 +58,7 @@ public class Ember extends Projectile {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+    protected void defineSynchedData() {
     }
 
     @Override
@@ -89,7 +90,7 @@ public class Ember extends Projectile {
         AABB path = this.getBoundingBox().expandTowards(movement).inflate(REACH);
         for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, path, entity -> entity.isAlive() && !entity.isSpectator() && !entity.fireImmune())) {
             if (Bond.spares(this, entity)) continue;
-            FlameWave.ignite(entity, this.damageSources().source(Content.SCORCH, this, owner), DAMAGE, BURN_SECONDS);
+            FlameWave.ignite(entity, Game.source(this.level(), Content.SCORCH, this, owner), DAMAGE, BURN_SECONDS);
             return true;
         }
         return false;
@@ -97,7 +98,7 @@ public class Ember extends Projectile {
 
     /** Fire would never go out while doFireTick is off, so then it lights none. */
     private void light(ServerLevel level) {
-        if (!level.getGameRules().getBoolean(GameRules.RULE_DOFIRETICK) || !EventHooks.canEntityGrief(level, this.getOwner())) return;
+        if (!level.getGameRules().getBoolean(GameRules.RULE_DOFIRETICK) || !ForgeEventFactory.getMobGriefingEvent(level, this.getOwner())) return;
         BlockPos pos = this.blockPosition();
         for (BlockPos fire : new BlockPos[]{pos, pos.above()}) {
             if (!BaseFireBlock.canBePlacedAt(level, fire, Direction.UP)) continue;

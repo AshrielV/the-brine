@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.client;
 
+import net.minecraftforge.registries.ForgeRegistries;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.TheBrine;
@@ -28,53 +29,48 @@ import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.entity.BlazeRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
-import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
-import net.neoforged.neoforge.client.event.RenderLivingEvent;
-import net.neoforged.neoforge.client.gui.ConfigurationScreen;
-import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.client.event.MovementInputUpdateEvent;
+import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
+import net.minecraftforge.client.event.RegisterShadersEvent;
+import net.minecraftforge.client.event.RenderLivingEvent;
+import net.minecraftforge.common.MinecraftForge;
 
 import java.io.IOException;
 
-@Mod(value = TheBrine.MODID, dist = Dist.CLIENT)
 public final class TheBrineClient {
-    public TheBrineClient(IEventBus modBus, ModContainer container) {
-        container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+    private TheBrineClient() {
+    }
+
+    public static void begin(IEventBus modBus) {
         modBus.addListener(TheBrineClient::registerRenderers);
         modBus.addListener(TheBrineClient::registerModels);
         modBus.addListener(TheBrineClient::addBubbles);
         modBus.addListener(TheBrineClient::registerParticles);
         modBus.addListener(TheBrineClient::registerShaders);
-        modBus.addListener((RegisterGuiLayersEvent event) -> {
-            event.registerBelowAll(TheBrine.id("inside_bubble"), BubbleOverlay::render);
-            event.registerAboveAll(TheBrine.id("flash"), Shock::render);
+        modBus.addListener((RegisterGuiOverlaysEvent event) -> {
+            event.registerBelowAll("inside_bubble", (gui, graphics, partialTick, width, height) -> BubbleOverlay.render(graphics, partialTick));
+            event.registerAboveAll("flash", (gui, graphics, partialTick, width, height) -> Shock.render(graphics, partialTick));
         });
-        NeoForge.EVENT_BUS.addListener(TheBrineClient::lookUpAndClick);
-        NeoForge.EVENT_BUS.addListener(TheBrineClient::holdStill);
-        NeoForge.EVENT_BUS.addListener(MithrilMotions::holdHead);
-        NeoForge.EVENT_BUS.addListener(BronzeFire::render);
-        NeoForge.EVENT_BUS.addListener(GuardNotes::render);
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (RenderLivingEvent.Pre<?, ?> event) -> BronzeFire.sink(event));
-        NeoForge.EVENT_BUS.addListener((RenderLivingEvent.Post<?, ?> event) -> BronzeFire.unsink(event));
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> MetalRenderer.forgetAll());
-        Jukeboxes.listen(NeoForge.EVENT_BUS);
-        HumSound.listen(NeoForge.EVENT_BUS);
-        Shock.listen(NeoForge.EVENT_BUS);
+        MinecraftForge.EVENT_BUS.addListener(TheBrineClient::lookUpAndClick);
+        MinecraftForge.EVENT_BUS.addListener(TheBrineClient::holdStill);
+        MinecraftForge.EVENT_BUS.addListener(MithrilMotions::holdHead);
+        MinecraftForge.EVENT_BUS.addListener(BronzeFire::render);
+        MinecraftForge.EVENT_BUS.addListener(GuardNotes::render);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, (RenderLivingEvent.Pre<?, ?> event) -> BronzeFire.sink(event));
+        MinecraftForge.EVENT_BUS.addListener((RenderLivingEvent.Post<?, ?> event) -> BronzeFire.unsink(event));
+        MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> MetalRenderer.forgetAll());
+        Jukeboxes.listen(MinecraftForge.EVENT_BUS);
+        HumSound.listen(MinecraftForge.EVENT_BUS);
+        Shock.listen(MinecraftForge.EVENT_BUS);
         ForceField.viewer = () -> Minecraft.getInstance().player;
     }
 
@@ -89,7 +85,7 @@ public final class TheBrineClient {
 
     /** Someone who is nailed to a wall cannot get away, in the air neither. */
     private static void holdStill(MovementInputUpdateEvent event) {
-        if (!event.getEntity().hasEffect(Content.PINNED)) return;
+        if (!event.getEntity().hasEffect(Content.PINNED.get())) return;
         Input input = event.getInput();
         input.leftImpulse = input.forwardImpulse = 0;
         input.up = input.down = input.left = input.right = input.jumping = input.shiftKeyDown = false;
@@ -120,11 +116,11 @@ public final class TheBrineClient {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static void addBubbles(EntityRenderersEvent.AddLayers event) {
-        for (PlayerSkin.Model skin : event.getSkins()) {
-            if (event.getSkin(skin) instanceof LivingEntityRenderer renderer) renderer.addLayer(new BubbledLayer(renderer));
+        for (String skin : event.getSkins()) {
+            if ((Object) event.getSkin(skin) instanceof LivingEntityRenderer renderer) renderer.addLayer(new BubbledLayer(renderer));
         }
-        for (EntityType<?> type : event.getEntityTypes()) {
-            EntityRenderer<?> entityRenderer = event.getRenderer(type);
+        for (EntityType<?> type : ForgeRegistries.ENTITY_TYPES) {
+            EntityRenderer<?> entityRenderer = event.getRenderer((EntityType) type);
             if (entityRenderer instanceof LivingEntityRenderer renderer) renderer.addLayer(new BubbledLayer(renderer));
             if (entityRenderer instanceof BlazeRenderer blaze) blaze.addLayer(new Rainbow.Layer<>(blaze));
         }

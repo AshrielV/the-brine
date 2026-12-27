@@ -20,7 +20,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.EventHooks;
+import net.minecraftforge.event.ForgeEventFactory;
 
 import javax.annotation.Nullable;
 import java.util.Optional;
@@ -38,7 +38,7 @@ public final class Kindling {
     /** A scorchling catches fire. It belongs to whoever lit it, or to nobody. */
     @Nullable
     public static Kindle light(ServerLevel level, Scorchling scorchling, @Nullable Player owner) {
-        if (!EventHooks.canLivingConvert(scorchling, Content.KINDLE.get(), timer -> {
+        if (!ForgeEventFactory.canLivingConvert(scorchling, Content.KINDLE.get(), timer -> {
         })) return null;
         Kindle kindle = scorchling.convertTo(Content.KINDLE.get(), false);
         if (kindle == null) return null;
@@ -52,14 +52,14 @@ public final class Kindling {
         burst(level, kindle, ParticleTypes.FLAME, 14);
         burst(level, kindle, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.COAL_BLOCK.defaultBlockState()), 18);
         kindle.playSound(Content.KINDLE_CATCH.get(), 1, 1);
-        EventHooks.onLivingConvert(scorchling, kindle);
+        ForgeEventFactory.onLivingConvert(scorchling, kindle);
         return kindle;
     }
 
     /** It has been in there for long enough. */
     static void grow(ServerLevel level, Kindle kindle, @Nullable Metal metal) {
         EntityType<? extends Flicker> type = metal == null ? Content.FLICKER.get() : Content.flicker(metal);
-        if (!EventHooks.canLivingConvert(kindle, type, timer -> {
+        if (!ForgeEventFactory.canLivingConvert(kindle, type, timer -> {
         })) return;
         Bond bond = Bond.of(kindle);
         LivingEntity target = kindle.getTarget();
@@ -73,7 +73,7 @@ public final class Kindling {
         burst(level, flicker, ParticleTypes.LAVA, 10);
         flicker.playSound(SoundEvents.FIRECHARGE_USE, 0.8F, 1.3F);
         flicker.playSound(Content.FLICKER_SHOOT.get(), 0.8F, 1.2F);
-        EventHooks.onLivingConvert(kindle, flicker);
+        ForgeEventFactory.onLivingConvert(kindle, flicker);
     }
 
     static ParticleOptions fire(@Nullable Metal metal) {

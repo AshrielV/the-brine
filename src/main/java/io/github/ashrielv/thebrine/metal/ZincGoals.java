@@ -173,7 +173,7 @@ final class ZincGoals {
             }
             BlockPos lava = this.flicker.lava();
             if (lava != null) {
-                Vec3 center = lava.getBottomCenter();
+                Vec3 center = Vec3.atBottomCenterOf(lava);
                 double way = center.distanceTo(this.flicker.position());
                 // Not through whom it runs from.
                 if (way < 20 && way < center.distanceTo(threat.position()) + 1) {

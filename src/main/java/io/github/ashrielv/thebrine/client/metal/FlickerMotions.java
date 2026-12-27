@@ -35,28 +35,24 @@ final class FlickerMotions {
 
     static void animate(MetalFlicker flicker, Moment now) {
         idle(flicker, now);
-        switch (flicker) {
-            case LeadFlicker lead -> lead(lead, now);
-            case PlatinumFlicker platinum -> platinum(now);
-            case GoldFlicker gold -> gold(now);
-            case IronFlicker iron -> iron(now);
-            case DawnstoneFlicker dawnstone -> dawnstone(now);
-            case SilverFlicker silver -> silver(now);
-            case CopperFlicker copper -> CopperMotions.flicker(copper, now);
-            case TinFlicker tin -> TinMotions.flicker(tin, now);
-            case ZincFlicker zinc -> ZincMotions.flicker(zinc, now);
-            case AluminumFlicker aluminum -> AluminumMotions.flicker(aluminum, now);
-            case ElectrumFlicker electrum -> ElectrumMotions.flicker(electrum, now);
-            case NickelFlicker nickel -> NickelMotions.reach(nickel.arms(), now);
-            case BronzeFlicker bronze -> BronzeMotions.flicker(bronze, now);
-            case BrassFlicker brass -> BrassMotions.flicker(brass, now);
-            case ConstantanFlicker constantan -> ConstantanMotions.flicker(constantan, now);
-            case InvarFlicker invar -> InvarMotions.flicker(invar, now);
-            case MithrilFlicker mithril -> MithrilMotions.flicker(mithril, now);
-            case UraniumFlicker uranium -> UraniumMotions.flicker(uranium, now);
-            default -> {
-            }
-        }
+        if (flicker instanceof LeadFlicker lead) lead(lead, now);
+        else if (flicker instanceof PlatinumFlicker platinum) platinum(now);
+        else if (flicker instanceof GoldFlicker gold) gold(now);
+        else if (flicker instanceof IronFlicker iron) iron(now);
+        else if (flicker instanceof DawnstoneFlicker dawnstone) dawnstone(now);
+        else if (flicker instanceof SilverFlicker silver) silver(now);
+        else if (flicker instanceof CopperFlicker copper) CopperMotions.flicker(copper, now);
+        else if (flicker instanceof TinFlicker tin) TinMotions.flicker(tin, now);
+        else if (flicker instanceof ZincFlicker zinc) ZincMotions.flicker(zinc, now);
+        else if (flicker instanceof AluminumFlicker aluminum) AluminumMotions.flicker(aluminum, now);
+        else if (flicker instanceof ElectrumFlicker electrum) ElectrumMotions.flicker(electrum, now);
+        else if (flicker instanceof NickelFlicker nickel) NickelMotions.reach(nickel.arms(), now);
+        else if (flicker instanceof BronzeFlicker bronze) BronzeMotions.flicker(bronze, now);
+        else if (flicker instanceof BrassFlicker brass) BrassMotions.flicker(brass, now);
+        else if (flicker instanceof ConstantanFlicker constantan) ConstantanMotions.flicker(constantan, now);
+        else if (flicker instanceof InvarFlicker invar) InvarMotions.flicker(invar, now);
+        else if (flicker instanceof MithrilFlicker mithril) MithrilMotions.flicker(mithril, now);
+        else if (flicker instanceof UraniumFlicker uranium) UraniumMotions.flicker(uranium, now);
     }
 
     private static float around(Moment now, int rod) {

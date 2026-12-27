@@ -1,5 +1,8 @@
 package io.github.ashrielv.thebrine.metal;
 
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.Pose;
+import net.minecraftforge.common.ForgeMod;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.core.BlockPos;
@@ -28,7 +31,7 @@ import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.Path;
-import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -82,11 +85,11 @@ public class TinRod extends PathfinderMob {
     public TinRod(EntityType<? extends TinRod> type, Level level) {
         super(type, level);
         this.moveControl = new RollControl(this);
-        this.setPathfindingMalus(PathType.WATER, 0);
-        this.setPathfindingMalus(PathType.LAVA, 0);
-        this.setPathfindingMalus(PathType.DANGER_FIRE, 0);
-        this.setPathfindingMalus(PathType.DAMAGE_FIRE, 0);
-        this.setPathfindingMalus(PathType.DANGER_OTHER, 0);
+        this.setPathfindingMalus(BlockPathTypes.WATER, 0);
+        this.setPathfindingMalus(BlockPathTypes.LAVA, 0);
+        this.setPathfindingMalus(BlockPathTypes.DANGER_FIRE, 0);
+        this.setPathfindingMalus(BlockPathTypes.DAMAGE_FIRE, 0);
+        this.setPathfindingMalus(BlockPathTypes.DANGER_OTHER, 0);
     }
 
     /**
@@ -106,23 +109,28 @@ public class TinRod extends PathfinderMob {
             this.setHealth(BLAZE_HEALTH);
         }
         Bond bond = Bond.of(master);
-        if (bond != null) this.setData(Content.BOND, bond);
+        if (bond != null) Content.BOND.set(this, bond);
         this.moveTo(from.x, from.y - this.getBbHeight() / 2, from.z, 0, 0);
         this.setDeltaMovement(movement);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, FLICKER_HEALTH).add(Attributes.MOVEMENT_SPEED, PACE).add(Attributes.FOLLOW_RANGE, 32).add(Attributes.STEP_HEIGHT, 1);
+        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, FLICKER_HEALTH).add(Attributes.MOVEMENT_SPEED, PACE).add(Attributes.FOLLOW_RANGE, 32).add(ForgeMod.STEP_HEIGHT_ADDITION.get(), 0.4);
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(STATE, (byte) 0);
-        builder.define(MASTER, -1);
-        builder.define(SLOT, (byte) 0);
-        builder.define(HASTY, false);
-        builder.define(LOAD, ItemStack.EMPTY);
+    protected float getStandingEyeHeight(Pose pose, EntityDimensions size) {
+        return 0.25F;
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(STATE, (byte) 0);
+        this.entityData.define(MASTER, -1);
+        this.entityData.define(SLOT, (byte) 0);
+        this.entityData.define(HASTY, false);
+        this.entityData.define(LOAD, ItemStack.EMPTY);
     }
 
     public State state() {
@@ -338,7 +346,7 @@ public class TinRod extends PathfinderMob {
         // Those who belong together do not hit it by accident.
         if (source.getEntity() != null && Bond.befriends(this, source.getEntity())) return false;
         boolean hurt = super.hurt(source, amount);
-        if (hurt && !this.level().isClientSide && source.getEntity() instanceof LivingEntity attacker && this.master() instanceof Mob master && master.getTarget() == null
+        if (hurt && !this.level().isClientSide && source.getEntity() instanceof LivingEntity attacker && (Object) this.master() instanceof Mob master && master.getTarget() == null
                 && master.canAttack(attacker) && !Combat.spares(master, attacker)) master.setTarget(attacker);
         return hurt;
     }
@@ -542,7 +550,7 @@ public class TinRod extends PathfinderMob {
     }
 
     @Override
-    public boolean canBeLeashed() {
+    public boolean canBeLeashed(Player player) {
         return false;
     }
 
@@ -582,7 +590,7 @@ public class TinRod extends PathfinderMob {
         tag.putByte("Slot", this.entityData.get(SLOT));
         tag.putInt("Out", this.age);
         tag.putBoolean("Orphaned", this.orphaned);
-        if (!this.load().isEmpty()) tag.put("Load", this.load().save(this.registryAccess()));
+        if (!this.load().isEmpty()) tag.put("Load", this.load().save(new CompoundTag()));
     }
 
     @Override
@@ -592,6 +600,6 @@ public class TinRod extends PathfinderMob {
         this.entityData.set(SLOT, tag.getByte("Slot"));
         this.age = tag.getInt("Out");
         this.orphaned = tag.getBoolean("Orphaned");
-        if (tag.contains("Load")) this.entityData.set(LOAD, ItemStack.parseOptional(this.registryAccess(), tag.getCompound("Load")));
+        if (tag.contains("Load")) this.entityData.set(LOAD, ItemStack.of(tag.getCompound("Load")));
     }
 }

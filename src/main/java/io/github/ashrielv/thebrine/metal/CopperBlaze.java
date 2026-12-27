@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.data.Blows;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.pet.Bond;
 import io.github.ashrielv.thebrine.pet.FollowOwnerGoal;
@@ -30,17 +31,15 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
-import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.SoundActions;
-import net.neoforged.neoforge.event.EventHooks;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidUtil;
+import net.minecraftforge.common.SoundActions;
+import net.minecraftforge.event.ForgeEventFactory;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidUtil;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
@@ -98,14 +97,14 @@ public class CopperBlaze extends MetalBlaze implements CopperMob, Beamer {
 
     public CopperBlaze(EntityType<? extends CopperBlaze> type, Level level) {
         super(type, level, Metal.COPPER);
-        this.setPathfindingMalus(PathType.WATER, 0);
-        this.setPathfindingMalus(PathType.WATER_BORDER, 0);
+        this.setPathfindingMalus(BlockPathTypes.WATER, 0);
+        this.setPathfindingMalus(BlockPathTypes.WATER_BORDER, 0);
     }
 
-    public static void listen(IEventBus bus) {
-        bus.addListener((LivingDamageEvent.Post event) -> {
-            LivingEntity hurt = event.getEntity();
-            if (hurt.level().isClientSide || !(event.getSource().getEntity() instanceof LivingEntity attacker) || attacker == hurt) return;
+    public static void listen() {
+        Blows.after(blow -> {
+            LivingEntity hurt = blow.victim();
+            if (!(blow.source().getEntity() instanceof LivingEntity attacker) || attacker == hurt) return;
             if (hurt instanceof CopperBlaze blaze) blaze.resent(attacker);
             if (!(hurt instanceof Player owner)) return;
             for (CopperBlaze blaze : hurt.level().getEntitiesOfClass(CopperBlaze.class, hurt.getBoundingBox().inflate(RANGE))) {
@@ -116,13 +115,18 @@ public class CopperBlaze extends MetalBlaze implements CopperMob, Beamer {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(OXIDATION, 0);
-        builder.define(KICKED, (float) REACH);
-        builder.define(FLUID, 0);
-        builder.define(AMOUNT, 0);
-        builder.define(JET_END, new Vector3f());
+    public boolean canBreatheUnderwater() {
+        return true;
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(OXIDATION, 0);
+        this.entityData.define(KICKED, (float) REACH);
+        this.entityData.define(FLUID, 0);
+        this.entityData.define(AMOUNT, 0);
+        this.entityData.define(JET_END, new Vector3f());
     }
 
     @Override
@@ -222,11 +226,11 @@ public class CopperBlaze extends MetalBlaze implements CopperMob, Beamer {
         if (FluidUtil.interactWithFluidHandler(player, hand, this.tank)) {
             FluidStack now = this.tank.getFluidInTank(0);
             message = now.isEmpty() ? Component.translatable("the_brine.tank.empty", name)
-                    : Component.translatable("the_brine.tank", name, String.format(Locale.ROOT, now.getAmount() % 1000 == 0 ? "%.0f" : "%.1f", now.getAmount() / 1000F), Tank.FULL / Tank.BUCKET, now.getHoverName());
+                    : Component.translatable("the_brine.tank", name, String.format(Locale.ROOT, now.getAmount() % 1000 == 0 ? "%.0f" : "%.1f", now.getAmount() / 1000F), Tank.FULL / Tank.BUCKET, now.getDisplayName());
         } else {
             FluidStack refused = brought.orElse(old);
-            boolean other = !old.isEmpty() && !refused.is(old.getFluid());
-            message = Component.translatable(other ? "the_brine.tank.other" : "the_brine.tank.full", name, (other ? old : refused).getHoverName());
+            boolean other = !old.isEmpty() && refused.getFluid() != old.getFluid();
+            message = Component.translatable(other ? "the_brine.tank.other" : "the_brine.tank.full", name, (other ? old : refused).getDisplayName());
         }
         player.displayClientMessage(message, true);
         return true;
@@ -234,7 +238,7 @@ public class CopperBlaze extends MetalBlaze implements CopperMob, Beamer {
 
     /** Where it floats while it drinks this block. */
     static Vec3 above(BlockPos source) {
-        return source.getBottomCenter().add(0, 0.9 + ABOVE, 0);
+        return Vec3.atBottomCenterOf(source).add(0, 0.9 + ABOVE, 0);
     }
 
     void settleAbove(BlockPos source) {
@@ -273,7 +277,7 @@ public class CopperBlaze extends MetalBlaze implements CopperMob, Beamer {
             SoundEvent sound = fluid.getFluidType().getSound(this, SoundActions.BUCKET_FILL);
             this.playSound(sound != null ? sound : SoundEvents.BUCKET_FILL, 1, 0.9F);
             this.tank.fill(fluid);
-            if (EventHooks.canEntityGrief(level, this)) level.setBlock(this.source, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            if (ForgeEventFactory.getMobGriefingEvent(level, this)) level.setBlock(this.source, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         } else if (ticks >= DRUNK) {
             this.source = null;
             this.rest(4);

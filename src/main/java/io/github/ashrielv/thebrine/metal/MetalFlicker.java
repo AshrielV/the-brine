@@ -33,9 +33,9 @@ public abstract class MetalFlicker extends Flicker implements MetalMob {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(MOVE, 0);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(MOVE, 0);
     }
 
     @Override

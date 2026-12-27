@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Content;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -13,7 +14,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.ItemAbilities;
+import net.minecraftforge.common.ToolActions;
 
 /**
  * Breathes fire for as long as somebody is close. In a fight the lower rods rise and lock crosswise onto the middle ones,
@@ -41,9 +42,9 @@ public class IronBlaze extends MetalBlaze {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(GUARD, false);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(GUARD, false);
     }
 
     @Override
@@ -103,8 +104,8 @@ public class IronBlaze extends MetalBlaze {
         // Blows that come too fast count as one, like they always do.
         if (this.invulnerableTime > 10) return false;
         this.invulnerableTime = 20;
-        ItemStack weapon = source.getWeaponItem();
-        boolean chopped = weapon != null && weapon.canPerformAction(ItemAbilities.AXE_DIG) && source.isDirect();
+        ItemStack weapon = Game.weapon(source);
+        boolean chopped = weapon.canPerformAction(ToolActions.AXE_DIG);
         this.mark(CROSSWISE + shield, chopped ? CHOPPED_DOWN : KNOCKED_DOWN);
         this.playSound(Content.IRON_BLOCK.get(), 1.2F, chopped ? 0.7F : 1);
         this.jolt();
@@ -112,7 +113,7 @@ public class IronBlaze extends MetalBlaze {
         ((ServerLevel) this.level()).sendParticles(Glint.glow(Metal.IRON, 0.6F), at.x, at.y, at.z, 10, 0.1, 0.25, 0.1, 0.12);
         if (source.getEntity() instanceof LivingEntity attacker) {
             this.setLastHurtByMob(attacker);
-            if (source.isDirect()) this.knockback(0.2, attacker.getX() - this.getX(), attacker.getZ() - this.getZ());
+            if (!source.isIndirect()) this.knockback(0.2, attacker.getX() - this.getX(), attacker.getZ() - this.getZ());
         }
         return false;
     }

@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.client.metal;
 
+import io.github.ashrielv.thebrine.client.Tint;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.ashrielv.thebrine.TheBrine;
@@ -13,7 +14,6 @@ import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.monster.Blaze;
@@ -41,12 +41,12 @@ public final class Rainbow {
 
     static int color(Entity entity, float partialTick, float strength) {
         float hue = Mth.positiveModulo(entity.tickCount + partialTick + entity.getId() * 25, ROUND) / ROUND;
-        return FastColor.ARGB32.color((int) (255 * Mth.clamp(strength, 0, 1)), Mth.hsvToRgb(Math.min(hue, 0.9999F), 0.78F, 1));
+        return Tint.color((int) (255 * Mth.clamp(strength, 0, 1)), Mth.hsvToRgb(Math.min(hue, 0.9999F), 0.78F, 1));
     }
 
     /** Over a rod that is somewhere else than on its owner. */
     static void paint(@Nullable Entity owner, float partialTick, PoseStack poseStack, MultiBufferSource buffers, ModelPart rod, float heat) {
-        if (isOn(owner)) rod.render(poseStack, buffers.getBuffer(of(owner)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, color(owner, partialTick, 1 - heat * 0.55F));
+        if (isOn(owner)) Tint.render(rod, poseStack, buffers.getBuffer(of(owner)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, color(owner, partialTick, 1 - heat * 0.55F));
     }
 
     /** For those of the game. */
@@ -62,7 +62,7 @@ public final class Rainbow {
             if (!isOn(blaze) || blaze.isInvisible()) return;
             VertexConsumer buffer = buffers.getBuffer(RODS);
             int overlay = LivingEntityRenderer.getOverlayCoords(blaze, 0), color = color(blaze, partialTick, 1);
-            for (int i = 0; i < COUNT; i++) this.getParentModel().root().getChild("part" + i).render(poseStack, buffer, LightTexture.FULL_BRIGHT, overlay, color);
+            for (int i = 0; i < COUNT; i++) Tint.render(this.getParentModel().root().getChild("part" + i), poseStack, buffer, LightTexture.FULL_BRIGHT, overlay, color);
         }
     }
 }

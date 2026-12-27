@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.compat.Embers;
 import io.github.ashrielv.thebrine.pet.Bond;
@@ -85,13 +86,13 @@ public class InvarFlicker extends MetalFlicker implements RodHome, Beamer {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(COPIES, 0L);
-        builder.define(ACTIVE, 0);
-        builder.define(WAY, new Vector3f());
-        builder.define(PLACE, BlockPos.ZERO);
-        builder.define(SIGN, 0);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(COPIES, 0L);
+        this.entityData.define(ACTIVE, 0);
+        this.entityData.define(WAY, new Vector3f());
+        this.entityData.define(PLACE, BlockPos.ZERO);
+        this.entityData.define(SIGN, 0);
     }
 
     @Override
@@ -361,7 +362,7 @@ public class InvarFlicker extends MetalFlicker implements RodHome, Beamer {
                 if (ticks != what.act) break;
                 LivingEntity hit = this.beam.shine(this.aim, what.far + 4);
                 this.playSound(Content.PLATINUM_FLASH.get(), 1.2F, 1.3F);
-                if (hit != null) hit.hurt(this.damageSources().source(Content.LIGHT, this), 2);
+                if (hit != null) hit.hurt(Game.source(this.level(), Content.LIGHT, this), 2);
             }
             case MOTE -> {
                 if (ticks == 1) this.friend = target == null ? this.owner() : Allies.neediest(this, GoldFlicker.RANGE, target);
@@ -430,7 +431,7 @@ public class InvarFlicker extends MetalFlicker implements RodHome, Beamer {
                 Arc.strike(level, eyes.add(this.aim.scale(0.75)), hit.getLocation(), 1, 3, 4);
                 this.playSound(Content.ELECTRUM_ZAP.get(), 0.9F, 1.2F);
                 level.sendParticles(ParticleTypes.ELECTRIC_SPARK, hit.getLocation().x, hit.getLocation().y, hit.getLocation().z, 7, 0.05, 0.05, 0.05, 0.25);
-                if (hit instanceof EntityHitResult entity) entity.getEntity().hurt(this.damageSources().source(Content.SHOCK, this), 2);
+                if (hit instanceof EntityHitResult entity) entity.getEntity().hurt(Game.source(this.level(), Content.SHOCK, this), 2);
             }
             case STRIKE -> {
                 if (ticks == 2) this.playSound(Content.NICKEL_WIND.get(), 0.6F, 1.3F);
@@ -597,7 +598,7 @@ public class InvarFlicker extends MetalFlicker implements RodHome, Beamer {
         }
         this.harmony.tick();
         this.watchSky(level);
-        if (this.tickCount % 20 != 0 || this.getTarget() != null || !this.isReady() || !(this.owner() instanceof Player owner)) return;
+        if (this.tickCount % 20 != 0 || this.getTarget() != null || !this.isReady() || !((Object) this.owner() instanceof Player owner)) return;
         // What the golden ones do for their owner.
         int gift = this.rodOf(Metal.GOLD);
         if (gift >= 0 && this.rests[gift] <= 0 && owner.getHealth() < owner.getMaxHealth() * 0.6F && this.distanceTo(owner) < GoldFlicker.RANGE && this.hasLineOfSight(owner)) this.mimic(gift);
@@ -671,7 +672,7 @@ public class InvarFlicker extends MetalFlicker implements RodHome, Beamer {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         ListTag copies = new ListTag();
-        for (int rod = 0; rod < RODS; rod++) copies.add(StringTag.valueOf(this.copied(rod) instanceof Metal metal ? metal.getSerializedName() : ""));
+        for (int rod = 0; rod < RODS; rod++) copies.add(StringTag.valueOf((Object) this.copied(rod) instanceof Metal metal ? metal.getSerializedName() : ""));
         tag.put("Copies", copies);
     }
 

@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.Util;
@@ -79,7 +80,7 @@ public class BrassFlicker extends MetalFlicker {
         if (this.chimeRest <= 0) {
             List<LivingEntity> takers = without(friends, friend -> friend.hasEffect(Harmony.cure(friend)));
             if (!takers.isEmpty()) {
-                Util.shuffle(takers, this.random);
+                Game.shuffle(takers, this.random);
                 this.audience = List.copyOf(takers.subList(0, Math.min(3, takers.size())));
                 this.chimeRest = CHIME_REST;
                 this.moves.start(Move.CHIME);

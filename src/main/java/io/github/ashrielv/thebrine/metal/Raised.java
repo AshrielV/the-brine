@@ -2,22 +2,19 @@ package io.github.ashrielv.thebrine.metal;
 
 import com.mojang.serialization.Codec;
 import io.github.ashrielv.thebrine.Content;
-import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
-import net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent;
-import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
+import net.minecraftforge.event.entity.living.LivingExperienceDropEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
 
 /**
  * On a skeleton, or what a skeleton of a blaze is, that a rod of a bronze blaze has called out of the ground.
@@ -26,22 +23,21 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
  */
 public record Raised(long since) {
     public static final Codec<Raised> CODEC = Codec.LONG.xmap(Raised::new, Raised::since);
-    public static final StreamCodec<ByteBuf, Raised> STREAM_CODEC = ByteBufCodecs.VAR_LONG.map(Raised::new, Raised::since);
     /** Ticks until all of it is above the ground. */
     public static final int RISE = 28;
 
     public static boolean is(Entity entity) {
-        return entity.hasData(Content.RAISED);
+        return Content.RAISED.has(entity);
     }
 
     /** How far out of the ground this one is, from 0 to 1. */
     public static float height(Entity entity, float partialTick) {
-        Raised raised = entity.getExistingDataOrNull(Content.RAISED);
+        Raised raised = Content.RAISED.peek(entity);
         return raised == null ? 1 : Mth.clamp((entity.level().getGameTime() - raised.since + partialTick) / RISE, 0, 1);
     }
 
     static void begin(ServerLevel level, Mob mob) {
-        mob.setData(Content.RAISED, new Raised(level.getGameTime()));
+        Content.RAISED.set(mob, new Raised(level.getGameTime()));
         mob.setNoAi(true);
     }
 
@@ -67,9 +63,9 @@ public record Raised(long since) {
         bus.addListener((EntityJoinLevelEvent event) -> {
             if (event.loadedFromDisk() && is(event.getEntity())) event.setCanceled(true);
         });
-        bus.addListener((EntityTickEvent.Post event) -> {
+        bus.addListener((LivingEvent.LivingTickEvent event) -> {
             if (!(event.getEntity() instanceof Mob mob) || !(mob.level() instanceof ServerLevel level)) return;
-            Raised raised = mob.getExistingDataOrNull(Content.RAISED);
+            Raised raised = Content.RAISED.peek(mob);
             if (raised == null) return;
             long ticks = level.getGameTime() - raised.since;
             if (ticks > RISE) return;

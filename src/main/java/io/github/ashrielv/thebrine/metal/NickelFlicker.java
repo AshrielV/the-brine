@@ -23,9 +23,9 @@ public class NickelFlicker extends MetalFlicker implements NickelMob {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(OUT, (byte) 0);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(OUT, (byte) 0);
     }
 
     @Override

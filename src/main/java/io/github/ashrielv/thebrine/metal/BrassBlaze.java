@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.Util;
@@ -61,9 +62,9 @@ public class BrassBlaze extends MetalBlaze {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(VICTIM, -1);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(VICTIM, -1);
     }
 
     /** Whom it hums at. */
@@ -98,7 +99,7 @@ public class BrassBlaze extends MetalBlaze {
         if (this.harpRest <= 0) {
             List<LivingEntity> takers = new ArrayList<>(this.harmony.friends(RANGE).stream().filter(friend -> GuardNote.of(friend) == null).toList());
             if (!takers.isEmpty()) {
-                Util.shuffle(takers, this.random);
+                Game.shuffle(takers, this.random);
                 this.audience = List.copyOf(takers.subList(0, Math.min(NOTES, takers.size())));
                 this.harpRest = HARP_REST;
                 this.moves.start(Move.HARP);
@@ -189,7 +190,7 @@ public class BrassBlaze extends MetalBlaze {
         } else if (ticks >= QUIET) this.rest(20);
     }
 
-    private record Hold(Holder<MobEffect> effect, int amplifier) {
+    private record Hold(MobEffect effect, int amplifier) {
     }
 
     private static final List<Hold> HOLDS = List.of(new Hold(MobEffects.MOVEMENT_SLOWDOWN, 3), new Hold(MobEffects.BLINDNESS, 0), new Hold(MobEffects.WITHER, 0));

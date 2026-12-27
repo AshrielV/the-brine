@@ -1,5 +1,10 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.data.Game;
+import java.util.function.Function;
+import net.minecraft.world.level.portal.PortalInfo;
+import net.minecraftforge.common.util.ITeleporter;
+import io.github.ashrielv.thebrine.data.Blows;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.entity.ai.flicker.FleeToLavaGoal;
 import io.github.ashrielv.thebrine.pet.Bond;
@@ -27,14 +32,11 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.damagesource.DamageContainer;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.fluids.FluidType;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.fluids.FluidType;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
@@ -62,7 +64,7 @@ public class ZincFlicker extends MetalFlicker {
     private static final int SULK = 100;
     private static final int WATCHFUL = 11;
     /** Only its head can be hit while it sits on somebody. */
-    private static final EntityDimensions HEAD = EntityDimensions.scalable(0.5F, 0.5F).withEyeHeight(0.25F);
+    private static final EntityDimensions HEAD = EntityDimensions.scalable(0.5F, 0.5F);
     /** How far its head floats above whoever is below it. */
     private static final double GAP = 0.2, GAP_IN_STACK = 0.08;
 
@@ -86,12 +88,12 @@ public class ZincFlicker extends MetalFlicker {
     }
 
     public static void listen(IEventBus bus) {
-        bus.addListener((LivingDamageEvent.Post event) -> {
-            LivingEntity ward = event.getEntity();
-            if (ward.level().isClientSide || ward instanceof ZincFlicker || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
+        Blows.after(blow -> {
+            LivingEntity ward = blow.victim();
+            if (ward instanceof ZincFlicker || blow.source().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
             // Whatever goes beyond the end of somebody is not damage that they took.
-            float amount = Math.min(event.getNewDamage(), ward.getMaxHealth()) + event.getReduction(DamageContainer.Reduction.ABSORPTION);
-            for (Entity rider = ward.getFirstPassenger(); rider instanceof ZincFlicker guard; rider = guard.getFirstPassenger()) guard.share(event.getSource(), amount * SHARE);
+            float amount = Math.min(blow.amount(), ward.getMaxHealth()) + blow.absorbed();
+            for (Entity rider = ward.getFirstPassenger(); rider instanceof ZincFlicker guard; rider = guard.getFirstPassenger()) guard.share(blow.source(), amount * SHARE);
         });
         bus.addListener((PlayerEvent.PlayerChangedDimensionEvent event) -> {
             if (event.getEntity() instanceof ServerPlayer player && player.getServer() != null) comeAlong(player, player.getServer().getLevel(event.getFrom()));
@@ -241,12 +243,12 @@ public class ZincFlicker extends MetalFlicker {
     /** What happened to its ward happens to it as well, a tenth of it. */
     private void share(DamageSource source, float amount) {
         // It outlives its ward, and lets everybody know what it thinks of that.
-        if (this.ward() instanceof LivingEntity ward && ward.isDeadOrDying()) amount = Math.min(amount, this.getHealth() - 1);
+        if ((Object) this.ward() instanceof LivingEntity ward && ward.isDeadOrDying()) amount = Math.min(amount, this.getHealth() - 1);
         if (amount <= 0 || !this.isAlive()) return;
         // This must not protect it from a blow of its own.
         int time = this.invulnerableTime;
         float last = this.lastHurt;
-        this.hurt(this.damageSources().source(Content.STRAIN, source.getDirectEntity(), source.getEntity()), amount);
+        this.hurt(Game.source(this.level(), Content.STRAIN, source.getDirectEntity(), source.getEntity()), amount);
         this.invulnerableTime = time;
         this.lastHurt = last;
         this.jolt();
@@ -257,7 +259,17 @@ public class ZincFlicker extends MetalFlicker {
     private static void comeAlong(ServerPlayer player, @Nullable ServerLevel from) {
         if (from == null) return;
         for (ZincFlicker flicker : from.getEntities(Content.flicker(Metal.ZINC), other -> other instanceof ZincFlicker zinc && zinc.wasOn(player)).stream().map(ZincFlicker.class::cast).toList()) {
-            flicker.changeDimension(new DimensionTransition(player.serverLevel(), player.position(), Vec3.ZERO, player.getYRot(), 0, DimensionTransition.DO_NOTHING));
+            flicker.changeDimension(player.serverLevel(), new ITeleporter() {
+                @Override
+                public PortalInfo getPortalInfo(Entity entity, ServerLevel to, Function<ServerLevel, PortalInfo> usual) {
+                    return new PortalInfo(player.position(), Vec3.ZERO, player.getYRot(), 0);
+                }
+
+                @Override
+                public Entity placeEntity(Entity entity, ServerLevel left, ServerLevel to, float yaw, Function<Boolean, Entity> place) {
+                    return place.apply(false);
+                }
+            });
         }
     }
 
@@ -302,19 +314,19 @@ public class ZincFlicker extends MetalFlicker {
     }
 
     @Override
-    protected EntityDimensions getDefaultDimensions(Pose pose) {
-        return this.getVehicle() instanceof LivingEntity ? HEAD : super.getDefaultDimensions(pose);
+    public EntityDimensions getDimensions(Pose pose) {
+        return this.getVehicle() instanceof LivingEntity ? HEAD : super.getDimensions(pose);
     }
 
     @Override
-    public Vec3 getVehicleAttachmentPoint(Entity mount) {
-        return mount instanceof LivingEntity ? new Vec3(0, mount instanceof ZincFlicker ? -GAP_IN_STACK : -GAP, 0) : super.getVehicleAttachmentPoint(mount);
+    public double getMyRidingOffset() {
+        // Counted from the top of the head, not from where others would sit.
+        return this.getVehicle() instanceof LivingEntity mount ? mount.getBbHeight() - mount.getPassengersRidingOffset() + (mount instanceof ZincFlicker ? GAP_IN_STACK : GAP) : super.getMyRidingOffset();
     }
 
-    /** Monsters go where they want with it on their heads. */
     @Override
-    public boolean canControlVehicle() {
-        return false;
+    protected float getStandingEyeHeight(Pose pose, EntityDimensions size) {
+        return this.getVehicle() instanceof LivingEntity ? 0.25F : super.getStandingEyeHeight(pose, size);
     }
 
     /** Neither a low ceiling nor the baths its owner takes do it any harm up there. */

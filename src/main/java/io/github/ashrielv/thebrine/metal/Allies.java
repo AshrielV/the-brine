@@ -1,7 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
 import io.github.ashrielv.thebrine.pet.Bond;
-import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -23,7 +22,7 @@ final class Allies {
     }
 
     static boolean isUndead(LivingEntity entity) {
-        return entity.getType().is(EntityTypeTags.INVERTED_HEALING_AND_HARM);
+        return entity.isInvertedHealAndHarm();
     }
 
     /** The friend in sight that can use some help the most, or null if they all have what they need. */

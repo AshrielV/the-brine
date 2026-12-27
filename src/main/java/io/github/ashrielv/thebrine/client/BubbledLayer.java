@@ -19,7 +19,7 @@ class BubbledLayer<T extends LivingEntity, M extends EntityModel<T>> extends Ren
     public void render(PoseStack poseStack, MultiBufferSource buffers, int light, T entity, float limbSwing, float limbSwingAmount,
                        float partialTick, float age, float headYaw, float headPitch) {
         // Whoever has the effect of Alex's Caves on this client already gets a bubble from that mod.
-        if (!entity.hasData(Content.IN_BUBBLE) || !entity.isAlive() || entity.hasEffect(Content.ALEXS_BUBBLED)) return;
+        if (!Content.IN_BUBBLE.has(entity) || !entity.isAlive() || Content.ALEXS_BUBBLED.isPresent() && entity.hasEffect(Content.ALEXS_BUBBLED.get())) return;
         float size = Mth.ceil(Math.max(entity.getBbHeight(), entity.getBbWidth())) * 1.1F;
         poseStack.pushPose();
         // Entity models are upside down, and their feet are 1.5 blocks below the origin.

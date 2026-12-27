@@ -31,8 +31,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.HashSet;
 import java.util.List;
@@ -67,7 +67,7 @@ public final class UraniumTests {
     }
 
     static void tame(Sea sea, Mob mob, ServerPlayer owner) {
-        mob.setData(Content.BOND, new Bond(owner.getUUID(), Bond.Order.FOLLOW, mob.blockPosition(), 0, Optional.empty()));
+        Content.BOND.set(mob, new Bond(owner.getUUID(), Bond.Order.FOLLOW, mob.blockPosition(), 0, Optional.empty()));
     }
 
     // The Flicker
@@ -294,7 +294,7 @@ public final class UraniumTests {
             if (!villager.isRemoved() || !player.isRemoved()) return false;
             for (int z : new int[]{-10, 10}) {
                 BlockPos at = BlockPos.containing(sea.origin.add(5.5, YARD + 0.1, z + 0.5));
-                helper.assertTrue(sea.level.getBlockState(at).is(Content.STAIN), "no stain, but " + sea.level.getBlockState(at));
+                helper.assertTrue(sea.level.getBlockState(at).is(Content.STAIN.get()), "no stain, but " + sea.level.getBlockState(at));
                 if (z > 0) continue;
                 sea.level.destroyBlock(at, true);
                 AABB near = new AABB(at).inflate(1);

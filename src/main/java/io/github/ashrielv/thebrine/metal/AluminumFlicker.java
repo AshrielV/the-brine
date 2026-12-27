@@ -61,9 +61,9 @@ public class AluminumFlicker extends MetalFlicker {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(HEADING, new Vector3f(0, 1, 0));
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(HEADING, new Vector3f(0, 1, 0));
     }
 
     public Vec3 heading() {
@@ -388,8 +388,8 @@ public class AluminumFlicker extends MetalFlicker {
 
     /** Clients would see it a few blocks behind where it is, and whoever it hits would get hurt before it is there. */
     @Override
-    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
-        super.lerpTo(x, y, z, yRot, xRot, this.moves.is(Move.LEAP) ? 1 : steps);
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {
+        super.lerpTo(x, y, z, yRot, xRot, this.moves.is(Move.LEAP) ? 1 : steps, teleport);
     }
 
     // Looks

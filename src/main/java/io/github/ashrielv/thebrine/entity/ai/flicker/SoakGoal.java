@@ -52,7 +52,7 @@ public class SoakGoal extends Goal {
         RandomSource random = this.flicker.getRandom();
         for (int i = 0; i < 8; i++) {
             BlockPos pos = this.flicker.blockPosition().offset(random.nextInt(DRIFT * 2 + 1) - DRIFT, 0, random.nextInt(DRIFT * 2 + 1) - DRIFT);
-            if (LavaPools.surface(this.flicker.level(), pos, this.flicker::isHome) instanceof BlockPos surface) return surface;
+            if ((Object) LavaPools.surface(this.flicker.level(), pos, this.flicker::isHome) instanceof BlockPos surface) return surface;
         }
         return null;
     }

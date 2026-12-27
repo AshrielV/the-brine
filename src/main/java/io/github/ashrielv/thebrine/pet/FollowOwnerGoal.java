@@ -1,12 +1,13 @@
 package io.github.ashrielv.thebrine.pet;
 
+import io.github.ashrielv.thebrine.data.Game;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.pathfinder.PathType;
-import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumSet;
@@ -74,7 +75,7 @@ public class FollowOwnerGoal extends Goal {
     }
 
     private boolean dives() {
-        return this.mob.getPathfindingMalus(PathType.WATER) >= 0;
+        return this.mob.getPathfindingMalus(BlockPathTypes.WATER) >= 0;
     }
 
     private void catchUp() {
@@ -89,8 +90,8 @@ public class FollowOwnerGoal extends Goal {
     }
 
     private boolean isSafe(BlockPos pos) {
-        PathType type = WalkNodeEvaluator.getPathTypeStatic(this.mob, pos);
-        return (type == PathType.WALKABLE || type == PathType.DANGER_FIRE || type == PathType.DAMAGE_FIRE || type == PathType.WATER && this.dives())
-                && this.mob.level().noCollision(this.mob, this.mob.getBoundingBox().move(pos.getBottomCenter().subtract(this.mob.position())));
+        BlockPathTypes type = Game.pathType(this.mob, pos);
+        return (type == BlockPathTypes.WALKABLE || type == BlockPathTypes.DANGER_FIRE || type == BlockPathTypes.DAMAGE_FIRE || type == BlockPathTypes.WATER && this.dives())
+                && this.mob.level().noCollision(this.mob, this.mob.getBoundingBox().move(Vec3.atBottomCenterOf(pos).subtract(this.mob.position())));
     }
 }

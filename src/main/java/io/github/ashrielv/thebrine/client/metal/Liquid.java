@@ -25,7 +25,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
+import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -122,8 +122,8 @@ final class Liquid {
             for (int i = 0; i < 4; i++) {
                 float u = i == 1 || i == 2 ? 1 : 0, v = i / 2;
                 Vector3f corner = facing.transform(new Vector3f(u - 0.5F, v - 0.5F, 0.5F));
-                buffer.addVertex(pose, corner.x, corner.y, corner.z).setColor(look.color).setUv(look.u(u), look.v(1 - v)).setOverlay(OverlayTexture.NO_OVERLAY)
-                        .setLight(look.light).setNormal(pose, normal.x, normal.y, normal.z);
+                buffer.vertex(pose.pose(), corner.x, corner.y, corner.z).color(look.color).uv(look.u(u), look.v(1 - v)).overlayCoords(OverlayTexture.NO_OVERLAY)
+                        .uv2(look.light).normal(pose.normal(), normal.x, normal.y, normal.z).endVertex();
             }
         }
         poseStack.popPose();
@@ -197,6 +197,6 @@ final class Liquid {
     }
 
     private static void corner(VertexConsumer buffer, PoseStack.Pose pose, Look look, int color, Vec3 at, float u, float v) {
-        buffer.addVertex(pose, (float) at.x, (float) at.y, (float) at.z).setColor(color).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(look.light).setNormal(pose, 0, 1, 0);
+        buffer.vertex(pose.pose(), (float) at.x, (float) at.y, (float) at.z).color(color).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(look.light).normal(pose.normal(), 0, 1, 0).endVertex();
     }
 }

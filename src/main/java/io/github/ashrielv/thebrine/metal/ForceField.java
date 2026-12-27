@@ -1,5 +1,7 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.data.Game;
+import io.github.ashrielv.thebrine.data.Blows;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.core.Direction;
@@ -26,9 +28,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.IEventBus;
 import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
@@ -114,15 +115,15 @@ public class ForceField extends Entity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(HALF, new Vector3f(0.5F));
-        builder.define(MASTER, -1);
-        builder.define(FOE, -1);
-        builder.define(LID, -1);
-        builder.define(OFFSET, new Vector3f());
-        builder.define(HEALTH, 1F);
-        builder.define(SIDE, BUBBLE);
-        builder.define(STATE, (byte) 0);
+    protected void defineSynchedData() {
+        this.entityData.define(HALF, new Vector3f(0.5F));
+        this.entityData.define(MASTER, -1);
+        this.entityData.define(FOE, -1);
+        this.entityData.define(LID, -1);
+        this.entityData.define(OFFSET, new Vector3f());
+        this.entityData.define(HEALTH, 1F);
+        this.entityData.define(SIDE, BUBBLE);
+        this.entityData.define(STATE, (byte) 0);
     }
 
     // Its shape. Where it is counts from its middle.
@@ -266,9 +267,9 @@ public class ForceField extends Entity {
     private void press(Entity entity, Vec3 to) {
         AABB there = entity.getBoundingBox().move(to).deflate(1.0E-5);
         double up = 0;
-        if (!this.level().noBlockCollision(entity, there)) {
+        if (!Game.isFree(this.level(), entity, there)) {
             for (double step : STEPS) {
-                if (!this.level().noBlockCollision(entity, there.move(0, step, 0))) continue;
+                if (!Game.isFree(this.level(), entity, there.move(0, step, 0))) continue;
                 up = step;
                 break;
             }
@@ -343,12 +344,8 @@ public class ForceField extends Entity {
     private void shatter(ServerLevel level) {
         this.end(State.BROKEN);
         this.playSound(Content.CONSTANTAN_SHATTER.get(), 1.3F, 0.95F + this.random.nextFloat() * 0.1F);
-        switch (this.master()) {
-            case ConstantanFlicker flicker -> flicker.onShattered();
-            case ConstantanBlaze blaze -> blaze.onShattered(this);
-            case null, default -> {
-            }
-        }
+        if (this.master() instanceof ConstantanFlicker flicker) flicker.onShattered();
+        else if (this.master() instanceof ConstantanBlaze blaze) blaze.onShattered(this);
     }
 
     /** It is no longer needed. */
@@ -369,18 +366,18 @@ public class ForceField extends Entity {
 
     public static void listen(IEventBus bus) {
         // Blows and blasts that would reach through it, but not what somebody has shot past it.
-        bus.addListener(EventPriority.HIGH, (LivingIncomingDamageEvent event) -> {
+        Blows.before(bus, EventPriority.HIGH, (event, amount) -> {
             DamageSource source = event.getSource();
             LivingEntity victim = event.getEntity();
             Vec3 from = source.getSourcePosition(), to = Combat.center(victim);
             Entity attacker = source.getEntity();
-            if (from == null || attacker == null || attacker == victim || event.getAmount() <= 0 || !(victim.level() instanceof ServerLevel level) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
+            if (from == null || attacker == null || attacker == victim || amount <= 0 || !(victim.level() instanceof ServerLevel level) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
             if (source.getDirectEntity() == attacker) from = Combat.center(attacker);
             if (from.distanceToSqr(to) > 64 * 64) return;
             for (ForceField field : level.getEntitiesOfClass(ForceField.class, new AABB(from, to).inflate(0.2), field -> field.master() != attacker)) {
                 AABB box = field.getBoundingBox();
                 if (box.contains(from) || box.clip(from, to).isEmpty() || !field.stops(attacker)) continue;
-                field.hurt(source, event.getAmount());
+                field.hurt(source, amount);
                 event.setCanceled(true);
                 return;
             }
@@ -468,7 +465,7 @@ public class ForceField extends Entity {
     }
 
     @Override
-    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {
         this.sent = new Vec3(x, y, z);
     }
 
@@ -519,7 +516,7 @@ public class ForceField extends Entity {
     }
 
     @Override
-    public boolean canUsePortal(boolean allowPassengers) {
+    public boolean canChangeDimensions() {
         return false;
     }
 

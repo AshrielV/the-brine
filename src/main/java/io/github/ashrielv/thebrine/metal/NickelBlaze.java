@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.core.BlockPos;
@@ -22,7 +23,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.EventHooks;
+import net.minecraftforge.event.ForgeEventFactory;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -72,9 +73,9 @@ public class NickelBlaze extends MetalBlaze implements NickelMob, Lifter {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(OUT, (byte) 0);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(OUT, (byte) 0);
     }
 
     @Override
@@ -152,7 +153,7 @@ public class NickelBlaze extends MetalBlaze implements NickelMob, Lifter {
         Vec3 from = this.raised.center(), to = Combat.center(target);
         double time = from.distanceTo(to) / Scrap.SPEED;
         // A little ahead of those who run, but not so much that they could not get out of the way.
-        to = to.add(target.getKnownMovement().multiply(1, 0, 1).scale(time * 0.6)).add(0, 0.5 * Scrap.GRAVITY * time * time, 0);
+        to = to.add(Game.movement(target).multiply(1, 0, 1).scale(time * 0.6)).add(0, 0.5 * Scrap.GRAVITY * time * time, 0);
         this.raised.hurl(to.subtract(from).normalize().scale(Scrap.SPEED));
         this.held.remove(this.raised);
         this.raised = null;
@@ -194,7 +195,7 @@ public class NickelBlaze extends MetalBlaze implements NickelMob, Lifter {
         if (--this.search > 0) return;
         this.search = 9 + this.random.nextInt(7);
         long coming = this.held.stream().filter(Scrap::isComing).count();
-        if (this.held.size() >= CARRY || coming >= AT_ONCE || !EventHooks.canEntityGrief(level, this)) return;
+        if (this.held.size() >= CARRY || coming >= AT_ONCE || !ForgeEventFactory.getMobGriefingEvent(level, this)) return;
         List<Find> finds = new ArrayList<>();
         Vec3 middle = Combat.center(this);
         for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, this.getBoundingBox().inflate(THINGS), item -> item.isAlive() && !item.hasPickUpDelay() && item.getItem().is(Content.MAGNETIC_ITEMS))) {
@@ -227,7 +228,7 @@ public class NickelBlaze extends MetalBlaze implements NickelMob, Lifter {
 
     /** Whether it may have this one: only those on its side, and only if their maker can do without. */
     private boolean canLift(Forgeling one) {
-        if (one.state() != Forgeling.State.ROLLING || !(one.maker() instanceof InvarBlaze maker) || !maker.spares(one)) return false;
+        if (one.state() != Forgeling.State.ROLLING || !((Object) one.maker() instanceof InvarBlaze maker) || !maker.spares(one)) return false;
         return Bond.of(this) == null ? Bond.of(one) == null && maker.getTarget() != this : Bond.befriends(this, one);
     }
 

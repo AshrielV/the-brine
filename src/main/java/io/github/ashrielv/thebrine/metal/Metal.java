@@ -1,6 +1,8 @@
 package io.github.ashrielv.thebrine.metal;
 
 import io.github.ashrielv.thebrine.TheBrine;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -49,7 +51,7 @@ public enum Metal implements StringRepresentable {
     /** @param others what else it is called */
     Metal(String name, int flame, int core, int dark, int light, String... others) {
         this.name = name;
-        this.fluids = Stream.concat(Stream.of(name), Stream.of(others)).map(any -> TagKey.create(Registries.FLUID, ResourceLocation.fromNamespaceAndPath("c", "molten_" + any))).toList();
+        this.fluids = Stream.concat(Stream.of(name), Stream.of(others)).map(any -> TagKey.create(Registries.FLUID, new ResourceLocation("forge", "molten_" + any))).toList();
         this.flame = flame;
         this.core = core;
         this.dark = dark;
@@ -77,9 +79,14 @@ public enum Metal implements StringRepresentable {
         return null;
     }
 
+    /** Whether this is all that somebody has around their eyes. Whoever is at home in it breathes in there as others do in lava, which nobody drowns in. */
+    public static boolean isAround(LivingEntity entity) {
+        return entity.level().getFluidState(BlockPos.containing(entity.getX(), entity.getEyeY() - 1 / 9.0, entity.getZ())).is(MOLTEN);
+    }
+
     /** The metal in this bucket, if it is one. */
     @Nullable
     public static Metal in(ItemStack stack) {
-        return stack.getItem() instanceof BucketItem bucket ? of(bucket.content.defaultFluidState()) : null;
+        return stack.getItem() instanceof BucketItem bucket ? of(bucket.getFluid().defaultFluidState()) : null;
     }
 }

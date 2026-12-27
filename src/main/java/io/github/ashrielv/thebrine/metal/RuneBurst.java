@@ -49,7 +49,7 @@ public class RuneBurst extends Entity {
         this.entityData.set(SIGN, sign | face.ordinal() << 4);
         this.setPos(Vec3.atLowerCornerOf(pos).add(InvarRune.middle(face)));
         // Whoever fights with somebody has to know whose side this is on.
-        if (owner != null) this.setData(Content.BOND, new Bond(owner, Bond.Order.STAY, pos, 0, Optional.empty()));
+        if (owner != null) Content.BOND.set(this, new Bond(owner, Bond.Order.STAY, pos, 0, Optional.empty()));
     }
 
     static boolean isPending(ServerLevel level, LivingEntity victim) {
@@ -57,8 +57,8 @@ public class RuneBurst extends Entity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(SIGN, 0);
+    protected void defineSynchedData() {
+        this.entityData.define(SIGN, 0);
     }
 
     public int sign() {
@@ -91,10 +91,10 @@ public class RuneBurst extends Entity {
         for (Holder<MobEffect> effect : level.registryAccess().registryOrThrow(Registries.MOB_EFFECT).getTagOrEmpty(Content.RUNE_CURSES)) {
             // Those that do all they do at once are never in there, whatever a data pack says.
             if (effect.value().isInstantenous()) continue;
-            MobEffectInstance curse = new MobEffectInstance(effect, LASTS);
+            MobEffectInstance curse = new MobEffectInstance(effect.value(), LASTS);
             if (!victim.canBeAffected(curse)) continue;
             all.add(curse);
-            if (!victim.hasEffect(effect)) news.add(curse);
+            if (!victim.hasEffect(effect.value())) news.add(curse);
         }
         List<MobEffectInstance> choice = news.isEmpty() ? all : news;
         if (!choice.isEmpty()) victim.addEffect(choice.get(this.random.nextInt(choice.size())), this);

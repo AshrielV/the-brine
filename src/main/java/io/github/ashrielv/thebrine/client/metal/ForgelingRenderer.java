@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.client.metal;
 
+import io.github.ashrielv.thebrine.client.Tint;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.metal.Forgeling;
@@ -77,13 +78,13 @@ public class ForgelingRenderer extends EntityRenderer<Forgeling> {
             // White at first, then in the color of the metal, and then less and less.
             int color = Light.mix(Metal.INVAR.flame, 0xFFFFFF, heat * 1.6F - 0.6F);
             poseStack.scale(1.006F, 1.006F, 1.006F);
-            this.cube.render(poseStack, buffers.getBuffer(HEAT), LightTexture.FULL_BRIGHT, overlay, FastColor.ARGB32.color((int) (255 * Math.min(1, heat * 1.5F)), color));
+            Tint.render(this.cube, poseStack, buffers.getBuffer(HEAT), LightTexture.FULL_BRIGHT, overlay, Tint.color((int) (255 * Math.min(1, heat * 1.5F)), color));
         }
         boolean bereft = entity.state() == Forgeling.State.BEREFT;
         float lit = bereft ? 0.4F + 0.15F * Mth.sin(age * 0.9F) : 0.8F + 0.2F * Mth.sin(age * 0.17F);
         int brightness = (int) (255 * lit);
         poseStack.scale(1.002F, 1.002F, 1.002F);
-        this.cube.render(poseStack, buffers.getBuffer(GLOW), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, FastColor.ARGB32.color(255, brightness, brightness, brightness));
+        Tint.render(this.cube, poseStack, buffers.getBuffer(GLOW), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, FastColor.ARGB32.color(255, brightness, brightness, brightness));
         poseStack.popPose();
 
         Vector3f eye = turn.transform(new Vector3f(0, 0, 0.27F * size));

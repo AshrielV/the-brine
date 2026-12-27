@@ -1,11 +1,12 @@
 package io.github.ashrielv.thebrine.metal;
 
+import net.minecraftforge.eventbus.api.EventPriority;
+import io.github.ashrielv.thebrine.data.Blows;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.mojang.serialization.Codec;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.pet.Bond;
-import io.netty.buffer.ByteBuf;
 import javax.annotation.Nullable;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -13,10 +14,9 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
 
 /**
  * On a mob that a bronze blaze commands. A flame burns above its head, and it cannot be hurt by others with such a flame.
@@ -25,19 +25,20 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
  * @param flash     when the flame last turned white because it kept somebody safe
  */
 public record Orders(int commander, long flash) {
-    public static final StreamCodec<ByteBuf, Orders> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Orders::commander, ByteBufCodecs.VAR_LONG, Orders::flash, Orders::new);
+    public static final Codec<Orders> CODEC = RecordCodecBuilder.create(fields -> fields.group(
+            Codec.INT.fieldOf("commander").forGetter(Orders::commander), Codec.LONG.fieldOf("flash").forGetter(Orders::flash)).apply(fields, Orders::new));
     /** Ticks for which the flame stays white, and in which nothing is heard again. */
     public static final int FLASH = 9;
     private static final int QUIET = 4;
 
     @Nullable
     public static Orders of(Entity entity) {
-        return entity.getExistingDataOrNull(Content.ORDERS);
+        return Content.ORDERS.peek(entity);
     }
 
     static void give(Mob mob, BronzeBlaze commander) {
         Orders old = of(mob);
-        if (old == null || old.commander != commander.getId()) mob.setData(Content.ORDERS, new Orders(commander.getId(), -100));
+        if (old == null || old.commander != commander.getId()) Content.ORDERS.set(mob, new Orders(commander.getId(), -100));
     }
 
     /** Whether the two of them must not hurt each other. */
@@ -61,28 +62,28 @@ public record Orders(int commander, long flash) {
         long now = level.getGameTime();
         Orders orders = of(victim);
         if (orders != null && now - orders.flash < QUIET) return;
-        if (orders != null) victim.setData(Content.ORDERS, new Orders(orders.commander, now));
+        if (orders != null) Content.ORDERS.set(victim, new Orders(orders.commander, now));
         level.playSound(null, victim, Content.BRONZE_WARD.get(), victim.getSoundSource(), 1, 0.95F + level.random.nextFloat() * 0.1F);
         level.sendParticles(Glint.glow(0xFFFFFF, 0xFFFFFF, 1.1F), victim.getX(), victim.getY() + victim.getBbHeight() + 0.4, victim.getZ(), 5, 0.1, 0.1, 0.1, 0.06);
     }
 
     public static void listen(IEventBus bus) {
-        bus.addListener((LivingIncomingDamageEvent event) -> {
+        Blows.before(bus, EventPriority.NORMAL, (event, amount) -> {
             Entity attacker = event.getSource().getEntity();
             if (attacker == null || !(event.getEntity().level() instanceof ServerLevel level) || !areTogether(attacker, event.getEntity())) return;
             event.setCanceled(true);
-            if (event.getAmount() > 0 && event.getEntity().isAlive()) ward(level, event.getEntity());
+            if (amount > 0 && event.getEntity().isAlive()) ward(level, event.getEntity());
         });
         bus.addListener((LivingChangeTargetEvent event) -> {
-            LivingEntity target = event.getNewAboutToBeSetTarget();
+            LivingEntity target = event.getNewTarget();
             if (target != null && (areTogether(event.getEntity(), target) || Fear.isAfraid(event.getEntity()))) event.setCanceled(true);
         });
         // Without the one who gave them there are no orders.
-        bus.addListener((EntityTickEvent.Post event) -> {
+        bus.addListener((LivingEvent.LivingTickEvent event) -> {
             if (event.getEntity().tickCount % 20 != 0 || !(event.getEntity() instanceof Mob mob) || mob.level().isClientSide) return;
             Orders orders = of(mob);
             if (orders == null || mob.level().getEntity(orders.commander) instanceof BronzeBlaze blaze && blaze.isAlive()) return;
-            mob.removeData(Content.ORDERS);
+            Content.ORDERS.remove(mob);
             if (Raised.is(mob)) Raised.crumble(mob);
         });
     }

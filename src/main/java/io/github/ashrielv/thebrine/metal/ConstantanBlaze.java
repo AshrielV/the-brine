@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Content;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -241,7 +242,7 @@ public class ConstantanBlaze extends MetalBlaze {
     /** How far whom it holds can go up. */
     private double free() {
         AABB box = this.prey.getBoundingBox().deflate(0.01);
-        for (double up = 0; up < CEILING; up += 0.0625) if (!this.level().noBlockCollision(this.prey, box.move(0, up + 0.0625, 0))) return up;
+        for (double up = 0; up < CEILING; up += 0.0625) if (!Game.isFree(this.level(), this.prey, box.move(0, up + 0.0625, 0))) return up;
         return CEILING;
     }
 
@@ -250,7 +251,7 @@ public class ConstantanBlaze extends MetalBlaze {
         BlockState state = level.getBlockState(BlockPos.containing(this.prey.getX(), block, this.prey.getZ()));
         if (!state.isAir()) level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), this.prey.getX(), y, this.prey.getZ(), 24, 0.35, 0.05, 0.35, 0.15);
         level.playSound(null, this.prey.getX(), y, this.prey.getZ(), Content.CONSTANTAN_SLAM.get(), this.getSoundSource(), 1.2F, 0.96F + this.random.nextFloat() * 0.1F);
-        this.prey.hurt(this.damageSources().source(Content.BASHED, this), DAMAGE);
+        this.prey.hurt(Game.source(this.level(), Content.BASHED, this), DAMAGE);
         this.jolt();
     }
 

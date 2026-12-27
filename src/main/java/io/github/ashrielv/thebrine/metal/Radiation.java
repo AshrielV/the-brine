@@ -36,7 +36,7 @@ public final class Radiation {
     static void contaminate(ServerLevel world, LivingEntity victim, int level, int ticks, float chance) {
         float exposure = exposure(victim);
         if (exposure <= 0 || isOutOfReach(victim)) return;
-        if (Content.IRRADIATED.isBound()) victim.addEffect(new MobEffectInstance(Content.IRRADIATED, (int) (ticks * exposure), level));
+        if (Content.IRRADIATED.isPresent()) victim.addEffect(new MobEffectInstance(Content.IRRADIATED.get(), (int) (ticks * exposure), level));
         else if (world.random.nextFloat() < chance * exposure) victim.addEffect(new MobEffectInstance(MobEffects.POISON, 100));
     }
 }

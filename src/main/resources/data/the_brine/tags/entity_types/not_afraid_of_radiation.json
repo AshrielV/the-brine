@@ -1,0 +1,14 @@
+{
+  "values": [
+    "#the_brine:immune_to_radiation",
+    {
+      "id": "#forge:bosses",
+      "required": false
+    },
+    "minecraft:ender_dragon",
+    "minecraft:wither",
+    "minecraft:warden",
+    "minecraft:elder_guardian",
+    "the_brine:forgeling"
+  ]
+}

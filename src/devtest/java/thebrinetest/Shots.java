@@ -22,10 +22,8 @@ import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.common.MinecraftForge;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,7 +31,6 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /** With -Dthe_brine.shots=shots, flickerShots, or alexscavesShots for the bubbles only: opens the sea world, sets up one scene after another, screenshots each and quits. */
-@Mod(value = "the_brine_devtest", dist = Dist.CLIENT)
 public final class Shots {
     private static final Minecraft MC = Minecraft.getInstance();
 
@@ -54,12 +51,16 @@ public final class Shots {
         else if (plan.equals("flickerShots")) this.planFlicker();
         else if (plan.equals("metalShots") || !System.getProperty("the_brine.scenes", "").isEmpty()) this.planMetals(List.of(System.getProperty("the_brine.scenes", "").split(",")));
         else this.planBubbles();
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> this.tick());
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Post event) -> this.drawn++);
+        MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> {
+            if (event.phase == TickEvent.Phase.END) this.tick();
+        });
+        MinecraftForge.EVENT_BUS.addListener((TickEvent.RenderTickEvent event) -> {
+            if (event.phase == TickEvent.Phase.END) this.drawn++;
+        });
         // It is muted, so this is the only way to know what would be heard, and whether the game can read it.
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.sound.PlaySoundEvent event) -> this.hear(event.getOriginalSound()));
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.sound.PlaySoundEvent event) -> this.hear(event.getOriginalSound()));
         // A golem in flames would hide what is done to it.
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.EntityTickEvent.Pre event) -> {
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.entity.living.LivingEvent.LivingTickEvent event) -> {
             if (event.getEntity() instanceof IronGolem) event.getEntity().clearFire();
         });
     }
@@ -232,7 +233,7 @@ public final class Shots {
             this.add(null, 5, "gamemode creative", "tp @s 0.5 63 -3 0 3", "summon the_brine:silver_blaze -0.6 63.4 0 " + turned.formatted(200), "summon the_brine:silver_blaze 1.6 63.4 0 " + turned.formatted(160));
             this.add("silver_ghost", 60, level -> {
                 var pet = level.getEntities(Content.blaze(io.github.ashrielv.thebrine.metal.Metal.SILVER), mob -> mob.getX() < 0).get(0);
-                pet.setData(Content.BOND, new io.github.ashrielv.thebrine.pet.Bond(level.players().get(0).getUUID(), io.github.ashrielv.thebrine.pet.Bond.Order.FOLLOW, pet.blockPosition(), 0, java.util.Optional.empty()));
+                Content.BOND.set(pet, new io.github.ashrielv.thebrine.pet.Bond(level.players().get(0).getUUID(), io.github.ashrielv.thebrine.pet.Bond.Order.FOLLOW, pet.blockPosition(), 0, java.util.Optional.empty()));
             });
             this.add(null, 2, "gamemode spectator");
         }
@@ -327,10 +328,10 @@ public final class Shots {
             this.add(null, 5, level -> {
                 var blaze = Content.blaze(io.github.ashrielv.thebrine.metal.Metal.TIN).create(level);
                 blaze.moveTo(-1.5, 63.6, 0.5, 180, 0);
-                blaze.setData(Content.BOND, new io.github.ashrielv.thebrine.pet.Bond(level.players().get(0).getUUID(), io.github.ashrielv.thebrine.pet.Bond.Order.STAY, blaze.blockPosition(), 0, java.util.Optional.empty()));
+                Content.BOND.set(blaze, new io.github.ashrielv.thebrine.pet.Bond(level.players().get(0).getUUID(), io.github.ashrielv.thebrine.pet.Bond.Order.STAY, blaze.blockPosition(), 0, java.util.Optional.empty()));
                 level.addFreshEntity(blaze);
                 String[] things = {"diamond", "emerald", "iron_pickaxe", "blaze_rod"};
-                for (int i = 0; i < 4; i++) level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, 0.5 + i * 1.3, 63.2, 1.5 + i % 2 * 2, new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.withDefaultNamespace(things[i])))));
+                for (int i = 0; i < 4; i++) level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, 0.5 + i * 1.3, 63.2, 1.5 + i % 2 * 2, new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(new net.minecraft.resources.ResourceLocation(things[i])))));
             });
             this.series("tin_fetch", 30, 4, level -> {
             });
@@ -393,7 +394,7 @@ public final class Shots {
             this.add(null, 80, level -> {
                 var pet = Content.flicker(zinc).create(level);
                 pet.moveTo(0.5, 63, -4, 180, 0);
-                pet.setData(Content.BOND, new io.github.ashrielv.thebrine.pet.Bond(level.players().get(0).getUUID(), io.github.ashrielv.thebrine.pet.Bond.Order.FOLLOW, pet.blockPosition(), 0, java.util.Optional.empty()));
+                Content.BOND.set(pet, new io.github.ashrielv.thebrine.pet.Bond(level.players().get(0).getUUID(), io.github.ashrielv.thebrine.pet.Bond.Order.FOLLOW, pet.blockPosition(), 0, java.util.Optional.empty()));
                 level.addFreshEntity(pet);
             });
             this.series("zinc_first", 8, 4, level -> {
@@ -872,7 +873,7 @@ public final class Shots {
                     InvarTests.set(mob, "dashRest", 100);
                     if (at == 4 && !shot) mob.hurt(level.damageSources().mobAttack(husk.apply(level)), 3);
                     if (at == 4 && shot) {
-                        var arrow = new net.minecraft.world.entity.projectile.Arrow(level, husk.apply(level), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
+                        var arrow = new net.minecraft.world.entity.projectile.Arrow(level, husk.apply(level));
                         arrow.setPos(mob.getX() + 4, mob.getY() + 0.8, mob.getZ());
                         arrow.shoot(-1, 0.05, 0, 1.4F, 0);
                         level.addFreshEntity(arrow);
@@ -940,7 +941,7 @@ public final class Shots {
             this.add(null, 30, "summon the_brine:mithril_blaze 0.5 63.4 0.5 {Rotation:[180f,0f],PersistenceRequired:1b}");
             this.add(null, 10, level -> {
                 var owner = level.players().get(0);
-                metalMob(level, mithril, true).setData(Content.BOND, new io.github.ashrielv.thebrine.pet.Bond(owner.getUUID(), io.github.ashrielv.thebrine.pet.Bond.Order.STAY, new BlockPos(0, 63, 0), 0, java.util.Optional.empty()));
+                Content.BOND.set(metalMob(level, mithril, true), new io.github.ashrielv.thebrine.pet.Bond(owner.getUUID(), io.github.ashrielv.thebrine.pet.Bond.Order.STAY, new BlockPos(0, 63, 0), 0, java.util.Optional.empty()));
             });
             for (int i = 0; i < 40; i++) {
                 int at = i;
@@ -1278,7 +1279,7 @@ public final class Shots {
                 int shot = i;
                 this.add("brass_note_close_%03d".formatted(i), 2, level -> {
                     for (var entity : level.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(net.minecraft.world.entity.Mob.class), mob -> true)) {
-                        if (shot == 0) entity.setData(Content.GUARD_NOTE, new io.github.ashrielv.thebrine.metal.GuardNote(level.getGameTime() + 1200));
+                        if (shot == 0) Content.GUARD_NOTE.set(entity, new io.github.ashrielv.thebrine.metal.GuardNote(level.getGameTime() + 1200));
                         if (shot == 24 && entity.getType() == EntityType.HUSK) entity.hurt(level.damageSources().mobAttack(level.getEntities(EntityType.CREEPER, mob -> true).get(0)), 5);
                     }
                 });
@@ -1290,7 +1291,7 @@ public final class Shots {
             this.wipe();
             this.add(null, 5, clean, name.endsWith("close") ? "tp @s 0.5 63.1 -2.9 0 0" : "tp @s 0.5 64.5 -5 0 10", "time set 6000", "setblock 0 63 2 jukebox");
             this.add(null, 90, level -> {
-                if (level.getBlockEntity(new net.minecraft.core.BlockPos(0, 63, 2)) instanceof net.minecraft.world.level.block.entity.JukeboxBlockEntity jukebox) jukebox.setTheItem(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.MUSIC_DISC_OTHERSIDE));
+                if (level.getBlockEntity(new net.minecraft.core.BlockPos(0, 63, 2)) instanceof net.minecraft.world.level.block.entity.JukeboxBlockEntity jukebox) jukebox.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.MUSIC_DISC_OTHERSIDE));
             }, "summon the_brine:brass_flicker 1.6 63 0.5 {NoAI:1b,Rotation:[170f,0f]}", "summon the_brine:brass_blaze -0.6 63.3 0.5 {NoAI:1b,Rotation:[185f,0f]}");
             for (int i = 0; i < 44; i++) this.add("%s_%03d".formatted(name, i), 1);
             this.add(null, 2, "setblock 0 63 2 air");
@@ -1312,9 +1313,9 @@ public final class Shots {
                 for (var source : net.minecraft.sounds.SoundSource.values())
                     MC.options.getSoundSourceOptionInstance(source).set(source == net.minecraft.sounds.SoundSource.MASTER || source == net.minecraft.sounds.SoundSource.RECORDS ? 1.0 : 0.0);
             });
-            var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(disc));
+            var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(new net.minecraft.resources.ResourceLocation(disc));
             MC.getSingleplayerServer().execute(() -> {
-                if (level.getBlockEntity(new net.minecraft.core.BlockPos(3, 64, 0)) instanceof net.minecraft.world.level.block.entity.JukeboxBlockEntity jukebox) jukebox.setTheItem(new net.minecraft.world.item.ItemStack(item));
+                if (level.getBlockEntity(new net.minecraft.core.BlockPos(3, 64, 0)) instanceof net.minecraft.world.level.block.entity.JukeboxBlockEntity jukebox) jukebox.setItem(0, new net.minecraft.world.item.ItemStack(item));
             });
         });
         String blaze = "summon the_brine:brass_blaze -2.5 63 0.5 {NoAI:1b,Rotation:[180f,0f]}";
@@ -1402,7 +1403,7 @@ public final class Shots {
             this.add(null, (int) scene[2], level -> {
                 var blaze = Content.blaze(bronze).create(level);
                 blaze.moveTo(-3, 63.5, 1, -90, 0);
-                if (tame) blaze.setData(Content.BOND, new io.github.ashrielv.thebrine.pet.Bond(java.util.UUID.randomUUID(), io.github.ashrielv.thebrine.pet.Bond.Order.FOLLOW, blaze.blockPosition(), 0, java.util.Optional.empty()));
+                if (tame) Content.BOND.set(blaze, new io.github.ashrielv.thebrine.pet.Bond(java.util.UUID.randomUUID(), io.github.ashrielv.thebrine.pet.Bond.Order.FOLLOW, blaze.blockPosition(), 0, java.util.Optional.empty()));
                 level.addFreshEntity(blaze);
                 blaze.setTarget(golem(level));
             });
@@ -1655,7 +1656,7 @@ String shown = "summon item_display %s 64.6 0.5 {item:{id:\"the_brine:%s\",count
 
     private void hear(net.minecraft.client.resources.sounds.SoundInstance sound) {
         if (MC.level == null || !sound.getLocation().getNamespace().equals("the_brine") || sound.resolve(MC.getSoundManager()) == null || !sound.getSound().getLocation().getNamespace().equals("the_brine")) return;
-        try (var stream = new net.minecraft.client.sounds.JOrbisAudioStream(MC.getResourceManager().open(sound.getSound().getPath()))) {
+        try (var stream = new com.mojang.blaze3d.audio.OggAudioStream(MC.getResourceManager().open(sound.getSound().getPath()))) {
             float seconds = stream.readAll().remaining() / 2F / stream.getFormat().getSampleRate() / stream.getFormat().getChannels();
             DevTest.LOG.info("HEARD at {}: {} from {}, {} s, volume {}, pitch {}, {}", MC.level.getGameTime(), sound.getLocation().getPath(), sound.getSound().getPath().getPath(), seconds, sound.getVolume(), sound.getPitch(), sound.getClass().getSimpleName());
         } catch (java.io.IOException e) {
@@ -1708,6 +1709,6 @@ String shown = "summon item_display %s 64.6 0.5 {item:{id:\"the_brine:%s\",count
     private static void createWorld() {
         MC.createWorldOpenFlows().createFreshLevel("shots", new LevelSettings("shots", GameType.CREATIVE, false, Difficulty.NORMAL,
                         true, new GameRules(), WorldDataConfiguration.DEFAULT), new WorldOptions(1L, false, false),
-                access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), MC.screen);
+                access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions());
     }
 }

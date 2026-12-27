@@ -9,7 +9,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.ItemAbilities;
+import net.minecraftforge.common.ToolActions;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 
@@ -122,7 +122,7 @@ public final class Arms {
     /** Whether a blow from the front would be for nothing. */
     private static boolean isGuarded(LivingEntity target) {
         ItemStack held = target.getUseItem();
-        return target.isBlocking() || target.isUsingItem() && held.canPerformAction(ItemAbilities.SHIELD_BLOCK);
+        return target.isBlocking() || target.isUsingItem() && held.canPerformAction(ToolActions.SHIELD_BLOCK);
     }
 
     void perform(ServerLevel level, int ticks) {

@@ -1,5 +1,8 @@
 package io.github.ashrielv.thebrine.metal;
 
+import net.minecraftforge.common.ForgeMod;
+import net.minecraft.util.RandomSource;
+import io.github.ashrielv.thebrine.data.Deflection;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.pet.Bond;
 import io.github.ashrielv.thebrine.pet.FollowOwnerGoal;
@@ -24,21 +27,20 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.entity.projectile.ProjectileDeflection;
 import net.minecraft.world.entity.projectile.ShulkerBullet;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.event.entity.ProjectileImpactEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * No shot gets past its rods, neither to it nor to its owner while it is close to them. Whoever comes too close to it gets locked up between
  * them, carried off, swung like a chandelier, and thrown into the next best pool or abyss.
  */
-public class ZincBlaze extends MetalBlaze {
+public class ZincBlaze extends MetalBlaze implements Deflection.Fencer {
     /** Ticks until a rod hits somebody, and until it is back. */
     public static final int SWAT = 7, SWAT_END = 17;
     /** Ticks until the cage snaps shut, that it swings, until it opens, and until the rods are back. */
@@ -107,11 +109,11 @@ public class ZincBlaze extends MetalBlaze {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(BATS_0, 0);
-        builder.define(BATS_1, 0);
-        builder.define(BATS_2, 0);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(BATS_0, 0);
+        this.entityData.define(BATS_1, 0);
+        this.entityData.define(BATS_2, 0);
     }
 
     private static EntityDataAccessor<Integer> slot(int index) {
@@ -199,23 +201,24 @@ public class ZincBlaze extends MetalBlaze {
 
     static void deflect(Mob batter, Projectile shot, LivingEntity guarded) {
         if (shot instanceof ShulkerBullet) shot.hurt(batter.damageSources().mobAttack(batter), 1);
-        else shot.deflect((projectile, by, random) -> {
+        else ((Deflection) projectile -> {
+            RandomSource random = projectile.level().random;
             Vec3 movement = projectile.getDeltaMovement(), out = projectile.position().subtract(Combat.center(guarded)).normalize();
             Vec3 way = movement.normalize().scale(-0.7).add(out.scale(0.6)).add(random.nextGaussian() * 0.22, 0.3 + random.nextDouble() * 0.25, random.nextGaussian() * 0.22).normalize();
             projectile.setDeltaMovement(way.scale(Math.max(0.5, movement.length() * 0.6)));
             projectile.setYRot((float) (Mth.atan2(way.x, way.z) * Mth.RAD_TO_DEG));
             projectile.setXRot((float) (Math.asin(way.y) * Mth.RAD_TO_DEG));
             projectile.hasImpulse = true;
-        }, batter, shot.getOwner(), false);
+        }).send(shot);
         batter.playSound(Content.ZINC_BAT.get(), 1, 0.92F + batter.getRandom().nextFloat() * 0.16F);
         ((ServerLevel) batter.level()).sendParticles(Glint.glow(Metal.ZINC, 0.6F), shot.getX(), shot.getY(), shot.getZ(), 9, 0.08, 0.08, 0.08, 0.14);
     }
 
     @Override
-    public ProjectileDeflection deflection(Projectile shot) {
-        if (!this.isAlive() || shot.getType().is(Content.CANNOT_BE_BATTED)) return super.deflection(shot);
+    public Deflection deflection(Projectile shot) {
+        if (!this.isAlive() || shot.getType().is(Content.CANNOT_BE_BATTED)) return null;
         // The game is in the middle of deflecting it, so only the direction is still missing.
-        return (projectile, by, random) -> {
+        return projectile -> {
             if (this.level() instanceof ServerLevel) this.bat(projectile, this);
         };
     }
@@ -427,7 +430,7 @@ public class ZincBlaze extends MetalBlaze {
 
     private static Vec3 arc(LivingEntity thrown, Vec3 at) {
         Vec3 way = at.subtract(thrown.position());
-        double rise = 0.42, gravity = thrown.getAttributeValue(Attributes.GRAVITY), height = 0, speed = rise, reach = 0, carry = 1;
+        double rise = 0.42, gravity = thrown.getAttributeValue(ForgeMod.ENTITY_GRAVITY.get()), height = 0, speed = rise, reach = 0, carry = 1;
         // What the game does to whoever is in the air, until they are down there.
         for (int tick = 0; tick < 70 && (speed > 0 || height > way.y); tick++) {
             height += speed;

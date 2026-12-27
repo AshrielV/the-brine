@@ -7,7 +7,7 @@ import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.PathFinder;
-import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 
 /** Walks on land and swims along the surface of lava and molten metal. */
@@ -21,14 +21,14 @@ public class LavaNavigation extends GroundPathNavigation {
         this.nodeEvaluator = new WalkNodeEvaluator() {
             @Override
             public Node getStart() {
-                BlockPos surface = LavaPools.surface(this.currentContext.level(), this.mob.blockPosition(), state -> state.is(Metal.MOLTEN));
+                BlockPos surface = LavaPools.surface(this.level, this.mob.blockPosition(), state -> state.is(Metal.MOLTEN));
                 return surface != null ? this.getStartNode(surface) : super.getStart();
             }
 
             /** Lava has no floor, so a shore would look too high to climb. */
             @Override
             protected double getFloorLevel(BlockPos pos) {
-                return this.currentContext.level().getFluidState(pos).is(Metal.MOLTEN) ? pos.getY() : super.getFloorLevel(pos);
+                return this.level.getFluidState(pos).is(Metal.MOLTEN) ? pos.getY() : super.getFloorLevel(pos);
             }
         };
         this.nodeEvaluator.setCanPassDoors(true);
@@ -36,8 +36,8 @@ public class LavaNavigation extends GroundPathNavigation {
     }
 
     @Override
-    protected boolean hasValidPathType(PathType type) {
-        return type == PathType.LAVA || type == PathType.DAMAGE_FIRE || type == PathType.DANGER_FIRE || super.hasValidPathType(type);
+    protected boolean hasValidPathType(BlockPathTypes type) {
+        return type == BlockPathTypes.LAVA || type == BlockPathTypes.DAMAGE_FIRE || type == BlockPathTypes.DANGER_FIRE || super.hasValidPathType(type);
     }
 
     @Override

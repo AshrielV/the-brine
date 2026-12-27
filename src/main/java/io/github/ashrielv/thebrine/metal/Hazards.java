@@ -45,7 +45,7 @@ final class Hazards {
         this.turn = blaze.getRandom().nextDouble();
         BlockPos nearest = this.fireproof ? null : LavaPools.nearest(level, victim.blockPosition(), state -> state.is(Metal.MOLTEN));
         if (nearest != null) {
-            Vec3 at = nearest.getBottomCenter().add(0, 0.9, 0);
+            Vec3 at = Vec3.atBottomCenterOf(nearest).add(0, 0.9, 0);
             if (Combat.isClear(blaze, this.from, at.add(0, 2, 0)) || Combat.isClear(blaze, this.from.add(0, 4, 0), at.add(0, 4, 0))) this.pool = new Spot(at, true);
         }
     }

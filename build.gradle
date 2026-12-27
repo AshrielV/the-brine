@@ -1,12 +1,12 @@
 plugins {
     id 'java-library'
-    id 'net.neoforged.moddev' version '2.0.151'
+    id 'net.neoforged.moddev.legacyforge' version '2.0.152'
 }
 
 version = mod_version
 group = 'io.github.ashrielv.thebrine'
-base.archivesName = "the-brine-neoforge-${minecraft_version}"
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+base.archivesName = "the-brine-forge-${minecraft_version}"
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 repositories {
     exclusiveContent {
@@ -17,6 +17,7 @@ repositories {
         forRepository { maven { url = 'https://api.modrinth.com/maven' } }
         filter { includeGroup 'maven.modrinth' }
     }
+    mavenCentral()
 }
 
 sourceSets {
@@ -27,8 +28,8 @@ sourceSets {
     }
 }
 
-neoForge {
-    version = neoforge_version
+legacyForge {
+    version = "${minecraft_version}-${forge_version}"
 
     mods {
         the_brine { sourceSet sourceSets.main }
@@ -45,14 +46,13 @@ neoForge {
         // runAlexscavesTests does the same for a game with Alex's Caves. Put that mod and Citadel into run/alexscaves-tests/mods first.
         // runSurvivalTests needs Legendary Survival Overhaul in run/survival-tests/mods.
         // runEmbersTests needs Embers Re-Ignited, Create, Create Vintage, Create Crafts & Additions, and Soul Fire'd with Prometheus and Cobweb in run/embers-tests/mods.
-        // runBeyondTests needs The Beyond in run/beyond-tests/mods.
-        ['behavior', 'land', 'ocean', 'rarity', 'flicker', 'lavarity', 'metal', 'metalmore', 'fluids', 'pets', 'copper', 'tin', 'zinc', 'aluminum', 'electrum', 'nickel', 'bronze', 'brass', 'constantan', 'invar', 'mithril', 'uranium', 'kindle', 'alexscaves', 'survival', 'embers', 'beyond'].each { group ->
+        ['behavior', 'land', 'ocean', 'rarity', 'flicker', 'lavarity', 'metal', 'metalmore', 'fluids', 'pets', 'copper', 'tin', 'zinc', 'aluminum', 'electrum', 'nickel', 'bronze', 'brass', 'constantan', 'invar', 'mithril', 'uranium', 'kindle', 'alexscaves', 'survival', 'embers'].each { group ->
             create("${group}Tests") {
                 type = 'gameTestServer'
                 loadedMods = [mods.the_brine, mods.the_brine_devtest]
-                systemProperty 'neoforge.enabledGameTestNamespaces', "the_brine_${group}"
+                systemProperty 'forge.enabledGameTestNamespaces', "the_brine_${group}"
                 gameDirectory = file("run/${group}-tests")
-                jvmArguments.addAll group in ['alexscaves', 'survival', 'embers', 'beyond'] ? '-Xmx1800M' : '-Xmx1100M', '-XX:+UseSerialGC'
+                jvmArguments.addAll group in ['alexscaves', 'survival', 'embers'] ? '-Xmx2000M' : '-Xmx1400M', '-XX:+UseSerialGC'
             }
         }
         // ./gradlew runShots: opens a world, takes screenshots of the Brine, then exits. runFlickerShots does that for the Flicker. runAlexscavesShots only looks at the bubbles, or at scenes of runMetalShots,
@@ -72,31 +72,57 @@ neoForge {
     }
 }
 
+mixin {
+    add sourceSets.main, 'the_brine.refmap.json'
+    config 'the_brine.mixins.json'
+    config 'the_brine.compat.mixins.json'
+}
+
+// The mods for the tests that need others. They come with the names of a real game, so they have to be translated for this one.
+configurations {
+    embersMods
+    alexscavesMods
+    survivalMods
+}
+['embers', 'alexscaves', 'survival'].each { group -> obfuscation.createRemappingConfiguration(configurations["${group}Mods"]) }
+
 dependencies {
-    implementation "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    compileOnly annotationProcessor("io.github.llamalad7:mixinextras-common:${mixinextras_version}")
+    implementation jarJar("io.github.llamalad7:mixinextras-forge:${mixinextras_version}")
+    modImplementation "software.bernie.geckolib:geckolib-forge-${minecraft_version}:${geckolib_version}"
     // Only to compile against its temperature API, see Climate.
-    compileOnly "maven.modrinth:legendary-survival-overhaul:${survival_overhaul_version}"
+    modCompileOnly "maven.modrinth:legendary-survival-overhaul:${survival_overhaul_version}"
     // The weapons that the dawnstone ones borrow, see Embers.
-    compileOnly "maven.modrinth:embers-re-ignited:${embers_version}"
+    modCompileOnly "maven.modrinth:embers:${embers_version}"
     // The fires of Soul Fire'd, see SoulFire.
-    compileOnly "maven.modrinth:prometheus-api:${prometheus_version}"
+    modCompileOnly "maven.modrinth:soul-fire-d:${soul_fired_version}"
 }
 
 // A test must not trip over what the last run left behind.
-['Behavior', 'Land', 'Ocean', 'Rarity', 'Flicker', 'Lavarity', 'Metal', 'Metalmore', 'Fluids', 'Pets', 'Copper', 'Tin', 'Zinc', 'Aluminum', 'Electrum', 'Nickel', 'Bronze', 'Brass', 'Constantan', 'Invar', 'Mithril', 'Uranium', 'Kindle', 'Alexscaves', 'Survival', 'Embers', 'Beyond'].each { group ->
+['Behavior', 'Land', 'Ocean', 'Rarity', 'Flicker', 'Lavarity', 'Metal', 'Metalmore', 'Fluids', 'Pets', 'Copper', 'Tin', 'Zinc', 'Aluminum', 'Electrum', 'Nickel', 'Bronze', 'Brass', 'Constantan', 'Invar', 'Mithril', 'Uranium', 'Kindle', 'Alexscaves', 'Survival', 'Embers'].each { group ->
     tasks.matching { it.name == "run${group}Tests".toString() }.configureEach {
-        def world = file("run/${group.toLowerCase()}-tests/world")
-        doFirst { world.deleteDir() }
+        def world = file("run/${group.toLowerCase()}-tests/world"), config = file("run/${group.toLowerCase()}-tests/config/the_brine-common.toml"), properties = file("run/${group.toLowerCase()}-tests/server.properties")
+        doFirst {
+            world.deleteDir()
+            config.delete()
+            // On this version the world of a test is made like the one of any other server.
+            properties.parentFile.mkdirs()
+            properties.text = 'level-type=minecraft\\:flat\nlevel-seed=0\ngenerate-structures=false\ndifficulty=normal\nserver-port=0\n'
+        }
     }
 }
 
-tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs.addAll '-Xmaxerrs', '5000', '-Xlint:-removal'
+}
 
 tasks.named('processResources', ProcessResources) {
     def props = ['mod_id', 'mod_name', 'mod_version', 'mod_license', 'mod_authors', 'mod_url', 'mod_description']
             .collectEntries { [(it): project.property(it)] }
     inputs.properties props
-    filesMatching('META-INF/neoforge.mods.toml') { expand props }
+    filesMatching('META-INF/mods.toml') { expand props }
 }
 
 tasks.withType(AbstractArchiveTask).configureEach {

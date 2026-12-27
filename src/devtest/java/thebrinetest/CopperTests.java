@@ -1,5 +1,6 @@
 package thebrinetest;
 
+import net.minecraftforge.eventbus.api.Event;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.entity.Brine;
 import io.github.ashrielv.thebrine.entity.Flicker;
@@ -34,11 +35,11 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.common.NeoForgeMod;
-import net.neoforged.neoforge.event.entity.EntityMobGriefingEvent;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.ForgeMod;
+import net.minecraftforge.event.entity.EntityMobGriefingEvent;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -78,7 +79,7 @@ public final class CopperTests {
     }
 
     private static <T extends Mob> T give(ServerPlayer owner, T pet) {
-        pet.setData(Content.BOND, new Bond(owner.getUUID(), Bond.Order.FOLLOW, pet.blockPosition(), 0, Optional.empty()));
+        Content.BOND.set(pet, new Bond(owner.getUUID(), Bond.Order.FOLLOW, pet.blockPosition(), 0, Optional.empty()));
         return pet;
     }
 
@@ -193,7 +194,7 @@ public final class CopperTests {
 
     private static BlockPos pile(Sea sea) {
         for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(sea.origin).offset(-14, -20, -14), BlockPos.containing(sea.origin).offset(14, 30, 14))) {
-            if (sea.level.getBlockState(pos).is(Content.OXIDIZED_PILE)) return pos.immutable();
+            if (sea.level.getBlockState(pos).is(Content.OXIDIZED_PILE.get())) return pos.immutable();
         }
         return null;
     }
@@ -242,7 +243,7 @@ public final class CopperTests {
                 // Bare hands do nothing.
                 sea.put(player, pile[0].getX() + 2 - sea.origin.x, pile[0].getY() - sea.origin.y, pile[0].getZ() + 0.5 - sea.origin.z);
                 click(player, pile[0], ItemStack.EMPTY);
-                helper.assertTrue(sea.level.getBlockState(pile[0]).is(Content.OXIDIZED_PILE), "a hand is enough");
+                helper.assertTrue(sea.level.getBlockState(pile[0]).is(Content.OXIDIZED_PILE.get()), "a hand is enough");
                 ItemStack axe = new ItemStack(Items.IRON_AXE);
                 click(player, pile[0], axe);
                 helper.assertTrue(axe.getDamageValue() == 1 && sea.level.getBlockState(pile[0]).is(Blocks.WATER), "not scraped: " + sea.level.getBlockState(pile[0]));
@@ -277,7 +278,7 @@ public final class CopperTests {
         ItemStack fresh = new ItemStack(Content.OXIDIZED_PILE_ITEM.get());
         click(player, floor, fresh);
         BlockPos pos = floor.above();
-        helper.assertTrue(sea.level.getBlockState(pos).is(Content.OXIDIZED_PILE), "not placed");
+        helper.assertTrue(sea.level.getBlockState(pos).is(Content.OXIDIZED_PILE.get()), "not placed");
         click(player, pos, new ItemStack(Items.STONE_AXE));
         List<CopperFlicker> all = sea.level.getEntitiesOfClass(CopperFlicker.class, around(sea));
         helper.assertTrue(all.size() == 1 && all.get(0).isDoused() && Bond.of(all.get(0)) == null, "woke up " + all);
@@ -291,7 +292,7 @@ public final class CopperTests {
                 at[0] = tick;
                 sea.level.destroyBlock(pile, true, player);
                 List<ItemEntity> items = sea.level.getEntitiesOfClass(ItemEntity.class, around(sea));
-                helper.assertTrue(items.size() == 1 && items.get(0).getItem().has(Content.REMAINS), "dropped " + items);
+                helper.assertTrue(items.size() == 1 && !OxidizedPile.Remains.in(items.get(0).getItem()).isEmpty(), "dropped " + items);
                 ItemStack item = items.get(0).getItem().copy();
                 items.get(0).discard();
                 click(player, floor.east(3).north(4), item);
@@ -375,9 +376,9 @@ public final class CopperTests {
         CopperBlaze blaze = blaze(sea, Metal.COPPER, 1, 0);
         int[] began = {-1}, phase = {0}, done = {0};
         Consumer<EntityMobGriefingEvent> careful = event -> {
-            if (event.getEntity() == blaze && phase[0] == 1) event.setCanGrief(false);
+            if (event.getEntity() == blaze && phase[0] == 1) event.setResult(Event.Result.DENY);
         };
-        NeoForge.EVENT_BUS.addListener(careful);
+        MinecraftForge.EVENT_BUS.addListener(careful);
         sea.run(1400, tick -> {
             if (began[0] < 0 && blaze.moves().is(Move.DRINK)) began[0] = tick;
             if (phase[0] == 0) {
@@ -401,7 +402,7 @@ public final class CopperTests {
             }
             if (tick < done[0] + 150) return false;
             helper.assertTrue(blaze.fullness() == 1 && sea.level.getBlockState(lava).is(Blocks.LAVA), "drinks more than it can hold");
-            NeoForge.EVENT_BUS.unregister(careful);
+            MinecraftForge.EVENT_BUS.unregister(careful);
             return true;
         });
     }
@@ -413,7 +414,7 @@ public final class CopperTests {
         sea.yard(YARD_SIZE, 60, 60, 0, 0);
         CopperBlaze blaze = fill(blaze(sea, Metal.COPPER, -8, 0), Fluids.WATER, 10);
         Husk husk = dummy(sea, -4, 0, 100);
-        husk.igniteForSeconds(60);
+        husk.setSecondsOnFire(60);
         int[] began = {-1}, wet = {0};
         double[] farthest = {0};
         sea.run(450, tick -> {
@@ -444,10 +445,10 @@ public final class CopperTests {
         Husk husk = dummy(sea, 6, 0, 100);
         husk.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
         Set<String> sources = new TreeSet<>();
-        Consumer<net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post> record = event -> {
-            if (event.getEntity() == husk) sources.add(event.getSource().getMsgId() + " " + event.getNewDamage());
+        Consumer<net.minecraftforge.event.entity.living.LivingDamageEvent> record = event -> {
+            if (event.getEntity() == husk) sources.add(event.getSource().getMsgId() + " " + event.getAmount());
         };
-        NeoForge.EVENT_BUS.addListener(record);
+        MinecraftForge.EVENT_BUS.addListener(record);
         int[] began = {-1};
         sea.run(450, tick -> {
             // Away from the kicks.
@@ -464,7 +465,7 @@ public final class CopperTests {
             DevTest.LOG.info("COPPER lava stream: {} ticks, {} left, damage {}", tick - began[0], blaze.fullness(), sources);
             helper.assertTrue(blaze.fullness() == 0 && blaze.fluid() == Fluids.EMPTY, "stopped with " + blaze.fullness() + " left");
             helper.assertTrue(husk.isOnFire() && sources.stream().anyMatch(source -> source.startsWith("lava")), "no lava damage: " + sources);
-            NeoForge.EVENT_BUS.unregister(record);
+            MinecraftForge.EVENT_BUS.unregister(record);
             return true;
         });
     }
@@ -474,7 +475,7 @@ public final class CopperTests {
     public static void buckets(GameTestHelper helper) {
         Sea sea = new Sea(helper, 11);
         sea.yard(YARD_SIZE, 60, 60, 0, 0);
-        Fluid milk = NeoForgeMod.MILK.get();
+        Fluid milk = ForgeMod.MILK.get();
         ServerPlayer player = sea.player(-8, YARD, 3);
         CopperBlaze wild = blaze(sea, Metal.COPPER, -6, 6);
         helper.assertTrue(use(player, wild, Items.LAVA_BUCKET).is(Items.BUCKET) && wild.fluid() == Fluids.LAVA && Bond.of(wild) == null, "a wild one holds " + wild.fluid());
@@ -495,7 +496,7 @@ public final class CopperTests {
         double[] farthest = {0};
         sea.run(450, tick -> {
             if (tick == 5) blaze.hurt(sea.level.damageSources().mobAttack(husk), 1);
-            helper.assertTrue(!husk.hasData(Content.DRENCHED) && husk.getMaxHeightFluidType().isAir(), "stands in milk");
+            helper.assertTrue(!Content.DRENCHED.has(husk) && husk.getMaxHeightFluidType().isAir(), "stands in milk");
             if (began[0] < 0) {
                 if (blaze.moves().is(Move.JET) && blaze.moves().phase() == 1) began[0] = tick;
                 helper.assertTrue(tick < 60, "no stream");

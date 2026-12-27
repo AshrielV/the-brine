@@ -45,10 +45,10 @@ public class UraniumFlicker extends MetalFlicker {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(TAPPING, 1);
-        builder.define(BEAT, new Vector3f(0, 0, 1));
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(TAPPING, 1);
+        this.entityData.define(BEAT, new Vector3f(0, 0, 1));
     }
 
     /** How many pairs of its rods tap. */
@@ -130,7 +130,7 @@ public class UraniumFlicker extends MetalFlicker {
 
     /** One pair for each quarter of its health that is gone, and one that always taps. */
     private int wanted() {
-        return Math.clamp(PAIRS - (int) Math.ceil(this.getHealth() / this.getMaxHealth() * PAIRS) + 1, 1, PAIRS);
+        return Mth.clamp(PAIRS - (int) Math.ceil(this.getHealth() / this.getMaxHealth() * PAIRS) + 1, 1, PAIRS);
     }
 
     @Override

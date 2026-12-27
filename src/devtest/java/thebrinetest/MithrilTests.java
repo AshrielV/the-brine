@@ -30,8 +30,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.HashSet;
 import java.util.List;
@@ -72,7 +72,7 @@ public final class MithrilTests {
     }
 
     private static Arrow shoot(Sea sea, LivingEntity shooter, LivingEntity at, double from) {
-        Arrow arrow = new Arrow(sea.level, shooter, new ItemStack(Items.ARROW), null);
+        Arrow arrow = new Arrow(sea.level, shooter);
         Vec3 way = shooter.position().subtract(at.position()).normalize();
         arrow.setPos(at.getBoundingBox().getCenter().add(way.scale(from)));
         arrow.setNoGravity(true);
@@ -410,7 +410,7 @@ public final class MithrilTests {
                 }
                 helper.assertTrue(player.getVehicle() == blaze, "off after " + since);
                 if (since == 20) {
-                    helper.assertTrue(player.canInteractWithEntity(blaze.getBoundingBox(), 0), "cannot reach it from " + player.getEyePosition().distanceTo(blaze.getEyePosition()));
+                    helper.assertTrue(player.canReach(blaze, 0), "cannot reach it from " + player.getEyePosition().distanceTo(blaze.getEyePosition()));
                     helper.assertTrue(player.level().noCollision(player), "stuck in something");
                 }
                 if (since < 80) return false;
@@ -484,7 +484,7 @@ public final class MithrilTests {
         sea.yard(SIZE, 60, 60, 0, 0);
         MithrilBlaze blaze = blaze(sea, Metal.MITHRIL, 4, 0);
         ServerPlayer owner = sea.player(0, YARD, 0), other = sea.player(2, YARD, 5);
-        blaze.setData(Content.BOND, new Bond(owner.getUUID(), Bond.Order.FOLLOW, owner.blockPosition(), 0, Optional.empty()));
+        Content.BOND.set(blaze, new Bond(owner.getUUID(), Bond.Order.FOLLOW, owner.blockPosition(), 0, Optional.empty()));
         for (ServerPlayer player : List.of(owner, other)) {
             player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 40000));
             player.addEffect(new MobEffectInstance(MobEffects.POISON, 40000));

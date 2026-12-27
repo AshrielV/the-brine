@@ -24,7 +24,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.EventHooks;
+import net.minecraftforge.event.ForgeEventFactory;
 
 /** An oversized drop of molten metal. It sticks to whoever it hits and slows them down, and sets the ground on fire. */
 public class MoltenGlob extends Projectile {
@@ -68,10 +68,10 @@ public class MoltenGlob extends Projectile {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(METAL, 0);
-        builder.define(SIZE, 1F);
-        builder.define(HEAVY, false);
+    protected void defineSynchedData() {
+        this.entityData.define(METAL, 0);
+        this.entityData.define(SIZE, 1F);
+        this.entityData.define(HEAVY, false);
     }
 
     public Metal metal() {
@@ -87,7 +87,7 @@ public class MoltenGlob extends Projectile {
     public void tick() {
         super.tick();
         HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
-        if (hit.getType() != HitResult.Type.MISS && !EventHooks.onProjectileImpact(this, hit)) this.hitTargetOrDeflectSelf(hit);
+        if (hit.getType() != HitResult.Type.MISS && !ForgeEventFactory.onProjectileImpact(this, hit)) this.onHit(hit);
         Vec3 movement = this.getDeltaMovement();
         if (this.level().isClientSide) {
             for (int i = 0; i < 2; i++) {
