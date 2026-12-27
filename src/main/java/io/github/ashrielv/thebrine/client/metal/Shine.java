@@ -2,9 +2,8 @@ package io.github.ashrielv.thebrine.client.metal;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.MetalMob;
-import io.github.ashrielv.thebrine.metal.NickelMob;
+import io.github.ashrielv.thebrine.metal.Shining;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -14,7 +13,7 @@ import net.minecraft.world.entity.Mob;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-/** A band of light that slides over all of a nickel mob, pixel by pixel, from one lower corner to the opposite upper one as seen by the player. */
+/** A band of light that slides over all of a nickel or mithril mob, pixel by pixel, from one lower corner to the opposite upper one as seen by the player. */
 final class Shine<T extends Mob & MetalMob> extends RenderLayer<T, MetalModel<T>> {
     /** Half of the way that it slides, half its width, how far behind it the thin one follows, and half the width of that, in blocks. */
     private static final float WAY = 1.45F, BAND = 0.17F, BEHIND = 0.4F, THIN = 0.045F;
@@ -27,7 +26,7 @@ final class Shine<T extends Mob & MetalMob> extends RenderLayer<T, MetalModel<T>
 
     @Override
     public void render(PoseStack poseStack, MultiBufferSource buffers, int light, T mob, float limbSwing, float limbSwingAmount, float partialTick, float age, float headYaw, float headPitch) {
-        float progress = mob instanceof NickelMob nickel ? nickel.gleam().progress(partialTick) : -1;
+        float progress = mob instanceof Shining metal ? metal.shine(partialTick) : -1;
         if (progress < 0 || mob.isInvisible()) return;
         Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
         Vector3f right = new Vector3f(camera.getLeftVector()).negate(), up = new Vector3f(camera.getUpVector());
@@ -45,13 +44,13 @@ final class Shine<T extends Mob & MetalMob> extends RenderLayer<T, MetalModel<T>
             poseStack.translate(part.at.x / 16, part.at.y / 16, part.at.z / 16);
             poseStack.mulPose(part.turn);
             poseStack.scale(part.size / 16, part.size * part.stretch / 16, part.size / 16);
-            box(buffer, poseStack.last().pose(), way, front, head ? 4 : 1, 4, head ? 4 : 1);
+            box(buffer, poseStack.last().pose(), way, front, mob.metal().light, head ? 4 : 1, 4, head ? 4 : 1);
             poseStack.popPose();
         }
     }
 
     /** All pixels of a box that the light is on. The box reaches this far from its middle in each direction. */
-    private static void box(VertexConsumer buffer, Matrix4f pose, Vector3f way, float front, int width, int height, int depth) {
+    private static void box(VertexConsumer buffer, Matrix4f pose, Vector3f way, float front, int tint, int width, int height, int depth) {
         Vector3f at = new Vector3f();
         int[] size = {width, height, depth};
         for (int axis = 0; axis < 3; axis++) {
@@ -62,7 +61,7 @@ final class Shine<T extends Mob & MetalMob> extends RenderLayer<T, MetalModel<T>
                         point(at, axis, side * (size[axis] + ABOVE), a + 0.5F, b + 0.5F);
                         float light = light(pose.transformPosition(at).dot(way) - front);
                         if (light <= 0) continue;
-                        int color = Light.fadeAlpha(Light.mix(Metal.NICKEL.light, 0xFFFFFF, light), light);
+                        int color = Light.fadeAlpha(Light.mix(tint, 0xFFFFFF, light), light);
                         for (int corner = 0; corner < 4; corner++) {
                             point(at, axis, side * (size[axis] + ABOVE), a + (corner == 1 || corner == 2 ? 1 : 0), b + corner / 2);
                             pose.transformPosition(at);

@@ -68,6 +68,7 @@ public abstract class MetalBlaze extends Blaze implements MetalMob {
             case BRASS -> 1.15F;
             case CONSTANTAN -> 1;
             case INVAR -> 0.88F;
+            case MITHRIL -> 1.3F;
         };
     }
 

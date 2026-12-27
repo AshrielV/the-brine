@@ -291,6 +291,19 @@ final class InvarMotions {
                 now.shake(give * 0.5F);
                 now.blend = 1.5F;
             }
+            case RIPOSTE -> {
+                // Aside with the blow, and from there straight ahead, all with the same rod.
+                float give = Ease.hit(t, 0, 5), out = Ease.in(t, act - 2.2F, act) * (1 - Ease.smooth(t, act + 2, what.end - 2)), up = 1 - Ease.smooth(t, what.end - 6, what.end), turned = Ease.smooth(t, 1, act - 1.5F), stretch = 1.25F + 0.55F * out;
+                float far = (float) flicker.way().subtract(0, flicker.getBbHeight() / 2, 0).length() * 16 / SMALL;
+                Vector3f at = now.aimed(-1.5F * (1 - out), 1.5F, -Mth.lerp(out, 8 - give * 4, far - 4 * stretch)), way = now.aimed(1 - turned, 0.3F * (1 - turned), -0.05F - turned);
+                rod.mix(part(1).at(at.x, at.y + HEAD, at.z).point(way.x, way.y, way.z), up);
+                rod.size = 1 + 0.15F * up;
+                rod.stretch = Mth.lerp(up, 1, stretch);
+                rod.heat = Math.max(give, out * 0.8F);
+                Vector3f lunge = now.aimed(0, 0, give * 2.5F - out * 4);
+                head.move(lunge.x, lunge.y, lunge.z).turn.mul(new Quaternionf().rotationX(-give * 0.25F)).mul(new Quaternionf().rotationZ(out * 0.12F));
+                now.blend = 1.5F;
+            }
             case WHISTLE -> {
                 boolean blows = t >= act && t < what.end - 8;
                 float puff = Ease.smooth(t, 2, act - 1) * (t < act ? 1 : 0);
@@ -521,6 +534,11 @@ final class InvarMotions {
                 Tether.draw(poseStack, buffers, from, to, flicker.getId(), age, t < what.act + 2 ? 0 : 1, away * 0.8F);
             }
             case PARRY -> Light.glow(poseStack, buffers, eyes(flicker, 0.6, partialTick), 1.2F, core, Ease.hit(t, 0, 6));
+            case RIPOSTE -> {
+                Light.star(poseStack, buffers, eyes(flicker, 0.6, partialTick), 1 + (int) (Ease.hit(t, 0, 6) * 5), color, 0xFFFFFF, Ease.hit(t, 0, 6));
+                Vec3 from = new Vec3(0, flicker.getBbHeight() / 2, 0), way = flicker.way().subtract(from);
+                MithrilMotions.thrust(poseStack, buffers, from, way.normalize(), (float) way.length(), t - what.act);
+            }
             case WALL -> Light.glow(poseStack, buffers, eyes(flicker, 0.6, partialTick).add(0, -0.6, 0), 1.3F, color, flash);
             default -> {
             }

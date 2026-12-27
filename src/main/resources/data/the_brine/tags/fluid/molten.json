@@ -64,6 +64,14 @@
     {
       "id": "#c:molten_invar",
       "required": false
+    },
+    {
+      "id": "#c:molten_mithril",
+      "required": false
+    },
+    {
+      "id": "#c:molten_dwarven_mithril",
+      "required": false
     }
   ]
 }

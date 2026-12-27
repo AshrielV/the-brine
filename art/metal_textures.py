@@ -45,6 +45,7 @@ RAMPS = {
     'brass': ('2e240c 5c4a1c 8f7528 c4a236 e3c04e f6df86 fff7d2', 'c4a236 e0bd45 f2d25e fbe184 fff0ad fffad6 ffffee'.split()),
     'constantan': ('2b1512 5a2c22 8c4a3a b96a53 dd917b f3bda9 fff0e6', 'b8583f cc7256 e39278 f3b29a fcd0bd ffe9df fff8f4'.split()),
     'invar': ('1a2425 344648 566e70 7ba09e a0c1c1 c3dbdd f2fffc', '7ba09e 94b7b6 a9c9c9 bcd6d8 d6eaec ecf8f8 ffffff'.split()),
+    'mithril': ('2a2f24 454d3c 6e7a61 93a47e b9cf9e dcf5c1 f9fff2', '93a47e b0c49b c3d9ab dcf5c1 ebffd6 f7ffec ffffff'.split()),
     'zinc': ('1c211b 3b423a 5e6356 868974 a3ab96 b5d1ba e4f7e2', '686c5d 999985 adbfa0 b5d1ba cfe8cf e6f8e2 ffffff'.split()),
 }
 # What copper looks like when it is exposed, weathered and oxidized, each from the dark parts to the bright ones.

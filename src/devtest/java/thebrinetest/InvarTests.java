@@ -336,14 +336,18 @@ public final class InvarTests {
                     arrow.shoot(way.x, way.y, way.z, 1.2F, 0);
                     sea.level.addFreshEntity(arrow);
                 }
-                if (what == Imitation.PARRY && at[1] == 40) {
+                if ((what == Imitation.PARRY || what == Imitation.RIPOSTE) && at[1] == 40) {
+                    if (what == Imitation.RIPOSTE) me.moveTo(victim.getX() - 1.8, victim.getY(), victim.getZ());
                     float before = me.getHealth();
                     me.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, victim.getEyePosition());
                     me.yHeadRot = me.getYRot();
                     helper.assertFalse(me.hurt(sea.level.damageSources().mobAttack(victim), 4), "hurt by the first blow");
                     helper.assertTrue(me.getHealth() == before && me.moves().is(Move.MIMIC), "no parry");
-                    me.invulnerableTime = 0;
-                    helper.assertTrue(me.hurt(sea.level.damageSources().mobAttack(victim), 1), "parries everything");
+                    // That would push it away before it can stab back.
+                    if (what == Imitation.PARRY) {
+                        me.invulnerableTime = 0;
+                        helper.assertTrue(me.hurt(sea.level.damageSources().mobAttack(victim), 1), "parries everything");
+                    }
                     seen[0] = true;
                 }
                 Outcome outcome = new Outcome(400 - victim.getHealth(), victim.isOnFire(), sea.offset(victim).subtract(0, YARD, 0), new HashSet<>());
@@ -398,6 +402,11 @@ public final class InvarTests {
     @GameTest(template = "pad", timeoutTicks = 2200)
     public static void powersThree(GameTestHelper helper) {
         powers(helper, 5, Imitation.BOLT, Imitation.STRIKE, Imitation.PARRY, Imitation.WHISTLE, Imitation.WALL);
+    }
+
+    @GameTest(template = "pad", timeoutTicks = 2200)
+    public static void powersFour(GameTestHelper helper) {
+        powers(helper, 30, Imitation.RIPOSTE);
     }
 
     /** With nothing to show it strikes sparks at whoever gets too close, and would rather be somewhere else. */

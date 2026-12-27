@@ -6,6 +6,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 import io.github.ashrielv.thebrine.TheBrine;
+import it.unimi.dsi.fastutil.longs.Long2FloatLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2FloatMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.client.Minecraft;
@@ -262,6 +264,47 @@ final class Light extends RenderStateShard {
             int tint = layer == 0 ? fadeAlpha(color, 0.3F * strength) : fadeAlpha(mix(color, core, 0.35F), strength);
             for (long cell : cells) {
                 cube(buffer, pose, (float) middle.x + BlockPos.getX(cell) * PIXEL, (float) middle.y, (float) middle.z + BlockPos.getZ(cell) * PIXEL, PIXEL * thickness * (layer == 0 ? 1.1F : 0.5F), tint);
+            }
+        }
+    }
+
+    /** The same around any axis. */
+    static void pixelRing(PoseStack poseStack, MultiBufferSource buffers, Vec3 middle, Vec3 axis, float radius, float thickness, int color, int core, float strength) {
+        poseStack.pushPose();
+        poseStack.translate(middle.x, middle.y, middle.z);
+        poseStack.mulPose(new org.joml.Quaternionf().rotationTo(0, 1, 0, (float) axis.x, (float) axis.y, (float) axis.z));
+        pixelRing(poseStack, buffers, Vec3.ZERO, radius, thickness, color, core, strength);
+        poseStack.popPose();
+    }
+
+    /** Glowing pixels along where something has been, newest place first and all of them in the world. They stay where they are, and get smaller towards the end. */
+    static void pixelTrail(PoseStack poseStack, MultiBufferSource buffers, Vec3 origin, Iterable<Vec3> places, int count, int color, int core, float strength) {
+        // The grid is that of the blocks.
+        Vec3 base = new Vec3(Math.floor(origin.x), Math.floor(origin.y), Math.floor(origin.z));
+        Long2FloatLinkedOpenHashMap cells = new Long2FloatLinkedOpenHashMap();
+        Vec3 last = null;
+        int number = 0;
+        for (Vec3 place : places) {
+            Vec3 at = place.subtract(base);
+            if (last != null) {
+                int steps = Math.max(1, (int) Math.ceil(at.distanceTo(last) / PIXEL));
+                for (int i = 0; i < steps; i++) {
+                    Vec3 point = last.lerp(at, i / (double) steps);
+                    cells.putIfAbsent(BlockPos.asLong(Mth.floor(point.x / PIXEL), Mth.floor(point.y / PIXEL), Mth.floor(point.z / PIXEL)), 1 - (number - 1 + i / (float) steps) / count);
+                }
+            }
+            last = at;
+            number++;
+        }
+        PoseStack.Pose pose = poseStack.last();
+        Vec3 shift = base.subtract(origin);
+        for (int layer = 0; layer < 2; layer++) {
+            VertexConsumer buffer = buffers.getBuffer(layer == 0 ? BRIGHT : SOLID);
+            for (Long2FloatMap.Entry cell : cells.long2FloatEntrySet()) {
+                float left = cell.getFloatValue();
+                if (left <= 0) continue;
+                cube(buffer, pose, (float) shift.x + (BlockPos.getX(cell.getLongKey()) + 0.5F) * PIXEL, (float) shift.y + (BlockPos.getY(cell.getLongKey()) + 0.5F) * PIXEL, (float) shift.z + (BlockPos.getZ(cell.getLongKey()) + 0.5F) * PIXEL,
+                        PIXEL * (0.35F + 0.65F * left) * (layer == 0 ? 1.1F : 0.5F), layer == 0 ? fadeAlpha(color, 0.35F * strength * left) : fadeAlpha(mix(color, core, left), strength * Math.min(1, left * 1.6F)));
             }
         }
     }

@@ -12,6 +12,7 @@ import io.github.ashrielv.thebrine.metal.InvarFlicker;
 import io.github.ashrielv.thebrine.metal.IronFlicker;
 import io.github.ashrielv.thebrine.metal.LeadFlicker;
 import io.github.ashrielv.thebrine.metal.MetalFlicker;
+import io.github.ashrielv.thebrine.metal.MithrilFlicker;
 import io.github.ashrielv.thebrine.metal.Move;
 import io.github.ashrielv.thebrine.metal.NickelFlicker;
 import io.github.ashrielv.thebrine.metal.PlatinumFlicker;
@@ -50,6 +51,7 @@ final class FlickerMotions {
             case BrassFlicker brass -> BrassMotions.flicker(brass, now);
             case ConstantanFlicker constantan -> ConstantanMotions.flicker(constantan, now);
             case InvarFlicker invar -> InvarMotions.flicker(invar, now);
+            case MithrilFlicker mithril -> MithrilMotions.flicker(mithril, now);
             default -> {
             }
         }

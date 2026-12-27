@@ -24,6 +24,8 @@
 - Invar Flickers, from molten invar. They carve runes into floors and walls that curse their enemies, and copy a weaker version of what other metal Flickers and blazes can do.
 - Invar Blazes make forgelings, small cubes with a glowing eye that roll after them and shoot fire. In lava or molten metal they turn them into Flickers of that metal.
 - Iron Flickers and Blazes fan the fire of Invar Blazes, which makes that faster. Nickel Blazes can lift forgelings, too.
+- Mithril Flickers, from molten mithril. They parry every blow and shot, stab back at once, and dash around to get behind you. Only what breaks shields gets through their guard.
+- Mithril Blazes sweep around you, and their images turn into sparks that take away good effects. Strike them while they wait, and they lift you up on their lance. Tame ones take away your bad effects.
 - Copper Blazes can be filled with a bucket and emptied with an empty one, also with fluids that only exist in buckets. Sneak to shrink your own to a Flicker with a water bucket.
 - The stream of the Copper Blaze is drawn flat and in pixels, and splashes in the colors of its fluid where it hits.
 - Flickers and blazes drop the rod of their metal from any mod that has one, by its tag `c:rods/<metal>`, not only from Create Vintage and Create Crafts & Additions.

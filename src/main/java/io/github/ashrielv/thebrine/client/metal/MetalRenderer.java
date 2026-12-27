@@ -14,6 +14,7 @@ import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.MetalBlaze;
 import io.github.ashrielv.thebrine.metal.MetalFlicker;
 import io.github.ashrielv.thebrine.metal.MetalMob;
+import io.github.ashrielv.thebrine.metal.MithrilBlaze;
 import io.github.ashrielv.thebrine.metal.Move;
 import io.github.ashrielv.thebrine.metal.Veiled;
 import net.minecraft.client.Minecraft;
@@ -54,7 +55,7 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
         String name = "textures/entity/metal/" + metal.getSerializedName() + (flicker ? "_flicker" : "_blaze");
         if (metal == Metal.COPPER) this.addLayer(new Patina<>(this, name));
         if (metal == Metal.CONSTANTAN && flicker) this.addLayer(new Rekindled<>(this, name));
-        if (metal == Metal.NICKEL) this.addLayer(new Shine<>(this));
+        if (metal == Metal.NICKEL || metal == Metal.MITHRIL) this.addLayer(new Shine<>(this));
         if (metal == Metal.INVAR && flicker) this.addLayer(new Borrowed<>(this));
         if (metal == Metal.ZINC && flicker) RidingBars.bake(context.bakeLayer(MetalModel.LAYER));
     }
@@ -94,6 +95,7 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
         event.registerEntityRenderer(Content.FORCE_FIELD.get(), ForceFieldRenderer::new);
         event.registerEntityRenderer(Content.FORGELING.get(), ForgelingRenderer::new);
         event.registerEntityRenderer(Content.RUNE_BURST.get(), RuneBurstRenderer::new);
+        event.registerEntityRenderer(Content.AFTERIMAGE.get(), AfterimageRenderer::new);
     }
 
     public static void registerModel(EntityRenderersEvent.RegisterLayerDefinitions event) {
@@ -105,6 +107,7 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
     /** To be called when the player leaves a world. */
     public static void forgetAll() {
         Motion.forgetAll();
+        AfterimageRenderer.forgetAll();
     }
 
     @Override
@@ -137,7 +140,11 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
     @Override
     public void render(T mob, float yaw, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light) {
         this.model.presence = presence(mob, partialTick);
+        int hurt = mob.hurtTime;
+        // What frees somebody from its lance makes it flash white, and red would win.
+        if (mob instanceof MithrilBlaze && mob.moves().is(Move.IMPALE) && mob.moves().phase() == 4) mob.hurtTime = 0;
         super.render(mob, yaw, partialTick, poseStack, buffers, light);
+        mob.hurtTime = hurt;
         if (mob.isAlive()) Extras.render(mob, partialTick, poseStack, buffers);
     }
 
@@ -168,9 +175,10 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
         if (this.flicker) poseStack.scale(FLICKER_SCALE, FLICKER_SCALE, FLICKER_SCALE);
     }
 
-    /** The iron Flicker flashes like a creeper just before its fire comes. */
+    /** The iron Flicker flashes like a creeper just before its fire comes, and a mithril blaze with every pulse. */
     @Override
     protected float getWhiteOverlayProgress(T mob, float partialTick) {
+        if (mob instanceof MithrilBlaze mithril) return MithrilMotions.flash(mithril, partialTick);
         if (!(mob instanceof IronFlicker) || !mob.moves().is(Move.BREATH) || mob.moves().phase() != 0) return 0;
         float ticks = mob.moves().ticks(partialTick) - IronFlicker.FLASH;
         return ticks < 0 ? 0 : Math.max(0, Mth.sin(ticks * Mth.TWO_PI / 5 - 0.6F)) * 0.9F;

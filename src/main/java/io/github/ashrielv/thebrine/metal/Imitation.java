@@ -33,7 +33,9 @@ public enum Imitation {
     /** One pipe is only good for a whistle. */
     WHISTLE(Metal.BRASS, 4, 9, 9, 26, 180),
     /** A small wall that does not hold for long. */
-    WALL(Metal.CONSTANTAN, 3, 9, 12, 26, 230);
+    WALL(Metal.CONSTANTAN, 3, 9, 12, 26, 230),
+    /** Beats a blow aside and stabs back with the same rod. */
+    RIPOSTE(Metal.MITHRIL, 0, 2.6, 5, 15, 200);
 
     public final Metal metal;
     /** From how close and how far away it uses that. */
@@ -54,7 +56,7 @@ public enum Imitation {
 
     /** Whether it only does that when somebody else has begun. */
     boolean isReaction() {
-        return this == BAT || this == PARRY;
+        return this == BAT || this == PARRY || this == RIPOSTE;
     }
 
     /** Whether it has nothing to do with the one it fights. */

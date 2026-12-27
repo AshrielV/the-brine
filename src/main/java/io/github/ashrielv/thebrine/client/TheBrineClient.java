@@ -11,6 +11,7 @@ import io.github.ashrielv.thebrine.client.metal.GlintParticle;
 import io.github.ashrielv.thebrine.client.metal.GuardNotes;
 import io.github.ashrielv.thebrine.client.metal.HumSound;
 import io.github.ashrielv.thebrine.client.metal.MetalRenderer;
+import io.github.ashrielv.thebrine.client.metal.MithrilMotions;
 import io.github.ashrielv.thebrine.client.metal.TuneParticle;
 import io.github.ashrielv.thebrine.client.music.Jukeboxes;
 import io.github.ashrielv.thebrine.metal.ForceField;
@@ -56,6 +57,7 @@ public final class TheBrineClient {
         modBus.addListener((RegisterGuiLayersEvent event) -> event.registerBelowAll(TheBrine.id("inside_bubble"), BubbleOverlay::render));
         NeoForge.EVENT_BUS.addListener(TheBrineClient::lookUpAndClick);
         NeoForge.EVENT_BUS.addListener(TheBrineClient::holdStill);
+        NeoForge.EVENT_BUS.addListener(MithrilMotions::holdHead);
         NeoForge.EVENT_BUS.addListener(BronzeFire::render);
         NeoForge.EVENT_BUS.addListener(GuardNotes::render);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (RenderLivingEvent.Pre<?, ?> event) -> BronzeFire.sink(event));

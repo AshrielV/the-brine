@@ -70,6 +70,9 @@ public class InvarFlicker extends MetalFlicker implements RodHome, Beamer {
     private Vec3 aim = Vec3.ZERO, stand = Vec3.ZERO;
     @Nullable
     private LivingEntity subject, friend;
+    /** Who has just struck it. */
+    @Nullable
+    private LivingEntity striker;
     @Nullable
     private UUID thrown;
     private int thrownFor;
@@ -345,6 +348,8 @@ public class InvarFlicker extends MetalFlicker implements RodHome, Beamer {
             return;
         }
         LivingEntity target = this.getTarget();
+        // It answers whoever has struck it, whomever else it fights.
+        if (what == Imitation.RIPOSTE && this.striker != null) target = this.striker;
         Vec3 eyes = this.getEyePosition(), wanted = target != null ? Combat.center(target).subtract(eyes).normalize() : this.getLookAngle();
         if (ticks <= Math.max(1, what.act - 3)) this.aim = wanted;
         switch (what) {
@@ -451,6 +456,13 @@ public class InvarFlicker extends MetalFlicker implements RodHome, Beamer {
                 AABB sheet = new AABB(at.subtract(across), at.add(across).add(out.scale(1 / 8.0))).expandTowards(0, 2.25, 0);
                 ForceField.wall(level, this, sheet, side, 5).last(60);
             }
+            case RIPOSTE -> {
+                if (target != null) this.watch(target);
+                if (ticks == what.act - 2) this.reach(this.aim, Kick.guess(this, target, what.far));
+                if (ticks != what.act) break;
+                this.playSound(Content.MITHRIL_STAB.get(), 0.7F, 1.15F);
+                if (this.rayFrom(this.aim, what.far) instanceof LivingEntity victim && victim.hurt(this.damageSources().mobAttack(this), 2)) this.jolt();
+            }
             case BAT, PARRY -> {
             }
         }
@@ -497,25 +509,34 @@ public class InvarFlicker extends MetalFlicker implements RodHome, Beamer {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (this.level() instanceof ServerLevel level && amount > 0 && this.isAlive() && !this.isInvulnerableTo(source) && this.isParried(source)) {
+        int rod = this.level().isClientSide || amount <= 0 || !this.isAlive() || this.isInvulnerableTo(source) ? -1 : this.parrying(source);
+        if (rod >= 0 && this.level() instanceof ServerLevel level) {
+            Metal metal = this.copied(rod);
+            boolean answers = metal == Metal.MITHRIL;
             Vec3 at = this.getEyePosition().add(Vec3.directionFromRotation(0, this.getYHeadRot()).scale(0.55));
-            this.mimic(this.rodOf(Metal.BRONZE));
-            this.playSound(Content.BRONZE_CLANG.get(), 1.1F, 1.2F);
+            this.striker = source.getEntity() instanceof LivingEntity attacker && !Combat.spares(this, attacker) && this.canAttack(attacker) ? attacker : null;
+            this.mimic(rod);
+            if (answers) this.playSound(Content.MITHRIL_PARRY.get(), 1, 1.12F);
+            else this.playSound(Content.BRONZE_CLANG.get(), 1.1F, 1.2F);
             level.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 9, 0.1, 0.1, 0.1, 0.35);
-            level.sendParticles(Glint.glow(Metal.BRONZE, 1), at.x, at.y, at.z, 4, 0.1, 0.1, 0.1, 0.06);
+            level.sendParticles(Glint.glow(metal, 1), at.x, at.y, at.z, 4, 0.1, 0.1, 0.1, 0.06);
             this.jolt();
-            if (source.getEntity() instanceof LivingEntity attacker && !Combat.spares(this, attacker) && this.canAttack(attacker) && this.getTarget() == null) this.setTarget(attacker);
+            if (this.striker != null && this.getTarget() == null) this.setTarget(this.striker);
             return false;
         }
         return super.hurt(source, amount);
     }
 
-    private boolean isParried(DamageSource source) {
+    /** The rod with which it can beat this aside, or -1. */
+    private int parrying(DamageSource source) {
         Vec3 from = source.getSourcePosition();
-        if (from == null || source.getEntity() == null || source.is(DamageTypeTags.BYPASSES_SHIELD) || this.reaction(Imitation.PARRY) < 0) return false;
+        if (from == null || source.getEntity() == null || source.is(DamageTypeTags.BYPASSES_SHIELD)) return -1;
         Vec3 way = from.subtract(this.position()).multiply(1, 0, 1);
         // Only what it sees coming.
-        return way.lengthSqr() < 0.01 || Vec3.directionFromRotation(0, this.getYHeadRot()).dot(way.normalize()) > 0.2;
+        if (way.lengthSqr() > 0.01 && Vec3.directionFromRotation(0, this.getYHeadRot()).dot(way.normalize()) <= 0.2) return -1;
+        int rod = this.reaction(Imitation.PARRY);
+        if (rod >= 0) return rod;
+        return MithrilGuard.covers(source) && !MithrilGuard.isBrokenBy(source) ? this.reaction(Imitation.RIPOSTE) : -1;
     }
 
     private void watchSky(ServerLevel level) {

@@ -13,6 +13,7 @@ import io.github.ashrielv.thebrine.metal.InvarBlaze;
 import io.github.ashrielv.thebrine.metal.IronBlaze;
 import io.github.ashrielv.thebrine.metal.LeadBlaze;
 import io.github.ashrielv.thebrine.metal.MetalBlaze;
+import io.github.ashrielv.thebrine.metal.MithrilBlaze;
 import io.github.ashrielv.thebrine.metal.Move;
 import io.github.ashrielv.thebrine.metal.NickelBlaze;
 import io.github.ashrielv.thebrine.metal.PlatinumBlaze;
@@ -52,6 +53,7 @@ final class BlazeMotions {
             case BrassBlaze brass -> BrassMotions.blaze(brass, now);
             case ConstantanBlaze constantan -> ConstantanMotions.blaze(constantan, now);
             case InvarBlaze invar -> InvarMotions.blaze(invar, now);
+            case MithrilBlaze mithril -> MithrilMotions.blaze(mithril, now);
             case BoneBlaze bone -> BronzeMotions.bone(bone, now);
             default -> {
             }

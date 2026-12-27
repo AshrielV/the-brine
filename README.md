@@ -92,7 +92,7 @@ With [Legendary Survival Overhaul](https://www.curseforge.com/minecraft/mc-mods/
 
 ## Metal Flickers and blazes
 
-![The Flickers and blazes of lead, platinum, gold, iron, dawnstone, silver, copper, tin, zinc, aluminum, electrum, nickel, bronze, brass, constantan and invar](docs/metals.png)
+![The Flickers and blazes of lead, platinum, gold, iron, dawnstone, silver, copper, tin, zinc, aluminum, electrum, nickel, bronze, brass, constantan, invar and mithril](docs/metals.png)
 
 These need a mod with molten metals. [Embers Re-Ignited](https://www.curseforge.com/minecraft/mc-mods/embers-re-ignited) has all of them, but any other mod does as well if its fluids have the usual tags, such as `#c:molten_copper`. Without molten metal, they only come from spawn eggs.
 
@@ -100,7 +100,7 @@ These need a mod with molten metals. [Embers Re-Ignited](https://www.curseforge.
 - **Blaze:** feed your Flicker 10 buckets of the same molten metal. It does not matter whether it has bathed before. A bucket of another metal, or of lava, starts the count anew.
 - **Back:** a bucket of water turns a metal blaze into a Flicker of the same metal. Sneak for that with your own [copper](#copper) one.
 
-They never turn up in the wild, and metal blazes do not cool down outside the Nether. Everything else about [taming](#taming-one) and the [cold](#cold) stays the same, except that [copper](#copper), [tin](#tin), [zinc](#zinc), [aluminum](#aluminum), [electrum](#electrum), [nickel](#nickel), [bronze](#bronze), [brass](#brass), [constantan](#constantan) and [invar](#invar) have their own ways.
+They never turn up in the wild, and metal blazes do not cool down outside the Nether. Everything else about [taming](#taming-one) and the [cold](#cold) stays the same, except that [copper](#copper), [tin](#tin), [zinc](#zinc), [aluminum](#aluminum), [electrum](#electrum), [nickel](#nickel), [bronze](#bronze), [brass](#brass), [constantan](#constantan), [invar](#invar) and [mithril](#mithril) have their own ways.
 
 ![An attack of each of them](docs/metal_attacks.png)
 
@@ -122,6 +122,7 @@ They never turn up in the wild, and metal blazes do not cool down outside the Ne
 | **Brass** | 12 | Never attacks. It hops about and plays a chime, a flute and a whistle that heal and strengthen its friends, and wither or blind its enemies. Alone, it runs. |
 | **Constantan** | 14 | Sits in a cube of force that takes 20 damage, and only moves in straight lines. It pushes you into walls, where you suffocate, or off cliffs. |
 | **Invar** | 16 | Carves runes into floors and walls that curse whoever touches them. It looks other metal Flickers and blazes up and down and copies what they can do, one rod for each metal. |
+| **Mithril** | 14 | A fencer. It parries every blow and every shot and stabs back at once. Only what breaks shields, such as an axe, gets through. It dashes sideways to get behind you. |
 
 | | Health | Blaze |
 |---|---|---|
@@ -141,6 +142,7 @@ They never turn up in the wild, and metal blazes do not cool down outside the Ne
 | **Brass** | 24 | Rings like a bell, and everyone from up to 48 blocks around comes for you. Its harp gives them notes that each stop a hit. Its hum is unbearable: Slowness IV, Blindness and Wither for up to 8 seconds. |
 | **Constantan** | 24 | Puts up walls of force around you, one every 2 seconds. Then they close in on you and bash you against the ground and the ceiling, 3 damage each time. |
 | **Invar** | 26 | Makes up to six forgelings, small cubes with one glowing eye that roll after it and shoot fire. In lava or molten metal it turns them into Flickers. |
+| **Mithril** | 24 | Sweeps around you in wide curves. The images it leaves behind turn into sparks that take away your good effects. Then it waits for your blow, runs you through, and lifts you up on its lance. |
 
 Wild gold and brass ones help the monsters around them, tamed ones help you and your pets.
 
@@ -334,6 +336,20 @@ Bosses, wardens, elder guardians, shulkers, and mobs that are too big for the ca
 
 **It makes Flickers.** Near lava or molten metal, it sends a forgeling into the pool, hovers above it, and pulls eight molten bars out with its rods. The forgeling sinks, and rises again as the Flicker of that metal, or as a plain one from lava. It belongs to whoever owns the blaze. Hit the blaze before that, and the bars fall, and the forgeling comes for you. With four Flickers around a pool, it stops.
 
+### Mithril
+
+![A mithril Flicker parries a sword and stabs back, an axe breaks its guard, a mithril blaze leaves images on its way around a husk, the images fly at it as sparks, and the blaze holds it up on its lance](docs/mithril.png)
+
+**They parry everything.** Blows from all sides and shots bounce off, and do no damage. Fire, magic and explosions cannot be parried. A weapon that breaks shields, such as an axe, breaks their guard: it does its damage with a loud clang, and until the ringing is over after 5 seconds, everything else hurts them as well.
+
+**A Flicker fences** from up close. Whoever hits it gets stabbed back in the same moment, for its full 4 damage. It keeps dashing sideways around its target, and stabs from behind if it can.
+
+**A blaze sweeps around you** once or twice, and leaves images of itself along the way. After a second or so each of them folds up into a spark that flies at you on a crooked path. A spark does only 2 damage, but takes away all of your good effects. A shield stops it, and those that can hit shots away can do that with sparks, too.
+
+**Then it is on guard.** It hovers in front of you for up to 7 seconds and waits for your blow. Strike it, and it parries, runs you through with a lance of five rods for 9 damage, and lifts you off the ground. You cannot get down. It flashes white and sends a pulse through the lance every 0.7 seconds, the first for 1 damage, the next for 2, and so on. Hit it for 10 damage in total, and it flashes, jumps back and lets go of you. While it holds somebody it cannot parry. A shield stops the lance, and big mobs and bosses only take the damage.
+
+**Your own blaze looks after you.** Every now and then it flicks a spark at you, sooner if you need it, that takes away all bad effects and does no damage.
+
 ### Drops
 
 If any mod adds a rod of their metal, they drop that instead of Flickering Rods and blaze rods. They go by the common tag `c:rods/<metal>`, such as `c:rods/nickel`, so it does not matter which mod it is. If several mods have one, it is always the first one in the tag. Without any, they drop their usual rods.
@@ -366,7 +382,7 @@ To change what they drop, override the files in `data/the_brine/loot_table/entit
 
 ## Building
 
-`./gradlew build` writes the jar to `build/libs`. `./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests runMetalmoreTests runFluidsTests runPetsTests runCopperTests runTinTests runZincTests runAluminumTests runElectrumTests runNickelTests runBronzeTests runBrassTests runConstantanTests runInvarTests` checks behavior, world generation and spawning on test servers. `./gradlew runAlexscavesTests` checks the game with Alex's Caves, once that mod and Citadel are in `run/alexscaves-tests/mods`, and `./gradlew runSurvivalTests` the one with Legendary Survival Overhaul in `run/survival-tests/mods`. `./gradlew runEmbersTests` needs Embers Re-Ignited, Create, Create Vintage, Create Crafts & Additions, and Soul Fire'd with Prometheus and Cobweb in `run/embers-tests/mods`, and `./gradlew runBeyondTests` The Beyond in `run/beyond-tests/mods`. `./gradlew runShots`, `runFlickerShots` and `runMetalShots` take screenshots in a real client. `art` has the scripts that made the animations, the textures and sounds of the Flicker, the textures of the metal ones, the pile and the bonk of the copper ones, and the sounds of the tin ones.
+`./gradlew build` writes the jar to `build/libs`. `./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests runMetalmoreTests runFluidsTests runPetsTests runCopperTests runTinTests runZincTests runAluminumTests runElectrumTests runNickelTests runBronzeTests runBrassTests runConstantanTests runInvarTests runMithrilTests` checks behavior, world generation and spawning on test servers. `./gradlew runAlexscavesTests` checks the game with Alex's Caves, once that mod and Citadel are in `run/alexscaves-tests/mods`, and `./gradlew runSurvivalTests` the one with Legendary Survival Overhaul in `run/survival-tests/mods`. `./gradlew runEmbersTests` needs Embers Re-Ignited, Create, Create Vintage, Create Crafts & Additions, and Soul Fire'd with Prometheus and Cobweb in `run/embers-tests/mods`, and `./gradlew runBeyondTests` The Beyond in `run/beyond-tests/mods`. `./gradlew runShots`, `runFlickerShots` and `runMetalShots` take screenshots in a real client. `art` has the scripts that made the animations, the textures and sounds of the Flicker, the textures of the metal ones, the pile and the bonk of the copper ones, and the sounds of the tin ones.
 
 ## Credits and license
 

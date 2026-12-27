@@ -744,7 +744,9 @@ public final class MetalTests {
                 victim.moveTo(mob.position());
                 sea.level.addFreshEntity(victim);
             }
-            victim.hurt(sea.level.damageSources().playerAttack(killer), 1000);
+            // They would parry a blow.
+            boolean parries = victim instanceof io.github.ashrielv.thebrine.metal.MithrilMob;
+            victim.hurt(parries ? sea.level.damageSources().indirectMagic(killer, killer) : sea.level.damageSources().playerAttack(killer), 1000);
             if (victim instanceof TinMob tin && tin.isApart()) {
                 // It takes a second one.
                 victim.invulnerableTime = 0;

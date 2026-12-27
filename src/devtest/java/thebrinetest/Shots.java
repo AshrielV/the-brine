@@ -44,6 +44,7 @@ public final class Shots {
     private final List<Scene> scenes = new ArrayList<>();
     private int next;
     private int wait = 60;
+    private long drawn, shown;
     private boolean creating;
 
     public Shots() {
@@ -54,6 +55,7 @@ public final class Shots {
         else if (plan.equals("metalShots")) this.planMetals(List.of(System.getProperty("the_brine.scenes", "").split(",")));
         else this.planBubbles();
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> this.tick());
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Post event) -> this.drawn++);
         // It is muted, so this is the only way to know what would be heard, and whether the game can read it.
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.sound.PlaySoundEvent event) -> this.hear(event.getOriginalSound()));
         // A golem in flames would hide what is done to it.
@@ -158,9 +160,11 @@ public final class Shots {
                 summons.add("summon the_brine:%s_blaze %s 64.3 3 ".formatted(metal.getSerializedName(), x) + turned.formatted(180));
                 summons.add("summon the_brine:%s_flicker %s 63 0 ".formatted(metal.getSerializedName(), x) + turned.formatted(180));
             }
+            this.add(null, 2, "fill -30 63 9 30 72 9 gray_concrete");
             this.add(null, 45, summons.toArray(String[]::new));
             // Nobody would see that one otherwise.
             this.add("lineup", 19, level -> force((io.github.ashrielv.thebrine.metal.MetalMob) level.getEntities(Content.blaze(io.github.ashrielv.thebrine.metal.Metal.SILVER), mob -> true).get(0), io.github.ashrielv.thebrine.metal.Move.HALO));
+            this.add(null, 2, "fill 17 63 9 30 72 9 air", "fill -30 63 9 -17 72 9 air");
             this.wipe();
         }
         if (has.test("eggs")) {
@@ -244,6 +248,7 @@ public final class Shots {
         this.planBrass(has);
         this.planConstantan(has);
         this.planInvar(has);
+        this.planMithril(has);
         if (has.test("dawnstone_comet")) {
             this.wipe();
             this.add(null, 5, "tp @s -2.4 63.8 -5 0 -4");
@@ -741,7 +746,7 @@ public final class Shots {
         for (var what : io.github.ashrielv.thebrine.metal.Imitation.values()) {
             String name = "invar_mimic_" + what.name().toLowerCase(java.util.Locale.ROOT);
             if (!has.test(name) && !has.test("invar_mimic")) continue;
-            boolean close = List.of("KICK", "JAB", "WHIRL", "BREATH").contains(what.name());
+            boolean close = List.of("KICK", "JAB", "WHIRL", "BREATH", "RIPOSTE").contains(what.name());
             this.wipe();
             this.add(null, 5, clean, floor, "time set 6000", "tp @s 0.2 64 -3.6 0 8", "gamerule mobGriefing false");
             this.add(null, 20, "summon the_brine:invar_flicker -1 63 0.5 {Rotation:[-90f,0f],PersistenceRequired:1b," + slow + "}", "summon iron_golem " + (close ? 1.6 : 5) + " 63 0.5 " + foe);
@@ -821,6 +826,126 @@ public final class Shots {
                 });
             }
             this.add(null, 5, floor);
+        }
+    }
+
+    /** What only those of mithril do. */
+    private void planMithril(java.util.function.Predicate<String> has) {
+        var mithril = io.github.ashrielv.thebrine.metal.Metal.MITHRIL;
+        String clean = "fill -16 63 -16 16 80 16 air replace smooth_stone", floor = "fill -16 58 -16 16 62 16 smooth_stone", slow = "attributes:[{id:\"minecraft:generic.movement_speed\",base:0}]";
+        String foe = "summon husk %s 63 0.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[90f,0f],Health:900f,HandItems:[{id:\"minecraft:%s\",count:1},{}],attributes:[{id:\"minecraft:generic.max_health\",base:900},{id:\"minecraft:generic.knockback_resistance\",base:1}]}";
+        java.util.function.Function<ServerLevel, net.minecraft.world.entity.Mob> husk = level -> level.getEntities(EntityType.HUSK, LivingEntity::isAlive).get(0);
+        if (has.test("mithril_look")) {
+            this.wipe();
+            this.add(null, 5, clean, "tp @s 0.5 63.3 -3.4 0 4", "time set 6000");
+            this.add("mithril_look", 40, "summon the_brine:mithril_flicker 1.6 63 0.5 {NoAI:1b,Rotation:[160f,0f]}", "summon the_brine:mithril_blaze -0.9 63.4 0.5 {NoAI:1b,Rotation:[180f,0f]}");
+            this.add("mithril_look_night", 10, "time set 18000");
+            this.add(null, 2, "time set 6000");
+        }
+        // Close to somebody, from both sides, and blows that it answers.
+        for (String name : List.of("mithril_fence", "mithril_fence_front", "mithril_parry", "mithril_parry_front", "mithril_broken", "mithril_shot")) if (has.test(name)) {
+            boolean front = name.endsWith("front"), broken = name.endsWith("broken"), fence = name.contains("fence"), shot = name.endsWith("shot");
+            this.wipe();
+            this.add(null, 5, clean, floor, "time set 6000", front ? "tp @s 2.6 64.2 -2 42 14" : fence ? "tp @s 0.5 65.2 -2.7 0 32" : "tp @s 0.1 64 -3 0 11");
+            this.add(null, 20, "summon the_brine:mithril_flicker -0.9 63 0.5 {Rotation:[-90f,0f],PersistenceRequired:1b" + (fence ? "" : ",attributes:[{id:\"minecraft:generic.movement_speed\",base:0},{id:\"minecraft:generic.knockback_resistance\",base:1}]") + "}", foe.formatted(shot ? 6 : 1.1, broken ? "iron_axe" : "iron_sword"));
+            this.add(null, 12, level -> {
+                metalMob(level, mithril, false).setTarget(husk.apply(level));
+                InvarTests.set(metalMob(level, mithril, false), "rest", 100);
+                InvarTests.set(metalMob(level, mithril, false), "dashRest", fence ? 14 : 100);
+            });
+            for (int i = 0; i < (fence ? 90 : broken ? 50 : 30); i++) {
+                int at = i;
+                this.add("%s_%03d".formatted(name, i), fence ? 1 : broken && i > 24 ? 4 : 1, level -> {
+                    var mob = metalMob(level, mithril, false);
+                    mob.setTarget(husk.apply(level));
+                    if (fence) {
+                        // Somebody who does not let it get behind them.
+                        var other = husk.apply(level);
+                        other.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, mob.getEyePosition());
+                        other.setYHeadRot(other.getYRot());
+                        other.setYBodyRot(other.getYRot());
+                        return;
+                    }
+                    InvarTests.set(mob, "rest", 100);
+                    InvarTests.set(mob, "dashRest", 100);
+                    if (at == 4 && !shot) mob.hurt(level.damageSources().mobAttack(husk.apply(level)), 3);
+                    if (at == 4 && shot) {
+                        var arrow = new net.minecraft.world.entity.projectile.Arrow(level, husk.apply(level), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
+                        arrow.setPos(mob.getX() + 4, mob.getY() + 0.8, mob.getZ());
+                        arrow.shoot(-1, 0.05, 0, 1.4F, 0);
+                        level.addFreshEntity(arrow);
+                    }
+                });
+            }
+        }
+        for (String name : List.of("mithril_sweep", "mithril_sweep_night", "mithril_sweep_near")) if (has.test(name)) {
+            boolean near = name.endsWith("near");
+            this.wipe();
+            this.add(null, 5, clean, floor, "time set " + (name.endsWith("night") ? 18000 : 6000), near ? "tp @s 0.5 65 -9.5 0 6" : "tp @s 0.5 71 -13 0 30");
+            this.add(null, 5, "fill -16 63 9 16 72 9 air");
+            this.add(null, 20, "summon the_brine:mithril_blaze -5 63.4 0.5 {Rotation:[-90f,0f],PersistenceRequired:1b}", foe.formatted(0.5, "iron_sword"));
+            for (int i = 0; i < 70; i++) this.add("%s_%03d".formatted(name, i), i < 40 ? 1 : 2, level -> metalMob(level, mithril, true).setTarget(husk.apply(level)));
+            this.add(null, 5, "time set 6000", "fill -16 63 9 16 72 9 gray_concrete");
+        }
+        for (String name : List.of("mithril_garde", "mithril_garde_front", "mithril_impale", "mithril_impale_front", "mithril_impale_night", "mithril_axe")) if (has.test(name)) {
+            boolean front = name.endsWith("front"), waits = name.contains("garde"), axe = name.endsWith("axe");
+            this.wipe();
+            this.add(null, 5, clean, floor, "time set " + (name.endsWith("night") ? 18000 : 6000), front ? "tp @s 3.6 64.8 -2.9 46 10" : waits || axe ? "tp @s -0.2 64.4 -4 0 10" : "tp @s 0.2 65.2 -5.6 0 6");
+            this.add(null, 20, "summon the_brine:mithril_blaze -1.4 63.4 0.5 {Rotation:[-90f,0f],PersistenceRequired:1b," + slow + "}", foe.formatted(1.5, axe ? "iron_axe" : "iron_sword"));
+            this.add(null, 26, level -> {
+                metalMob(level, mithril, true).setTarget(husk.apply(level));
+                InvarTests.set(metalMob(level, mithril, true), "patience", 1000);
+                force((io.github.ashrielv.thebrine.metal.MetalMob) metalMob(level, mithril, true), io.github.ashrielv.thebrine.metal.Move.EN_GARDE);
+            });
+            for (int i = 0; i < (waits ? 24 : axe ? 50 : 84); i++) {
+                int at = i;
+                this.add("%s_%03d".formatted(name, i), waits ? 3 : axe ? i < 24 ? 1 : 4 : i < 24 ? 1 : 2, level -> {
+                    var mob = metalMob(level, mithril, true);
+                    mob.setTarget(husk.apply(level));
+                    if (axe) InvarTests.set(mob, "rest", 100);
+                    if (!waits && at == 4) mob.hurt(level.damageSources().mobAttack(husk.apply(level)), 3);
+                    if (!waits && !axe && at == 66) mob.hurt(level.damageSources().magic(), 11);
+                });
+            }
+        }
+        // Through the eyes of whoever is on the lance.
+        if (has.test("mithril_victim")) {
+            this.wipe();
+            this.add(null, 5, clean, floor, "time set 6000", "gamemode survival", "effect clear @s", "tp @s 0.5 63 -2 0 0", "attribute @s minecraft:generic.max_health base set 400", "effect give @s minecraft:instant_health 1 9");
+            this.add(null, 20, "summon the_brine:mithril_blaze 0.5 63.4 1.2 {Rotation:[180f,0f],PersistenceRequired:1b," + slow + "}");
+            this.add(null, 26, level -> {
+                metalMob(level, mithril, true).setTarget(level.players().get(0));
+                InvarTests.set(metalMob(level, mithril, true), "patience", 1000);
+                force((io.github.ashrielv.thebrine.metal.MetalMob) metalMob(level, mithril, true), io.github.ashrielv.thebrine.metal.Move.EN_GARDE);
+            });
+            // Turned away, so that it has to turn them around.
+            this.add(null, 4, "tp @s 0.5 63 -2 70 -10");
+            for (int i = 0; i < 74; i++) {
+                int at = i;
+                this.add("mithril_victim_%03d".formatted(i), i < 24 ? 1 : 2, level -> {
+                    var mob = metalMob(level, mithril, true);
+                    mob.setTarget(level.players().get(0));
+                    if (at == 2) force((io.github.ashrielv.thebrine.metal.MetalMob) mob, io.github.ashrielv.thebrine.metal.Move.EN_GARDE);
+                    if (at == 3) mob.hurt(level.damageSources().playerAttack(level.players().get(0)), 3);
+                    if (at == 60) mob.hurt(level.damageSources().playerAttack(level.players().get(0)), 11);
+                });
+            }
+            this.add(null, 5, "attribute @s minecraft:generic.max_health base set 20", "clear @s", "gamemode spectator", "effect give @s night_vision infinite 0 true");
+        }
+        if (has.test("mithril_gift")) {
+            this.wipe();
+            this.add(null, 5, clean, floor, "time set 6000", "tp @s 0.5 64.2 -4 0 6");
+            this.add(null, 30, "summon the_brine:mithril_blaze 0.5 63.4 0.5 {Rotation:[180f,0f],PersistenceRequired:1b}");
+            this.add(null, 10, level -> {
+                var owner = level.players().get(0);
+                metalMob(level, mithril, true).setData(Content.BOND, new io.github.ashrielv.thebrine.pet.Bond(owner.getUUID(), io.github.ashrielv.thebrine.pet.Bond.Order.STAY, new BlockPos(0, 63, 0), 0, java.util.Optional.empty()));
+            });
+            for (int i = 0; i < 40; i++) {
+                int at = i;
+                this.add("mithril_gift_%03d".formatted(i), 1, level -> {
+                    if (at == 0) force((io.github.ashrielv.thebrine.metal.MetalMob) metalMob(level, mithril, true), io.github.ashrielv.thebrine.metal.Move.BESTOW);
+                });
+            }
         }
     }
 
@@ -1403,6 +1528,9 @@ String shown = "summon item_display %s 64.6 0.5 {item:{id:\"the_brine:%s\",count
             return;
         }
         if (--this.wait > 0) return;
+        // Several ticks at once after a hitch would only give the same picture again.
+        if (this.drawn == this.shown) return;
+        this.shown = this.drawn;
 
         MC.options.pauseOnLostFocus = false;
         if (this.next > 0) {
@@ -1417,7 +1545,7 @@ String shown = "summon item_display %s 64.6 0.5 {item:{id:\"the_brine:%s\",count
         }
         Scene scene = this.scenes.get(this.next++);
         MC.options.setCameraType(scene.name != null && scene.name.startsWith("third_person") ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
-        MC.options.hideGui = scene.name == null || !scene.name.startsWith("zinc_first") && !Set.of("egg", "flicker_egg", "eggs_flicker", "eggs_blaze", "bubbled_all", "inside").contains(scene.name);
+        MC.options.hideGui = scene.name == null || !scene.name.startsWith("zinc_first") && !scene.name.startsWith("mithril_victim") && !Set.of("egg", "flicker_egg", "eggs_flicker", "eggs_blaze", "bubbled_all", "inside").contains(scene.name);
         for (String command : scene.commands) MC.player.connection.sendCommand(command);
         var server = MC.getSingleplayerServer();
         server.execute(() -> scene.action.accept(server.overworld()));

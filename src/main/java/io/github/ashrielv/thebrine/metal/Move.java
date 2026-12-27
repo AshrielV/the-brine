@@ -59,7 +59,7 @@ public enum Move {
     CAGE,
     /** Aluminum Flicker: up like a helicopter, a pirouette, down like a dart, and a moment to get its breath back. */
     LEAP,
-    /** Aluminum Flicker: a quick stab with one rod. */
+    /** Aluminum and mithril Flicker: a quick stab with one rod. */
     JAB,
     /** Aluminum Flicker: twirls away in two hops. */
     DANCE,
@@ -128,7 +128,19 @@ public enum Move {
     /** Invar blaze: lifts some of its forgelings off the ground, which circle around it from then on. */
     MUSTER,
     /** Invar blaze: pulls bars out of something molten, and makes a Flicker of a forgeling and those. */
-    FORGE;
+    FORGE,
+    /** Mithril Flicker: has beaten a blow aside, and stabs back before anybody knows it. */
+    RIPOSTE,
+    /** Mithril Flicker: a quick step to the side, around somebody. */
+    SIDESTEP,
+    /** Mithril blaze: a wide curve around somebody, so fast that it leaves images of itself behind. */
+    SWEEP,
+    /** Mithril blaze: waits for somebody to strike it. */
+    EN_GARDE,
+    /** Mithril blaze: runs somebody through, lifts them up and lets its power loose on them. */
+    IMPALE,
+    /** Mithril blaze: flicks a spark at its owner. */
+    BESTOW;
 
     private static final Move[] ALL = values();
 

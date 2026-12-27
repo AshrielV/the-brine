@@ -12,6 +12,9 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
+import java.util.stream.Stream;
+
 /** The molten metals of Embers that a Flicker can take on. Found by their common tags, so the same metal from another mod works too. */
 public enum Metal implements StringRepresentable {
     LEAD("lead", 0x8A76A6, 0xDACBF2, 0x453B50, 0xA08FBC),
@@ -29,20 +32,23 @@ public enum Metal implements StringRepresentable {
     BRONZE("bronze", 0xD9973A, 0xFFF0B8, 0x4E3218, 0xC78B3C),
     BRASS("brass", 0xEBC64B, 0xFFF8C4, 0x5C4A1C, 0xE3C868),
     CONSTANTAN("constantan", 0xE88A68, 0xFFE6D6, 0x5A2C20, 0xD88E78),
-    INVAR("invar", 0x9CC8C2, 0xF2FFFC, 0x34484A, 0xB1D0D1);
+    INVAR("invar", 0x9CC8C2, 0xF2FFFC, 0x34484A, 0xB1D0D1),
+    /** Embers calls it dwarven. */
+    MITHRIL("mithril", 0xC6EE94, 0xFAFFF0, 0x454D3C, 0xC3D9AB, "dwarven_mithril");
 
     public static final StringRepresentable.EnumCodec<Metal> CODEC = StringRepresentable.fromEnum(Metal::values);
     /** Lava and every molten metal. Flickers feel at home in all of it. */
     public static final TagKey<Fluid> MOLTEN = TagKey.create(Registries.FLUID, TheBrine.id("molten"));
 
     private final String name;
-    private final TagKey<Fluid> fluid;
+    private final List<TagKey<Fluid>> fluids;
     /** The color of its fire, of the hottest part of that, and the two colors of its spawn eggs. */
     public final int flame, core, dark, light;
 
-    Metal(String name, int flame, int core, int dark, int light) {
+    /** @param others what else it is called */
+    Metal(String name, int flame, int core, int dark, int light, String... others) {
         this.name = name;
-        this.fluid = TagKey.create(Registries.FLUID, ResourceLocation.fromNamespaceAndPath("c", "molten_" + name));
+        this.fluids = Stream.concat(Stream.of(name), Stream.of(others)).map(any -> TagKey.create(Registries.FLUID, ResourceLocation.fromNamespaceAndPath("c", "molten_" + any))).toList();
         this.flame = flame;
         this.core = core;
         this.dark = dark;
@@ -59,7 +65,8 @@ public enum Metal implements StringRepresentable {
     }
 
     public boolean is(FluidState state) {
-        return state.is(this.fluid);
+        for (TagKey<Fluid> fluid : this.fluids) if (state.is(fluid)) return true;
+        return false;
     }
 
     @Nullable

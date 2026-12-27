@@ -9,6 +9,7 @@ import io.github.ashrielv.thebrine.entity.FlameWave;
 import io.github.ashrielv.thebrine.entity.Flicker;
 import io.github.ashrielv.thebrine.entity.WaterBolt;
 import io.github.ashrielv.thebrine.entity.Wave;
+import io.github.ashrielv.thebrine.metal.Afterimage;
 import io.github.ashrielv.thebrine.metal.AluminumBlaze;
 import io.github.ashrielv.thebrine.metal.AluminumFlicker;
 import io.github.ashrielv.thebrine.metal.Arc;
@@ -50,6 +51,8 @@ import io.github.ashrielv.thebrine.metal.LeadFlicker;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.MetalBlaze;
 import io.github.ashrielv.thebrine.metal.MetalFlicker;
+import io.github.ashrielv.thebrine.metal.MithrilBlaze;
+import io.github.ashrielv.thebrine.metal.MithrilFlicker;
 import io.github.ashrielv.thebrine.metal.MoltenGlob;
 import io.github.ashrielv.thebrine.metal.Mote;
 import io.github.ashrielv.thebrine.metal.NickelBlaze;
@@ -164,6 +167,7 @@ public final class Content {
         metal(Metal.BRASS, BrassFlicker::new, BrassBlaze::new);
         metal(Metal.CONSTANTAN, ConstantanFlicker::new, ConstantanBlaze::new);
         metal(Metal.INVAR, InvarFlicker::new, InvarBlaze::new);
+        metal(Metal.MITHRIL, MithrilFlicker::new, MithrilBlaze::new);
     }
 
     public static final DeferredHolder<EntityType<?>, EntityType<MoltenGlob>> MOLTEN_GLOB = projectile("molten_glob", MoltenGlob::new, 0.5F);
@@ -200,6 +204,8 @@ public final class Content {
             EntityType.Builder.<Forgeling>of(Forgeling::new, MobCategory.MISC).sized(Forgeling.SIZE, Forgeling.SIZE).eyeHeight(Forgeling.SIZE / 2).fireImmune().clientTrackingRange(8).updateInterval(1).noSummon().build(id.toString()));
     public static final DeferredHolder<EntityType<?>, EntityType<RuneBurst>> RUNE_BURST = ENTITIES.register("rune_burst", id ->
             EntityType.Builder.<RuneBurst>of(RuneBurst::new, MobCategory.MISC).sized(0.25F, 0.25F).fireImmune().clientTrackingRange(6).updateInterval(20).noSummon().noSave().build(id.toString()));
+    /** What a mithril blaze leaves behind when it is fast, and the spark that comes of it. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Afterimage>> AFTERIMAGE = projectile("afterimage", Afterimage::new, 0.4F);
     public static final DeferredItem<Item> BRINE_SPAWN_EGG = ITEMS.register("brine_spawn_egg", () ->
             new DeferredSpawnEggItem(BRINE, 0x03CDFF, 0x00CC99, new Item.Properties()));
     /** Only a drop so far, it has no use yet. */
@@ -406,6 +412,18 @@ public final class Content {
     public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_RISE = sound("entity.metal_flicker.invar_rise");
     public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_FORGED = sound("entity.metal_flicker.invar_forged");
     public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_DROP = sound("entity.metal_flicker.invar_drop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MITHRIL_PARRY = sound("entity.metal_flicker.mithril_parry");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MITHRIL_STAB = sound("entity.metal_flicker.mithril_stab");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MITHRIL_BROKEN = sound("entity.metal_flicker.mithril_broken");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MITHRIL_RESTORED = sound("entity.metal_flicker.mithril_restored");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MITHRIL_DASH = sound("entity.metal_flicker.mithril_dash");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MITHRIL_SWEEP = sound("entity.metal_flicker.mithril_sweep");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MITHRIL_SPARK = sound("entity.metal_flicker.mithril_spark");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MITHRIL_CLEANSE = sound("entity.metal_flicker.mithril_cleanse");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MITHRIL_IMPALE = sound("entity.metal_flicker.mithril_impale");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MITHRIL_PULSE = sound("entity.metal_flicker.mithril_pulse");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MITHRIL_FLASH = sound("entity.metal_flicker.mithril_flash");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MITHRIL_FLICK = sound("entity.metal_flicker.mithril_flick");
     public static final DeferredHolder<SoundEvent, SoundEvent> BONE_RASP = sound("entity.bone_blaze.rasp");
     public static final DeferredHolder<SoundEvent, SoundEvent> BONE_HURT = sound("entity.bone_blaze.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> BONE_CRUMBLE = sound("entity.bone_blaze.crumble");
