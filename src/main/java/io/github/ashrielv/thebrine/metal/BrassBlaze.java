@@ -225,6 +225,17 @@ public class BrassBlaze extends MetalBlaze {
         if (this.moves.is(Move.THRUM) && this.moves.phase() < 2) this.quiet();
     }
 
+    /** A hit by anybody makes its rods lose their tune, whether they hum already or are about to. */
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (!super.hurt(source, amount)) return false;
+        if (!this.level().isClientSide && this.isAlive() && source.getEntity() != null && this.moves.is(Move.THRUM) && this.moves.phase() < 2) {
+            this.quiet();
+            this.jolt();
+        }
+        return true;
+    }
+
     @Override
     public void die(DamageSource source) {
         super.die(source);

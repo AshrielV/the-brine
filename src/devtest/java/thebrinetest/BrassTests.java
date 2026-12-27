@@ -383,6 +383,39 @@ public final class BrassTests {
         });
     }
 
+    /** Whether it hums already or only winds up for it, a hit is the end of that. */
+    @GameTest(template = "pad", timeoutTicks = 500)
+    public static void hitStopsHum(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 9);
+        sea.yard(SIZE, 60, 60, 0, 0);
+        BrassBlaze blaze = blaze(sea, Metal.BRASS, 8, 0);
+        ServerPlayer player = sea.player(0, YARD, 0);
+        blaze.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
+        player.setHealth(100);
+        int[] hit = {-1, -1};
+        sea.run(480, tick -> {
+            blaze.setTarget(player);
+            int part = hit[0] < 0 ? 0 : 1;
+            if (hit[part] < 0) {
+                boolean due = blaze.moves().is(Move.THRUM) && blaze.moves().phase() == 1 - part && blaze.moves().ticks() == (part == 0 ? 40 : 8);
+                if (!due) return false;
+                // Its own fire does not count, somebody does.
+                blaze.hurt(sea.level.damageSources().magic(), 0.5F);
+                helper.assertTrue(blaze.moves().is(Move.THRUM) && blaze.moves().phase() == 1 - part, "minds poison");
+                blaze.invulnerableTime = 0;
+                sea.hit(player, blaze);
+                helper.assertTrue(blaze.moves().phase() == 2 && blaze.victim() == null || !blaze.moves().is(Move.THRUM), "goes on in phase " + blaze.moves().phase());
+                hit[part] = tick;
+                return false;
+            }
+            if (tick < hit[part] + 4) return false;
+            helper.assertTrue(player.getActiveEffects().isEmpty(), "still suffers: " + player.getActiveEffects());
+            helper.assertTrue(!blaze.moves().is(Move.THRUM) || blaze.moves().phase() == 2, "began again at once");
+            return part == 1 && tick > hit[1] + 6;
+        });
+    }
+
     // Music
 
     /** Finds the beat of something that clicks in between other noises, and sings it without going silent or getting out of hand. */
