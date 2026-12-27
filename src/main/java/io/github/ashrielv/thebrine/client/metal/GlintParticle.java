@@ -14,7 +14,7 @@ import net.minecraft.util.Mth;
 /** Flames and lights in the colors of a metal: hot at first, then the color of the metal, and at last they go out. */
 public class GlintParticle extends TextureSheetParticle {
     public enum Kind {
-        FLAME, GLOW, BREATH
+        FLAME, GLOW, BREATH, SPARK
     }
 
     /** Fire on its way from the mouth to where it dies, apart from the color of the metal, which comes before the soot. */
@@ -36,11 +36,13 @@ public class GlintParticle extends TextureSheetParticle {
         this.size = glint.size() * (0.8F + this.random.nextFloat() * 0.4F);
         this.lifetime = switch (kind) {
             case FLAME -> 12 + this.random.nextInt(12);
+            case SPARK -> 9 + this.random.nextInt(16);
             case GLOW -> 8 + this.random.nextInt(8);
             case BREATH -> 9 + this.random.nextInt(5);
         };
-        this.friction = kind == Kind.BREATH ? 0.95F : 0.9F;
-        this.hasPhysics = kind == Kind.BREATH;
+        this.friction = kind == Kind.BREATH ? 0.95F : kind == Kind.SPARK ? 0.96F : 0.9F;
+        this.hasPhysics = kind == Kind.BREATH || kind == Kind.SPARK;
+        if (kind == Kind.SPARK) this.gravity = 0.55F;
         this.setSize(0.1F, 0.1F);
         if (kind == Kind.BREATH) this.roll = this.oRoll = (this.random.nextFloat() - 0.5F) * 1.4F;
         this.paint();
@@ -49,13 +51,19 @@ public class GlintParticle extends TextureSheetParticle {
     @Override
     public void tick() {
         super.tick();
-        if (this.kind != Kind.GLOW) this.yd += 0.002;
+        if (this.kind == Kind.SPARK) {
+            // It bounces once, if at all.
+            if (this.onGround && this.age < 6) {
+                this.yd = 0.12;
+                this.onGround = false;
+            }
+        } else if (this.kind != Kind.GLOW) this.yd += 0.002;
         if (this.isAlive()) this.paint();
     }
 
     private void paint() {
         float age = this.age / (float) this.lifetime;
-        if (this.kind == Kind.GLOW) this.pickSprite(this.sprites);
+        if (this.kind == Kind.GLOW || this.kind == Kind.SPARK) this.pickSprite(this.sprites);
         else this.setSpriteFromAge(this.sprites);
         int now = this.kind == Kind.BREATH ? this.burn(age) : Light.mix(this.core, this.color, age * 2.2F);
         this.setColor((now >> 16 & 255) / 255F, (now >> 8 & 255) / 255F, (now & 255) / 255F);
@@ -77,6 +85,7 @@ public class GlintParticle extends TextureSheetParticle {
         float age = Math.min((this.age + partialTick) / this.lifetime, 1);
         return this.size * switch (this.kind) {
             case FLAME -> 0.13F * (1 - age * age * 0.5F);
+            case SPARK -> age < 0.6F ? 0.0625F : 0.045F;
             case GLOW -> 0.2F * (1 - age * 0.7F);
             case BREATH -> 0.1F + 0.62F * (float) Math.pow(age, 0.8);
         };

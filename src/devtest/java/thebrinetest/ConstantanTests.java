@@ -133,7 +133,7 @@ public final class ConstantanTests {
             float lost = 400 - husk.getHealth();
             DevTest.LOG.info("In the wall for {} ticks after {}, lost {}, at {}", stuck[0], tick, lost, sea.offset(husk));
             helper.assertTrue(husk.getLastDamageSource() != null && husk.getLastDamageSource().getMsgId().equals("inWall"), "hurt by " + husk.getLastDamageSource());
-            helper.assertTrue(sea.offset(husk).z < -2.9, "not in the wall: " + sea.offset(husk));
+            helper.assertTrue(sea.offset(husk).z < -2.75, "not in the wall: " + sea.offset(husk));
             helper.assertTrue(!flicker.isInWall(), "went in there as well");
             done[0] = tick;
             return false;

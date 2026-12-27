@@ -114,7 +114,7 @@ public class ConstantanBlaze extends MetalBlaze {
 
     private void squeeze() {
         this.moves.start(Move.WALL);
-        this.playSound(Content.CONSTANTAN_SQUEEZE.get(), 1, 0.85F + this.random.nextFloat() * 0.1F);
+        this.playSound(Content.CONSTANTAN_RAISE.get(), 1, 0.96F + this.random.nextFloat() * 0.08F);
     }
 
     /** The walls that it has put up go away. */
@@ -249,7 +249,7 @@ public class ConstantanBlaze extends MetalBlaze {
         if (this.hits++ >= HITS) return;
         BlockState state = level.getBlockState(BlockPos.containing(this.prey.getX(), block, this.prey.getZ()));
         if (!state.isAir()) level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), this.prey.getX(), y, this.prey.getZ(), 24, 0.35, 0.05, 0.35, 0.15);
-        level.playSound(null, this.prey.getX(), y, this.prey.getZ(), Content.CONSTANTAN_SLAM.get(), this.getSoundSource(), 1.2F, 0.9F + this.random.nextFloat() * 0.15F);
+        level.playSound(null, this.prey.getX(), y, this.prey.getZ(), Content.CONSTANTAN_SLAM.get(), this.getSoundSource(), 1.2F, 0.96F + this.random.nextFloat() * 0.1F);
         this.prey.hurt(this.damageSources().source(Content.BASHED, this), DAMAGE);
         this.jolt();
     }

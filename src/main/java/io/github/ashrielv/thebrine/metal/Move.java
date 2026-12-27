@@ -17,6 +17,8 @@ public enum Move {
     BREATH,
     /** Iron Flicker: a bump with the head. */
     BASH,
+    /** Iron: fans the fire of an invar blaze. */
+    FAN,
     /** Dawnstone Flicker. */
     SHOOT,
     /** Dawnstone blaze: a ray from one of its rods. */
@@ -112,7 +114,21 @@ public enum Move {
     /** Constantan blaze: squeezes itself, and somewhere a wall springs up. */
     WALL,
     /** Constantan blaze: its walls close in on somebody and bash them up and down. */
-    CRUSH;
+    CRUSH,
+    /** Invar Flicker: joins its lower rods and carves a sign into a block with a thin ray. */
+    ETCH,
+    /** Invar Flicker: looks somebody up and down, and then one of its rods is made of what theirs are made of. */
+    EXAMINE,
+    /** Invar Flicker: does what it has seen another one do, only not as well. */
+    MIMIC,
+    /** Invar: strikes two rods together like flint and steel. */
+    SPARK,
+    /** Invar blaze: huddles over its own fire until there is a forgeling in it. */
+    BROOD,
+    /** Invar blaze: lifts some of its forgelings off the ground, which circle around it from then on. */
+    MUSTER,
+    /** Invar blaze: pulls bars out of something molten, and makes a Flicker of a forgeling and those. */
+    FORGE;
 
     private static final Move[] ALL = values();
 

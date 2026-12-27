@@ -178,7 +178,7 @@ public class TinRod extends PathfinderMob {
     @Nullable
     public Mob master() {
         Entity entity = this.level() instanceof ServerLevel level ? this.master == null ? null : level.getEntity(this.master) : this.level().getEntity(this.entityData.get(MASTER));
-        return entity instanceof Mob mob && mob instanceof TinMob ? mob : null;
+        return entity instanceof Mob mob && mob instanceof RodHome ? mob : null;
     }
 
     // What it does
@@ -283,7 +283,7 @@ public class TinRod extends PathfinderMob {
         double distance = way.length();
         if (distance < 0.8) {
             this.putDown();
-            if (((TinMob) master).rods().rejoin(this)) this.discard();
+            if (((RodHome) master).rejoin(this)) this.discard();
             else this.fallLimp();
             return;
         }
@@ -327,7 +327,7 @@ public class TinRod extends PathfinderMob {
     private void crumble(ServerLevel level) {
         this.putDown();
         level.sendParticles(ParticleTypes.POOF, this.getX(), this.getY(0.5), this.getZ(), 4, 0.1, 0.1, 0.1, 0.02);
-        if (this.master() instanceof TinMob tin) tin.rods().lose(this);
+        if (this.master() instanceof RodHome home) home.lose(this);
         this.discard();
     }
 
@@ -358,7 +358,7 @@ public class TinRod extends PathfinderMob {
         super.die(source);
         if (this.level().isClientSide) return;
         this.putDown();
-        if (this.master() instanceof TinMob tin) tin.rods().lose(this);
+        if (this.master() instanceof RodHome home) home.lose(this);
     }
 
     @Override
@@ -516,7 +516,7 @@ public class TinRod extends PathfinderMob {
     @Override
     public void onClientRemoval() {
         super.onClientRemoval();
-        if (this.state() == State.LEAPING && !this.isDeadOrDying() && this.master() instanceof TinMob tin) tin.rods().arrive(this.slot(), this.position().add(this.middle(1)), this.turn(1));
+        if (this.state() == State.LEAPING && !this.isDeadOrDying() && this.master() instanceof RodHome home) home.arrive(this.slot(), this.position().add(this.middle(1)), this.turn(1));
     }
 
     // What it is not

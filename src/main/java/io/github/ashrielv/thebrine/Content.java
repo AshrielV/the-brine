@@ -33,11 +33,16 @@ import io.github.ashrielv.thebrine.metal.ElectrumFlicker;
 import io.github.ashrielv.thebrine.metal.ElectrumRod;
 import io.github.ashrielv.thebrine.metal.FirstOfTag;
 import io.github.ashrielv.thebrine.metal.ForceField;
+import io.github.ashrielv.thebrine.metal.Forged;
+import io.github.ashrielv.thebrine.metal.Forgeling;
 import io.github.ashrielv.thebrine.metal.Glint;
 import io.github.ashrielv.thebrine.metal.GoldBlaze;
 import io.github.ashrielv.thebrine.metal.GoldFlicker;
 import io.github.ashrielv.thebrine.metal.GuardNote;
 import io.github.ashrielv.thebrine.metal.HurledRod;
+import io.github.ashrielv.thebrine.metal.InvarBlaze;
+import io.github.ashrielv.thebrine.metal.InvarFlicker;
+import io.github.ashrielv.thebrine.metal.InvarRune;
 import io.github.ashrielv.thebrine.metal.IronBlaze;
 import io.github.ashrielv.thebrine.metal.IronFlicker;
 import io.github.ashrielv.thebrine.metal.LeadBlaze;
@@ -56,6 +61,7 @@ import io.github.ashrielv.thebrine.metal.PlatinumBlaze;
 import io.github.ashrielv.thebrine.metal.PlatinumFlicker;
 import io.github.ashrielv.thebrine.metal.Raised;
 import io.github.ashrielv.thebrine.metal.Rattled;
+import io.github.ashrielv.thebrine.metal.RuneBurst;
 import io.github.ashrielv.thebrine.metal.Scrap;
 import io.github.ashrielv.thebrine.metal.SilverBlaze;
 import io.github.ashrielv.thebrine.metal.SilverFlicker;
@@ -157,6 +163,7 @@ public final class Content {
         metal(Metal.BRONZE, BronzeFlicker::new, BronzeBlaze::new);
         metal(Metal.BRASS, BrassFlicker::new, BrassBlaze::new);
         metal(Metal.CONSTANTAN, ConstantanFlicker::new, ConstantanBlaze::new);
+        metal(Metal.INVAR, InvarFlicker::new, InvarBlaze::new);
     }
 
     public static final DeferredHolder<EntityType<?>, EntityType<MoltenGlob>> MOLTEN_GLOB = projectile("molten_glob", MoltenGlob::new, 0.5F);
@@ -188,6 +195,11 @@ public final class Content {
     public static final DeferredHolder<EntityType<?>, EntityType<ForceField>> FORCE_FIELD = ENTITIES.register("force_field", id ->
             EntityType.Builder.<ForceField>of(ForceField::new, MobCategory.MISC).sized(1, 1).fireImmune().clientTrackingRange(8).updateInterval(1).noSummon().noSave().build(id.toString()));
 
+    /** Somebody that an invar blaze has made. It needs one to follow, so there is no way to summon it. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Forgeling>> FORGELING = ENTITIES.register("forgeling", id ->
+            EntityType.Builder.<Forgeling>of(Forgeling::new, MobCategory.MISC).sized(Forgeling.SIZE, Forgeling.SIZE).eyeHeight(Forgeling.SIZE / 2).fireImmune().clientTrackingRange(8).updateInterval(1).noSummon().build(id.toString()));
+    public static final DeferredHolder<EntityType<?>, EntityType<RuneBurst>> RUNE_BURST = ENTITIES.register("rune_burst", id ->
+            EntityType.Builder.<RuneBurst>of(RuneBurst::new, MobCategory.MISC).sized(0.25F, 0.25F).fireImmune().clientTrackingRange(6).updateInterval(20).noSummon().noSave().build(id.toString()));
     public static final DeferredItem<Item> BRINE_SPAWN_EGG = ITEMS.register("brine_spawn_egg", () ->
             new DeferredSpawnEggItem(BRINE, 0x03CDFF, 0x00CC99, new Item.Properties()));
     /** Only a drop so far, it has no use yet. */
@@ -204,6 +216,11 @@ public final class Content {
     public static final DeferredItem<BlockItem> OXIDIZED_PILE_ITEM = ITEMS.registerSimpleBlockItem(OXIDIZED_PILE, new Item.Properties().stacksTo(1));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<OxidizedPile.Remains>> REMAINS_ENTITY = BLOCK_ENTITIES.register("oxidized_copper_pile", () ->
             BlockEntityType.Builder.of(OxidizedPile.Remains::new, OXIDIZED_PILE.get()).build(null));
+    /** Carved by invar Flickers. There is no item for it. */
+    public static final DeferredBlock<InvarRune> INVAR_RUNE = BLOCKS.registerBlock("invar_rune", InvarRune::new, BlockBehaviour.Properties.of()
+            .mapColor(MapColor.NONE).noCollission().instabreak().replaceable().noLootTable().noOcclusion().sound(SoundType.SCULK_VEIN).pushReaction(PushReaction.DESTROY));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<InvarRune.Origin>> INVAR_RUNE_ENTITY = BLOCK_ENTITIES.register("invar_rune", () ->
+            BlockEntityType.Builder.of(InvarRune.Origin::new, INVAR_RUNE.get()).build(null));
     /** On the item of such a pile: who it was. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> REMAINS = COMPONENTS.registerComponentType("remains", builder ->
             builder.persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).cacheEncoding());
@@ -245,6 +262,7 @@ public final class Content {
     public static final DeferredHolder<SoundEvent, SoundEvent> IRON_FLASH = sound("entity.metal_flicker.iron_flash");
     public static final DeferredHolder<SoundEvent, SoundEvent> IRON_BREATH = sound("entity.metal_flicker.iron_breath");
     public static final DeferredHolder<SoundEvent, SoundEvent> IRON_INHALE = sound("entity.metal_flicker.iron_inhale");
+    public static final DeferredHolder<SoundEvent, SoundEvent> IRON_FAN = sound("entity.metal_flicker.iron_fan");
     public static final DeferredHolder<SoundEvent, SoundEvent> IRON_BASH = sound("entity.metal_flicker.iron_bash");
     public static final DeferredHolder<SoundEvent, SoundEvent> IRON_GUARD = sound("entity.metal_flicker.iron_guard");
     public static final DeferredHolder<SoundEvent, SoundEvent> IRON_BLOCK = sound("entity.metal_flicker.iron_block");
@@ -348,6 +366,7 @@ public final class Content {
     public static final DeferredHolder<SoundEvent, SoundEvent> BRASS_TIGHTEN = sound("entity.metal_flicker.brass_tighten");
     public static final DeferredHolder<SoundEvent, SoundEvent> BRASS_THRUM = sound("entity.metal_flicker.brass_thrum");
     public static final DeferredHolder<SoundEvent, SoundEvent> CONSTANTAN_SQUEEZE = sound("entity.metal_flicker.constantan_squeeze");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CONSTANTAN_RAISE = sound("entity.metal_flicker.constantan_raise");
     public static final DeferredHolder<SoundEvent, SoundEvent> CONSTANTAN_SPRING = sound("entity.metal_flicker.constantan_spring");
     public static final DeferredHolder<SoundEvent, SoundEvent> CONSTANTAN_HIT = sound("entity.metal_flicker.constantan_hit");
     public static final DeferredHolder<SoundEvent, SoundEvent> CONSTANTAN_SHATTER = sound("entity.metal_flicker.constantan_shatter");
@@ -356,6 +375,35 @@ public final class Content {
     public static final DeferredHolder<SoundEvent, SoundEvent> CONSTANTAN_RATTLE = sound("entity.metal_flicker.constantan_rattle");
     public static final DeferredHolder<SoundEvent, SoundEvent> CONSTANTAN_SHRINK = sound("entity.metal_flicker.constantan_shrink");
     public static final DeferredHolder<SoundEvent, SoundEvent> CONSTANTAN_SLAM = sound("entity.metal_flicker.constantan_slam");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_JOIN = sound("entity.metal_flicker.invar_join");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_CARVE = sound("entity.metal_flicker.invar_carve");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_ETCHED = sound("entity.metal_flicker.invar_etched");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_GLOW = sound("entity.metal_flicker.invar_glow");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_BURST = sound("entity.metal_flicker.invar_burst");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_EXAMINE = sound("entity.metal_flicker.invar_examine");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_SHAKE = sound("entity.metal_flicker.invar_shake");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_CHANGE = sound("entity.metal_flicker.invar_change");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_SPARK = sound("entity.metal_flicker.invar_spark");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_CAGE = sound("entity.metal_flicker.invar_cage");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_BELLOWS = sound("entity.metal_flicker.invar_bellows");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_HATCH = sound("entity.metal_flicker.invar_hatch");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_OPEN = sound("entity.metal_flicker.invar_open");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_LAND = sound("entity.metal_flicker.invar_land");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_ROLL = sound("entity.metal_flicker.invar_roll");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_AIM = sound("entity.metal_flicker.invar_aim");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_BLAST = sound("entity.metal_flicker.invar_blast");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_COOLED = sound("entity.metal_flicker.invar_cooled");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_RAM = sound("entity.metal_flicker.invar_ram");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_BEREFT = sound("entity.metal_flicker.invar_bereft");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_BREAK = sound("entity.metal_flicker.invar_break");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_MUSTER = sound("entity.metal_flicker.invar_muster");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_LIFT = sound("entity.metal_flicker.invar_lift");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_DIP = sound("entity.metal_flicker.invar_dip");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_DRAW = sound("entity.metal_flicker.invar_draw");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_SINK = sound("entity.metal_flicker.invar_sink");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_RISE = sound("entity.metal_flicker.invar_rise");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_FORGED = sound("entity.metal_flicker.invar_forged");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_DROP = sound("entity.metal_flicker.invar_drop");
     public static final DeferredHolder<SoundEvent, SoundEvent> BONE_RASP = sound("entity.bone_blaze.rasp");
     public static final DeferredHolder<SoundEvent, SoundEvent> BONE_HURT = sound("entity.bone_blaze.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> BONE_CRUMBLE = sound("entity.bone_blaze.crumble");
@@ -368,6 +416,8 @@ public final class Content {
     /** In the colors of a metal: licks of fire, points of light, and the flames of a long breath. */
     public static final DeferredHolder<ParticleType<?>, Glint.Type> METAL_FLAME = PARTICLES.register("metal_flame", Glint.Type::new);
     public static final DeferredHolder<ParticleType<?>, Glint.Type> GLOW = PARTICLES.register("glow", Glint.Type::new);
+    /** What flies off metal that is struck. */
+    public static final DeferredHolder<ParticleType<?>, Glint.Type> METAL_SPARK = PARTICLES.register("metal_spark", Glint.Type::new);
     public static final DeferredHolder<ParticleType<?>, Glint.Type> FIRE_BREATH = PARTICLES.register("fire_breath", Glint.Type::new);
     /** What the stream of a copper blaze throws around, in the colors of the fluid. */
     public static final DeferredHolder<ParticleType<?>, Droplet.Type> DROPLET = PARTICLES.register("droplet", Droplet.Type::new);
@@ -416,6 +466,11 @@ public final class Content {
             AttachmentType.<Raised>builder(() -> {
                 throw new IllegalStateException("born");
             }).serialize(Raised.CODEC).sync(Raised.STREAM_CODEC).build());
+    /** On a Flicker that an invar blaze is just making. Never ask for it without checking, there is no default. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Forged>> FORGED = ATTACHMENTS.register("forged", () ->
+            AttachmentType.<Forged>builder(() -> {
+                throw new IllegalStateException("not made by anybody");
+            }).serialize(Forged.CODEC).sync(Forged.STREAM_CODEC).build());
     /** On monsters that run from a tame bronze blaze: until when. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> AFRAID = ATTACHMENTS.register("afraid", () ->
             AttachmentType.builder(() -> 0L).build());
@@ -457,6 +512,8 @@ public final class Content {
 
     /** On whom no zinc Flicker sits, whom no zinc blaze carries off, and which shots its rods cannot do anything about. */
     public static final TagKey<EntityType<?>> TOO_BIG_TO_GUARD = TagKey.create(Registries.ENTITY_TYPE, TheBrine.id("too_big_to_guard"));
+    /** What the runes of invar Flickers do to somebody: one of these. */
+    public static final TagKey<MobEffect> RUNE_CURSES = TagKey.create(Registries.MOB_EFFECT, TheBrine.id("rune_effects"));
     public static final TagKey<EntityType<?>> CANNOT_BE_CAGED = TagKey.create(Registries.ENTITY_TYPE, TheBrine.id("cannot_be_caged"));
     public static final TagKey<EntityType<?>> CANNOT_BE_BATTED = TagKey.create(Registries.ENTITY_TYPE, TheBrine.id("cannot_be_batted"));
     /** What walls of force do not mind: fire and lightning. */

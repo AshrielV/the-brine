@@ -28,6 +28,7 @@ public final class Strength {
             case BRONZE -> flicker.add(Attributes.MAX_HEALTH, 20).add(Attributes.MOVEMENT_SPEED, 0.26).add(Attributes.ATTACK_DAMAGE, 3).add(Attributes.KNOCKBACK_RESISTANCE, 0.4).add(Attributes.FOLLOW_RANGE, 24);
             case BRASS -> flicker.add(Attributes.MAX_HEALTH, 12).add(Attributes.MOVEMENT_SPEED, 0.3).add(Attributes.FOLLOW_RANGE, 26);
             case CONSTANTAN -> flicker.add(Attributes.MAX_HEALTH, 14).add(Attributes.MOVEMENT_SPEED, 0.27).add(Attributes.FOLLOW_RANGE, 24);
+            case INVAR -> flicker.add(Attributes.MAX_HEALTH, 16).add(Attributes.MOVEMENT_SPEED, 0.27).add(Attributes.ATTACK_DAMAGE, 2).add(Attributes.FOLLOW_RANGE, 24);
         };
     }
 
@@ -49,6 +50,7 @@ public final class Strength {
             case BRONZE -> blaze.add(Attributes.MAX_HEALTH, 28).add(Attributes.MOVEMENT_SPEED, 0.25);
             case BRASS -> blaze.add(Attributes.MAX_HEALTH, 24).add(Attributes.MOVEMENT_SPEED, 0.27);
             case CONSTANTAN -> blaze.add(Attributes.MAX_HEALTH, 24).add(Attributes.MOVEMENT_SPEED, 0.26);
+            case INVAR -> blaze.add(Attributes.MAX_HEALTH, 26).add(Attributes.MOVEMENT_SPEED, 0.26);
         };
     }
 }

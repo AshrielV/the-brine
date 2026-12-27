@@ -18,6 +18,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -404,8 +405,10 @@ public final class BronzeTests {
             // The blast may throw it up for a moment, that does not count.
             if (creeper.isAlive()) high[0] = Math.max(high[0], sea.offset(blaze).y - YARD);
             helper.assertTrue(golem.getLastHurtByMob() != blaze, "fights by itself");
+            // The golem may well have hit it.
+            DamageSource last = monsters.get(0).getLastDamageSource();
+            helper.assertTrue(last == null || last.getEntity() != creeper, "the creeper hurt its friend");
             if (creeper.isAlive() || tick < 200) return false;
-            helper.assertTrue(monsters.get(0).getHealth() == monsters.get(0).getMaxHealth(), "the creeper hurt its friend");
             DevTest.LOG.info("The blaze is {} blocks up and {} away, the golem has {}", String.format("%.1f", high[0]), String.format("%.1f", flat(blaze, golem)), golem.getHealth());
             double now = sea.offset(blaze).y - YARD;
             helper.assertTrue(high[0] > 2 && high[0] < 4 && now > 2 && now < 4, "at a height of " + high[0] + ", now " + now);

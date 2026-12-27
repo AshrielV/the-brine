@@ -5,15 +5,31 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
 
 /** A Flicker or blaze that throws its rods and gets them back, see {@link Rods}. */
-public interface TinMob extends MetalMob {
+public interface TinMob extends MetalMob, RodHome {
     /** Ticks until it gets up again after all its rods are back. */
     int RISE = 14;
     /** How far from its owner or its post it runs at most. */
     double LEASH = 6;
 
     Rods rods();
+
+    @Override
+    default boolean rejoin(TinRod rod) {
+        return this.rods().rejoin(rod);
+    }
+
+    @Override
+    default void lose(TinRod rod) {
+        this.rods().lose(rod);
+    }
+
+    @Override
+    default void arrive(int rod, Vec3 at, Quaternionf turn) {
+        this.rods().arrive(rod, at, turn);
+    }
 
     /** Knocked to pieces, and waiting for them. */
     default boolean isApart() {

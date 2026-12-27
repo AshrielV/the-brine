@@ -17,6 +17,11 @@ public record Glint(ParticleType<Glint> type, int color, int core, float size) i
         return new Glint(Content.METAL_FLAME.get(), metal.flame, metal.core, size);
     }
 
+    /** A tiny hot splinter that falls down. */
+    public static Glint spark(Metal metal, float size) {
+        return new Glint(Content.METAL_SPARK.get(), metal.flame, metal.core, size);
+    }
+
     /** A soft point of light. */
     public static Glint glow(Metal metal, float size) {
         return glow(metal.flame, metal.core, size);

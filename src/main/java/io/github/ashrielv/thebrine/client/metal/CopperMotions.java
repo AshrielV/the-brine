@@ -32,7 +32,7 @@ final class CopperMotions {
     }
 
     /** Like an arrow on a string, end first. It gets long on its way out and short where it hits. */
-    private static Pose.Part kicked(Moment now, Pose.Part rod, Vector3f from, float reach, float hit, float back, float held) {
+    static Pose.Part kicked(Moment now, Pose.Part rod, Vector3f from, float reach, float hit, float back, float held) {
         float t = now.ticks, drawn = Ease.smooth(t, 0, hit - 3) * (1 - Ease.in(t, hit - 2.5F, hit)), out = thrust(t, hit, back), rush = t < hit ? rush(t, hit) : 0;
         Vector3f way = now.aimed(0, 0, -1);
         float along = out * reach - drawn * 5;

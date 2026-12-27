@@ -117,6 +117,7 @@ public final class TheBrineClient {
         event.registerSpriteSet(Content.METAL_FLAME.get(), sprites -> new GlintParticle.Provider(sprites, GlintParticle.Kind.FLAME));
         event.registerSpriteSet(Content.GLOW.get(), sprites -> new GlintParticle.Provider(sprites, GlintParticle.Kind.GLOW));
         event.registerSpriteSet(Content.FIRE_BREATH.get(), sprites -> new GlintParticle.Provider(sprites, GlintParticle.Kind.BREATH));
+        event.registerSpriteSet(Content.METAL_SPARK.get(), sprites -> new GlintParticle.Provider(sprites, GlintParticle.Kind.SPARK));
         event.registerSpecial(Content.DROPLET.get(), new DropletParticle.Provider());
         event.registerSpecial(Content.ARC.get(), new ArcParticle.Provider());
         event.registerSpriteSet(Content.CHIME.get(), ChimeParticle.Provider::new);

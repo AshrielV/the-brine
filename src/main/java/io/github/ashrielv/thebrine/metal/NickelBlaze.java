@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine.metal;
 
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -32,9 +33,9 @@ import java.util.function.Supplier;
 /**
  * Pulls everything magnetic to itself that lies around, and whole blocks out of the ground if it has to. All of that circles it, until it puts
  * one thing after the other above its head and shoots it at somebody. It keeps on collecting all the while. As long as there is nothing at all,
- * it fights like the Flicker, but with three arms.
+ * it fights like the Flicker, but with three arms. Forgelings are magnetic as well: it lifts them like the one that has made them does.
  */
-public class NickelBlaze extends MetalBlaze implements NickelMob {
+public class NickelBlaze extends MetalBlaze implements NickelMob, Lifter {
     /** The phases of a throw: one thing goes above its head, a ring runs up its body, and it is off. */
     public static final int LIFT = 0, RING = 1, THROWN = 2;
     /** Ticks for that thing to get there, for the ring to get up, and for the rods to settle afterwards. */
@@ -48,6 +49,8 @@ public class NickelBlaze extends MetalBlaze implements NickelMob {
     private static final int BLOCKS = 7, BLOCKS_HIGH = 4;
     /** How far around it they circle, and how far above its head one waits. */
     private static final double ORBIT = 1.9, ABOVE = 0.85;
+    /** How far around it forgelings circle, with and without other things in between. */
+    private static final double INNER = 1.75, OUTER = 2.75;
     /** Ticks between two throws, and ticks with nothing in its grip until it sends out its arms. What it has just thrown needs some time to come back. */
     private static final int REST = 12, EMPTY = 45;
     /** Ticks after a fight until it lets go of everything. */
@@ -58,11 +61,11 @@ public class NickelBlaze extends MetalBlaze implements NickelMob {
     private final Gleam gleam = new Gleam(this);
     @Nullable
     private Scrap raised;
-    private int side = 1, search, empty, peace;
-    private double turned;
+    private int side = 1, search, empty, peace, escort;
+    private double turned, ring = INNER;
     /** On clients: where each thing is that it is pulling at, and since when it has not heard of that. */
-    private final Vec3[] reach = new Vec3[CARRY];
-    private final int[] reachAt = new int[CARRY];
+    private final Vec3[] reach = new Vec3[CARRY + InvarBlaze.CIRCLE];
+    private final int[] reachAt = new int[CARRY + InvarBlaze.CIRCLE];
 
     public NickelBlaze(EntityType<? extends NickelBlaze> type, Level level) {
         super(type, level, Metal.NICKEL);
@@ -85,7 +88,10 @@ public class NickelBlaze extends MetalBlaze implements NickelMob {
     public void fight(LivingEntity target, double distance, boolean sees) {
         this.watch(target);
         this.arms.consider(target, distance, sees);
-        if (this.level() instanceof ServerLevel level) this.gather(level);
+        if (this.level() instanceof ServerLevel level) {
+            this.gather(level);
+            if (this.tickCount % 9 == 0) this.liftForgeling(level);
+        }
         this.empty = this.held.isEmpty() ? this.empty + 1 : 0;
         if (this.arms.isResetting()) {
             this.getNavigation().stop();
@@ -101,7 +107,9 @@ public class NickelBlaze extends MetalBlaze implements NickelMob {
             if (!this.moves.idle() && this.random.nextInt(3) == 0) this.side = -this.side;
         }
         boolean reach = this.moves.is(Move.REACH) || this.empty > EMPTY;
-        Footwork.hold(this, target, distance, sees, reach ? Arms.NEAR : NEAR, reach ? Arms.FAR : FAR, this.moves.is(Move.HEAVE) ? 0.7 : reach ? 0.9 : 1.05, this.side * 0.6);
+        // Forgelings do not shoot that far.
+        boolean closer = this.escort > 0;
+        Footwork.hold(this, target, distance, sees, closer ? InvarBlaze.CLOSER : reach ? Arms.NEAR : NEAR, closer ? InvarBlaze.CLOSE : reach ? Arms.FAR : FAR, this.moves.is(Move.HEAVE) ? 0.7 : reach ? 0.9 : 1.05, this.side * 0.6);
     }
 
     private boolean hasSomething() {
@@ -211,6 +219,43 @@ public class NickelBlaze extends MetalBlaze implements NickelMob {
         }
     }
 
+    // Forgelings
+
+    private List<Forgeling> lifted(ServerLevel level) {
+        return level.getEntitiesOfClass(Forgeling.class, this.getBoundingBox().inflate(THINGS + 4), one -> one.lifter() == this);
+    }
+
+    /** Whether it may have this one: only those on its side, and only if their maker can do without. */
+    private boolean canLift(Forgeling one) {
+        if (one.state() != Forgeling.State.ROLLING || !(one.maker() instanceof InvarBlaze maker) || !maker.spares(one)) return false;
+        return Bond.of(this) == null ? Bond.of(one) == null && maker.getTarget() != this : Bond.befriends(this, one);
+    }
+
+    /** One after the other. */
+    private void liftForgeling(ServerLevel level) {
+        List<Forgeling> lifted = this.lifted(level);
+        this.escort = lifted.size();
+        if (this.escort >= InvarBlaze.CIRCLE) return;
+        Vec3 middle = Combat.center(this);
+        Forgeling next = level.getEntitiesOfClass(Forgeling.class, this.getBoundingBox().inflate(THINGS), one -> this.canLift(one) && Combat.isClear(this, middle, Combat.center(one)))
+                .stream().min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+        if (next == null) return;
+        for (int slot = 0; slot < InvarBlaze.CIRCLE; slot++) {
+            int wanted = slot;
+            if (lifted.stream().anyMatch(one -> one.slot() == wanted)) continue;
+            next.orbit(this, slot);
+            break;
+        }
+        this.playSound(Content.NICKEL_GRAB.get(), 0.8F, 1.15F + this.random.nextFloat() * 0.2F);
+    }
+
+    /** Against the direction of everything else that circles it. */
+    @Override
+    public Vec3 orbit(int slot) {
+        double around = slot * Mth.TWO_PI / InvarBlaze.CIRCLE - this.tickCount * 0.065;
+        return this.position().add(Math.cos(around) * this.ring, 0.8 + Math.sin(this.tickCount * 0.09 + slot * 2.1) * 0.22, Math.sin(around) * this.ring);
+    }
+
     /** Not always the same, or it would dig a hole in the shape of a ball. */
     private double worth(double force, Vec3 at) {
         return force - at.distanceTo(this.position()) * 0.25 + this.random.nextDouble() * 4;
@@ -272,7 +317,9 @@ public class NickelBlaze extends MetalBlaze implements NickelMob {
             this.lower();
             this.held.forEach(Scrap::leave);
             this.held.clear();
+            this.lifted(level).forEach(Forgeling::letGo);
         }
+        this.ring += Mth.clamp((this.held.isEmpty() ? INNER : OUTER) - this.ring, -0.05, 0.05);
         if (this.held.isEmpty()) return;
         this.turned += 0.11;
         Vec3 middle = this.position().add(0, 1, 0);
@@ -336,8 +383,15 @@ public class NickelBlaze extends MetalBlaze implements NickelMob {
     }
 
     void reachFor(Scrap scrap) {
-        int slot = Mth.clamp(scrap.slot(), 0, CARRY - 1);
-        this.reach[slot] = scrap.center();
+        this.reachFor(Mth.clamp(scrap.slot(), 0, CARRY - 1), scrap.center());
+    }
+
+    void reachFor(Forgeling forgeling) {
+        this.reachFor(CARRY + forgeling.slot(), Combat.center(forgeling));
+    }
+
+    private void reachFor(int slot, Vec3 at) {
+        this.reach[slot] = at;
         this.reachAt[slot] = this.tickCount;
     }
 

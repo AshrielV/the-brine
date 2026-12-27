@@ -148,6 +148,20 @@ public final class EmbersTests {
         bathe(helper, 62, Metal.CONSTANTAN);
     }
 
+    @GameTest(template = "pad", timeoutTicks = 500)
+    public static void invarBath(GameTestHelper helper) {
+        bathe(helper, 63, Metal.INVAR);
+    }
+
+    /** What an invar blaze makes depends on what is in the pool. */
+    @GameTest(template = "pad", timeoutTicks = 1200)
+    public static void forgesCopper(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 64);
+        sea.yard(20, 5, 0, 2, 2);
+        fill(sea, molten("copper"));
+        InvarTests.forge(helper, sea, Content.flicker(Metal.COPPER));
+    }
+
     /** With Soul Fire'd the blue fire of a bone blaze is the real one. */
     @GameTest(template = "pad", timeoutTicks = 400)
     public static void soulFire(GameTestHelper helper) {
@@ -375,6 +389,7 @@ public final class EmbersTests {
                     case BRONZE -> item("vintage:bronze_rod");
                     case BRASS -> item("createaddition:brass_rod");
                     case CONSTANTAN -> item("vintage:constantan_rod");
+                    case INVAR -> item("vintage:invar_rod");
                     // Vintage 1.6.5 has pictures of a platinum and an aluminum rod, but not the rods.
                     case PLATINUM, ALUMINUM, DAWNSTONE -> MetalTests.strangeRod(metal, mob);
                 };

@@ -21,6 +21,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileDeflection;
@@ -193,7 +194,11 @@ public class ZincBlaze extends MetalBlaze {
     /** Knocks something back to where it came from, more or less. */
     private void bat(Projectile shot, LivingEntity guarded) {
         if (!this.expected.remove(shot.getId())) this.send(shot.position());
-        if (shot instanceof ShulkerBullet) shot.hurt(this.damageSources().mobAttack(this), 1);
+        deflect(this, shot, guarded);
+    }
+
+    static void deflect(Mob batter, Projectile shot, LivingEntity guarded) {
+        if (shot instanceof ShulkerBullet) shot.hurt(batter.damageSources().mobAttack(batter), 1);
         else shot.deflect((projectile, by, random) -> {
             Vec3 movement = projectile.getDeltaMovement(), out = projectile.position().subtract(Combat.center(guarded)).normalize();
             Vec3 way = movement.normalize().scale(-0.7).add(out.scale(0.6)).add(random.nextGaussian() * 0.22, 0.3 + random.nextDouble() * 0.25, random.nextGaussian() * 0.22).normalize();
@@ -201,9 +206,9 @@ public class ZincBlaze extends MetalBlaze {
             projectile.setYRot((float) (Mth.atan2(way.x, way.z) * Mth.RAD_TO_DEG));
             projectile.setXRot((float) (Math.asin(way.y) * Mth.RAD_TO_DEG));
             projectile.hasImpulse = true;
-        }, this, shot.getOwner(), false);
-        this.playSound(Content.ZINC_BAT.get(), 1, 0.92F + this.random.nextFloat() * 0.16F);
-        ((ServerLevel) this.level()).sendParticles(Glint.glow(Metal.ZINC, 0.6F), shot.getX(), shot.getY(), shot.getZ(), 9, 0.08, 0.08, 0.08, 0.14);
+        }, batter, shot.getOwner(), false);
+        batter.playSound(Content.ZINC_BAT.get(), 1, 0.92F + batter.getRandom().nextFloat() * 0.16F);
+        ((ServerLevel) batter.level()).sendParticles(Glint.glow(Metal.ZINC, 0.6F), shot.getX(), shot.getY(), shot.getZ(), 9, 0.08, 0.08, 0.08, 0.14);
     }
 
     @Override

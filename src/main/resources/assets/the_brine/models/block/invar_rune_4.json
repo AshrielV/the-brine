@@ -1,0 +1,6 @@
+{
+  "parent": "the_brine:block/invar_rune",
+  "textures": {
+    "sign": "the_brine:block/invar_rune_4"
+  }
+}

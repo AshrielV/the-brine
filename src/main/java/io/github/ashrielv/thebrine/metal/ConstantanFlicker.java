@@ -194,7 +194,7 @@ public class ConstantanFlicker extends MetalFlicker {
             this.getNavigation().stop();
             this.heading = way;
             this.moves.start(Move.RAM);
-            this.playSound(Content.CONSTANTAN_SQUEEZE.get(), 0.9F, 1.1F);
+            this.playSound(Content.CONSTANTAN_SQUEEZE.get(), 0.9F, 1.05F);
         } else if (this.getNavigation().isDone() || this.tickCount % 10 == 0) {
             if (!this.getNavigation().moveTo(this.start.x, target.getY(), this.start.z, 1.35) && this.getNavigation().isDone()) this.waited += 20;
         }
@@ -260,7 +260,7 @@ public class ConstantanFlicker extends MetalFlicker {
                 this.retreats = wall;
                 this.moves.nextPhase();
                 if (!wall) this.moves.nextPhase();
-                else this.playSound(Content.CONSTANTAN_HIT.get(), 1, 0.7F);
+                else this.playSound(Content.CONSTANTAN_HIT.get(), 1, 0.85F);
             }
             case 2 -> {
                 // As long as somebody is in between.

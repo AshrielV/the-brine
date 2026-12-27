@@ -3,6 +3,7 @@ package io.github.ashrielv.thebrine.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.entity.Flicker;
+import io.github.ashrielv.thebrine.metal.Forged;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -21,7 +22,7 @@ public class FlickerRenderer extends MobRenderer<Flicker, FlickerModel> {
     private static final ResourceLocation LIT = TheBrine.id("textures/entity/flicker/flicker.png");
     private static final ResourceLocation DOUSED = TheBrine.id("textures/entity/flicker/flicker_doused.png");
     /** Smaller than a blaze all over, so that its pixels stay square and even. */
-    private static final float SCALE = 0.875F;
+    static final float SCALE = 0.875F;
     /** Its own embers light it up, at least this much. */
     private static final int OWN_LIGHT = 9;
 
@@ -66,7 +67,7 @@ public class FlickerRenderer extends MobRenderer<Flicker, FlickerModel> {
         public void render(PoseStack poseStack, MultiBufferSource buffers, int light, Flicker flicker, float limbSwing, float limbSwingAmount,
                            float partialTick, float age, float headYaw, float headPitch) {
             if (flicker.isDoused() || flicker.isInvisible()) return;
-            float heat = flicker.heat(partialTick);
+            float heat = Math.max(flicker.heat(partialTick), Forged.heat(flicker, partialTick));
             if (heat > 0) {
                 int alpha = (int) (255 * Mth.clamp(heat * 1.15F, 0, 0.92F));
                 this.getParentModel().renderToBuffer(poseStack, buffers.getBuffer(HEAT), LightTexture.FULL_BRIGHT,

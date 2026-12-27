@@ -9,6 +9,8 @@ import io.github.ashrielv.thebrine.metal.AluminumBlaze;
 import io.github.ashrielv.thebrine.metal.BoneBlaze;
 import io.github.ashrielv.thebrine.metal.CopperBlaze;
 import io.github.ashrielv.thebrine.metal.ForceField;
+import io.github.ashrielv.thebrine.metal.Forged;
+import io.github.ashrielv.thebrine.metal.Forgeling;
 import io.github.ashrielv.thebrine.metal.GuardNote;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.Orders;
@@ -45,6 +47,7 @@ public final class TheBrine {
             event.put(Content.BRINE.get(), Brine.createAttributes().build());
             event.put(Content.FLICKER.get(), Flicker.createAttributes().build());
             event.put(Content.TIN_ROD.get(), TinRod.createAttributes().build());
+            event.put(Content.FORGELING.get(), Forgeling.createAttributes().build());
             event.put(Content.BONE_BLAZE.get(), BoneBlaze.createAttributes().build());
             for (Metal metal : Metal.values()) {
                 event.put(Content.flicker(metal), Strength.ofFlicker(metal).build());
@@ -84,6 +87,7 @@ public final class TheBrine {
         Raised.listen(NeoForge.EVENT_BUS);
         GuardNote.listen(NeoForge.EVENT_BUS);
         ForceField.listen(NeoForge.EVENT_BUS);
+        Forged.listen(NeoForge.EVENT_BUS);
     }
 
     public static ResourceLocation id(String path) {

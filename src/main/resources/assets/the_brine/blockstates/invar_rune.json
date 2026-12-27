@@ -1,0 +1,356 @@
+{
+  "variants": {
+    "facing=up,sign=0": {
+      "model": "the_brine:block/invar_rune_0"
+    },
+    "facing=up,sign=1": {
+      "model": "the_brine:block/invar_rune_1"
+    },
+    "facing=up,sign=2": {
+      "model": "the_brine:block/invar_rune_2"
+    },
+    "facing=up,sign=3": {
+      "model": "the_brine:block/invar_rune_3"
+    },
+    "facing=up,sign=4": {
+      "model": "the_brine:block/invar_rune_4"
+    },
+    "facing=up,sign=5": {
+      "model": "the_brine:block/invar_rune_5"
+    },
+    "facing=up,sign=6": {
+      "model": "the_brine:block/invar_rune_6"
+    },
+    "facing=up,sign=7": {
+      "model": "the_brine:block/invar_rune_7"
+    },
+    "facing=up,sign=8": {
+      "model": "the_brine:block/invar_rune_8"
+    },
+    "facing=up,sign=9": {
+      "model": "the_brine:block/invar_rune_9"
+    },
+    "facing=up,sign=10": {
+      "model": "the_brine:block/invar_rune_10"
+    },
+    "facing=up,sign=11": {
+      "model": "the_brine:block/invar_rune_11"
+    },
+    "facing=up,sign=12": {
+      "model": "the_brine:block/invar_rune_12"
+    },
+    "facing=up,sign=13": {
+      "model": "the_brine:block/invar_rune_13"
+    },
+    "facing=up,sign=14": {
+      "model": "the_brine:block/invar_rune_14"
+    },
+    "facing=up,sign=15": {
+      "model": "the_brine:block/invar_rune_15"
+    },
+    "facing=south,sign=0": {
+      "model": "the_brine:block/invar_rune_0",
+      "x": 270
+    },
+    "facing=south,sign=1": {
+      "model": "the_brine:block/invar_rune_1",
+      "x": 270
+    },
+    "facing=south,sign=2": {
+      "model": "the_brine:block/invar_rune_2",
+      "x": 270
+    },
+    "facing=south,sign=3": {
+      "model": "the_brine:block/invar_rune_3",
+      "x": 270
+    },
+    "facing=south,sign=4": {
+      "model": "the_brine:block/invar_rune_4",
+      "x": 270
+    },
+    "facing=south,sign=5": {
+      "model": "the_brine:block/invar_rune_5",
+      "x": 270
+    },
+    "facing=south,sign=6": {
+      "model": "the_brine:block/invar_rune_6",
+      "x": 270
+    },
+    "facing=south,sign=7": {
+      "model": "the_brine:block/invar_rune_7",
+      "x": 270
+    },
+    "facing=south,sign=8": {
+      "model": "the_brine:block/invar_rune_8",
+      "x": 270
+    },
+    "facing=south,sign=9": {
+      "model": "the_brine:block/invar_rune_9",
+      "x": 270
+    },
+    "facing=south,sign=10": {
+      "model": "the_brine:block/invar_rune_10",
+      "x": 270
+    },
+    "facing=south,sign=11": {
+      "model": "the_brine:block/invar_rune_11",
+      "x": 270
+    },
+    "facing=south,sign=12": {
+      "model": "the_brine:block/invar_rune_12",
+      "x": 270
+    },
+    "facing=south,sign=13": {
+      "model": "the_brine:block/invar_rune_13",
+      "x": 270
+    },
+    "facing=south,sign=14": {
+      "model": "the_brine:block/invar_rune_14",
+      "x": 270
+    },
+    "facing=south,sign=15": {
+      "model": "the_brine:block/invar_rune_15",
+      "x": 270
+    },
+    "facing=west,sign=0": {
+      "model": "the_brine:block/invar_rune_0",
+      "x": 270,
+      "y": 90
+    },
+    "facing=west,sign=1": {
+      "model": "the_brine:block/invar_rune_1",
+      "x": 270,
+      "y": 90
+    },
+    "facing=west,sign=2": {
+      "model": "the_brine:block/invar_rune_2",
+      "x": 270,
+      "y": 90
+    },
+    "facing=west,sign=3": {
+      "model": "the_brine:block/invar_rune_3",
+      "x": 270,
+      "y": 90
+    },
+    "facing=west,sign=4": {
+      "model": "the_brine:block/invar_rune_4",
+      "x": 270,
+      "y": 90
+    },
+    "facing=west,sign=5": {
+      "model": "the_brine:block/invar_rune_5",
+      "x": 270,
+      "y": 90
+    },
+    "facing=west,sign=6": {
+      "model": "the_brine:block/invar_rune_6",
+      "x": 270,
+      "y": 90
+    },
+    "facing=west,sign=7": {
+      "model": "the_brine:block/invar_rune_7",
+      "x": 270,
+      "y": 90
+    },
+    "facing=west,sign=8": {
+      "model": "the_brine:block/invar_rune_8",
+      "x": 270,
+      "y": 90
+    },
+    "facing=west,sign=9": {
+      "model": "the_brine:block/invar_rune_9",
+      "x": 270,
+      "y": 90
+    },
+    "facing=west,sign=10": {
+      "model": "the_brine:block/invar_rune_10",
+      "x": 270,
+      "y": 90
+    },
+    "facing=west,sign=11": {
+      "model": "the_brine:block/invar_rune_11",
+      "x": 270,
+      "y": 90
+    },
+    "facing=west,sign=12": {
+      "model": "the_brine:block/invar_rune_12",
+      "x": 270,
+      "y": 90
+    },
+    "facing=west,sign=13": {
+      "model": "the_brine:block/invar_rune_13",
+      "x": 270,
+      "y": 90
+    },
+    "facing=west,sign=14": {
+      "model": "the_brine:block/invar_rune_14",
+      "x": 270,
+      "y": 90
+    },
+    "facing=west,sign=15": {
+      "model": "the_brine:block/invar_rune_15",
+      "x": 270,
+      "y": 90
+    },
+    "facing=north,sign=0": {
+      "model": "the_brine:block/invar_rune_0",
+      "x": 270,
+      "y": 180
+    },
+    "facing=north,sign=1": {
+      "model": "the_brine:block/invar_rune_1",
+      "x": 270,
+      "y": 180
+    },
+    "facing=north,sign=2": {
+      "model": "the_brine:block/invar_rune_2",
+      "x": 270,
+      "y": 180
+    },
+    "facing=north,sign=3": {
+      "model": "the_brine:block/invar_rune_3",
+      "x": 270,
+      "y": 180
+    },
+    "facing=north,sign=4": {
+      "model": "the_brine:block/invar_rune_4",
+      "x": 270,
+      "y": 180
+    },
+    "facing=north,sign=5": {
+      "model": "the_brine:block/invar_rune_5",
+      "x": 270,
+      "y": 180
+    },
+    "facing=north,sign=6": {
+      "model": "the_brine:block/invar_rune_6",
+      "x": 270,
+      "y": 180
+    },
+    "facing=north,sign=7": {
+      "model": "the_brine:block/invar_rune_7",
+      "x": 270,
+      "y": 180
+    },
+    "facing=north,sign=8": {
+      "model": "the_brine:block/invar_rune_8",
+      "x": 270,
+      "y": 180
+    },
+    "facing=north,sign=9": {
+      "model": "the_brine:block/invar_rune_9",
+      "x": 270,
+      "y": 180
+    },
+    "facing=north,sign=10": {
+      "model": "the_brine:block/invar_rune_10",
+      "x": 270,
+      "y": 180
+    },
+    "facing=north,sign=11": {
+      "model": "the_brine:block/invar_rune_11",
+      "x": 270,
+      "y": 180
+    },
+    "facing=north,sign=12": {
+      "model": "the_brine:block/invar_rune_12",
+      "x": 270,
+      "y": 180
+    },
+    "facing=north,sign=13": {
+      "model": "the_brine:block/invar_rune_13",
+      "x": 270,
+      "y": 180
+    },
+    "facing=north,sign=14": {
+      "model": "the_brine:block/invar_rune_14",
+      "x": 270,
+      "y": 180
+    },
+    "facing=north,sign=15": {
+      "model": "the_brine:block/invar_rune_15",
+      "x": 270,
+      "y": 180
+    },
+    "facing=east,sign=0": {
+      "model": "the_brine:block/invar_rune_0",
+      "x": 270,
+      "y": 270
+    },
+    "facing=east,sign=1": {
+      "model": "the_brine:block/invar_rune_1",
+      "x": 270,
+      "y": 270
+    },
+    "facing=east,sign=2": {
+      "model": "the_brine:block/invar_rune_2",
+      "x": 270,
+      "y": 270
+    },
+    "facing=east,sign=3": {
+      "model": "the_brine:block/invar_rune_3",
+      "x": 270,
+      "y": 270
+    },
+    "facing=east,sign=4": {
+      "model": "the_brine:block/invar_rune_4",
+      "x": 270,
+      "y": 270
+    },
+    "facing=east,sign=5": {
+      "model": "the_brine:block/invar_rune_5",
+      "x": 270,
+      "y": 270
+    },
+    "facing=east,sign=6": {
+      "model": "the_brine:block/invar_rune_6",
+      "x": 270,
+      "y": 270
+    },
+    "facing=east,sign=7": {
+      "model": "the_brine:block/invar_rune_7",
+      "x": 270,
+      "y": 270
+    },
+    "facing=east,sign=8": {
+      "model": "the_brine:block/invar_rune_8",
+      "x": 270,
+      "y": 270
+    },
+    "facing=east,sign=9": {
+      "model": "the_brine:block/invar_rune_9",
+      "x": 270,
+      "y": 270
+    },
+    "facing=east,sign=10": {
+      "model": "the_brine:block/invar_rune_10",
+      "x": 270,
+      "y": 270
+    },
+    "facing=east,sign=11": {
+      "model": "the_brine:block/invar_rune_11",
+      "x": 270,
+      "y": 270
+    },
+    "facing=east,sign=12": {
+      "model": "the_brine:block/invar_rune_12",
+      "x": 270,
+      "y": 270
+    },
+    "facing=east,sign=13": {
+      "model": "the_brine:block/invar_rune_13",
+      "x": 270,
+      "y": 270
+    },
+    "facing=east,sign=14": {
+      "model": "the_brine:block/invar_rune_14",
+      "x": 270,
+      "y": 270
+    },
+    "facing=east,sign=15": {
+      "model": "the_brine:block/invar_rune_15",
+      "x": 270,
+      "y": 270
+    }
+  }
+}

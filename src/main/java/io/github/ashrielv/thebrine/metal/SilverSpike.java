@@ -25,7 +25,7 @@ public class SilverSpike extends Projectile {
     private static final float SHARE = 0.1F;
     private static final int LIFE = 60;
 
-    private float bossDamage = SilverFlicker.BOSS_DAMAGE;
+    private float bossDamage = SilverFlicker.BOSS_DAMAGE, share = SHARE;
 
     public SilverSpike(EntityType<? extends SilverSpike> type, Level level) {
         super(type, level);
@@ -41,6 +41,13 @@ public class SilverSpike extends Projectile {
         this.point();
         this.yRotO = this.getYRot();
         this.xRotO = this.getXRot();
+    }
+
+    /** Makes it do only this part of the damage. */
+    SilverSpike weaken(float strength) {
+        this.bossDamage *= strength;
+        this.share *= strength;
+        return this;
     }
 
     /** The direction to where the target will be. */
@@ -86,7 +93,7 @@ public class SilverSpike extends Projectile {
         super.onHitEntity(hit);
         if (!(this.level() instanceof ServerLevel level)) return;
         Entity victim = hit.getEntity();
-        float damage = victim.getType().is(Tags.EntityTypes.BOSSES) ? this.bossDamage : victim instanceof LivingEntity living ? living.getMaxHealth() * SHARE : 1;
+        float damage = victim.getType().is(Tags.EntityTypes.BOSSES) ? this.bossDamage : victim instanceof LivingEntity living ? living.getMaxHealth() * this.share : 1;
         victim.hurt(this.damageSources().source(Content.SILVER, this, this.getOwner()), damage);
         this.shatter(level, hit.getLocation());
     }
@@ -107,12 +114,14 @@ public class SilverSpike extends Projectile {
     protected void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putFloat("BossDamage", this.bossDamage);
+        tag.putFloat("Share", this.share);
     }
 
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.contains("BossDamage")) this.bossDamage = tag.getFloat("BossDamage");
+        if (tag.contains("Share")) this.share = tag.getFloat("Share");
     }
 
     @Override

@@ -30,6 +30,11 @@ public final class Embers {
         Weapons.golemShot(shooter, from, direction);
     }
 
+    /** The same, only smaller and not as bad. */
+    public static void spark(LivingEntity shooter, Vec3 from, Vec3 direction, float damage) {
+        Weapons.spark(shooter, from, direction, damage);
+    }
+
     /** The shot of a Blazing Ray, as strong as the config of Embers says. */
     public static void blazingRay(LivingEntity shooter, Vec3 from, Vec3 direction) {
         Weapons.blazingRay(shooter, from, direction);
@@ -55,6 +60,11 @@ public final class Embers {
         static void golemShot(LivingEntity shooter, Vec3 from, Vec3 direction) {
             new ProjectileFireball(shooter, from, direction.scale(0.5), 4, 160, new EffectDamage(4, entity -> ember(shooter), 1, 1)).shoot(shooter.level());
             play(shooter, EmbersSounds.FIREBALL.get(), 1);
+        }
+
+        static void spark(LivingEntity shooter, Vec3 from, Vec3 direction, float damage) {
+            new ProjectileFireball(shooter, from, direction.scale(0.5), 2.2F, 100, new EffectDamage(damage, entity -> ember(shooter), 1, 1)).shoot(shooter.level());
+            play(shooter, EmbersSounds.FIREBALL.get(), 1.25F);
         }
 
         static void blazingRay(LivingEntity shooter, Vec3 from, Vec3 direction) {

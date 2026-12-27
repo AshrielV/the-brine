@@ -2,6 +2,8 @@ package io.github.ashrielv.thebrine.client.metal;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.ashrielv.thebrine.entity.Flicker;
+import io.github.ashrielv.thebrine.metal.InvarFlicker;
 import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.metal.BronzeBlaze;
 import io.github.ashrielv.thebrine.metal.BronzeFlicker;
@@ -42,6 +44,8 @@ class MetalModel<T extends LivingEntity & MetalMob> extends EntityModel<T> {
     private final ModelPart[] rods = new ModelPart[DESIGNS];
     private final BiConsumer<T, Moment> animation;
     final Pose pose;
+    /** One bit for each part that is drawn: not those that are made of something else than the rest of it. */
+    int mask = -1;
     /** How visible it is in this frame. */
     float presence = 1;
 
@@ -84,6 +88,11 @@ class MetalModel<T extends LivingEntity & MetalMob> extends EntityModel<T> {
         if (mob instanceof NickelMob nickel) NickelMotions.finish(nickel.arms(), moment);
         if (mob instanceof BronzeFlicker bronze) BronzeMotions.finish(bronze, moment);
         if (mob instanceof BronzeBlaze bronze) BronzeMotions.finish(bronze, moment);
+        if (mob instanceof Flicker) InvarMotions.forged(mob, moment);
+        this.mask = -1;
+        if (!(mob instanceof InvarFlicker invar)) return;
+        InvarMotions.finish(invar, moment);
+        if (!invar.isDoused()) for (int i = 0; i < InvarFlicker.RODS; i++) if (invar.copied(i) != null) this.mask &= ~(1 << i);
     }
 
     @Override
@@ -93,6 +102,7 @@ class MetalModel<T extends LivingEntity & MetalMob> extends EntityModel<T> {
 
     void draw(PoseStack poseStack, VertexConsumer buffer, int light, int overlay, int color, Pass pass) {
         for (int i = 0; i < this.pose.parts.length; i++) {
+            if ((this.mask >> i & 1) == 0) continue;
             Pose.Part part = this.pose.parts[i];
             float alpha = this.presence * switch (pass) {
                 case NORMAL -> part.dull >= 1 ? 0 : 1;

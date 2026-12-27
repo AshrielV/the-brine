@@ -17,6 +17,8 @@ import io.github.ashrielv.thebrine.metal.ElectrumBlaze;
 import io.github.ashrielv.thebrine.metal.ElectrumFlicker;
 import io.github.ashrielv.thebrine.metal.GoldBlaze;
 import io.github.ashrielv.thebrine.metal.GoldFlicker;
+import io.github.ashrielv.thebrine.metal.InvarBlaze;
+import io.github.ashrielv.thebrine.metal.InvarFlicker;
 import io.github.ashrielv.thebrine.metal.LeadBlaze;
 import io.github.ashrielv.thebrine.metal.LeadFlicker;
 import io.github.ashrielv.thebrine.metal.Metal;
@@ -74,6 +76,8 @@ final class Extras {
             case BronzeBlaze bronze -> BronzeMotions.extras(bronze, partialTick, poseStack, buffers);
             case BrassFlicker brass -> BrassMotions.extras(brass, partialTick, poseStack, buffers);
             case BrassBlaze brass -> BrassMotions.extras(brass, partialTick, poseStack, buffers);
+            case InvarFlicker invar -> InvarMotions.extras(invar, partialTick, age, poseStack, buffers);
+            case InvarBlaze invar -> InvarMotions.extras(invar, partialTick, age, poseStack, buffers);
             case ConstantanBlaze constantan -> ConstantanMotions.extras(constantan, partialTick, poseStack, buffers);
             default -> {
             }
@@ -84,7 +88,7 @@ final class Extras {
         return new Vec3(0, height, 0).add(mob.getViewVector(partialTick).scale(ahead));
     }
 
-    private static void trails(PoseStack poseStack, MultiBufferSource buffers, Spinner spinner, int arms, float radius, float height, float partialTick) {
+    static void trails(PoseStack poseStack, MultiBufferSource buffers, Spinner spinner, int arms, float radius, float height, float partialTick) {
         float pace = spinner.pace();
         if (pace < 0.15F) return;
         float span = Math.min(pace * 2.4F, Mth.TWO_PI / arms * 0.9F);
@@ -166,12 +170,17 @@ final class Extras {
     }
 
     /** The spike that lies on the bow of the silver Flicker. */
+    /** A spike that is not ready to fly yet. */
+    static void spike(PoseStack poseStack, MultiBufferSource buffers, Vec3 at, Vec3 look, float size) {
+        SilverSpikeRenderer.draw(poseStack, buffers.getBuffer(SPIKE), at, look, size, 0.4F + 0.6F * Math.min(size, 1));
+        Light.glow(poseStack, buffers, at.add(look.scale(0.35)), size * 0.7F, Metal.SILVER.flame, 0.6F);
+    }
+
     private static void arrow(SilverFlicker silver, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
         if (!silver.moves().is(Move.SPIKE) || silver.moves().ticks() >= SilverFlicker.FIRE) return;
         float t = silver.moves().ticks(partialTick), size = Ease.over(t, 5, SilverFlicker.FORMED), drawn = Ease.smooth(t, 9, SilverFlicker.FIRE - 1);
         Vec3 look = silver.getViewVector(partialTick), at = new Vec3(0, silver.getBbHeight() + 0.55 - 0.03, 0).subtract(look.scale(drawn * 0.18));
-        SilverSpikeRenderer.draw(poseStack, buffers.getBuffer(SPIKE), at, look, size, 0.4F + 0.6F * Math.min(size, 1));
-        Light.glow(poseStack, buffers, at.add(look.scale(0.35)), size * 0.7F, Metal.SILVER.flame, 0.6F);
+        spike(poseStack, buffers, at, look, size);
     }
 
     /** The fan of the silver blaze. The spikes appear one by one and turn to the target before they leave. */

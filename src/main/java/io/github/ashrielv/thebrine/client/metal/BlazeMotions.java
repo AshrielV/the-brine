@@ -9,6 +9,7 @@ import io.github.ashrielv.thebrine.metal.CopperBlaze;
 import io.github.ashrielv.thebrine.metal.DawnstoneBlaze;
 import io.github.ashrielv.thebrine.metal.ElectrumBlaze;
 import io.github.ashrielv.thebrine.metal.GoldBlaze;
+import io.github.ashrielv.thebrine.metal.InvarBlaze;
 import io.github.ashrielv.thebrine.metal.IronBlaze;
 import io.github.ashrielv.thebrine.metal.LeadBlaze;
 import io.github.ashrielv.thebrine.metal.MetalBlaze;
@@ -50,6 +51,7 @@ final class BlazeMotions {
             case BronzeBlaze bronze -> BronzeMotions.blaze(bronze, now);
             case BrassBlaze brass -> BrassMotions.blaze(brass, now);
             case ConstantanBlaze constantan -> ConstantanMotions.blaze(constantan, now);
+            case InvarBlaze invar -> InvarMotions.blaze(invar, now);
             case BoneBlaze bone -> BronzeMotions.bone(bone, now);
             default -> {
             }
@@ -235,6 +237,7 @@ final class BlazeMotions {
             }
             lower.dull = now.motion.approach(SECOND + 4 + i, up || !blaze.isGuarding() ? 0 : 0.8F, 0.06F);
         }
+        if (now.move == Move.FAN) FanMotions.blaze(now);
         if (now.move != Move.BREATH) return;
         float t = now.ticks, open = now.phase == 0 ? 0 : now.phase == 1 ? Ease.over(t, 0, 5) : 1 - Ease.smooth(t, 0, IronBlaze.SETTLE);
         float inhale = now.phase == 0 ? Ease.smooth(t, 0, IronBlaze.INHALE - 1) : 0;

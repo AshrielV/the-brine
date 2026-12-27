@@ -2,6 +2,7 @@ package io.github.ashrielv.thebrine.client;
 
 import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.entity.Flicker;
+import io.github.ashrielv.thebrine.metal.Forged;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -76,6 +77,9 @@ class FlickerModel extends HierarchicalModel<Flicker> {
             rod.xRot = -Mth.sin(angle) * tilt;
             rod.zRot = Mth.cos(angle) * tilt;
         }
+        // While it is being made, they wait above it until it has come up to them.
+        float lift = (float) Forged.lift(flicker, partialTick) * 16 / FlickerRenderer.SCALE;
+        if (lift > 0) for (ModelPart rod : this.rods) rod.y -= lift;
         this.head.yRot = headYaw * Mth.DEG_TO_RAD;
         this.head.xRot = headPitch * Mth.DEG_TO_RAD + (doused ? 0.25F : 0);
         this.head.y = doused ? 6 : 4 + Mth.cos(spin * 0.11F) * 0.4F;

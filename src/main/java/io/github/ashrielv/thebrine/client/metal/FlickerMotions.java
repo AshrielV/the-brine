@@ -8,6 +8,7 @@ import io.github.ashrielv.thebrine.metal.CopperFlicker;
 import io.github.ashrielv.thebrine.metal.DawnstoneFlicker;
 import io.github.ashrielv.thebrine.metal.ElectrumFlicker;
 import io.github.ashrielv.thebrine.metal.GoldFlicker;
+import io.github.ashrielv.thebrine.metal.InvarFlicker;
 import io.github.ashrielv.thebrine.metal.IronFlicker;
 import io.github.ashrielv.thebrine.metal.LeadFlicker;
 import io.github.ashrielv.thebrine.metal.MetalFlicker;
@@ -48,6 +49,7 @@ final class FlickerMotions {
             case BronzeFlicker bronze -> BronzeMotions.flicker(bronze, now);
             case BrassFlicker brass -> BrassMotions.flicker(brass, now);
             case ConstantanFlicker constantan -> ConstantanMotions.flicker(constantan, now);
+            case InvarFlicker invar -> InvarMotions.flicker(invar, now);
             default -> {
             }
         }
@@ -172,6 +174,7 @@ final class FlickerMotions {
             }
             return;
         }
+        if (now.move == Move.FAN) FanMotions.flicker(now, HEAD);
         if (now.move != Move.BREATH) return;
         float t = now.ticks;
         if (now.phase == 0) {

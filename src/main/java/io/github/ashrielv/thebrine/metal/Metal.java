@@ -28,7 +28,8 @@ public enum Metal implements StringRepresentable {
     NICKEL("nickel", 0xD8CF9C, 0xFFFCE4, 0x48463A, 0xE6E3C0),
     BRONZE("bronze", 0xD9973A, 0xFFF0B8, 0x4E3218, 0xC78B3C),
     BRASS("brass", 0xEBC64B, 0xFFF8C4, 0x5C4A1C, 0xE3C868),
-    CONSTANTAN("constantan", 0xE88A68, 0xFFE6D6, 0x5A2C20, 0xD88E78);
+    CONSTANTAN("constantan", 0xE88A68, 0xFFE6D6, 0x5A2C20, 0xD88E78),
+    INVAR("invar", 0x9CC8C2, 0xF2FFFC, 0x34484A, 0xB1D0D1);
 
     public static final StringRepresentable.EnumCodec<Metal> CODEC = StringRepresentable.fromEnum(Metal::values);
     /** Lava and every molten metal. Flickers feel at home in all of it. */

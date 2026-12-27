@@ -13,10 +13,13 @@ constantan_flicker_blank.png                               the same, for when it
 bone_blaze.png, _glow.png, _heat.png                       the charred bones of a dead one, the blue embers in them, and all of it when it
                                                            spits fire. Its skull comes from the game, so only its glow is in here
 soul_charge.png                                            the fire that it spits, in four frames
+forgeling.png, _glow.png, _heat.png                        the cube with an eye that an invar blaze makes, the eye, and all of it while it is new
+invar_rune_0.png to _15.png                                the signs that invar Flickers carve. Their shapes are in InvarRune.java
 """
 import math
 import os
 import random
+import re
 
 from PIL import Image
 
@@ -41,6 +44,7 @@ RAMPS = {
     'bronze': ('2a1b0d 543818 82592a ad7c39 cf9c52 e8c27e f8e6bd', 'b0742c cf9140 e6ab57 f4c67a fadca0 fff0cc fffbee'.split()),
     'brass': ('2e240c 5c4a1c 8f7528 c4a236 e3c04e f6df86 fff7d2', 'c4a236 e0bd45 f2d25e fbe184 fff0ad fffad6 ffffee'.split()),
     'constantan': ('2b1512 5a2c22 8c4a3a b96a53 dd917b f3bda9 fff0e6', 'b8583f cc7256 e39278 f3b29a fcd0bd ffe9df fff8f4'.split()),
+    'invar': ('1a2425 344648 566e70 7ba09e a0c1c1 c3dbdd f2fffc', '7ba09e 94b7b6 a9c9c9 bcd6d8 d6eaec ecf8f8 ffffff'.split()),
     'zinc': ('1c211b 3b423a 5e6356 868974 a3ab96 b5d1ba e4f7e2', '686c5d 999985 adbfa0 b5d1ba cfe8cf e6f8e2 ffffff'.split()),
 }
 # What copper looks like when it is exposed, weathered and oxidized, each from the dark parts to the bright ones.
@@ -452,6 +456,72 @@ def soul_charge():
     save(image, 'soul_charge')
 
 
+FORGELING = ['56655665',
+             '54433445',
+             '541EE145',
+             '53EHHE35',
+             '53EHHE35',
+             '431EE134',
+             '44322344',
+             '34433443']
+
+
+def forgeling():
+    """A lump of invar with worn edges, and a hole in the front through which its inside glows."""
+    rng = random.Random(6)
+    cold, (ramp, heat) = '23292b 343c3f 4a5458 626e72 7b888c 96a3a6 b5c0c2'.split(), RAMPS['invar']
+    ramp = ramp.split()
+    image, glow_image, hot = (Image.new('RGBA', (32, 16)) for _ in range(3))
+    # Top and bottom, then the right side, the front, the left side and the back.
+    for x0, y0, light in ((8, 0, 1), (16, 0, -1), (0, 8, 0), (8, 8, 0), (16, 8, 0), (24, 8, 0)):
+        front = (x0, y0) == (8, 8)
+        # A few dents.
+        dents = {(rng.randrange(1, 7), rng.randrange(1, 7)) for _ in range(3)}
+        for y in range(8):
+            for x in range(8):
+                edge = min(x, y, 7 - x, 7 - y)
+                level = (5 if edge == 0 else 3 if edge == 1 else 4) + light + rng.choice((-1, 0, 0, 0, 1)) - (y > 5 and light == 0)
+                if (x, y) in dents: level -= 2
+                cell = FORGELING[y][x] if front else str(max(0, min(6, level)))
+                at = x0 + x, y0 + y
+                if cell in 'EH':
+                    color = rgb('9ad8d0' if cell == 'E' else 'f2fffc')
+                    image.putpixel(at, color)
+                    glow_image.putpixel(at, color)
+                    hot.putpixel(at, rgb('ffffff'))
+                else:
+                    image.putpixel(at, rgb(cold[int(cell)]))
+                    hot.putpixel(at, rgb(heat[max(1, min(6, int(cell) + 1))]))
+    save(image, 'forgeling')
+    save(glow_image, 'forgeling_glow')
+    save(hot, 'forgeling_heat')
+
+
+def runes():
+    """Lines that are cut into something: dark under their upper edge, and light where they end."""
+    source = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../src/main/java/io/github/ashrielv/thebrine/metal/InvarRune.java'), encoding='utf8').read()
+    shapes = [shape.split() for shape in re.findall(r'"((?:[.#]{8} ?){8})"', source)]
+    rng = random.Random(3)
+    for sign, shape in enumerate(shapes):
+        image = Image.new('RGBA', (16, 16))
+        cut = lambda x, y: 0 <= x < 8 and 0 <= y < 8 and shape[y][x] == '#'
+        for y in range(8):
+            for x in range(8):
+                if not cut(x, y): continue
+                color = '232c2e' if not cut(x, y - 1) else '8ea7a7' if not cut(x, y + 1) else rng.choice(('3b4a4c', '465759'))
+                if not cut(x, y - 1) and not cut(x, y + 1): color = rng.choice(('3b4a4c', '4c5f61'))
+                image.putpixel((4 + x, 4 + y), rgb(color))
+        save(image, f'invar_rune_{sign}', os.path.join(flicker.OUT, 'block'))
+
+
+def spark():
+    """Nothing but a square."""
+    image = Image.new('RGBA', (8, 8))
+    for y in range(2, 6):
+        for x in range(2, 6): image.putpixel((x, y), gray(255))
+    save(image, 'metal_spark', PARTICLES)
+
+
 SHEET = blaze_sheet()
 for name, (ramp, heat) in RAMPS.items(): draw(name, ramp.split(), heat)
 patina()
@@ -465,3 +535,6 @@ chime()
 tunes()
 bones()
 soul_charge()
+forgeling()
+runes()
+spark()

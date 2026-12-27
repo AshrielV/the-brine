@@ -60,6 +60,10 @@
     {
       "id": "#c:molten_constantan",
       "required": false
+    },
+    {
+      "id": "#c:molten_invar",
+      "required": false
     }
   ]
 }

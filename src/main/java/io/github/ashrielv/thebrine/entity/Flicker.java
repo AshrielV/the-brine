@@ -8,6 +8,7 @@ import io.github.ashrielv.thebrine.entity.ai.flicker.LavaNavigation;
 import io.github.ashrielv.thebrine.entity.ai.flicker.LavaPools;
 import io.github.ashrielv.thebrine.entity.ai.flicker.ScorchGoal;
 import io.github.ashrielv.thebrine.entity.ai.flicker.SoakGoal;
+import io.github.ashrielv.thebrine.metal.Forged;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.pet.Bond;
 import io.github.ashrielv.thebrine.pet.DefendOwnerGoal;
@@ -363,7 +364,7 @@ public class Flicker extends Monster {
         }
         if (this.level().isClientSide) {
             this.spinO = this.spin;
-            this.spin += this.spinSpeed();
+            this.spin += this.spinSpeed() * Forged.pace(this);
         }
     }
 

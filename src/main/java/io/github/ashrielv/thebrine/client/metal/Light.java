@@ -216,6 +216,17 @@ final class Light extends RenderStateShard {
         }
     }
 
+    /** A flat glowing piece, half as large as these two sides are long. */
+    static void tile(PoseStack poseStack, MultiBufferSource buffers, Vec3 middle, Vec3 across, Vec3 along, int color, float strength) {
+        VertexConsumer buffer = buffers.getBuffer(SOLID);
+        PoseStack.Pose pose = poseStack.last();
+        int tint = fadeAlpha(color, strength);
+        vertex(buffer, pose, middle.subtract(across).subtract(along), tint);
+        vertex(buffer, pose, middle.add(across).subtract(along), tint);
+        vertex(buffer, pose, middle.add(across).add(along), tint);
+        vertex(buffer, pose, middle.subtract(across).add(along), tint);
+    }
+
     /** The size of a pixel of the usual textures. */
     static final float PIXEL = 1 / 16F;
 

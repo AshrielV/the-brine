@@ -2,6 +2,7 @@ package io.github.ashrielv.thebrine.client.metal;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.metal.InvarFlicker;
 import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.entity.Flicker;
 import io.github.ashrielv.thebrine.metal.BoneBlaze;
@@ -35,7 +36,9 @@ import net.minecraft.world.entity.Mob;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.EnumMap;
 import java.util.function.BiConsumer;
+import java.util.Map;
 
 /** Draws the Flickers and blazes of all metals. Only their textures and their animations differ. */
 public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, MetalModel<T>> {
@@ -52,6 +55,7 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
         if (metal == Metal.COPPER) this.addLayer(new Patina<>(this, name));
         if (metal == Metal.CONSTANTAN && flicker) this.addLayer(new Rekindled<>(this, name));
         if (metal == Metal.NICKEL) this.addLayer(new Shine<>(this));
+        if (metal == Metal.INVAR && flicker) this.addLayer(new Borrowed<>(this));
         if (metal == Metal.ZINC && flicker) RidingBars.bake(context.bakeLayer(MetalModel.LAYER));
     }
 
@@ -88,11 +92,14 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
         event.registerEntityRenderer(Content.BONE_BLAZE.get(), MetalRenderer::bones);
         event.registerEntityRenderer(Content.SOUL_CHARGE.get(), SoulChargeRenderer::new);
         event.registerEntityRenderer(Content.FORCE_FIELD.get(), ForceFieldRenderer::new);
+        event.registerEntityRenderer(Content.FORGELING.get(), ForgelingRenderer::new);
+        event.registerEntityRenderer(Content.RUNE_BURST.get(), RuneBurstRenderer::new);
     }
 
     public static void registerModel(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(MetalModel.LAYER, MetalModel::createLayer);
         event.registerLayerDefinition(MetalModel.BONES, MetalModel::createBones);
+        event.registerLayerDefinition(ForgelingRenderer.LAYER, ForgelingRenderer::createLayer);
     }
 
     /** To be called when the player leaves a world. */
@@ -210,6 +217,40 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
             float fire = ConstantanMotions.fire(flicker, partialTick);
             if (ConstantanMotions.isBlank(flicker)) this.getParentModel().draw(poseStack, buffers.getBuffer(this.blank), light, overlay, -1, MetalModel.Pass.NORMAL);
             else if (fire > 0 && fire < 1) this.getParentModel().draw(poseStack, buffers.getBuffer(this.metal), light, overlay, FastColor.ARGB32.color((int) (255 * fire), -1), MetalModel.Pass.NORMAL);
+        }
+    }
+
+    /** The rods of an invar Flicker that look like those of somebody else. */
+    private static class Borrowed<T extends Mob & MetalMob> extends RenderLayer<T, MetalModel<T>> {
+        private record Look(RenderType metal, RenderType heat, RenderType glow) {
+        }
+
+        private final Map<Metal, Look> looks = new EnumMap<>(Metal.class);
+
+        Borrowed(MetalRenderer<T> renderer) {
+            super(renderer);
+            for (Metal metal : Metal.values()) {
+                String name = "textures/entity/metal/" + metal.getSerializedName() + "_flicker";
+                this.looks.put(metal, new Look(RenderType.entityCutoutNoCull(TheBrine.id(name + ".png")), RenderType.entityTranslucentEmissive(TheBrine.id(name + "_heat.png")), RenderType.eyes(TheBrine.id(name + "_glow.png"))));
+            }
+        }
+
+        @Override
+        public void render(PoseStack poseStack, MultiBufferSource buffers, int light, T mob, float limbSwing, float limbSwingAmount, float partialTick, float age, float headYaw, float headPitch) {
+            if (!(mob instanceof InvarFlicker invar) || mob.isInvisible() || invar.isDoused()) return;
+            MetalModel<T> model = this.getParentModel();
+            int own = model.mask, overlay = LivingEntityRenderer.getOverlayCoords(mob, 0);
+            for (int rod = 0; rod < InvarFlicker.RODS; rod++) {
+                Metal metal = invar.copied(rod);
+                if (metal == null) continue;
+                Look look = this.looks.get(metal);
+                model.mask = 1 << rod;
+                model.draw(poseStack, buffers.getBuffer(look.metal), light, overlay, -1, MetalModel.Pass.NORMAL);
+                model.draw(poseStack, buffers.getBuffer(look.heat), LightTexture.FULL_BRIGHT, overlay, -1, MetalModel.Pass.HEAT);
+                int brightness = (int) (255 * (0.78F + 0.2F * Mth.sin(age * 0.19F + rod * 1.9F)));
+                model.draw(poseStack, buffers.getBuffer(look.glow), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, FastColor.ARGB32.color(255, brightness, brightness, brightness), MetalModel.Pass.NORMAL);
+            }
+            model.mask = own;
         }
     }
 

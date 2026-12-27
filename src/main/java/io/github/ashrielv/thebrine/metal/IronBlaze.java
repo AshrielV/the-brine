@@ -17,7 +17,8 @@ import net.neoforged.neoforge.common.ItemAbilities;
 
 /**
  * Breathes fire for as long as somebody is close. In a fight the lower rods rise and lock crosswise onto the middle ones,
- * and it keeps those crosses between itself and its enemy. Every blow knocks one of them down for a while.
+ * and it keeps those crosses between itself and its enemy. Every blow knocks one of them down for a while. In between it fans the fire of
+ * invar blazes, with both hands so to speak.
  */
 public class IronBlaze extends MetalBlaze {
     /** The rods of the middle ring, and the lower ones that lie across them. */
@@ -43,6 +44,12 @@ public class IronBlaze extends MetalBlaze {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(GUARD, false);
+    }
+
+    @Override
+    protected void registerGoals() {
+        super.registerGoals();
+        this.goalSelector.addGoal(0, new FanGoal<>(this));
     }
 
     // The crosses
@@ -158,6 +165,10 @@ public class IronBlaze extends MetalBlaze {
 
     @Override
     protected void perform(ServerLevel level, Move move, int ticks) {
+        if (move == Move.FAN) {
+            Fan.perform(this, 2, ticks);
+            return;
+        }
         LivingEntity target = this.getTarget();
         Vec3 wanted = target != null ? Combat.center(target).subtract(this.getEyePosition()).normalize() : this.getLookAngle();
         switch (this.moves.phase()) {
@@ -178,6 +189,7 @@ public class IronBlaze extends MetalBlaze {
 
     @Override
     protected void show() {
+        Fan.show(this, 2);
         if (this.moves.is(Move.BREATH) && this.moves.phase() == 1) IronFlicker.blow(this, RANGE, SPREAD, 20);
     }
 

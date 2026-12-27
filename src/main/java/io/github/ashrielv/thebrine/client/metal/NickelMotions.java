@@ -2,6 +2,7 @@ package io.github.ashrielv.thebrine.client.metal;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ashrielv.thebrine.metal.Arms;
+import io.github.ashrielv.thebrine.metal.InvarBlaze;
 import io.github.ashrielv.thebrine.metal.MetalBlaze;
 import io.github.ashrielv.thebrine.metal.Move;
 import io.github.ashrielv.thebrine.metal.NickelBlaze;
@@ -147,7 +148,7 @@ final class NickelMotions {
         // The middle ones point at whatever it pulls at.
         for (int hand = 0; hand < 4; hand++) {
             Vec3 at = blaze.reaching(hand);
-            if (at == null && hand + 4 < NickelBlaze.CARRY) at = blaze.reaching(hand + 4);
+            for (int next = hand + 4; at == null && next < NickelBlaze.CARRY + InvarBlaze.CIRCLE; next += 4) at = blaze.reaching(next);
             float share = Ease.smooth(now.motion.approach(REACH + hand, at != null ? 1 : 0, 0.14F));
             Pose.Part rod = now.pose.rod(4 + hand);
             if (at != null) {

@@ -5,6 +5,7 @@ import io.github.ashrielv.thebrine.entity.Brine;
 import io.github.ashrielv.thebrine.entity.Flicker;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.registries.Registries;
@@ -145,9 +146,9 @@ public final class Shots {
         java.util.function.Predicate<String> has = name -> wanted.contains("") || wanted.contains(name);
         if (has.test("lineup")) {
             int count = io.github.ashrielv.thebrine.metal.Metal.values().length;
-            List<String> summons = new ArrayList<>(List.of("tp @s 0.5 63 %s 0 4".formatted(-0.56 * count)));
+            List<String> summons = new ArrayList<>(List.of("tp @s 0.5 63 %s 0 4".formatted(-0.56 * (count + 1.2))));
             for (var metal : io.github.ashrielv.thebrine.metal.Metal.values()) {
-                double x = 0.5 + (count - 1) * 0.7 - metal.ordinal() * 1.4;
+                double x = 0.5 + (count - 1) * 0.7 - metal.ordinal() * 1.4 - (metal.compareTo(io.github.ashrielv.thebrine.metal.Metal.CONSTANTAN) > 0 ? 0.8 : -0.8);
                 // That one needs its mind for its shield, and some room.
                 if (metal == io.github.ashrielv.thebrine.metal.Metal.CONSTANTAN) {
                     summons.add("summon the_brine:constantan_blaze %s 64.3 3 ".formatted(x) + turned.formatted(180));
@@ -242,6 +243,7 @@ public final class Shots {
         this.planBronze(has);
         this.planBrass(has);
         this.planConstantan(has);
+        this.planInvar(has);
         if (has.test("dawnstone_comet")) {
             this.wipe();
             this.add(null, 5, "tp @s -2.4 63.8 -5 0 -4");
@@ -669,7 +671,165 @@ public final class Shots {
         }
     }
 
-    /** What only those of bronze do. */
+    /** What only those of invar do. */
+    private void planInvar(java.util.function.Predicate<String> has) {
+        var invar = io.github.ashrielv.thebrine.metal.Metal.INVAR;
+        String clean = "fill -16 63 -16 16 80 16 air replace smooth_stone", floor = "fill -16 58 -16 16 62 16 smooth_stone", foe = "{NoAI:1b,Silent:1b,Rotation:[90f,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900}]}";
+        String slow = "attributes:[{id:\"minecraft:generic.movement_speed\",base:0}]";
+        if (has.test("invar_look")) {
+            this.wipe();
+            this.add(null, 5, clean, "tp @s 0.5 63.3 -3.4 0 4", "time set 6000");
+            this.add("invar_look", 40, "summon the_brine:invar_flicker 1.6 63 0.5 {NoAI:1b,Rotation:[160f,0f]}", "summon the_brine:invar_blaze -0.9 63.4 0.5 {NoAI:1b,Rotation:[180f,0f]}");
+            this.add("invar_look_night", 10, "time set 18000");
+            this.add(null, 2, "time set 6000");
+        }
+        // Signs on the ground and on a wall.
+        for (String name : List.of("invar_etch_floor", "invar_etch_wall", "invar_etch_floor_side", "invar_etch_wall_side", "invar_etch_night")) if (has.test(name)) {
+            boolean wall = name.contains("wall"), side = name.endsWith("side");
+            this.wipe();
+            this.add(null, 5, clean, floor, "time set " + (name.endsWith("night") ? 18000 : 6000), "gamerule mobGriefing false", side ? "tp @s -2.6 64 0.4 -90 15" : wall ? "tp @s -1.4 64.6 -1.9 -28 12" : "tp @s 0.5 64.5 -2.2 0 32");
+            if (wall) this.add(null, 5, "fill -3 63 2 3 67 2 smooth_stone");
+            this.add(null, 30, "summon the_brine:invar_flicker 0.5 63 0.5 {Rotation:[0f,0f],PersistenceRequired:1b," + slow + "}");
+            this.add(null, 1, level -> InvarTests.call(metalMob(level, invar, false), "etch", wall ? new BlockPos(0, 64, 1) : new BlockPos(0, 63, 0), wall ? net.minecraft.core.Direction.NORTH : net.minecraft.core.Direction.UP, 8));
+            for (int i = 0; i < 44; i++) this.add("%s_%03d".formatted(name, i), 2);
+            this.add(null, 2, "gamerule mobGriefing true", "time set 6000", clean);
+        }
+        // Every sign there is, on the ground and on all four walls, and what happens when somebody steps on them.
+        if (has.test("invar_runes")) {
+            this.wipe();
+            this.add(null, 5, clean, floor, "time set 6000", "tp @s 0.5 66.6 -2.4 0 48", "fill -4 63 5 5 65 5 smooth_stone");
+            this.add("invar_runes", 10, level -> {
+                for (int sign = 0; sign < 16; sign++) {
+                    InvarTests.call(io.github.ashrielv.thebrine.metal.InvarRune.class, "carve", level, new BlockPos(4 - sign % 8, 63, 2 - sign / 8), net.minecraft.core.Direction.UP, sign, null);
+                    InvarTests.call(io.github.ashrielv.thebrine.metal.InvarRune.class, "carve", level, new BlockPos(4 - sign % 8, 65 - sign / 8, 4), net.minecraft.core.Direction.NORTH, sign, null);
+                }
+            });
+            this.add("invar_runes_near", 5, "tp @s 1 64.2 -0.6 0 48");
+            this.add("invar_runes_wall", 5, "tp @s 1 63.2 0.4 0 0");
+            this.add(null, 5, "fill 0 63 0 0 65 0 smooth_stone", "tp @s 0.5 63 -1.6 0 8");
+            for (var side : net.minecraft.core.Direction.Plane.HORIZONTAL) this.add("invar_runes_" + side, 5, level -> {
+                for (int sign = 0; sign < 2; sign++) InvarTests.call(io.github.ashrielv.thebrine.metal.InvarRune.class, "carve", level, new BlockPos(0, 64 + sign, 0).relative(side), side, sign * 6, null);
+                level.players().get(0).teleportTo(level, 0.5 + side.getStepX() * 2.1, 63, 0.5 + side.getStepZ() * 2.1, side.getOpposite().toYRot(), 0);
+            });
+        }
+        if (has.test("invar_burst")) {
+            this.wipe();
+            this.add(null, 5, clean, floor, "time set 6000", "tp @s 1.9 64 -1.2 28 28");
+            this.add(null, 5, level -> {
+                InvarTests.call(io.github.ashrielv.thebrine.metal.InvarRune.class, "carve", level, new BlockPos(0, 63, 0), net.minecraft.core.Direction.UP, 15, java.util.UUID.randomUUID());
+            });
+            this.add(null, 1, "summon husk 0.1 63 0.5 {NoAI:1b,Silent:1b,Rotation:[-90f,0f]}");
+            // It has no mind of its own, so somebody has to push it.
+            for (int i = 0; i < 40; i++) this.add("invar_burst_%03d".formatted(i), 1, level -> {
+                var husk = level.getEntities(EntityType.HUSK, mob -> true).get(0);
+                husk.setNoAi(false);
+                husk.setDeltaMovement(0, -0.1, 0);
+            });
+        }
+        // It looks somebody up and down, and then at its own rod.
+        for (boolean front : new boolean[]{true, false}) {
+            String name = "invar_examine_" + (front ? "front" : "side");
+            if (!has.test(name)) continue;
+            this.wipe();
+            this.add(null, 5, clean, floor, "time set 6000", front ? "tp @s 1.9 63.6 -1.9 38 8" : "tp @s -0.6 63.6 -3 0 6", "gamerule mobGriefing false");
+            this.add(null, 20, "summon the_brine:copper_flicker 0.9 63 0.5 {NoAI:1b,Rotation:[90f,0f]}", "summon the_brine:invar_flicker -1 63 0.5 {Rotation:[-90f,0f],PersistenceRequired:1b," + slow + "}");
+            this.add(null, 1, level -> InvarTests.call(metalMob(level, invar, false), "examine", metalMob(level, io.github.ashrielv.thebrine.metal.Metal.COPPER, false)));
+            for (int i = 0; i < 62; i++) this.add("%s_%03d".formatted(name, i), 2);
+            this.add(null, 2, "gamerule mobGriefing true");
+        }
+        // With one rod of everybody, though it could never get that many.
+        for (var what : io.github.ashrielv.thebrine.metal.Imitation.values()) {
+            String name = "invar_mimic_" + what.name().toLowerCase(java.util.Locale.ROOT);
+            if (!has.test(name) && !has.test("invar_mimic")) continue;
+            boolean close = List.of("KICK", "JAB", "WHIRL", "BREATH").contains(what.name());
+            this.wipe();
+            this.add(null, 5, clean, floor, "time set 6000", "tp @s 0.2 64 -3.6 0 8", "gamerule mobGriefing false");
+            this.add(null, 20, "summon the_brine:invar_flicker -1 63 0.5 {Rotation:[-90f,0f],PersistenceRequired:1b," + slow + "}", "summon iron_golem " + (close ? 1.6 : 5) + " 63 0.5 " + foe);
+            for (int i = 0; i < what.end / 2 + 4; i++) {
+                int shot = i;
+                this.add("%s_%03d".formatted(name, i), 2, level -> {
+                    var mob = (io.github.ashrielv.thebrine.metal.InvarFlicker) metalMob(level, invar, false);
+                    mob.setTarget(golem(level));
+                    if (shot > 0) return;
+                    InvarTests.call(mob, "copy", 0, what.metal);
+                    InvarTests.call(mob, "copy", 1, io.github.ashrielv.thebrine.metal.Metal.GOLD);
+                    InvarTests.set(mob, "rests", new int[]{0, 9000, 0, 0, 0, 0, 0, 0});
+                    InvarTests.call(mob, "mimic", 0);
+                });
+            }
+            this.add(null, 2, "gamerule mobGriefing true");
+        }
+        for (boolean blaze : new boolean[]{false, true}) {
+            String name = "invar_spark" + (blaze ? "_blaze" : "");
+            if (!has.test(name)) continue;
+            this.wipe();
+            this.add(null, 5, clean, floor, "time set 6000", blaze ? "tp @s 0.5 63.6 -4 0 4" : "tp @s 0.2 64 -3 0 10");
+            this.add(null, 20, "summon the_brine:invar_%s -1 63 0.5 {Rotation:[-90f,0f],PersistenceRequired:1b,%s}".formatted(blaze ? "blaze" : "flicker", slow), "summon iron_golem 2 63 0.5 " + foe);
+            for (int i = 0; i < 26; i++) {
+                int shot = i;
+                this.add("%s_%03d".formatted(name, i), 1, level -> {
+                    metalMob(level, invar, blaze).setTarget(golem(level));
+                    if (shot == 0) force((io.github.ashrielv.thebrine.metal.MetalMob) metalMob(level, invar, blaze), io.github.ashrielv.thebrine.metal.Move.SPARK);
+                });
+            }
+        }
+        // The smith at work.
+        for (String name : List.of("invar_brood", "invar_brood_night")) if (has.test(name)) {
+            this.wipe();
+            this.add(null, 5, clean, floor, "time set " + (name.endsWith("night") ? 18000 : 6000), "tp @s 0.5 63.6 -3.6 0 8");
+            this.add(null, 20, "summon the_brine:invar_blaze 0.5 63.4 0.5 {Rotation:[180f,0f],PersistenceRequired:1b}");
+            this.add(null, 1, level -> InvarTests.set(metalMob(level, invar, true), "broodRest", 0));
+            for (int i = 0; i < 82; i++) this.add("%s_%03d".formatted(name, i), 3);
+            this.add(null, 2, "time set 6000");
+        }
+        // With somebody to fan its fire.
+        for (String name : List.of("invar_fan", "invar_fan_near")) if (has.test(name)) {
+            this.wipe();
+            this.add(null, 5, clean, floor, "time set 6000", name.endsWith("near") ? "tp @s 0.5 63 -2.4 0 4" : "tp @s 0.5 64.4 -5 0 14");
+            this.add(null, 26, "summon the_brine:invar_blaze 0.5 63.4 1.5 {Rotation:[180f,0f],PersistenceRequired:1b}", "summon the_brine:iron_flicker 3 63 1.3 {Rotation:[90f,0f],PersistenceRequired:1b}", "summon the_brine:iron_blaze -2.4 63.4 1.3 {Rotation:[-90f,0f],PersistenceRequired:1b}");
+            for (int i = 0; i < 90; i++) this.add("%s_%03d".formatted(name, i), 1);
+        }
+        // Not its own, but it can lift them as well.
+        if (has.test("invar_nickel")) {
+            var nickel = io.github.ashrielv.thebrine.metal.Metal.NICKEL;
+            this.wipe();
+            this.add(null, 5, clean, floor, "time set 6000", "tp @s 0 65 -5 0 18");
+            this.add(null, 8, "summon the_brine:invar_blaze 4 63.4 4 {Rotation:[-90f,0f],PersistenceRequired:1b," + slow + "}", "summon the_brine:nickel_blaze -1 63.4 0.5 {Rotation:[-90f,0f],PersistenceRequired:1b," + slow + "}", "summon iron_golem 7 63 0.5 " + foe,
+                    "summon item -2 63.2 -1.5 {Item:{id:\"minecraft:iron_block\",count:1}}", "summon item -3 63.2 2 {Item:{id:\"minecraft:anvil\",count:1}}");
+            this.add(null, 30, level -> forgelings(level, 3));
+            for (int i = 0; i < 70; i++) this.add("invar_nickel_%03d".formatted(i), 2, level -> metalMob(level, nickel, true).setTarget(golem(level)));
+        }
+        for (String name : List.of("invar_fight", "invar_fight_near")) if (has.test(name)) {
+            this.wipe();
+            this.add(null, 5, clean, floor, "time set 6000", name.endsWith("near") ? "tp @s -1 64.4 -4.4 0 12" : "tp @s 1.5 66 -8 0 18");
+            this.add(null, 8, "summon the_brine:invar_blaze -2 63.4 0.5 {Rotation:[-90f,0f],PersistenceRequired:1b," + slow + "}", "summon iron_golem 6 63 0.5 " + foe);
+            this.add(null, 40, level -> forgelings(level, 5));
+            for (int i = 0; i < 80; i++) this.add("%s_%03d".formatted(name, i), 2, level -> metalMob(level, invar, true).setTarget(golem(level)));
+        }
+        for (String name : List.of("invar_forge", "invar_forge_near", "invar_forge_drop")) if (has.test(name)) {
+            boolean near = name.endsWith("near"), drop = name.endsWith("drop");
+            this.wipe();
+            this.add(null, 5, clean, floor, "time set 6000", near ? "tp @s 0.5 63.4 -2.6 0 18" : "tp @s 0.5 65 -4.6 0 22");
+            this.add(null, 5, "fill -1 61 -1 2 62 2 lava");
+            this.add(null, 8, "summon the_brine:invar_blaze 0.5 64 3.5 {Rotation:[180f,0f],PersistenceRequired:1b}");
+            this.add(null, 5, level -> forgelings(level, 1));
+            this.add(null, near ? 60 : 1, level -> InvarTests.set(metalMob(level, invar, true), "forgeRest", 0));
+            for (int i = 0; i < (drop ? 55 : near ? 130 : 110); i++) {
+                int shot = i;
+                this.add("%s_%03d".formatted(name, i), near ? 3 : i < 30 ? 6 : 4, level -> {
+                    if (drop && shot == 34) metalMob(level, invar, true).hurt(level.damageSources().magic(), 1);
+                });
+            }
+            this.add(null, 5, floor);
+        }
+    }
+
+    /** Some of them for the invar blaze that is there. */
+    private static void forgelings(ServerLevel level, int count) {
+        var blaze = metalMob(level, io.github.ashrielv.thebrine.metal.Metal.INVAR, true);
+        InvarTests.make(level, (io.github.ashrielv.thebrine.metal.InvarBlaze) blaze, count);
+    }
+
     /** The camera goes around whoever it looks at. */
     private static void look(ServerLevel level, net.minecraft.world.entity.Mob mob, double away, float side, double height, float down) {
         float yaw = mob.yHeadRot + side;

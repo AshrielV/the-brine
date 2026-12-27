@@ -9,7 +9,7 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-/** Draws in its rods like any other Flicker, but it takes its time, and what comes out of it lasts for seconds. */
+/** Draws in its rods like any other Flicker, but it takes its time, and what comes out of it lasts for seconds. When nothing happens it helps invar blazes with their fire. */
 public class IronFlicker extends MetalFlicker {
     /** Ticks until it starts to flash, until the fire comes, how long that lasts, and until the rods are back. */
     public static final int FLASH = 62, FIRE = 82, BREATH = 70, SETTLE = 14;
@@ -24,6 +24,12 @@ public class IronFlicker extends MetalFlicker {
 
     public IronFlicker(EntityType<? extends IronFlicker> type, Level level) {
         super(type, level, Metal.IRON);
+    }
+
+    @Override
+    protected void registerGoals() {
+        super.registerGoals();
+        this.goalSelector.addGoal(0, new FanGoal<>(this));
     }
 
     @Override
@@ -47,6 +53,10 @@ public class IronFlicker extends MetalFlicker {
 
     @Override
     protected void perform(ServerLevel level, Move move, int ticks) {
+        if (move == Move.FAN) {
+            Fan.perform(this, 1, ticks);
+            return;
+        }
         LivingEntity target = this.getTarget();
         if (move == Move.BASH) {
             if (ticks == BASH && target != null && this.distanceTo(target) < 2.4) {
@@ -104,6 +114,7 @@ public class IronFlicker extends MetalFlicker {
 
     @Override
     protected void show() {
+        Fan.show(this, 1);
         if (this.moves.is(Move.BREATH) && this.moves.phase() == 1) blow(this, RANGE, SPREAD, 26);
     }
 

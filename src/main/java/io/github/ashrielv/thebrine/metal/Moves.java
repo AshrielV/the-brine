@@ -9,12 +9,14 @@ import net.minecraft.network.syncher.SynchedEntityData;
  */
 public final class Moves {
     /** How many bits the move and its phase take up. The rest is for the number. */
-    private static final int MOVE = 6, PHASE = 4, COUNT = MOVE + PHASE;
+    private static final int MOVE = 7, PHASE = 4, COUNT = MOVE + PHASE;
 
     private final SynchedEntityData data;
     /** The move, its phase, and a number that is different each time, so that clients notice when the same move starts again. */
     private final EntityDataAccessor<Integer> key;
     private int ticks, total, seen;
+    /** How many ticks pass in one. */
+    private int pace = 1;
 
     Moves(SynchedEntityData data, EntityDataAccessor<Integer> key) {
         this.data = data;
@@ -82,17 +84,22 @@ public final class Moves {
         this.total++;
     }
 
+    /** Somebody lets it pass faster, and calls {@link #tick()} so many times. */
+    void setPace(int pace) {
+        this.pace = pace;
+    }
+
     /** Ticks since the phase began. */
     public int ticks() {
         return this.ticks;
     }
 
     public float ticks(float partialTick) {
-        return this.ticks + partialTick;
+        return this.ticks + partialTick * this.pace;
     }
 
     /** Ticks since the move began. */
     public float total(float partialTick) {
-        return this.total + partialTick;
+        return this.total + partialTick * this.pace;
     }
 }

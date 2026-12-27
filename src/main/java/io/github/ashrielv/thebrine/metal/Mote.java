@@ -12,6 +12,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -52,7 +53,15 @@ public class Mote extends Projectile {
         this.noPhysics = true;
     }
 
-    Mote(GoldFlicker owner, Vec3 from, LivingEntity friend, Gift gift) {
+    /** Its gift lasts only for this part of the time. */
+    private float strength = 1;
+
+    Mote(Mob owner, Vec3 from, LivingEntity friend, Gift gift, float strength) {
+        this(owner, from, friend, gift);
+        this.strength = strength;
+    }
+
+    Mote(Mob owner, Vec3 from, LivingEntity friend, Gift gift) {
         this(Content.MOTE.get(), owner.level());
         this.setOwner(owner);
         this.setPos(from);
@@ -98,8 +107,8 @@ public class Mote extends Projectile {
 
     private void arrive(ServerLevel level, LivingEntity friend) {
         Gift gift = this.gift();
-        if (gift.effect.value().isInstantenous()) gift.effect.value().applyInstantenousEffect(this, this.getOwner(), friend, gift.amplifier, 1);
-        else friend.addEffect(new MobEffectInstance(gift.effect, gift.duration, gift.amplifier), this.getOwner());
+        if (gift.effect.value().isInstantenous()) gift.effect.value().applyInstantenousEffect(this, this.getOwner(), friend, gift.amplifier, this.strength);
+        else friend.addEffect(new MobEffectInstance(gift.effect, (int) (gift.duration * this.strength), gift.amplifier), this.getOwner());
         // A ring of light that runs up the body.
         int count = 24;
         double radius = friend.getBbWidth() * 0.8 + 0.1;

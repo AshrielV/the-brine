@@ -61,6 +61,12 @@ public class MoltenGlob extends Projectile {
         this.setDeltaMovement(way.x / ticks, way.y / ticks + GRAVITY * (ticks - 1) / 2, way.z / ticks);
     }
 
+    /** One of another metal than that of the mob. */
+    MoltenGlob of(Metal metal) {
+        this.entityData.set(METAL, metal.ordinal());
+        return this;
+    }
+
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(METAL, 0);
