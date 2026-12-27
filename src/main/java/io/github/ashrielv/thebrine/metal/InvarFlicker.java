@@ -1,8 +1,8 @@
 package io.github.ashrielv.thebrine.metal;
 
-import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.compat.Embers;
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -33,8 +33,8 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-import javax.annotation.Nullable;
 import java.util.UUID;
+import javax.annotation.Nullable;
 
 /**
  * Has next to nothing of its own, but it is curious. It looks others up and down until it has found out how they do it, and turns one of its rods

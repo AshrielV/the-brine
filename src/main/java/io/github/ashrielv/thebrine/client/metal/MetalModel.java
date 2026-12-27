@@ -1,14 +1,14 @@
 package io.github.ashrielv.thebrine.client.metal;
 
-import io.github.ashrielv.thebrine.client.Tint;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import io.github.ashrielv.thebrine.entity.Flicker;
-import io.github.ashrielv.thebrine.metal.InvarFlicker;
 import io.github.ashrielv.thebrine.TheBrine;
+import io.github.ashrielv.thebrine.client.Tint;
+import io.github.ashrielv.thebrine.entity.Flicker;
 import io.github.ashrielv.thebrine.metal.BronzeBlaze;
 import io.github.ashrielv.thebrine.metal.BronzeFlicker;
 import io.github.ashrielv.thebrine.metal.ElectrumBlaze;
+import io.github.ashrielv.thebrine.metal.InvarFlicker;
 import io.github.ashrielv.thebrine.metal.MetalMob;
 import io.github.ashrielv.thebrine.metal.NickelMob;
 import io.github.ashrielv.thebrine.metal.TinMob;

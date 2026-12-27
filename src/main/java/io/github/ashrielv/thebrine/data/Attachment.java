@@ -3,12 +3,12 @@ package io.github.ashrielv.thebrine.data;
 import com.mojang.serialization.Codec;
 import net.minecraft.world.entity.Entity;
 
-import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
+import javax.annotation.Nullable;
 
 /**
  * A kind of thing that entities and chunks can carry around with them. Some of it is saved with them, and clients know about some of it.

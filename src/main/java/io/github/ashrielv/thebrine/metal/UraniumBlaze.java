@@ -1,8 +1,8 @@
 package io.github.ashrielv.thebrine.metal;
 
-import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.compat.AlexsCaves;
+import io.github.ashrielv.thebrine.data.Game;
 import java.util.function.Consumer;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;

@@ -19,7 +19,6 @@ public class ArcParticle extends Particle {
     private final Arc arc;
     private final Vec3 way;
     private final long seed;
-    private final AABB bounds;
 
     private ArcParticle(ClientLevel level, double x, double y, double z, Arc arc) {
         super(level, x, y, z);
@@ -27,7 +26,7 @@ public class ArcParticle extends Particle {
         this.way = new Vec3(arc.way());
         this.seed = this.random.nextLong() >> 8;
         this.lifetime = arc.grow() + arc.stay() + arc.drain();
-        this.bounds = new AABB(x, y, z, x + this.way.x, y + this.way.y, z + this.way.z).inflate(1);
+        this.setBoundingBox(new AABB(x, y, z, x + this.way.x, y + this.way.y, z + this.way.z).inflate(1));
         this.hasPhysics = false;
     }
 
@@ -50,11 +49,6 @@ public class ArcParticle extends Particle {
         Light.glow(poseStack, buffers, this.way.scale(end), 0.9F * (1 - start), Metal.ELECTRUM.flame, 0.9F);
         if (start <= 0) Light.glow(poseStack, buffers, Vec3.ZERO, 0.8F, Metal.ELECTRUM.flame, 0.8F);
         buffers.endBatch();
-    }
-
-    @Override
-    public AABB getBoundingBox() {
-        return this.bounds;
     }
 
     @Override

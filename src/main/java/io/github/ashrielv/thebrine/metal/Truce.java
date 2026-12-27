@@ -1,16 +1,16 @@
 package io.github.ashrielv.thebrine.metal;
 
-import net.minecraft.world.entity.MobType;
-import net.minecraftforge.eventbus.api.EventPriority;
-import io.github.ashrielv.thebrine.data.Blows;
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.data.Blows;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobType;
 import net.minecraft.world.entity.PathfinderMob;
-import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.common.Tags;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.IEventBus;
 
 /** Who leaves whom alone: the metal ones their friends, and the undead the silver Flickers. */
 public final class Truce {

@@ -1,12 +1,12 @@
 package io.github.ashrielv.thebrine.client.metal;
 
-import io.github.ashrielv.thebrine.client.Tint;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 import io.github.ashrielv.thebrine.TheBrine;
+import io.github.ashrielv.thebrine.client.Tint;
 import it.unimi.dsi.fastutil.longs.Long2FloatLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2FloatMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;

@@ -1,14 +1,14 @@
 package io.github.ashrielv.thebrine.mixin;
 
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import net.minecraft.world.entity.LivingEntity;
-import org.jetbrains.annotations.Nullable;
-import io.github.ashrielv.thebrine.pet.Bond;
-import io.github.ashrielv.thebrine.metal.ZincFlicker;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import io.github.ashrielv.thebrine.metal.Raised;
+import io.github.ashrielv.thebrine.metal.ZincFlicker;
+import io.github.ashrielv.thebrine.pet.Bond;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 

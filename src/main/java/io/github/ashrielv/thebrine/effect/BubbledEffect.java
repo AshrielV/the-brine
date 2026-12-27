@@ -5,7 +5,6 @@
  */
 package io.github.ashrielv.thebrine.effect;
 
-import net.minecraftforge.event.entity.living.LivingEvent;
 import io.github.ashrielv.thebrine.Content;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -13,10 +12,11 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffectUtil;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraftforge.event.entity.living.LivingBreatheEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.entity.living.MobEffectEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.event.entity.living.LivingBreatheEvent;
-import net.minecraftforge.event.entity.living.MobEffectEvent;
 
 /**
  * Stuck in a bubble of water: slow, and drowning twice as fast as under water. Real water washes it off.

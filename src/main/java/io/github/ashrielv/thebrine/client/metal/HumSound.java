@@ -1,6 +1,5 @@
 package io.github.ashrielv.thebrine.client.metal;
 
-import net.minecraft.util.Mth;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.metal.BrassBlaze;
 import io.github.ashrielv.thebrine.metal.Move;
@@ -8,10 +7,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
 
 import java.util.HashMap;
 import java.util.Map;

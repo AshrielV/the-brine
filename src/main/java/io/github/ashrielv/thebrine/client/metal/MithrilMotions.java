@@ -1,6 +1,5 @@
 package io.github.ashrielv.thebrine.client.metal;
 
-import net.minecraftforge.event.TickEvent;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.MetalBlaze;
@@ -14,6 +13,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.TickEvent;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 

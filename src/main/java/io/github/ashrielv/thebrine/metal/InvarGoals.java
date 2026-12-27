@@ -14,9 +14,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.ForgeEventFactory;
 
-import javax.annotation.Nullable;
 import java.util.Comparator;
 import java.util.EnumSet;
+import javax.annotation.Nullable;
 
 /** What an invar Flicker does when nobody bothers it. */
 final class InvarGoals {

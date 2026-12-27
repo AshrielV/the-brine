@@ -45,7 +45,8 @@ legacyForge {
         // ./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests runMetalmoreTests runFluidsTests runPetsTests runCopperTests runTinTests runZincTests runAluminumTests runElectrumTests runNickelTests runBronzeTests runBrassTests runConstantanTests runInvarTests runMithrilTests runUraniumTests runKindleTests: check behavior and world generation on test servers, then exit.
         // runAlexscavesTests does the same for a game with Alex's Caves. Put that mod and Citadel into run/alexscaves-tests/mods first.
         // runSurvivalTests needs Legendary Survival Overhaul in run/survival-tests/mods.
-        // runEmbersTests needs Embers Re-Ignited, Create, Create Vintage, Create Crafts & Additions, and Soul Fire'd with Prometheus and Cobweb in run/embers-tests/mods.
+        // runEmbersTests needs Embers Rekindled, Create, Create: Vintage, Create Crafts & Additions, and Soul Fire'd with Cobweb in run/embers-tests/mods.
+        // Mods are made for the names of a real game. These runs have others, so the mods have to be translated first, for example with modImplementation, and the ones inside of them put next to them.
         ['behavior', 'land', 'ocean', 'rarity', 'flicker', 'lavarity', 'metal', 'metalmore', 'fluids', 'pets', 'copper', 'tin', 'zinc', 'aluminum', 'electrum', 'nickel', 'bronze', 'brass', 'constantan', 'invar', 'mithril', 'uranium', 'kindle', 'alexscaves', 'survival', 'embers'].each { group ->
             create("${group}Tests") {
                 type = 'gameTestServer'
@@ -56,7 +57,7 @@ legacyForge {
             }
         }
         // ./gradlew runShots: opens a world, takes screenshots of the Brine, then exits. runFlickerShots does that for the Flicker. runAlexscavesShots only looks at the bubbles, or at scenes of runMetalShots,
-        // with Alex's Caves and Citadel in run/alexscaves-shots/mods. runMetalShots looks at the metal Flickers and blazes, with Embers in run/metal-shots/mods.
+        // with Alex's Caves and Citadel in run/alexscaves-shots/mods. runMetalShots looks at the metal Flickers and blazes, with Embers in run/metal-shots/mods. The same goes for the names of these mods.
         ['shots', 'flickerShots', 'metalShots', 'alexscavesShots'].each { run ->
             create(run) {
                 client()
@@ -77,14 +78,6 @@ mixin {
     config 'the_brine.mixins.json'
     config 'the_brine.compat.mixins.json'
 }
-
-// The mods for the tests that need others. They come with the names of a real game, so they have to be translated for this one.
-configurations {
-    embersMods
-    alexscavesMods
-    survivalMods
-}
-['embers', 'alexscaves', 'survival'].each { group -> obfuscation.createRemappingConfiguration(configurations["${group}Mods"]) }
 
 dependencies {
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
@@ -134,5 +127,5 @@ tasks.named('jar', Jar) {
     def licenseName = "LICENSE_${mod_id}"
     from('LICENSE') { rename { licenseName } }
     from('licenses') { into 'licenses' }
-    manifest.attributes('Implementation-Version': mod_version)
+    manifest.attributes('Implementation-Version': mod_version, 'MixinConfigs': 'the_brine.mixins.json,the_brine.compat.mixins.json')
 }

@@ -3,7 +3,9 @@ package thebrinetest;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.entity.Brine;
 import io.github.ashrielv.thebrine.entity.WaterBolt;
+import io.github.ashrielv.thebrine.metal.CopperBlaze;
 import io.github.ashrielv.thebrine.metal.Metal;
+import io.github.ashrielv.thebrine.metal.Move;
 import io.github.ashrielv.thebrine.metal.UraniumBlaze;
 import io.github.ashrielv.thebrine.metal.UraniumFlicker;
 import net.minecraft.core.BlockPos;
@@ -13,22 +15,26 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -149,6 +155,38 @@ public final class AlexsCavesTests {
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    /** A copper blaze drinks its acid like anything else, and whoever gets hit by that has been in acid, with all that comes of it. */
+    @GameTest(template = "pad", timeoutTicks = 2500, batch = "acid")
+    public static void acidStream(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 6);
+        sea.yard(26, 60, 60, 0, 0);
+        Fluid fluid = BuiltInRegistries.FLUID.get(new ResourceLocation("alexscaves", "acid"));
+        BlockPos source = BlockPos.containing(sea.origin.add(-6, Sea.YARD - 1, 0));
+        sea.level.setBlock(source, fluid.defaultFluidState().createLegacyBlock(), 2 | 16);
+        CopperBlaze blaze = MetalTests.blaze(sea, Metal.COPPER, -8, 0);
+        Husk[] husk = {null};
+        int[] began = {-1};
+        sea.run(2400, tick -> {
+            if (husk[0] == null) {
+                if (blaze.fullness() == 0) return false;
+                helper.assertTrue(blaze.fluid() == fluid && fluid != Fluids.EMPTY && sea.level.getBlockState(source).isAir(), "drank " + blaze.fluid());
+                CopperTests.fill(blaze, fluid, 10);
+                husk[0] = MetalTests.dummy(sea, 4, 0, 900);
+                husk[0].getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+                blaze.hurt(sea.level.damageSources().mobAttack(husk[0]), 1);
+                return false;
+            }
+            if (blaze.fullness() < 0.2) CopperTests.fill(blaze, fluid, 10);
+            if (began[0] < 0 && blaze.moves().is(Move.JET) && blaze.moves().phase() == 1) began[0] = tick;
+            if (!blaze.moves().is(Move.JET) && tick % 20 == 0) blaze.hurt(sea.level.damageSources().mobAttack(husk[0]), 0.01F);
+            DamageSource last = husk[0].getLastDamageSource();
+            if (last == null || !last.typeHolder().is(new ResourceLocation("alexscaves", "acid"))) return false;
+            DevTest.LOG.info("ACID: hurt by {} after {} ticks of the stream, {} health left of 900", last, tick - began[0], husk[0].getHealth());
+            helper.assertTrue(began[0] >= 0, "nobody has even aimed at it");
+            return true;
+        });
     }
 
     /** Its bolts give the effect of Alex's Caves, which drowns, runs out and washes off as it does there. */

@@ -5,9 +5,9 @@ import io.github.ashrielv.thebrine.entity.Brine;
 import io.github.ashrielv.thebrine.entity.Flicker;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.BlockPos;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Difficulty;
@@ -22,8 +22,8 @@ import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
-import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.TickEvent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -87,7 +87,7 @@ public final class Shots {
         this.add("heart", 12);
         this.add(null, 20, clear);
         // A real fight against a golem on land, seen from the side.
-        this.add(null, 10, "tp @s 0.5 66 -13 0 14", "summon the_brine:brine -7 63 0", "summon iron_golem 7 63 0 {NoAI:1b,Health:1000f,attributes:[{id:\"minecraft:generic.max_health\",base:1000}]}");
+        this.add(null, 10, "tp @s 0.5 66 -13 0 14", "summon the_brine:brine -7 63 0", "summon iron_golem 7 63 0 {NoAI:1b,Health:1000f,Attributes:[{Name:\"minecraft:generic.max_health\",Base:1000}]}");
         this.series("fight", 14, 9, level -> brine(level).setTarget(golem(level)));
         this.add(null, 20, clear);
         this.add("bubbled", 20, level -> level.getEntities(EntityType.PIG, pig -> true).forEach(this::bubble), "tp @s 0.5 64 -5 0 8", "summon pig 2 63 0 " + turned.formatted(150),
@@ -142,7 +142,7 @@ public final class Shots {
 
     /** Every attack of every metal, from the side, against a target that does not move. */
     private void planMetals(List<String> wanted) {
-        String clear = "kill @e[type=!player]", turned = "{NoAI:1b,Rotation:[%sf,0f]}", foe = "{NoAI:1b,Silent:1b,Rotation:[90f,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900}]}";
+        String clear = "kill @e[type=!player]", turned = "{NoAI:1b,Rotation:[%sf,0f]}", foe = "{NoAI:1b,Silent:1b,Rotation:[90f,0f],Health:900f,Attributes:[{Name:\"minecraft:generic.max_health\",Base:900}]}";
         this.add(null, 60, "gamerule doMobSpawning false", "gamerule doDaylightCycle false", "gamerule sendCommandFeedback false", "gamerule doMobLoot false", "gamerule doFireTick false",
                 "gamerule doWeatherCycle false", "time set 5000", "gamemode spectator", "tp @s 0.5 66 -6", "fill -16 58 -16 16 62 16 smooth_stone", "fill -16 63 9 16 72 9 gray_concrete",
                 "effect give @s night_vision infinite 0 true", clear);
@@ -155,7 +155,7 @@ public final class Shots {
                 // That one needs its mind for its shield, and some room.
                 if (metal == io.github.ashrielv.thebrine.metal.Metal.CONSTANTAN) {
                     summons.add("summon the_brine:constantan_blaze %s 64.3 3 ".formatted(x) + turned.formatted(180));
-                    summons.add("summon the_brine:constantan_flicker %s 63 0 {Rotation:[180f,0f],attributes:[{id:\"minecraft:generic.movement_speed\",base:0}]}".formatted(x - 0.45));
+                    summons.add("summon the_brine:constantan_flicker %s 63 0 {Rotation:[180f,0f],Attributes:[{Name:\"minecraft:generic.movement_speed\",Base:0}]}".formatted(x - 0.45));
                     continue;
                 }
                 summons.add("summon the_brine:%s_blaze %s 64.3 3 ".formatted(metal.getSerializedName(), x) + turned.formatted(180));
@@ -222,7 +222,7 @@ public final class Shots {
         if (has.test("lead_pin")) {
             this.wipe();
             this.add(null, 4, "fill 9 63 -5 9 69 6 stone_bricks", "tp @s 5.5 62.8 -4 0 3");
-            this.add(null, 4, "summon the_brine:lead_blaze -4 63.1 0.5 {Rotation:[-90f,0f]}", "summon villager 6.5 63 0.5 {Silent:1b,Rotation:[90f,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900},{id:\"minecraft:generic.movement_speed\",base:0}]}");
+            this.add(null, 4, "summon the_brine:lead_blaze -4 63.1 0.5 {Rotation:[-90f,0f]}", "summon villager 6.5 63 0.5 {Silent:1b,Rotation:[90f,0f],Health:900f,Attributes:[{Name:\"minecraft:generic.max_health\",Base:900},{Name:\"minecraft:generic.movement_speed\",Base:0}]}");
             this.add(null, 74, level -> level.getEntities(Content.blaze(io.github.ashrielv.thebrine.metal.Metal.LEAD), mob -> true).get(0).setTarget(level.getEntities(EntityType.VILLAGER, mob -> true).get(0)));
             this.series("lead_blaze_pin", 24, 2, level -> {
             });
@@ -272,7 +272,7 @@ public final class Shots {
 
     /** What only those of tin do. */
     private void planTin(java.util.function.Predicate<String> has) {
-        String foe = "{NoAI:1b,Silent:1b,Rotation:[90f,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900}]}", clean = "fill -16 63 -16 16 66 8 air replace fire";
+        String foe = "{NoAI:1b,Silent:1b,Rotation:[90f,0f],Health:900f,Attributes:[{Name:\"minecraft:generic.max_health\",Base:900}]}", clean = "fill -16 63 -16 16 66 8 air replace fire";
         for (String kind : List.of("flicker", "blaze")) {
             int rods = kind.equals("flicker") ? 8 : 12;
             String mob = "tin_" + kind;
@@ -341,8 +341,8 @@ public final class Shots {
 
     /** What only those of zinc do. */
     private void planZinc(java.util.function.Predicate<String> has) {
-        String still = "{NoAI:1b,Silent:1b,Rotation:[%sf,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900}]}", clean = "fill -16 63 -16 16 90 8 air replace fire";
-        String weak = "{Silent:1b,Rotation:[%sf,0f],Health:200f,attributes:[{id:\"minecraft:generic.max_health\",base:200},{id:\"minecraft:generic.movement_speed\",base:0},{id:\"minecraft:generic.follow_range\",base:0}]}";
+        String still = "{NoAI:1b,Silent:1b,Rotation:[%sf,0f],Health:900f,Attributes:[{Name:\"minecraft:generic.max_health\",Base:900}]}", clean = "fill -16 63 -16 16 90 8 air replace fire";
+        String weak = "{Silent:1b,Rotation:[%sf,0f],Health:200f,Attributes:[{Name:\"minecraft:generic.max_health\",Base:200},{Name:\"minecraft:generic.movement_speed\",Base:0},{Name:\"minecraft:generic.follow_range\",Base:0}]}";
         var zinc = io.github.ashrielv.thebrine.metal.Metal.ZINC;
         // Name, who it sits on, how far away the camera is and how high.
         for (String[] ride : new String[][]{{"zinc_ride", "husk", "3.2", "63"}, {"zinc_ride_big", "ravager", "4.6", "63.4"}, {"zinc_ride_wide", "spider", "3.4", "62.9"}}) {
@@ -448,7 +448,7 @@ public final class Shots {
     /** What only those of aluminum do. */
     private void planAluminum(java.util.function.Predicate<String> has) {
         var aluminum = io.github.ashrielv.thebrine.metal.Metal.ALUMINUM;
-        String clean = "fill -16 63 -16 16 72 8 air replace fire", foe = "{NoAI:1b,Silent:1b,Rotation:[90f,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900}]}";
+        String clean = "fill -16 63 -16 16 72 8 air replace fire", foe = "{NoAI:1b,Silent:1b,Rotation:[90f,0f],Health:900f,Attributes:[{Name:\"minecraft:generic.max_health\",Base:900}]}";
         if (has.test("aluminum_idle")) {
             this.wipe();
             this.add(null, 5, clean, "tp @s 0.5 63.3 -4 0 4");
@@ -519,7 +519,7 @@ public final class Shots {
     /** What only those of electrum do. */
     private void planElectrum(java.util.function.Predicate<String> has) {
         var electrum = io.github.ashrielv.thebrine.metal.Metal.ELECTRUM;
-        String clean = "fill -16 63 -16 16 80 16 air replace smooth_stone", foe = "{NoAI:1b,Silent:1b,Rotation:[%sf,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900}]}";
+        String clean = "fill -16 63 -16 16 80 16 air replace smooth_stone", foe = "{NoAI:1b,Silent:1b,Rotation:[%sf,0f],Health:900f,Attributes:[{Name:\"minecraft:generic.max_health\",Base:900}]}";
         if (has.test("electrum_idle")) {
             this.wipe();
             this.add(null, 5, clean, "tp @s 0.5 63.3 -4 0 4");
@@ -595,7 +595,7 @@ public final class Shots {
     /** What only those of nickel do. */
     private void planNickel(java.util.function.Predicate<String> has) {
         var nickel = io.github.ashrielv.thebrine.metal.Metal.NICKEL;
-        String clean = "fill -16 63 -16 16 80 16 air replace smooth_stone", foe = "{NoAI:1b,Silent:1b,Rotation:[%sf,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900}]}";
+        String clean = "fill -16 63 -16 16 80 16 air replace smooth_stone", foe = "{NoAI:1b,Silent:1b,Rotation:[%sf,0f],Health:900f,Attributes:[{Name:\"minecraft:generic.max_health\",Base:900}]}";
         for (String kind : List.of("day", "night")) if (has.test("nickel_shine_" + kind)) {
             this.wipe();
             this.add(null, 5, clean, "tp @s 0.5 63.3 -3.4 0 4", "time set " + (kind.equals("day") ? "6000" : "18000"));
@@ -643,7 +643,7 @@ public final class Shots {
         if (has.test("nickel_pincer")) {
             this.wipe();
             this.add(null, 5, clean, "tp @s 4.5 66.5 -7 -8 22");
-            this.add(null, 5, "summon the_brine:nickel_flicker -8 63 0.5 {Rotation:[-90f,0f]}", "summon husk 6 63 0.5 {NoAI:1b,Silent:1b,Rotation:[90f,0f],HandItems:[{id:\"minecraft:shield\",count:1},{}],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900}]}");
+            this.add(null, 5, "summon the_brine:nickel_flicker -8 63 0.5 {Rotation:[-90f,0f]}", "summon husk 6 63 0.5 {NoAI:1b,Silent:1b,Rotation:[90f,0f],HandItems:[{id:\"minecraft:shield\",Count:1b},{}],Health:900f,Attributes:[{Name:\"minecraft:generic.max_health\",Base:900}]}");
             for (int i = 0; i < 70; i++) this.add("nickel_pincer_%03d".formatted(i), 1, level -> {
                 var husk = level.getEntities(EntityType.HUSK, entity -> true).get(0);
                 if (!husk.isUsingItem()) husk.startUsingItem(net.minecraft.world.InteractionHand.MAIN_HAND);
@@ -661,7 +661,7 @@ public final class Shots {
             this.add(null, 3, "kill @e[type=item]");
             if (!arms) {
                 this.add(null, 5, "setblock -7 62 -2 iron_block", "setblock -6 62 -2 iron_ore", "setblock -3 62 3 basalt", "setblock -2 62 3 iron_block", "setblock -8 63 3 lantern", "setblock -5 62 -3 raw_iron_block",
-                        "summon item -6 63 3 {Item:{id:\"minecraft:iron_sword\",count:1}}", "summon item -3 63 -2 {Item:{id:\"minecraft:iron_axe\",count:1}}", "summon item -8 63 0 {Item:{id:\"minecraft:shield\",count:1}}", "summon item -4 63 4 {Item:{id:\"minecraft:netherite_sword\",count:1}}");
+                        "summon item -6 63 3 {Item:{id:\"minecraft:iron_sword\",Count:1b}}", "summon item -3 63 -2 {Item:{id:\"minecraft:iron_axe\",Count:1b}}", "summon item -8 63 0 {Item:{id:\"minecraft:shield\",Count:1b}}", "summon item -4 63 4 {Item:{id:\"minecraft:netherite_sword\",Count:1b}}");
             }
             this.add(null, 5, "summon the_brine:nickel_blaze %s 63.4 0.5 {Rotation:[-90f,0f]}".formatted(arms ? -8 : -5), "summon iron_golem 4 63 0.5 " + foe.formatted(90));
             for (int i = 0; i < 130; i++) {
@@ -682,13 +682,13 @@ public final class Shots {
     /** What only those of invar do. */
     private void planInvar(java.util.function.Predicate<String> has) {
         var invar = io.github.ashrielv.thebrine.metal.Metal.INVAR;
-        String clean = "fill -16 63 -16 16 80 16 air replace smooth_stone", floor = "fill -16 58 -16 16 62 16 smooth_stone", foe = "{NoAI:1b,Silent:1b,Rotation:[90f,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900}]}";
-        String slow = "attributes:[{id:\"minecraft:generic.movement_speed\",base:0}]";
+        String clean = "fill -16 63 -16 16 80 16 air replace smooth_stone", floor = "fill -16 58 -16 16 62 16 smooth_stone", foe = "{NoAI:1b,Silent:1b,Rotation:[90f,0f],Health:900f,Attributes:[{Name:\"minecraft:generic.max_health\",Base:900}]}";
+        String slow = "Attributes:[{Name:\"minecraft:generic.movement_speed\",Base:0}]";
         if (has.test("invar_look")) {
             this.wipe();
             this.add(null, 5, clean, "tp @s 0.5 63.3 -3.4 0 4", "time set 6000");
             this.add("invar_look", 40, "summon the_brine:invar_flicker 1.6 63 0.5 {NoAI:1b,Rotation:[160f,0f]}", "summon the_brine:invar_blaze -0.9 63.4 0.5 {NoAI:1b,Rotation:[180f,0f]}");
-            this.add("invar_look_night", 10, "time set 18000");
+            this.add("invar_look_night", 40, "time set 18000");
             this.add(null, 2, "time set 6000");
         }
         // Signs on the ground and on a wall.
@@ -803,7 +803,7 @@ public final class Shots {
             this.wipe();
             this.add(null, 5, clean, floor, "time set 6000", "tp @s 0 65 -5 0 18");
             this.add(null, 8, "summon the_brine:invar_blaze 4 63.4 4 {Rotation:[-90f,0f],PersistenceRequired:1b," + slow + "}", "summon the_brine:nickel_blaze -1 63.4 0.5 {Rotation:[-90f,0f],PersistenceRequired:1b," + slow + "}", "summon iron_golem 7 63 0.5 " + foe,
-                    "summon item -2 63.2 -1.5 {Item:{id:\"minecraft:iron_block\",count:1}}", "summon item -3 63.2 2 {Item:{id:\"minecraft:anvil\",count:1}}");
+                    "summon item -2 63.2 -1.5 {Item:{id:\"minecraft:iron_block\",Count:1b}}", "summon item -3 63.2 2 {Item:{id:\"minecraft:anvil\",Count:1b}}");
             this.add(null, 30, level -> forgelings(level, 3));
             for (int i = 0; i < 70; i++) this.add("invar_nickel_%03d".formatted(i), 2, level -> metalMob(level, nickel, true).setTarget(golem(level)));
         }
@@ -835,14 +835,14 @@ public final class Shots {
     /** What only those of mithril do. */
     private void planMithril(java.util.function.Predicate<String> has) {
         var mithril = io.github.ashrielv.thebrine.metal.Metal.MITHRIL;
-        String clean = "fill -16 63 -16 16 80 16 air replace smooth_stone", floor = "fill -16 58 -16 16 62 16 smooth_stone", slow = "attributes:[{id:\"minecraft:generic.movement_speed\",base:0}]";
-        String foe = "summon husk %s 63 0.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[90f,0f],Health:900f,HandItems:[{id:\"minecraft:%s\",count:1},{}],attributes:[{id:\"minecraft:generic.max_health\",base:900},{id:\"minecraft:generic.knockback_resistance\",base:1}]}";
+        String clean = "fill -16 63 -16 16 80 16 air replace smooth_stone", floor = "fill -16 58 -16 16 62 16 smooth_stone", slow = "Attributes:[{Name:\"minecraft:generic.movement_speed\",Base:0}]";
+        String foe = "summon husk %s 63 0.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[90f,0f],Health:900f,HandItems:[{id:\"minecraft:%s\",Count:1b},{}],Attributes:[{Name:\"minecraft:generic.max_health\",Base:900},{Name:\"minecraft:generic.knockback_resistance\",Base:1}]}";
         java.util.function.Function<ServerLevel, net.minecraft.world.entity.Mob> husk = level -> level.getEntities(EntityType.HUSK, LivingEntity::isAlive).get(0);
         if (has.test("mithril_look")) {
             this.wipe();
             this.add(null, 5, clean, "tp @s 0.5 63.3 -3.4 0 4", "time set 6000");
             this.add("mithril_look", 40, "summon the_brine:mithril_flicker 1.6 63 0.5 {NoAI:1b,Rotation:[160f,0f]}", "summon the_brine:mithril_blaze -0.9 63.4 0.5 {NoAI:1b,Rotation:[180f,0f]}");
-            this.add("mithril_look_night", 10, "time set 18000");
+            this.add("mithril_look_night", 40, "time set 18000");
             this.add(null, 2, "time set 6000");
         }
         // Close to somebody, from both sides, and blows that it answers.
@@ -850,7 +850,7 @@ public final class Shots {
             boolean front = name.endsWith("front"), broken = name.endsWith("broken"), fence = name.contains("fence"), shot = name.endsWith("shot");
             this.wipe();
             this.add(null, 5, clean, floor, "time set 6000", front ? "tp @s 2.6 64.2 -2 42 14" : fence ? "tp @s 0.5 65.2 -2.7 0 32" : "tp @s 0.1 64 -3 0 11");
-            this.add(null, 20, "summon the_brine:mithril_flicker -0.9 63 0.5 {Rotation:[-90f,0f],PersistenceRequired:1b" + (fence ? "" : ",attributes:[{id:\"minecraft:generic.movement_speed\",base:0},{id:\"minecraft:generic.knockback_resistance\",base:1}]") + "}", foe.formatted(shot ? 6 : 1.1, broken ? "iron_axe" : "iron_sword"));
+            this.add(null, 20, "summon the_brine:mithril_flicker -0.9 63 0.5 {Rotation:[-90f,0f],PersistenceRequired:1b" + (fence ? "" : ",Attributes:[{Name:\"minecraft:generic.movement_speed\",Base:0},{Name:\"minecraft:generic.knockback_resistance\",Base:1}]") + "}", foe.formatted(shot ? 6 : 1.1, broken ? "iron_axe" : "iron_sword"));
             this.add(null, 12, level -> {
                 metalMob(level, mithril, false).setTarget(husk.apply(level));
                 InvarTests.set(metalMob(level, mithril, false), "rest", 100);
@@ -954,7 +954,7 @@ public final class Shots {
 
     private void planKindles(java.util.function.Predicate<String> has) {
         String clean = "fill -16 63 -16 16 80 16 air replace smooth_stone", floor = "fill -16 58 -16 16 62 16 smooth_stone", still = "{NoAI:1b,PersistenceRequired:1b,Rotation:[%sf,0f]}";
-        String foe = "summon husk %s 63 0.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[90f,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900},{id:\"minecraft:generic.knockback_resistance\",base:1}]}";
+        String foe = "summon husk %s 63 0.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[90f,0f],Health:900f,Attributes:[{Name:\"minecraft:generic.max_health\",Base:900},{Name:\"minecraft:generic.knockback_resistance\",Base:1}]}";
         java.util.function.Function<ServerLevel, net.minecraft.world.entity.Mob> husk = level -> level.getEntities(EntityType.HUSK, LivingEntity::isAlive).stream().findFirst().orElse(null);
         for (String kind : List.of("", "_night")) if (has.test("kindle_look" + kind)) {
             this.wipe();
@@ -1041,14 +1041,14 @@ public final class Shots {
 
     private void planUranium(java.util.function.Predicate<String> has) {
         var uranium = io.github.ashrielv.thebrine.metal.Metal.URANIUM;
-        String clean = "fill -16 63 -16 16 80 16 air replace smooth_stone", floor = "fill -16 58 -16 16 62 16 smooth_stone", slow = "attributes:[{id:\"minecraft:generic.movement_speed\",base:0}]";
-        String foe = "summon husk %s 63 0.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[90f,0f],Health:%sf,attributes:[{id:\"minecraft:generic.max_health\",base:900},{id:\"minecraft:generic.knockback_resistance\",base:1}]}";
+        String clean = "fill -16 63 -16 16 80 16 air replace smooth_stone", floor = "fill -16 58 -16 16 62 16 smooth_stone", slow = "Attributes:[{Name:\"minecraft:generic.movement_speed\",Base:0}]";
+        String foe = "summon husk %s 63 0.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[90f,0f],Health:%sf,Attributes:[{Name:\"minecraft:generic.max_health\",Base:900},{Name:\"minecraft:generic.knockback_resistance\",Base:1}]}";
         java.util.function.Function<ServerLevel, net.minecraft.world.entity.Mob> husk = level -> level.getEntities(EntityType.HUSK, LivingEntity::isAlive).stream().findFirst().orElse(null);
         if (has.test("uranium_look")) {
             this.wipe();
             this.add(null, 5, clean, "tp @s 0.5 63.3 -3.4 0 4", "time set 6000");
             this.add("uranium_look", 40, "summon the_brine:uranium_flicker 1.6 63 0.5 {NoAI:1b,Rotation:[160f,0f]}", "summon the_brine:uranium_blaze -0.9 63.4 0.5 {NoAI:1b,Rotation:[180f,0f]}");
-            this.add("uranium_look_night", 10, "time set 18000");
+            this.add("uranium_look_night", 40, "time set 18000");
             this.add(null, 2, "time set 6000");
         }
         // Close to its rods, with one pair more each time, and from far enough away to see a wave.
@@ -1118,13 +1118,13 @@ public final class Shots {
 
     private void planConstantan(java.util.function.Predicate<String> has) {
         var constantan = io.github.ashrielv.thebrine.metal.Metal.CONSTANTAN;
-        String clean = "fill -16 63 -16 16 80 16 air replace smooth_stone", foe = "{NoAI:1b,Silent:1b,Rotation:[90f,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900}]}";
-        String slow = "attributes:[{id:\"minecraft:generic.movement_speed\",base:0}]";
+        String clean = "fill -16 63 -16 16 80 16 air replace smooth_stone", foe = "{NoAI:1b,Silent:1b,Rotation:[90f,0f],Health:900f,Attributes:[{Name:\"minecraft:generic.max_health\",Base:900}]}";
+        String slow = "Attributes:[{Name:\"minecraft:generic.movement_speed\",Base:0}]";
         if (has.test("constantan_look")) {
             this.wipe();
             this.add(null, 5, clean, "tp @s 0.5 63.3 -3.4 0 4", "time set 6000");
             this.add("constantan_look", 40, "summon the_brine:constantan_flicker 1.6 63 0.5 {Rotation:[160f,0f],PersistenceRequired:1b," + slow + "}", "summon the_brine:constantan_blaze -0.9 63.4 0.5 {NoAI:1b,Rotation:[180f,0f]}");
-            this.add("constantan_look_night", 10, "time set 18000");
+            this.add("constantan_look_night", 40, "time set 18000");
             this.add(null, 2, "time set 6000");
         }
         // The shield breaks, and it gets a new one.
@@ -1146,7 +1146,7 @@ public final class Shots {
         if (has.test("constantan_ram")) {
             this.wipe();
             this.add(null, 5, clean, "tp @s 0.5 65.2 -7.2 0 14", "time set 6000", "fill 6 63 -3 7 66 4 smooth_stone");
-            this.add(null, 45, "summon the_brine:constantan_flicker -5 63 0.5 {Rotation:[-90f,0f],PersistenceRequired:1b}", "summon husk 1 63 0.5 {Silent:1b,PersistenceRequired:1b,Rotation:[90f,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900},{id:\"minecraft:generic.movement_speed\",base:0}]}");
+            this.add(null, 45, "summon the_brine:constantan_flicker -5 63 0.5 {Rotation:[-90f,0f],PersistenceRequired:1b}", "summon husk 1 63 0.5 {Silent:1b,PersistenceRequired:1b,Rotation:[90f,0f],Health:900f,Attributes:[{Name:\"minecraft:generic.max_health\",Base:900},{Name:\"minecraft:generic.movement_speed\",Base:0}]}");
             for (int i = 0; i < 70; i++) this.add("constantan_ram_%03d".formatted(i), 2, level -> metalMob(level, constantan, false).setTarget(level.getEntities(EntityType.HUSK, husk -> true).get(0)));
             this.add(null, 2, clean);
         }
@@ -1174,7 +1174,7 @@ public final class Shots {
             this.add(null, 5, clean, "tp @s 1.5 65.4 -7.4 0 12", "time set " + (name.endsWith("night") ? 18000 : 6000));
             if (name.endsWith("ceiling")) this.add(null, 2, "fill 1 67 -2 7 67 3 smooth_stone");
             this.add(null, 5, level -> metalMob(level, constantan, true).setTarget(level.getEntities(EntityType.HUSK, husk -> true).get(0)), "summon the_brine:constantan_blaze -3.5 63 0.5 {Rotation:[-90f,0f]," + slow + "}",
-                    "summon husk 4 63 0.5 {Silent:1b,PersistenceRequired:1b,Rotation:[90f,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900},{id:\"minecraft:generic.movement_speed\",base:0}]}");
+                    "summon husk 4 63 0.5 {Silent:1b,PersistenceRequired:1b,Rotation:[90f,0f],Health:900f,Attributes:[{Name:\"minecraft:generic.max_health\",Base:900},{Name:\"minecraft:generic.movement_speed\",Base:0}]}");
             for (int i = 0; i < 118; i++) this.add("%s_%03d".formatted(name, i), i < 50 ? 4 : 2, level -> metalMob(level, constantan, true).setTarget(level.getEntities(EntityType.HUSK, husk -> true).get(0)));
             this.add(null, 2, clean, "time set 6000");
         }
@@ -1215,13 +1215,13 @@ public final class Shots {
 
     private void planBrass(java.util.function.Predicate<String> has) {
         var brass = io.github.ashrielv.thebrine.metal.Metal.BRASS;
-        String clean = "fill -16 63 -16 16 80 16 air replace smooth_stone", foe = "{NoAI:1b,Silent:1b,Rotation:[90f,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900}]}";
-        String stuck = "{Silent:1b,Rotation:[%sf,0f],PersistenceRequired:1b,attributes:[{id:\"minecraft:generic.movement_speed\",base:0}]}";
+        String clean = "fill -16 63 -16 16 80 16 air replace smooth_stone", foe = "{NoAI:1b,Silent:1b,Rotation:[90f,0f],Health:900f,Attributes:[{Name:\"minecraft:generic.max_health\",Base:900}]}";
+        String stuck = "{Silent:1b,Rotation:[%sf,0f],PersistenceRequired:1b,Attributes:[{Name:\"minecraft:generic.movement_speed\",Base:0}]}";
         if (has.test("brass_look")) {
             this.wipe();
             this.add(null, 5, clean, "tp @s 0.5 63.3 -3.4 0 4", "time set 6000");
             this.add("brass_look", 30, "summon the_brine:brass_flicker 1.4 63 0.5 {NoAI:1b,Rotation:[160f,0f]}", "summon the_brine:brass_blaze -0.6 63.4 0.5 {NoAI:1b,Rotation:[180f,0f]}");
-            this.add("brass_look_night", 10, "time set 18000");
+            this.add("brass_look_night", 40, "time set 18000");
             this.add(null, 2, "time set 6000");
         }
         // Name, ticks between two pictures, how many of them, and how far away the camera is.
@@ -1231,7 +1231,7 @@ public final class Shots {
             boolean big = List.of("bell", "harp", "thrum").contains((String) scene[0]);
             this.wipe();
             this.add(null, 5, clean, "tp @s 0.5 66 -11.5 0 12", "time set 6000");
-            this.add(null, 25, "summon the_brine:brass_%s 0 63 0.5 {Rotation:[-90f,0f],attributes:[{id:\"minecraft:generic.movement_speed\",base:0}]}".formatted(big ? "blaze" : "flicker"), "summon iron_golem 9 63 0.5 " + foe);
+            this.add(null, 25, "summon the_brine:brass_%s 0 63 0.5 {Rotation:[-90f,0f],Attributes:[{Name:\"minecraft:generic.movement_speed\",Base:0}]}".formatted(big ? "blaze" : "flicker"), "summon iron_golem 9 63 0.5 " + foe);
             for (int i = 0; i < (int) scene[2]; i++) {
                 int shot = i;
                 this.add("%s_%03d".formatted(name, i), (int) scene[1], level -> {
@@ -1257,7 +1257,7 @@ public final class Shots {
             if (!has.test(name)) continue;
             this.wipe();
             this.add(null, 5, clean, (String) scene[1], "time set " + (name.endsWith("night") ? 18000 : 6000));
-            List<String> summons = new ArrayList<>(List.of("summon the_brine:brass_%s 0 63 2 {Rotation:[-90f,0f],attributes:[{id:\"minecraft:generic.movement_speed\",base:0}]}".formatted((boolean) scene[3] ? "blaze" : "flicker"), "summon iron_golem 8 63 1 " + foe));
+            List<String> summons = new ArrayList<>(List.of("summon the_brine:brass_%s 0 63 2 {Rotation:[-90f,0f],Attributes:[{Name:\"minecraft:generic.movement_speed\",Base:0}]}".formatted((boolean) scene[3] ? "blaze" : "flicker"), "summon iron_golem 8 63 1 " + foe));
             if (!name.startsWith("brass_hum")) for (int i = 0; i < 5; i++) summons.add("summon %s %s 63 %s ".formatted(List.of("spider", "husk", "creeper", "pillager", "witch").get(i), -4 + i * 1.9, i % 2 * 3.4 - 0.4) + stuck.formatted(200 - i * 10));
             this.add(null, 25, summons.toArray(String[]::new));
             for (int i = 0; i < (int) scene[4]; i++) {
@@ -1358,12 +1358,12 @@ public final class Shots {
 
     private void planBronze(java.util.function.Predicate<String> has) {
         var bronze = io.github.ashrielv.thebrine.metal.Metal.BRONZE;
-        String clean = "fill -16 63 -16 16 80 16 air replace smooth_stone", foe = "{NoAI:1b,Silent:1b,Rotation:[%sf,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900}]}";
+        String clean = "fill -16 63 -16 16 80 16 air replace smooth_stone", foe = "{NoAI:1b,Silent:1b,Rotation:[%sf,0f],Health:900f,Attributes:[{Name:\"minecraft:generic.max_health\",Base:900}]}";
         if (has.test("bronze_look")) {
             this.wipe();
             this.add(null, 5, clean, "tp @s 0.5 63.3 -3.4 0 4", "time set 6000");
             this.add("bronze_look", 30, "summon the_brine:bronze_flicker 2 63 0.5 {NoAI:1b,Rotation:[160f,0f]}", "summon the_brine:bronze_blaze 0.4 63.4 0.5 {NoAI:1b,Rotation:[180f,0f]}", "summon the_brine:bone_blaze -1.4 63.4 0.5 {NoAI:1b,Rotation:[200f,0f]}");
-            this.add("bronze_look_night", 10, "time set 18000");
+            this.add("bronze_look_night", 40, "time set 18000");
             this.add(null, 2, "time set 6000");
         }
         // One move at a time, seen from the front and from the side.
@@ -1430,7 +1430,7 @@ public final class Shots {
             // The sound on its way to them, and what happens when one of them hits another.
             this.wipe();
             this.add(null, 5, clean, "tp @s -0.6 64 -5 0 2", "time set 18000");
-            this.add(null, 5, "summon iron_golem 9 63 0.5 " + foe.formatted(90), "summon husk 0 63 0.5 {Silent:1b,Rotation:[180f,0f],attributes:[{id:\"minecraft:generic.movement_speed\",base:0}]}", "summon creeper 2 63 0.5 {Silent:1b,Rotation:[180f,0f],attributes:[{id:\"minecraft:generic.movement_speed\",base:0}]}", "summon the_brine:bronze_blaze -4.5 63.5 1 {Rotation:[-90f,0f]}");
+            this.add(null, 5, "summon iron_golem 9 63 0.5 " + foe.formatted(90), "summon husk 0 63 0.5 {Silent:1b,Rotation:[180f,0f],Attributes:[{Name:\"minecraft:generic.movement_speed\",Base:0}]}", "summon creeper 2 63 0.5 {Silent:1b,Rotation:[180f,0f],Attributes:[{Name:\"minecraft:generic.movement_speed\",Base:0}]}", "summon the_brine:bronze_blaze -4.5 63.5 1 {Rotation:[-90f,0f]}");
             for (int i = 0; i < 60; i++) {
                 int shot = i;
                 this.add("bronze_flash_%03d".formatted(i), 1, level -> {
@@ -1459,7 +1459,7 @@ public final class Shots {
 
     /** What only those of copper do. */
     private void planCopper(java.util.function.Predicate<String> has) {
-        String turned = "{NoAI:1b,Rotation:[%sf,0f]}", foe = "{NoAI:1b,Silent:1b,Rotation:[90f,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900}]}";
+        String turned = "{NoAI:1b,Rotation:[%sf,0f]}", foe = "{NoAI:1b,Silent:1b,Rotation:[90f,0f],Health:900f,Attributes:[{Name:\"minecraft:generic.max_health\",Base:900}]}";
         String clean = "fill -16 63 -16 16 66 8 air replace fire";
         if (has.test("copper_stages")) {
             this.wipe();
@@ -1501,7 +1501,7 @@ public final class Shots {
             String[] facing = {"north", "east", "south", "west"};
             for (int i = 0; i < 4; i++) for (boolean blaze : new boolean[]{false, true}) blocks.add("setblock %d 63 %d the_brine:oxidized_copper_pile[facing=%s,blaze=%s]".formatted(2 - i * 2 + (blaze ? 1 : 0), blaze ? 2 : 0, facing[i], blaze));
             this.add("copper_piles", 15, blocks.toArray(String[]::new));
-String shown = "summon item_display %s 64.6 0.5 {item:{id:\"the_brine:%s\",count:1},item_display:\"%s\",Rotation:[180f,0f]}";
+String shown = "summon item_display %s 64.6 0.5 {item:{id:\"the_brine:%s\",Count:1b},item_display:\"%s\",Rotation:[180f,0f]}";
             this.add("copper_pile_item", 15, shown.formatted(2.5, "oxidized_copper_pile", "gui"), shown.formatted(1.2, "oxidized_copper_pile", "ground"), shown.formatted(0, "copper_flicker_spawn_egg", "gui"), shown.formatted(-1.3, "copper_blaze_spawn_egg", "gui"));
             this.add(null, 3, "kill @e[type=item_display]", "fill -8 63 -2 8 63 4 air");
         }
@@ -1557,7 +1557,7 @@ String shown = "summon item_display %s 64.6 0.5 {item:{id:\"the_brine:%s\",count
         this.wipe();
         this.add(null, 4, "fill -16 63 -16 16 66 8 air replace fire", "tp @s " + camera);
         this.add(null, 4, "summon the_brine:%s %s 63.1 0.5 {Rotation:[-90f,0f]}".formatted(mob, x),
-                "summon iron_golem %s 63 0.5 {NoAI:1b,Silent:1b,Rotation:[90f,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900}]}".formatted(distance / 2));
+                "summon iron_golem %s 63 0.5 {NoAI:1b,Silent:1b,Rotation:[90f,0f],Health:900f,Attributes:[{Name:\"minecraft:generic.max_health\",Base:900}]}".formatted(distance / 2));
         this.add(null, before, level -> level.getAllEntities().forEach(entity -> {
             if (entity instanceof net.minecraft.world.entity.Mob fighter && entity instanceof io.github.ashrielv.thebrine.metal.MetalMob) fighter.setTarget(golem(level));
         }));

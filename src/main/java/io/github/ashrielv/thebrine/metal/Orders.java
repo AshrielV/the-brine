@@ -1,10 +1,9 @@
 package io.github.ashrielv.thebrine.metal;
 
-import net.minecraftforge.eventbus.api.EventPriority;
-import io.github.ashrielv.thebrine.data.Blows;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.data.Blows;
 import io.github.ashrielv.thebrine.pet.Bond;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerLevel;
@@ -14,9 +13,10 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
-import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.IEventBus;
 
 /**
  * On a mob that a bronze blaze commands. A flame burns above its head, and it cannot be hurt by others with such a flame.

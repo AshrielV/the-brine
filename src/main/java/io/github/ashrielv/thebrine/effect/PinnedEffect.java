@@ -1,9 +1,6 @@
 package io.github.ashrielv.thebrine.effect;
 
 import io.github.ashrielv.thebrine.Content;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.common.ForgeMod;
 import io.github.ashrielv.thebrine.data.Game;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -11,6 +8,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.ForgeMod;
+import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
 
 /** Nailed to a wall: cannot walk, jump or fall. Clients also ignore the movement keys, see TheBrineClient. */
 public class PinnedEffect extends MobEffect {

@@ -1,7 +1,7 @@
 package io.github.ashrielv.thebrine.metal;
 
-import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.data.Game;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;

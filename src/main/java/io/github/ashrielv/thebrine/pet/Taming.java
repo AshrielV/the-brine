@@ -1,8 +1,7 @@
 package io.github.ashrielv.thebrine.pet;
 
-import net.minecraftforge.eventbus.api.EventPriority;
-import io.github.ashrielv.thebrine.data.Blows;
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.data.Blows;
 import io.github.ashrielv.thebrine.entity.Flicker;
 import io.github.ashrielv.thebrine.kindle.Kindle;
 import io.github.ashrielv.thebrine.metal.BoneBlaze;
@@ -30,11 +29,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SpawnEggItem;
-import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.IEventBus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;

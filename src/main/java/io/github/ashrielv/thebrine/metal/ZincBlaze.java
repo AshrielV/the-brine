@@ -1,9 +1,7 @@
 package io.github.ashrielv.thebrine.metal;
 
-import net.minecraftforge.common.ForgeMod;
-import net.minecraft.util.RandomSource;
-import io.github.ashrielv.thebrine.data.Deflection;
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.data.Deflection;
 import io.github.ashrielv.thebrine.pet.Bond;
 import io.github.ashrielv.thebrine.pet.FollowOwnerGoal;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
@@ -18,13 +16,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ShulkerBullet;
@@ -32,8 +31,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.common.ForgeMod;
 import net.minecraftforge.event.entity.ProjectileImpactEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
 import org.jetbrains.annotations.Nullable;
 
 /**

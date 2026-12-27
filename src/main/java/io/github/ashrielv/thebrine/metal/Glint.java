@@ -1,12 +1,12 @@
 package io.github.ashrielv.thebrine.metal;
 
-import net.minecraft.network.FriendlyByteBuf;
-import io.github.ashrielv.thebrine.data.CodecParticle;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.data.CodecParticle;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
+import net.minecraft.network.FriendlyByteBuf;
 
 /** A particle in two colors: it starts out as hot as {@code core} and fades to {@code color}. */
 public record Glint(ParticleType<Glint> type, int color, int core, float size) implements ParticleOptions {

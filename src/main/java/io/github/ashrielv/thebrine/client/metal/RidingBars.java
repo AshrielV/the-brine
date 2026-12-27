@@ -1,8 +1,8 @@
 package io.github.ashrielv.thebrine.client.metal;
 
-import io.github.ashrielv.thebrine.client.Tint;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ashrielv.thebrine.TheBrine;
+import io.github.ashrielv.thebrine.client.Tint;
 import io.github.ashrielv.thebrine.metal.ZincFlicker;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.LocalPlayer;

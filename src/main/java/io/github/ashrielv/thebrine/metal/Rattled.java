@@ -1,7 +1,7 @@
 package io.github.ashrielv.thebrine.metal;
 
-import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.ashrielv.thebrine.Content;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;

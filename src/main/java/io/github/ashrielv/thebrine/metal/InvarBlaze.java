@@ -25,7 +25,6 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -34,6 +33,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import javax.annotation.Nullable;
 
 /** A smith. It makes forgelings in a cage of its own rods, lets those fight for it, and turns them into Flickers wherever it finds something molten. */
 public class InvarBlaze extends MetalBlaze implements Lifter {

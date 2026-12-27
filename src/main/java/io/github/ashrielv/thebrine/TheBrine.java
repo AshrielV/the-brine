@@ -1,17 +1,12 @@
 package io.github.ashrielv.thebrine;
 
-import io.github.ashrielv.thebrine.effect.PinnedEffect;
-import io.github.ashrielv.thebrine.data.Game;
-import io.github.ashrielv.thebrine.data.Deflection;
-import io.github.ashrielv.thebrine.data.Blows;
-import net.minecraft.world.entity.SpawnPlacements;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.loading.FMLEnvironment;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
-import net.minecraftforge.fml.ModLoadingContext;
 import io.github.ashrielv.thebrine.client.TheBrineClient;
 import io.github.ashrielv.thebrine.data.Attached;
+import io.github.ashrielv.thebrine.data.Blows;
+import io.github.ashrielv.thebrine.data.Deflection;
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.effect.BubbledEffect;
+import io.github.ashrielv.thebrine.effect.PinnedEffect;
 import io.github.ashrielv.thebrine.entity.Allegiance;
 import io.github.ashrielv.thebrine.entity.BlazeCooling;
 import io.github.ashrielv.thebrine.entity.Brine;
@@ -37,15 +32,20 @@ import io.github.ashrielv.thebrine.metal.ZincFlicker;
 import io.github.ashrielv.thebrine.pet.Taming;
 import io.github.ashrielv.thebrine.ruin.RuinGuards;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.event.entity.SpawnPlacementRegisterEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.ModLoadingContext;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.loading.FMLEnvironment;
 
 @Mod(TheBrine.MODID)
 public final class TheBrine {

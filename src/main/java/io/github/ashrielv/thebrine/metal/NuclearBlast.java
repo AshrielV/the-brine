@@ -1,7 +1,7 @@
 package io.github.ashrielv.thebrine.metal;
 
-import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.data.Game;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;

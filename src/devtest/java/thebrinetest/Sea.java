@@ -1,17 +1,16 @@
 package thebrinetest;
 
-import java.util.stream.Stream;
-import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.minecraft.network.ConnectionProtocol;
 import com.mojang.authlib.GameProfile;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.entity.Brine;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
+import net.minecraft.network.ConnectionProtocol;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -27,6 +26,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.phys.Vec3;

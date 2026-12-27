@@ -1,10 +1,10 @@
 package io.github.ashrielv.thebrine.entity.ai.flicker;
 
+import io.github.ashrielv.thebrine.Content;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.Consumer;
-import io.github.ashrielv.thebrine.Content;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;

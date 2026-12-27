@@ -18,8 +18,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-import javax.annotation.Nullable;
 import java.util.List;
+import javax.annotation.Nullable;
 
 /** Lives in a cube of force and pushes others around with that: into walls, or off cliffs. It only ever moves in straight lines. */
 public class ConstantanFlicker extends MetalFlicker {

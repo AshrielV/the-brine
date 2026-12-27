@@ -1,12 +1,12 @@
 package io.github.ashrielv.thebrine.metal;
 
-import net.minecraft.network.FriendlyByteBuf;
-import io.github.ashrielv.thebrine.data.CodecParticle;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.data.CodecParticle;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
+import net.minecraft.network.FriendlyByteBuf;
 
 /**
  * The sound of a bronze blaze on its way to somebody, as a particle.

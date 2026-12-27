@@ -1,8 +1,7 @@
 package io.github.ashrielv.thebrine.entity;
 
-import net.minecraftforge.common.util.FakePlayer;
-import io.github.ashrielv.thebrine.data.Blows;
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.data.Blows;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
@@ -16,9 +15,10 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Iterator;

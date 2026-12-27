@@ -1,15 +1,15 @@
 package io.github.ashrielv.thebrine.client.metal;
 
-import io.github.ashrielv.thebrine.client.Tint;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ashrielv.thebrine.Content;
-import io.github.ashrielv.thebrine.metal.InvarFlicker;
 import io.github.ashrielv.thebrine.TheBrine;
+import io.github.ashrielv.thebrine.client.Tint;
 import io.github.ashrielv.thebrine.entity.Flicker;
 import io.github.ashrielv.thebrine.metal.BoneBlaze;
 import io.github.ashrielv.thebrine.metal.ConstantanFlicker;
 import io.github.ashrielv.thebrine.metal.CopperMob;
 import io.github.ashrielv.thebrine.metal.ElectrumFlicker;
+import io.github.ashrielv.thebrine.metal.InvarFlicker;
 import io.github.ashrielv.thebrine.metal.IronFlicker;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.MetalBlaze;
@@ -40,8 +40,8 @@ import net.minecraftforge.client.event.EntityRenderersEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumMap;
-import java.util.function.BiConsumer;
 import java.util.Map;
+import java.util.function.BiConsumer;
 
 /** Draws the Flickers and blazes of all metals. Only their textures and their animations differ. */
 public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, MetalModel<T>> {

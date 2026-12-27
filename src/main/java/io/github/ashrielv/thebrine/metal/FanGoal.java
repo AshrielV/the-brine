@@ -8,9 +8,9 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
-import javax.annotation.Nullable;
 import java.util.Comparator;
 import java.util.EnumSet;
+import javax.annotation.Nullable;
 
 /** Iron ones attend to an invar blaze that makes forgelings, and fan its fire. That goes on until it has all that it can have. */
 final class FanGoal<T extends PathfinderMob & MetalMob> extends Goal {

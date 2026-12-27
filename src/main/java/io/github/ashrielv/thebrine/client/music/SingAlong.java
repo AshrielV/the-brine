@@ -13,12 +13,12 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.ConstantFloat;
 import org.lwjgl.BufferUtils;
 
-import javax.sound.sampled.AudioFormat;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import javax.sound.sampled.AudioFormat;
 
 /**
  * A brass blaze that sings along to a song: the same music once more, but in a voice of metal, and from where the blaze is.

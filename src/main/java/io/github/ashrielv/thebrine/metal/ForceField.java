@@ -1,8 +1,8 @@
 package io.github.ashrielv.thebrine.metal;
 
-import io.github.ashrielv.thebrine.data.Game;
-import io.github.ashrielv.thebrine.data.Blows;
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.data.Blows;
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -32,8 +32,8 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.IEventBus;
 import org.joml.Vector3f;
 
-import javax.annotation.Nullable;
 import java.util.function.Supplier;
+import javax.annotation.Nullable;
 
 /**
  * Pure force: one of the walls of a constantan blaze, or the cube around a constantan Flicker. Whoever is up against its master cannot get

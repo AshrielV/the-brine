@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.0 for Minecraft 1.20.1
+
+- First version for Minecraft 1.20.1, on Forge. It has everything that 1.5.0 for Minecraft 1.21.1 has, and works with Embers Rekindled, Alex's Caves, Create: Vintage, Create Crafts & Additions, Legendary Survival Overhaul and Soul Fire'd.
+- Tags are the ones of Forge: `forge:molten_<metal>` for fluids and `forge:rods/<metal>` for rods.
+- There are no breezes in this version of the game, so nothing runs from Aluminum Blazes.
+- Some sounds of the metal ones are made from other sounds of the game, because this version does not have the original ones yet.
+
+The rest of this list is the one of the versions for Minecraft 1.21.1.
+
 ## 1.5.0
 
 - Tin Flickers and Tin Blazes, from molten tin. They throw their rods, which roll back to them on their own, and fall to pieces instead of dying as long as they have more than one rod.

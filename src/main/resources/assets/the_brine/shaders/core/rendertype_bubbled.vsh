@@ -30,12 +30,14 @@ out vec2 texCoord0;
 out vec4 normal;
 
 void main() {
+    // The positions are already turned towards the camera, but the ripples belong to the world.
+    vec3 at = IViewRotMat * Position;
     float animation = GameTime * 3000.0;
-    float xs = cos(Position.x * 3 + animation + 0.5);
-    float ys = sin(Position.y * 3 + animation);
-    float zs = cos(Position.z * 3 + animation - 0.5);
-    gl_Position = ProjMat * ModelViewMat * (vec4(Position, 1) + vec4(xs * 0.05, ys * 0.05, zs * 0.05, 0));
-    vertexDistance = fog_distance(Position, FogShape);
+    float xs = cos(at.x * 3 + animation + 0.5);
+    float ys = sin(at.y * 3 + animation);
+    float zs = cos(at.z * 3 + animation - 0.5);
+    gl_Position = ProjMat * ModelViewMat * vec4(Position + transpose(IViewRotMat) * vec3(xs, ys, zs) * 0.05, 1.0);
+    vertexDistance = fog_distance(ModelViewMat, at, FogShape);
     vertexColor = minecraft_mix_light(Light0_Direction, Light1_Direction, Normal, Color);
     lightMapColor = texelFetch(Sampler2, UV2 / 16, 0);
     overlayColor = texelFetch(Sampler1, UV1, 0);

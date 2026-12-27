@@ -8,9 +8,9 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.ProjectileImpactEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 
-import javax.annotation.Nullable;
 import java.util.Map;
 import java.util.WeakHashMap;
+import javax.annotation.Nullable;
 
 /** Where a shot goes on to when somebody has beaten it aside. */
 @FunctionalInterface

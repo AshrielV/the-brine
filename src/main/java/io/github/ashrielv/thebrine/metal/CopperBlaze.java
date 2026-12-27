@@ -1,7 +1,7 @@
 package io.github.ashrielv.thebrine.metal;
 
-import io.github.ashrielv.thebrine.data.Blows;
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.data.Blows;
 import io.github.ashrielv.thebrine.pet.Bond;
 import io.github.ashrielv.thebrine.pet.FollowOwnerGoal;
 import io.github.ashrielv.thebrine.pet.GuardOwnerGoal;

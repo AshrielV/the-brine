@@ -1,6 +1,6 @@
 # The Brine
 
-Elementals of water and fire for Minecraft 1.21.1 on NeoForge.
+Elementals of water and fire for Minecraft 1.20.1 on Forge. The version for 1.21.1 on NeoForge is on the [main branch](https://github.com/AshrielV/the-brine/tree/main).
 
 - The **Brine** is a water elemental. Some wander the ocean and fight guardians at your side. Others guard ocean ruins from you.
 - The **[Flicker](#flickers)** is a blaze that has nearly burnt out. It sits in lava pools of the Overworld, and you can tame it and raise it into a blaze. With a mod that adds molten metals there are [18 more kinds](#metal-flickers-and-blazes) of both.
@@ -10,7 +10,7 @@ Elementals of water and fire for Minecraft 1.21.1 on NeoForge.
 
 The Brine is the one from [Kiwi's Elementals](https://www.curseforge.com/minecraft/mc-mods/kiwis-elementals) by JustaKiwii with new behavior. The model, textures and sounds are used with their permission. It fights like the Deep One Mage from [Alex's Caves](https://www.curseforge.com/minecraft/mc-mods/alexs-caves) by AlexModGuy. You need neither of those mods.
 
-Requires Minecraft 1.21.1, NeoForge 21.1.219 or newer, and [GeckoLib](https://www.curseforge.com/minecraft/mc-mods/geckolib) 4.7.5 or newer.
+Requires Minecraft 1.20.1, Forge 47.3.0 or newer, and [GeckoLib](https://www.curseforge.com/minecraft/mc-mods/geckolib) 4.7.5 or newer.
 
 ## Wandering Brines
 
@@ -115,7 +115,7 @@ As soon as a kindle sees lava or molten metal within 16 blocks, it drops everyth
 
 ![The Flickers and blazes of lead, platinum, gold, iron, dawnstone, silver, copper, tin, zinc, aluminum, electrum, nickel, bronze, brass, constantan, invar, mithril and uranium](docs/metals.png)
 
-These need a mod with molten metals. [Embers Re-Ignited](https://www.curseforge.com/minecraft/mc-mods/embers-re-ignited) has all of them, but any other mod does as well if its fluids have the usual tags, such as `#c:molten_copper`. Without molten metal, they only come from spawn eggs.
+These need a mod with molten metals. [Embers Rekindled](https://www.curseforge.com/minecraft/mc-mods/embers-rekindled) has all of them, but any other mod does as well if its fluids have the usual tags, such as `#forge:molten_copper`. Without molten metal, they only come from spawn eggs.
 
 - **Flicker:** let any Flicker bathe in a molten metal for 3 seconds. It takes on that metal and stays yours if you had tamed it.
 - **Blaze:** feed your Flicker 10 buckets of the same molten metal. It does not matter whether it has bathed before. A bucket of another metal, or of lava, starts the count anew.
@@ -240,8 +240,6 @@ Bosses, wardens, elder guardians, shulkers, and mobs that are too big for the ca
 **It rams you.** It pulls itself together until the fire shoots out of it, and dives. Whoever it hits flies about 5 blocks up, and nobody knows in which direction.
 
 **Shots bend away from it.** They need some distance for that, so shoot from close by, or use a sword. Those of its owner fly straight.
-
-**Breezes are afraid of it.** They forget about you and get away from it as soon as it is within 14 blocks.
 
 ### Electrum
 
@@ -398,9 +396,9 @@ Do you get a headache from flashing lights? Turn on "Hide Lightning Flashes" in 
 
 ### Drops
 
-If any mod adds a rod of their metal, they drop that instead of Flickering Rods and blaze rods. They go by the common tag `c:rods/<metal>`, such as `c:rods/nickel`, so it does not matter which mod it is. If several mods have one, it is always the first one in the tag. Without any, they drop their usual rods.
+If any mod adds a rod of their metal, they drop that instead of Flickering Rods and blaze rods. They go by the common tag `forge:rods/<metal>`, such as `forge:rods/nickel`, so it does not matter which mod it is. If several mods have one, it is always the first one in the tag. Without any, they drop their usual rods.
 
-For example, [Create Vintage](https://modrinth.com/mod/create-vintage-unofficial-port) has rods of lead, silver, tin, zinc, nickel, bronze, constantan, invar and uranium, and [Create Crafts & Additions](https://modrinth.com/mod/createaddition) has those of iron, gold, copper, electrum and brass.
+For example, [Create: Vintage](https://modrinth.com/mod/create-vintage-unofficial-port) has rods of lead, silver, tin, zinc, nickel, bronze, constantan, invar and uranium, and [Create Crafts & Additions](https://modrinth.com/mod/createaddition) has those of iron, gold, copper, electrum and brass.
 
 Data packs can use the same kind of drop: the loot table entry `the_brine:first_of_tag` gives the first item of the tag in `name`, and lets the next entry of a `minecraft:alternatives` have its turn if the tag is empty.
 
@@ -430,11 +428,11 @@ With a data pack you can change these tags:
 - `#the_brine:keeps_radiation_out` (items): armor against those waves. Each piece keeps off a quarter.
 - `#the_brine:survives_meltdowns` (blocks): what a meltdown does not destroy, such as obsidian, and everything in `#alexscaves:nuke_proof`. Alex's Caves only goes by its own tag.
 
-To change what they drop, override the files in `data/the_brine/loot_table/entities`.
+To change what they drop, override the files in `data/the_brine/loot_tables/entities`.
 
 ## Building
 
-`./gradlew build` writes the jar to `build/libs`. `./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests runMetalmoreTests runFluidsTests runPetsTests runCopperTests runTinTests runZincTests runAluminumTests runElectrumTests runNickelTests runBronzeTests runBrassTests runConstantanTests runInvarTests runMithrilTests runUraniumTests` checks behavior, world generation and spawning on test servers. `./gradlew runAlexscavesTests` checks the game with Alex's Caves, once that mod and Citadel are in `run/alexscaves-tests/mods`, and `./gradlew runSurvivalTests` the one with Legendary Survival Overhaul in `run/survival-tests/mods`. `./gradlew runEmbersTests` needs Embers Re-Ignited, Create, Create Vintage, Create Crafts & Additions, and Soul Fire'd with Prometheus and Cobweb in `run/embers-tests/mods`, and `./gradlew runBeyondTests` The Beyond in `run/beyond-tests/mods`. `./gradlew runShots`, `runFlickerShots` and `runMetalShots` take screenshots in a real client. `art` has the scripts that made the animations, the textures and sounds of the Flicker, the textures of the metal ones, the pile and the bonk of the copper ones, and the sounds of the other metal ones.
+`./gradlew build` writes the jar to `build/libs`. `./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests runMetalmoreTests runFluidsTests runPetsTests runCopperTests runTinTests runZincTests runAluminumTests runElectrumTests runNickelTests runBronzeTests runBrassTests runConstantanTests runInvarTests runMithrilTests runUraniumTests runKindleTests` checks behavior, world generation and spawning on test servers. `./gradlew runAlexscavesTests` checks the game with Alex's Caves, once that mod and Citadel are in `run/alexscaves-tests/mods`, and `./gradlew runSurvivalTests` the one with Legendary Survival Overhaul in `run/survival-tests/mods`. `./gradlew runEmbersTests` needs Embers Rekindled, Create, Create: Vintage, Create Crafts & Additions, and Soul Fire'd with Cobweb in `run/embers-tests/mods`. These runs use the names of the development environment, so the mods have to be translated first, and those inside of other mods have to lie next to them. `./gradlew runShots`, `runFlickerShots` and `runMetalShots` take screenshots in a real client. `art` has the scripts that made the animations, the textures and sounds of the Flicker, the textures of the metal ones, the pile and the bonk of the copper ones, and the sounds of the other metal ones.
 
 ## Credits and license
 
@@ -442,7 +440,7 @@ To change what they drop, override the files in `data/the_brine/loot_table/entit
 - Combat, water bolt, wave and bubble, with their textures and sounds: AlexModGuy, from Alex's Caves. The ported files say so at the top.
 - The lists of what is magnetic, and the tethers after the ones of its Galena Gauntlet: AlexModGuy, from Alex's Caves.
 - Embers: from [Dry Twigs](https://github.com/AshrielV/dry-twigs) by AshrielV, with their sounds.
-- The molten metals, and the shots, rays and fireballs of the dawnstone ones: from Embers Re-Ignited (MIT). The mod uses them if it is installed and does not contain any of it.
+- The molten metals, and the shots, rays and fireballs of the dawnstone ones: from Embers Rekindled (MIT). The mod uses them if it is installed and does not contain any of it.
 - The soul fire of the bone blazes: from Soul Fire'd by Crystal Nest. The mod uses it if it is installed and does not contain any of it.
 - How the lightning of the electrum ones wanders: from [Kismet Lite](https://github.com/AshrielV/kismet-lite), and before that from Kismet by Scouter456 and Crydigo ([MIT](licenses/kismet.txt)).
 - Sounds of the Flicker: made from two CC0 recordings, [Fire Staff Sound Effects](https://opengameart.org/content/fire-staff-sound-effects) by LEGIT Audio and [Torch 3](https://freesound.org/s/848457) by lfyaudio.

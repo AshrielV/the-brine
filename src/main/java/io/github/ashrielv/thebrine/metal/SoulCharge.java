@@ -1,10 +1,10 @@
 package io.github.ashrielv.thebrine.metal;
 
-import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.compat.SoulFire;
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.pet.Bond;
-import javax.annotation.Nullable;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -12,6 +12,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -22,6 +23,9 @@ public class SoulCharge extends AbstractHurtingProjectile {
     static final double PACE = 1.5;
     private static final float DAMAGE = 4;
     private static final int BURN = 4, LIFE = 60;
+
+    /** The game insists on something here, and nothing comes from a block of air. */
+    private static final ParticleOptions NO_TRAIL = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.AIR.defaultBlockState());
 
     public SoulCharge(EntityType<? extends SoulCharge> type, Level level) {
         super(type, level);
@@ -81,10 +85,9 @@ public class SoulCharge extends AbstractHurtingProjectile {
         return 1;
     }
 
-    @Nullable
     @Override
     protected ParticleOptions getTrailParticle() {
-        return null;
+        return NO_TRAIL;
     }
 
     @Override

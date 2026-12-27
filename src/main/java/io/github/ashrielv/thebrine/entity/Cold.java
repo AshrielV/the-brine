@@ -1,7 +1,7 @@
 package io.github.ashrielv.thebrine.entity;
 
-import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.compat.Climate;
+import io.github.ashrielv.thebrine.metal.Metal;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;

@@ -1,13 +1,11 @@
 package io.github.ashrielv.thebrine.mixin;
 
-import org.spongepowered.asm.mixin.Unique;
-import org.jetbrains.annotations.Nullable;
-import net.minecraft.nbt.CompoundTag;
-import io.github.ashrielv.thebrine.data.Attached;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import io.github.ashrielv.thebrine.data.Attached;
 import io.github.ashrielv.thebrine.metal.Drench;
 import io.github.ashrielv.thebrine.metal.ForceField;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
@@ -15,8 +13,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraftforge.fluids.FluidType;
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;

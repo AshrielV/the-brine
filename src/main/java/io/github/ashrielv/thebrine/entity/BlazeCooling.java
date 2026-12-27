@@ -7,8 +7,8 @@ import io.github.ashrielv.thebrine.pet.Taming;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Blaze;
-import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
 
 /** Away from the heat of the Nether a wild blaze burns down to a Flicker, just as a piglin turns into a zombie there. */
 public final class BlazeCooling {

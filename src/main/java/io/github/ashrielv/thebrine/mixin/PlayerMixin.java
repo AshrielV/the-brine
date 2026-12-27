@@ -1,16 +1,16 @@
 package io.github.ashrielv.thebrine.mixin;
 
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.damagesource.DamageSource;
-import io.github.ashrielv.thebrine.data.Blows;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import io.github.ashrielv.thebrine.data.Blows;
 import io.github.ashrielv.thebrine.metal.ForceField;
-import io.github.ashrielv.thebrine.metal.Rattled;
 import io.github.ashrielv.thebrine.metal.MithrilBlaze;
+import io.github.ashrielv.thebrine.metal.Rattled;
 import io.github.ashrielv.thebrine.metal.ZincBlaze;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

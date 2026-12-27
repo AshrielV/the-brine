@@ -7,8 +7,8 @@ import io.github.ashrielv.thebrine.entity.Flicker;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
 
 /**
  * On a Flicker that an invar blaze is just making of a forgeling. It rises out of what is molten into the bars that hang in the air there,

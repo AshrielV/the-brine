@@ -1,8 +1,8 @@
 package io.github.ashrielv.thebrine.client.kindle;
 
-import io.github.ashrielv.thebrine.client.Tint;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ashrielv.thebrine.TheBrine;
+import io.github.ashrielv.thebrine.client.Tint;
 import io.github.ashrielv.thebrine.client.metal.Ease;
 import io.github.ashrielv.thebrine.kindle.Scorchling;
 import net.minecraft.client.model.HierarchicalModel;

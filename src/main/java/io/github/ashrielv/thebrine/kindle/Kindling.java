@@ -22,8 +22,8 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.ForgeEventFactory;
 
-import javax.annotation.Nullable;
 import java.util.Optional;
+import javax.annotation.Nullable;
 
 /** How a lump of coal becomes a kindle, and a kindle a Flicker, and what all of them can do in lava. */
 public final class Kindling {

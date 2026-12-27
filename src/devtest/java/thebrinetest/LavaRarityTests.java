@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
@@ -63,9 +64,10 @@ public final class LavaRarityTests {
                 players.get(i).doTick();
                 level.getChunkSource().move(players.get(i));
             }
-            // The first seconds go into generating the land.
-            if (++ticks[0] < 200) return;
-            if (ticks[0] == 200) {
+            // First the land has to be there, which takes longer on a busy computer.
+            if (start[0] == 0 && !places.stream().allMatch(pos -> isThere(level, new ChunkPos(BlockPos.containing(pos))))) return;
+            ticks[0]++;
+            if (start[0] == 0) {
                 Config.FLICKER_CAVE_RARITY.set(1);
                 Config.FLICKER_SURFACE_RARITY.set(1);
                 Config.SCORCHLING_RARITY.set(1);
@@ -103,7 +105,7 @@ public final class LavaRarityTests {
             Config.FLICKER_CAVE_RARITY.set(cave);
             Config.FLICKER_SURFACE_RARITY.set(surface);
             Config.SCORCHLING_RARITY.set(scorchling);
-            double minutes = (ticks[0] - 200) / 1200.0;
+            double minutes = ticks[0] / 1200.0;
             DevTest.LOG.info("LAVARITY in {} minutes: {} in open lakes, {} in caves. With rarities of {} and {} that is one every {} minutes for an open lake, and every {} minutes for a player in caves, or every {} minutes within 48 blocks",
                     "%.1f".formatted(minutes), spawned[0], spawned[1], surface, cave, "%.1f".formatted(minutes * 8 * surface / spawned[0]), "%.1f".formatted(minutes * 2 * cave / spawned[1]), "%.1f".formatted(minutes * 2 * cave / spawned[2]));
             DevTest.LOG.info("LAVARITY scorchlings: {}, and {} within 48 blocks. With a rarity of {} that is one every {} minutes, or every {} minutes within 48 blocks",
@@ -114,5 +116,9 @@ public final class LavaRarityTests {
             level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
             helper.succeed();
         });
+    }
+
+    private static boolean isThere(ServerLevel level, ChunkPos middle) {
+        return ChunkPos.rangeClosed(middle, 7).allMatch(chunk -> level.getChunkSource().getChunkNow(chunk.x, chunk.z) != null);
     }
 }

@@ -1,8 +1,8 @@
 package thebrinetest;
 
-import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Config;
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.entity.Brine;
 import io.github.ashrielv.thebrine.entity.Brine.Move;
 import io.github.ashrielv.thebrine.entity.WaterBolt;

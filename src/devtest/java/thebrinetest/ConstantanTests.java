@@ -1,7 +1,7 @@
 package thebrinetest;
 
-import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.data.Game;
 import io.github.ashrielv.thebrine.metal.ConstantanBlaze;
 import io.github.ashrielv.thebrine.metal.ConstantanFlicker;
 import io.github.ashrielv.thebrine.metal.ForceField;
@@ -82,7 +82,7 @@ public final class ConstantanTests {
     public static void straightLines(GameTestHelper helper) {
         Sea sea = new Sea(helper, 0);
         sea.yard(SIZE, 60, 60, 0, 0);
-        stone(sea, 0, 0, -7, 0, 3, 7);
+        stone(sea, 0, 0, -5, 0, 3, 5);
         ConstantanFlicker flicker = flicker(sea, Metal.CONSTANTAN, 6, 0);
         flicker.goalSelector.removeAllGoals(goal -> true);
         Vec3 goal = sea.origin.add(-6, YARD, 0);

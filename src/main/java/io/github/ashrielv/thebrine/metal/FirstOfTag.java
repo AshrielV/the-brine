@@ -1,15 +1,15 @@
 package io.github.ashrielv.thebrine.metal;
 
-import net.minecraft.util.GsonHelper;
-import net.minecraft.resources.ResourceLocation;
 import com.google.gson.JsonDeserializationContext;
-import com.google.gson.JsonSerializationContext;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonSerializationContext;
 import io.github.ashrielv.thebrine.Content;
 import java.util.function.Consumer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.GsonHelper;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
