@@ -876,7 +876,7 @@ public final class Shots {
             String name = "attune_" + metal.getSerializedName() + (blaze ? "_blaze" : "_flicker");
             if (!has.test(name) && !has.test(blaze ? "attune_blazes" : "attune_flickers") || metal == invar && !blaze) continue;
             this.wipe();
-            this.add(null, 5, clean, floor, "time set 6000", blaze ? "tp @s 2.6 63.9 -2.6 45 6" : "tp @s 2.1 63.6 -2.1 45 14");
+            this.add(null, 5, clean, floor, "time set 6000", blaze ? "tp @s 3 63.9 -3.2 42 20" : "tp @s 2.4 63.3 -2.7 42 24");
             this.add(null, 1, level -> InvarTests.call(io.github.ashrielv.thebrine.metal.InvarRune.class, "carve", level, new BlockPos(0, 63, -2), net.minecraft.core.Direction.UP, 3, null));
             this.add(null, 12, "summon the_brine:%s_%s 0.5 63 0.5 {Rotation:[180f,0f],PersistenceRequired:1b,attributes:[{id:\"minecraft:generic.movement_speed\",base:0}]}".formatted(metal.getSerializedName(), blaze ? "blaze" : "flicker"));
             for (int i = 0; i < 26; i++) this.add("%s_%03d".formatted(name, i), 2, level -> {
@@ -957,13 +957,116 @@ public final class Shots {
         }
         if (has.test("alloy_tandem")) {
             this.wipe();
-            this.add(null, 5, clean, floor, "time set 6000", "tp @s 0.5 64.6 -5 0 12");
+            this.add(null, 5, clean, floor, "time set 6000", "tp @s 0.5 63.4 -3.4 0 8");
             this.add(null, 5, "summon the_brine:electrum_flicker 2.5 63 0.5 {Rotation:[180f,0f]," + still, "summon the_brine:silver_flicker -1.5 63 0.5 {Rotation:[180f,0f]," + still);
             for (int i = 0; i < 40; i++) {
                 int shot = i;
                 this.add("alloy_tandem_%03d".formatted(i), 3, level -> {
                     if (shot == 14) InvarTests.call(metalMob(level, silver, false), "startle");
                 });
+            }
+        }
+        var bronze = io.github.ashrielv.thebrine.metal.Metal.BRONZE;
+        var brass = io.github.ashrielv.thebrine.metal.Metal.BRASS;
+        var copper = io.github.ashrielv.thebrine.metal.Metal.COPPER;
+        String foe = "{NoAI:1b,Silent:1b,Rotation:[90f,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900}]}", dressed = ",attributes:[{id:\"minecraft:generic.max_health\",base:300}],Health:300f}";
+        if (has.test("constantan_plunge")) {
+            this.wipe();
+            this.add(null, 5, "fill -16 63 -16 16 80 8 air", floor, "time set 6000", "tp @s 0.5 65.4 -8 0 2");
+            this.add(null, 5, "summon husk -2.5 63 0.5 {PersistenceRequired:1b,Silent:1b,Rotation:[-90f,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900},{id:\"minecraft:generic.movement_speed\",base:0}]}", "summon the_brine:constantan_flicker 5 63 0.5 {Rotation:[90f,0f],PersistenceRequired:1b}");
+            for (int i = 0; i < 120; i++) this.add("constantan_plunge_%03d".formatted(i), 2, level -> metalMob(level, constantan, false).setTarget(level.getEntities(EntityType.HUSK, mob -> true).getFirst()));
+        }
+        if (has.test("alloy_spikes")) {
+            this.wipe();
+            this.add(null, 5, clean, floor, "time set 6000", "tp @s 0.5 65.4 -8.5 0 16");
+            this.add(null, 20, "summon the_brine:electrum_blaze -5 63.6 1.5 {Rotation:[-90f,0f],PersistenceRequired:1b}", "summon the_brine:silver_flicker -5 63 3.5 {Rotation:[-90f,0f]," + still, "summon iron_golem 4 63 0.5 " + foe);
+            for (int i = 0; i < 90; i++) this.add("alloy_spikes_%03d".formatted(i), 2, level -> {
+                metalMob(level, electrum, true).setTarget(golem(level));
+                metalMob(level, silver, false).setTarget(null);
+            });
+        }
+        if (has.test("alloy_trance")) {
+            this.wipe();
+            this.add(null, 5, clean, floor, "time set 18000", "tp @s 0.5 66.6 -10.5 0 16");
+            this.add(null, 5, "summon the_brine:bronze_blaze 0.5 65 3 {Rotation:[180f,0f],PersistenceRequired:1b}", "summon the_brine:tin_blaze -4 63.4 0 {Rotation:[180f,0f],PersistenceRequired:1b}", "summon the_brine:tin_blaze 0.5 63.4 -2.5 {Rotation:[180f,0f],PersistenceRequired:1b}",
+                    "summon the_brine:tin_flicker 5 63 0 {Rotation:[180f,0f],PersistenceRequired:1b}", "summon iron_golem 0.5 63 -15 " + foe);
+            for (int i = 0; i < 130; i++) this.add("alloy_trance_%03d".formatted(i), 3, level -> metalMob(level, bronze, true).setTarget(golem(level)));
+        }
+        if (has.test("alloy_crosses")) {
+            this.wipe();
+            this.add(null, 5, clean, floor, "time set 6000", "tp @s 0.2 63.2 -2.7 0 10");
+            this.add(null, 5, "summon the_brine:bronze_flicker 0.8 63 0.5 {Rotation:[180f,0f]," + still, "summon the_brine:tin_flicker -1.6 63 1.6 {Rotation:[180f,0f]," + still, "summon the_brine:tin_flicker 3 63 2 {Rotation:[180f,0f]," + still);
+            for (int i = 0; i < 40; i++) this.add("alloy_crosses_give_%03d".formatted(i), 3);
+            this.add(null, 5, "kill @e[type=the_brine:tin_flicker]", "attribute @e[type=the_brine:bronze_flicker,limit=1] minecraft:generic.movement_speed base set 0.25", "attribute @e[type=the_brine:bronze_flicker,limit=1] minecraft:generic.max_health base set 300", "data merge entity @e[type=the_brine:bronze_flicker,limit=1] {Health:300f}", "tp @e[type=the_brine:bronze_flicker] 0.5 63 0.5 -90 0", "summon iron_golem 4.5 63 0.5 " + foe, "tp @s 2.2 64 -3.4 0 12");
+            for (int i = 0; i < 110; i++) {
+                int shot = i;
+                this.add("alloy_crosses_fight_%03d".formatted(i), 2, level -> {
+                    var flicker = metalMob(level, bronze, false);
+                    flicker.setTarget(golem(level));
+                    // Somebody keeps hitting it, until one of them breaks.
+                    if (shot > 20 && shot % 14 == 0) {
+                        flicker.invulnerableTime = 0;
+                        flicker.hurt(level.damageSources().mobAttack(golem(level)), 5);
+                    }
+                });
+            }
+        }
+        if (has.test("alloy_guards")) {
+            this.wipe();
+            this.add(null, 5, clean, floor, "time set 18000", "tp @s 0.5 67 -9 0 24");
+            this.add(null, 5, "summon the_brine:bronze_blaze 0.5 65 4 {Rotation:[180f,0f],PersistenceRequired:1b" + dressed, "summon the_brine:copper_blaze -6 63.4 2 {PersistenceRequired:1b" + dressed, "summon the_brine:copper_flicker 7 63 2 {PersistenceRequired:1b" + dressed,
+                    "summon zombie -1 63 -5 {Tags:[\"foe\"],PersistenceRequired:1b,Silent:1b" + dressed);
+            for (int i = 0; i < 70; i++) this.add("alloy_guards_%03d".formatted(i), 3, level -> {
+                var husk = level.getEntities(EntityType.ZOMBIE, mob -> true).getFirst();
+                var blaze = metalMob(level, bronze, true);
+                bind(level, husk);
+                husk.setTarget(blaze);
+            });
+        }
+        if (has.test("alloy_surround")) {
+            this.wipe();
+            this.add(null, 5, clean, floor, "time set 6000", "tp @s 0.5 71 -6 0 50");
+            this.add(null, 5, "summon the_brine:bronze_flicker 7 63 0.5 {Rotation:[90f,0f],PersistenceRequired:1b" + dressed, "summon iron_golem 0.5 63 0.5 " + foe);
+            for (int i = 0; i < 4; i++) this.add(null, 1, "summon the_brine:copper_flicker 9 63 %d {Rotation:[90f,0f],PersistenceRequired:1b".formatted(-4 + i * 3) + dressed);
+            for (int i = 0; i < 60; i++) this.add("alloy_surround_%03d".formatted(i), 3, level -> metalMob(level, bronze, false).setTarget(golem(level)));
+        }
+        if (has.test("alloy_trumpet")) for (boolean blaze : new boolean[]{false, true}) {
+            this.wipe();
+            this.add(null, 5, clean, floor, "time set 6000", "tp @s 0.5 64.2 -4.6 0 8");
+            this.add(null, 5, "summon the_brine:brass_%s 0.5 63.2 1.5 {Rotation:[180f,0f],".formatted(blaze ? "blaze" : "flicker") + still, "summon the_brine:copper_flicker 3 63 0.5 {Rotation:[90f,0f]," + still, "summon the_brine:copper_blaze -2 63.4 0.5 {Rotation:[-90f,0f]," + still,
+                    "summon pillager 0.5 63 7 {NoAI:1b}", "summon iron_golem 0.5 63 -13 " + foe);
+            for (int i = 0; i < 90; i++) this.add("alloy_trumpet_%s_%03d".formatted(blaze ? "blaze" : "flicker", i), 2, level -> {
+                level.getEntities(EntityType.PILLAGER, mob -> true).getFirst().setTarget(golem(level));
+                metalMob(level, brass, blaze).setTarget(golem(level));
+            });
+        }
+        if (has.test("alloy_thrum")) {
+            this.wipe();
+            this.add(null, 5, clean, floor, "time set 6000", "tp @s 0.5 64.4 -6 0 8");
+            this.add(null, 5, "summon the_brine:brass_blaze -4 63.4 0.5 {Rotation:[-90f,0f]," + still, "summon the_brine:copper_blaze -3 63.4 3.5 {Rotation:[-90f,0f]," + still, "summon the_brine:copper_flicker -2.2 63 -1.6 {Rotation:[-90f,0f]," + still, "summon iron_golem 5.5 63 0.5 " + foe);
+            for (int i = 0; i < 24; i++) {
+                int shot = i;
+                this.add("alloy_thrum_%03d".formatted(i), 3, level -> {
+                    var mob = metalMob(level, brass, true);
+                    mob.setTarget(golem(level));
+                    if (shot > 0) return;
+                    InvarTests.set(mob, "victim", golem(level));
+                    force((io.github.ashrielv.thebrine.metal.MetalMob) mob, io.github.ashrielv.thebrine.metal.Move.THRUM);
+                });
+            }
+        }
+        if (has.test("alloy_dash")) for (boolean blaze : new boolean[]{false, true}) {
+            this.wipe();
+            this.add(null, 5, clean, floor, "time set 6000", "tp @s 1.5 64.6 -6.5 0 10");
+            this.add(null, 4, "summon the_brine:brass_%s -4 63 0.5 {PersistenceRequired:1b,Passengers:[{id:\"the_brine:zinc_flicker\",PersistenceRequired:1b}]}".formatted(blaze ? "blaze" : "flicker"), "summon iron_golem -7 63 0.5 " + foe);
+            for (int i = 0; i < 24; i++) this.add("alloy_dash_%s_%03d".formatted(blaze ? "blaze" : "flicker", i), 1, level -> metalMob(level, brass, blaze).setTarget(golem(level)));
+        }
+        if (has.test("alloy_notes")) {
+            this.wipe();
+            this.add(null, 5, clean, floor, "time set 6000", "tp @s 0.5 64 -3.6 0 0", "summon pillager 0.5 63 0.5 {NoAI:1b,Rotation:[180f,0f]}");
+            for (int i = 0; i < 3; i++) {
+                int hits = 3 - i;
+                this.add("alloy_notes_%d".formatted(hits), 12, level -> level.getEntities(EntityType.PILLAGER, mob -> true).getFirst().setData(Content.GUARD_NOTE, new io.github.ashrielv.thebrine.metal.GuardNote(level.getGameTime(), level.getGameTime() + 1200, hits)));
             }
         }
     }
@@ -1703,11 +1806,11 @@ String shown = "summon item_display %s 64.6 0.5 {item:{id:\"the_brine:%s\",count
 
     /** Kill would leave a cloud and someone who takes a second to fall over. */
     private void wipe() {
-        this.add(null, 2, level -> {
+        for (int again = 0; again < 2; again++) this.add(null, 2, level -> {
             List<net.minecraft.world.entity.Entity> all = new ArrayList<>();
             level.getAllEntities().forEach(all::add);
             all.stream().filter(entity -> !(entity instanceof Player)).forEach(net.minecraft.world.entity.Entity::discard);
-        });
+        }, "fill -16 63 -16 16 80 16 air replace the_brine:invar_rune");
         this.add("wipe", 2);
     }
 

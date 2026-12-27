@@ -316,10 +316,13 @@ public class ForceField extends Entity {
         return this.position().add(this.corner(corner, this.entityData.get(HALF)));
     }
 
-    /** A corner on which there is nothing yet, or -1. */
+    /** A corner on which there is nothing yet, or -1. The upper ones come first. */
     int freeCorner() {
-        for (int corner = 0; corner < this.corners(); corner++) if (this.guards[corner] == null || !this.guards[corner].isBoundFor(this)) return corner;
-        return -1;
+        int best = -1;
+        for (int corner = 0; corner < this.corners(); corner++) {
+            if ((this.guards[corner] == null || !this.guards[corner].isBoundFor(this)) && (best < 0 || this.outwards(corner).y > this.outwards(best).y)) best = corner;
+        }
+        return best;
     }
 
     void reserve(LentRod rod, int corner) {

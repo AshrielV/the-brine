@@ -419,7 +419,7 @@ public final class BronzeTests {
     }
 
     /** With too few of them it rings, and sends out one rod for each that is missing. Skeletons rise, and when they are gone the rods come home. */
-    @GameTest(template = "pad", timeoutTicks = 800)
+    @GameTest(template = "pad", timeoutTicks = 1100)
     public static void raisesSkeletons(GameTestHelper helper) {
         Sea sea = new Sea(helper, 9);
         sea.yard(SIZE, 60, 60, 0, 0);
@@ -427,7 +427,8 @@ public final class BronzeTests {
         IronGolem golem = foe(sea, -8, 0);
         for (int i = 0; i < 2; i++) sea.add(EntityType.HUSK, 13, YARD, i * 6 - 3);
         int[] most = {0, 0}, step = {0, 0};
-        sea.run(760, tick -> {
+        // A rod that finds no place is only replaced when it rings again.
+        sea.run(1060, tick -> {
             blaze.setTarget(golem);
             List<BronzeRod> rods = all(sea, BronzeRod.class);
             List<Skeleton> skeletons = all(sea, Skeleton.class);

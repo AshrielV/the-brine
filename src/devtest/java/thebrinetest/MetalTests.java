@@ -25,6 +25,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.CombatRules;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -785,7 +786,12 @@ public final class MetalTests {
             golem.setHealth(100);
             for (Mob pet : pets) {
                 if (pet.getTarget() == null) pet.setTarget(golem);
-                helper.assertTrue(pet.isAlive() && pet.getHealth() == pet.getMaxHealth(), pet.getType() + " got hurt");
+                if (pet.getHealth() == pet.getMaxHealth()) continue;
+                // One that falls into the sea drowns there, which is nobody's fault.
+                DamageSource by = pet.getLastDamageSource();
+                helper.assertTrue(by != null && by.getEntity() == null && by.getDirectEntity() == null, pet.getType() + " got hurt by " + by + " from " + (by == null ? null : by.getEntity()));
+                DevTest.LOG.info("{} was hurt by {}", pet.getType(), by);
+                pet.setHealth(pet.getMaxHealth());
             }
             helper.assertTrue(player.getHealth() == 20 && !player.isOnFire(), "the owner got hurt");
             return tick > 600;

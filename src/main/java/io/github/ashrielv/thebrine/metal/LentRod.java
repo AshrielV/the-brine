@@ -8,6 +8,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
@@ -32,6 +33,8 @@ public class LentRod extends Entity {
     private static final EntityDataAccessor<Byte> SLOT = SynchedEntityData.defineId(LentRod.class, EntityDataSerializers.BYTE);
     /** How far its middle is from the corner. */
     public static final double GAP = 0.42;
+    /** How far above the ground it is if it lies on that. */
+    private static final double LIFT = 0.1;
     /** Blocks per tick at most: on its way there, and on its way back. */
     private static final double PACE = 1.05, RETURN = 1.3;
     /** Ticks after which it gives up, and after which it is back in any case. */
@@ -43,6 +46,7 @@ public class LentRod extends Entity {
     // Clients
     @Nullable
     private Vec3 sent;
+    private float lying, lyingO;
     private Vec3 pointing = new Vec3(0, 1, 0), pointingO = this.pointing;
     private int stateSince;
     private boolean fresh = true;
@@ -161,7 +165,9 @@ public class LentRod extends Entity {
             this.comeHome();
             return;
         }
-        Vec3 to = field.corner(this.corner()).add(field.outwards(this.corner()).scale(GAP)), way = to.subtract(this.center());
+        Vec3 out = field.outwards(this.corner()), flat = flat(out), to = field.corner(this.corner());
+        to = to.add(this.isOnGround(field) ? flat.scale(GAP).add(0, LIFT, 0) : out.scale(GAP));
+        Vec3 way = to.subtract(this.center());
         if (this.state() == State.LEAVING) {
             double pace = Math.min(0.3 + this.stage * 0.08, PACE);
             if (way.length() > pace + 0.15) {
@@ -173,6 +179,17 @@ public class LentRod extends Entity {
         }
         this.setDeltaMovement(way);
         this.setPos(this.position().add(way));
+    }
+
+    /** Whether there is no room for it to point down on its corner. */
+    private boolean isOnGround(ForceField field) {
+        Vec3 out = field.outwards(this.corner());
+        return out.y < 0 && !this.level().noBlockCollision(this, AABB.ofSize(field.corner(this.corner()).add(out.scale(GAP)), 0.2, 0.2, 0.2));
+    }
+
+    private static Vec3 flat(Vec3 out) {
+        Vec3 flat = new Vec3(out.x, 0, out.z);
+        return flat.lengthSqr() < 0.001 ? out : flat.normalize();
     }
 
     private void fly(Vec3 way, double pace) {
@@ -211,6 +228,8 @@ public class LentRod extends Entity {
     private void show() {
         if (this.sent != null) this.setPos(this.sent);
         ForceField field = this.isGuarding() ? this.field() : null;
+        this.lyingO = this.lying;
+        this.lying = Mth.approach(this.lying, field != null && this.isOnGround(field) ? 1 : 0, 0.25F);
         Vec3 moved = this.position().subtract(this.xo, this.yo, this.zo);
         Vec3 wanted = field != null ? this.out(field, 1) : moved.lengthSqr() > 0.001 ? moved.normalize() : this.pointing;
         this.pointingO = this.pointing;
@@ -222,7 +241,8 @@ public class LentRod extends Entity {
     }
 
     private Vec3 out(ForceField field, float partialTick) {
-        return new Vec3(field.turn(partialTick).transform(field.outwards(this.corner()).toVector3f()));
+        Vec3 out = field.outwards(this.corner());
+        return new Vec3(field.turn(partialTick).transform(out.lerp(flat(out), Mth.lerp(partialTick, this.lyingO, this.lying)).normalize().toVector3f()));
     }
 
     /** Ticks since it began to do what it is doing. */
@@ -239,7 +259,7 @@ public class LentRod extends Entity {
         Vec3 middle = new Vec3(0, this.getBbHeight() / 2, 0);
         ForceField field = this.isGuarding() ? this.field() : null;
         if (field == null) return middle;
-        Vec3 corner = field.middle(partialTick).add(field.corner(this.corner(), partialTick)).add(this.out(field, partialTick).scale(GAP));
+        Vec3 corner = field.middle(partialTick).add(field.corner(this.corner(), partialTick)).add(this.out(field, partialTick).scale(GAP)).add(0, LIFT * Mth.lerp(partialTick, this.lyingO, this.lying), 0);
         return middle.lerp(corner.subtract(this.getPosition(partialTick)), Math.min(this.stateTicks(partialTick) / 5, 1));
     }
 

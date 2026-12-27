@@ -62,8 +62,8 @@ neoForge {
                 client()
                 loadedMods = [mods.the_brine, mods.the_brine_devtest]
                 systemProperty 'the_brine.shots', run
-                gameDirectory = file([alexscavesShots: 'run/alexscaves-shots', metalShots: 'run/metal-shots'].getOrDefault(run, 'run/shots'))
-                // -Pscenes=lead,iron to look at some of them only.
+                gameDirectory = file([alexscavesShots: 'run/alexscaves-shots', metalShots: 'run/metal-shots' + providers.gradleProperty('folder').getOrElse('')].getOrDefault(run, 'run/shots'))
+                // -Pscenes=lead,iron to look at some of them only. With -Pfolder=2 or so several can run at the same time.
                 if (run in ['metalShots', 'alexscavesShots']) systemProperty 'the_brine.scenes', providers.gradleProperty('scenes').getOrElse('')
                 programArguments.addAll '--width', '1280', '--height', '720'
                 jvmArguments.addAll run == 'alexscavesShots' ? '-Xmx2000M' : '-Xmx1200M', '-XX:+UseSerialGC'

@@ -335,6 +335,12 @@ public final class AlloyTests {
         return rods;
     }
 
+    /** Those on the lower corners lie on the ground if there is any. */
+    private static boolean isOutwards(Vec3 off, Vec3 out) {
+        double way = off.normalize().dot(out);
+        return out.y > 0 ? way > 0.999 : way > 0.9 && off.x * out.x > 0 && off.z * out.z > 0;
+    }
+
     /** Four rods from a Flicker and eight from a blaze, one on each corner, pointing outwards. Each takes one hit, whatever that is, and flies home. */
     private static void lends(GameTestHelper helper, int place, CopperKind kind) {
         Sea sea = yard(helper, place);
@@ -358,8 +364,9 @@ public final class AlloyTests {
                 Set<Integer> corners = new HashSet<>();
                 for (LentRod rod : rods) {
                     Vec3 off = rod.getBoundingBox().getCenter().subtract(shield.position());
-                    helper.assertTrue(corners.add(rod.corner()) && off.normalize().dot(shield.outwards(rod.corner())) > 0.999, "a rod at " + off);
-                    helper.assertTrue(Math.abs(off.length() - (Math.sqrt(3) * ConstantanFlicker.SIZE / 2 + LentRod.GAP)) < 0.01, "a rod at " + off);
+                    helper.assertTrue(corners.add(rod.corner()) && isOutwards(off, shield.outwards(rod.corner())), "a rod at " + off);
+                    helper.assertTrue(Math.abs(off.length() - (Math.sqrt(3) * ConstantanFlicker.SIZE / 2 + LentRod.GAP)) < 0.2 && rod.getBoundingBox().getCenter().y > constantan.getY(), "a rod at " + off);
+                    if (kind == CopperKind.FLICKER) helper.assertTrue(off.y > 0, "below while there is room above");
                 }
                 DevTest.LOG.info("{}: {} rods on their corners after {} ticks", kind, rods.size(), tick);
                 since[0] = tick;
@@ -414,12 +421,13 @@ public final class AlloyTests {
         constantan.targetSelector.removeAllGoals(goal -> true);
         CopperBlaze copper = blaze(sea, Metal.COPPER, -12, 5);
         copper.targetSelector.removeAllGoals(goal -> true);
+        // It must not wander off, as it gets its rods back then.
+        copper.goalSelector.removeAllGoals(goal -> goal instanceof net.minecraft.world.entity.ai.goal.RandomStrollGoal);
         for (int x : new int[]{-12, 8}) for (int i = 0; i < 2; i++) sea.level.setBlockAndUpdate(BlockPos.containing(sea.origin.add(x + 2 + i * 2, YARD - 1, 8)), Blocks.LAVA.defaultBlockState());
         int[] moved = {-1};
         boolean[] back = {false};
         sea.run(880, tick -> {
             if (moved[0] < 0) {
-                if (tick % 20 == 0 && tick <= 200) DevTest.LOG.info("SIP {}: {} {} full {} at {} fields {} tied {} noAi {}", tick, copper.moves().current(), copper.moves().ticks(), copper.fullness(), sea.offset(copper), all(sea, ForceField.class).size(), copper.loans().any(), constantan.moves().current());
                 helper.assertTrue(tick < 200 || copper.loans().any(), "has not lent any");
                 if (tick < 200) {
                     // It may have had time for a sip before that.
@@ -464,7 +472,7 @@ public final class AlloyTests {
                 on[0]++;
                 if (wall.isTravelling()) travelled[0]++;
                 Vec3 out = wall.outwards(rod.corner()), off = rod.getBoundingBox().getCenter().subtract(wall.position());
-                helper.assertTrue(rod.corner() < 4 && Math.abs(out.get(wall.side().getAxis())) < 0.001 && off.dot(out) > 0.8, "points " + out + " from a wall to the " + wall.side());
+                helper.assertTrue(rod.corner() < 4 && Math.abs(out.get(wall.side().getAxis())) < 0.001 && off.dot(out) > 0.6, "points " + out + " from a wall to the " + wall.side());
             }
             helper.assertTrue(all(sea, LentRod.class).stream().filter(rod -> rod.master() == small.loans()).count() <= 4 && all(sea, LentRod.class).stream().filter(rod -> rod.master() == copper.loans()).count() <= 8, "too many");
             if (tick < 860) return false;

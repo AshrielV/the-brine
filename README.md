@@ -175,6 +175,8 @@ Only ordinary Flickers and those of dawnstone and zinc look for lava or molten m
 
 ### Together
 
+![Nickel and copper help constantan catch somebody, an electrum blaze plants silver spikes, a bronze blaze takes the heads of tin ones, and copper ones trumpet along with brass](docs/together.png)
+
 Alloys get help from the metals that they are made of. They have to be on the same side: all of them wild, or all of them yours.
 
 **Constantan and nickel.** A nickel Flicker grabs one of the walls of a constantan blaze with a blue tether, and moves it to wherever you are trying to get out. It does not fight meanwhile. With four of them, running does not get you anywhere. A nickel blaze moves up to two walls and still has an arm left to fight. The walls that a constantan blaze hides behind stay where they are. A constantan Flicker only gets a short zap for its cube. Whatever they have touched turns blue and takes 10 more damage, once.
@@ -186,6 +188,22 @@ Alloys get help from the metals that they are made of. They have to be on the sa
 **Electrum and gold.** The motes of a gold Flicker charge up one of electrum for 8 seconds, and the cord of a gold blaze does for as long as it lasts. Lightning runs along all of its rods then. The lightning of a Flicker and the fences of a blaze do twice the damage. Hit it with something magnetic, such as an iron sword, and you get a stroke of 4 damage yourself.
 
 **Electrum and silver.** One of silver looks for one of electrum and stays with it. Within 8 blocks a white tether runs between them. When the silver one is invisible, so is the other one, with its tether and its lightning. When the electrum one leaves in a flash, both of them are at the new place. That startles a silver Flicker so much that both vanish right away.
+
+While it is tied to a silver one, an electrum blaze keeps its rods. It shoots four silver spikes into the ground around you instead, with the same fences between them. When it calls them back, each one that goes through you takes 10% of your full health. Bosses only take 4 damage.
+
+**Bronze and tin.** When a bronze blaze rings its bell, up to three tin ones nearby fall into a trance. Their eyes turn white, and their heads fly up to the blaze and circle it, above and below. Their rods drop to the ground, steam, turn to the color of bronze, and raise a skeleton each. With three tin blazes that makes an army of 46. Your own bronze blaze also gets skeletons that fight for you that way.
+
+- **Hit the heads.** With a head, all of its skeletons are gone. You can also break the rods in the ground.
+
+A tin Flicker or blaze gives a bronze Flicker two of its rods, which holds up to four of them. It crosses them at its sides like its own, to block, swing and throw with them. A shield of tin breaks after 8 damage, or at one blow of an axe, and its rods roll back to the Flicker.
+
+**Bronze and copper.** Up to two copper ones guard a bronze blaze and go for whoever comes near it. A copper blaze takes the place of a copper Flicker. They do not listen to its bell, and are not afraid of it either. Copper ones near a bronze Flicker go for the same target and surround it.
+
+**Brass and zinc.** What a brass one plays for a zinc one lasts for 90 seconds. All the effects that a zinc Flicker has also work on whom it sits on, for as long as it sits there. That goes for bad ones, too. With a zinc Flicker on top, those of brass dash away from you when you get too close.
+
+**Brass and copper.** Up to two copper ones join in when a brass one plays. They repeat the tune a little later on their own rods, like trumpets. Each of them makes every effect one level stronger. Blindness lasts longer instead, and golden notes stop one more hit. They hum along as well, which makes that stronger in the same way.
+
+- **Hit a copper one while it hums,** and it stops.
 
 **Iron and invar.** Iron ones fan the fire of an [invar blaze](#invar).
 
@@ -325,7 +343,7 @@ Bosses, wardens, elder guardians, shulkers, and mobs that are too big for the ca
 
 **Flickers under its command fight together.** They walk toward you side by side with their crosses in front, and leap on the same weak target at the same moment.
 
-**A tame blaze scares monsters away** with the same sound. They run for 4 to 6 seconds, but about one in seven does not care. Its rods raise bone blazes that fight for you: 12 health, the skull of a skeleton, and rods of charred bone. Each fires a blue fire charge every 3 seconds, for 4 damage and 4 seconds of fire. With [Soul Fire'd](https://www.curseforge.com/minecraft/mc-mods/soul-fire-d) that is real soul fire. They crumble 5 seconds after the fight.
+**A tame blaze scares monsters away** with the same sound. They run for 4 to 6 seconds, but about one in seven does not care. Its rods raise bone blazes that fight for you: 12 health, the skull of a skeleton, and rods of charred bone. Each fires a blue fire charge every 3 seconds, for 1 damage and 4 seconds of fire. With [Soul Fire'd](https://www.curseforge.com/minecraft/mc-mods/soul-fire-d) that is real soul fire. They crumble 5 seconds after the fight.
 
 ### Brass
 

@@ -6,7 +6,12 @@
 - Nickel Flickers and blazes move the walls of constantan blazes to wherever somebody tries to get out, and make walls and cubes of force stronger.
 - Copper Flickers and blazes lend their rods to walls and cubes of force. Each rod takes one hit.
 - Gold ones charge those of electrum: twice the damage, and a stroke for everyone who hits them with something magnetic.
-- Silver ones pair up with those of electrum. They share their invisibility and leave together.
+- Silver ones pair up with those of electrum. They share their invisibility and leave together. The blazes then shoot silver spikes instead of their own rods.
+- Bronze Blazes put up to three tin ones in a trance. Their heads circle the blaze, and their rods raise more skeletons.
+- Tin ones give two of their rods to bronze Flickers, which cross them to block, swing and throw with.
+- Copper ones guard bronze blazes, surround the targets of bronze Flickers, and are deaf to the bell.
+- Copper ones play along with those of brass and make every effect stronger, with up to two of them.
+- What brass ones play for zinc ones lasts for 90 seconds. A zinc Flicker shares its effects with whom it sits on, and lets those of brass dash.
 - Invar Blazes forge swords and axes for nickel blazes, one of each for all 18 metals.
 - Metal Flickers can turn up in trial spawners, and blazes with a bad omen. That is off by default.
 - Constantan Flickers move along straight lines like the bullet of a shulker, fly up over steps and walls, and press you into the ground from above.
@@ -19,6 +24,7 @@
 - Tame Tin Blazes fetch all items around them, also those that you threw away.
 - Tin ones wobble less, and more slowly.
 - Nickel ones shine at most once every 4 seconds.
+- The fire charges of bone blazes do 1 damage instead of 4.
 - Kindles bob up and down while they float.
 
 ## 1.5.0
