@@ -49,6 +49,7 @@ public class HurledRodRenderer extends EntityRenderer<HurledRod> {
         poseStack.scale(1.01F, 1.01F, 1.01F);
         float heat = stuck < 0 ? 1 : Math.max(0, 1 - stuck / 30);
         this.rod.render(poseStack, buffers.getBuffer(RenderType.entityTranslucentEmissive(HOT)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, FastColor.ARGB32.color((int) (heat * 255), -1));
+        Rainbow.paint(entity.getOwner(), partialTick, poseStack, buffers, this.rod, heat);
         poseStack.popPose();
         super.render(entity, yaw, partialTick, poseStack, buffers, light);
     }

@@ -2,6 +2,7 @@ package thebrinetest;
 
 import io.github.ashrielv.thebrine.Config;
 import io.github.ashrielv.thebrine.entity.Flicker;
+import io.github.ashrielv.thebrine.kindle.Scorchling;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -37,7 +38,7 @@ public final class LavaRarityTests {
     @GameTest(template = "pad", timeoutTicks = 1000000)
     public static void flickersAreRare(GameTestHelper helper) {
         ServerLevel level = helper.getLevel().getServer().getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse("the_brine_devtest:ocean")));
-        int cave = Config.FLICKER_CAVE_RARITY.get(), surface = Config.FLICKER_SURFACE_RARITY.get();
+        int cave = Config.FLICKER_CAVE_RARITY.get(), surface = Config.FLICKER_SURFACE_RARITY.get(), scorchling = Config.SCORCHLING_RARITY.get();
         level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(true, level.getServer());
         level.getServer().getPlayerList().setViewDistance(8);
         level.getServer().getPlayerList().setSimulationDistance(8);
@@ -54,7 +55,7 @@ public final class LavaRarityTests {
             player.setInvulnerable(true);
             player.getAbilities().invulnerable = true;
         }
-        int[] ticks = {0}, spawned = {0, 0, 0};
+        int[] ticks = {0}, spawned = {0, 0, 0}, coal = {0, 0};
         long[] start = {0};
         helper.onEachTick(() -> {
             for (int i = 0; i < 4; i++) {
@@ -67,6 +68,7 @@ public final class LavaRarityTests {
             if (ticks[0] == 200) {
                 Config.FLICKER_CAVE_RARITY.set(1);
                 Config.FLICKER_SURFACE_RARITY.set(1);
+                Config.SCORCHLING_RARITY.set(1);
                 for (int i = 0; i < 8; i++) {
                     BlockPos lake = level.getHeightmapPos(Heightmap.Types.OCEAN_FLOOR, BlockPos.containing(places.get(i / 4)).offset(i % 2 * 60 - 30, 0, i / 2 % 2 * 60 - 30)).below();
                     for (BlockPos pos : BlockPos.betweenClosed(lake.offset(-1, -3, -1), lake.offset(8, 12, 8))) {
@@ -79,6 +81,15 @@ public final class LavaRarityTests {
                 start[0] = System.nanoTime();
             }
             for (Entity entity : level.getAllEntities()) {
+                if (entity instanceof Scorchling lump && !lump.isRemoved()) {
+                    helper.assertTrue(!level.canSeeSky(lump.blockPosition()) && lump.getY() < level.getHeight(Heightmap.Types.WORLD_SURFACE, lump.getBlockX(), lump.getBlockZ()) - 9, "a scorchling at " + lump.blockPosition());
+                    // Only the two that are underground are close to them.
+                    if (level.getNearestPlayer(lump, 200) instanceof ServerPlayer player && players.indexOf(player) >= 2) {
+                        coal[0]++;
+                        if (level.getNearestPlayer(lump, 48) != null) coal[1]++;
+                    }
+                    lump.discard();
+                }
                 if (!(entity instanceof Flicker flicker) || flicker.isRemoved()) continue;
                 helper.assertTrue(level.getFluidState(flicker.blockPosition()).is(FluidTags.LAVA), "spawned outside of lava at " + flicker.blockPosition());
                 boolean open = flicker.getY() > 50 && level.canSeeSky(BlockPos.containing(flicker.getEyePosition()).above());
@@ -91,9 +102,13 @@ public final class LavaRarityTests {
             if (System.nanoTime() - start[0] < 40_000_000_000L) return;
             Config.FLICKER_CAVE_RARITY.set(cave);
             Config.FLICKER_SURFACE_RARITY.set(surface);
+            Config.SCORCHLING_RARITY.set(scorchling);
             double minutes = (ticks[0] - 200) / 1200.0;
             DevTest.LOG.info("LAVARITY in {} minutes: {} in open lakes, {} in caves. With rarities of {} and {} that is one every {} minutes for an open lake, and every {} minutes for a player in caves, or every {} minutes within 48 blocks",
                     "%.1f".formatted(minutes), spawned[0], spawned[1], surface, cave, "%.1f".formatted(minutes * 8 * surface / spawned[0]), "%.1f".formatted(minutes * 2 * cave / spawned[1]), "%.1f".formatted(minutes * 2 * cave / spawned[2]));
+            DevTest.LOG.info("LAVARITY scorchlings: {}, and {} within 48 blocks. With a rarity of {} that is one every {} minutes, or every {} minutes within 48 blocks",
+                    coal[0], coal[1], scorchling, "%.1f".formatted(minutes * 2 * scorchling / coal[0]), "%.1f".formatted(minutes * 2 * scorchling / coal[1]));
+            helper.assertTrue(coal[0] > 10, "hardly any scorchlings");
             helper.assertTrue(spawned[0] > 5 && spawned[1] > 20, "too few to tell");
             players.forEach(level.getServer().getPlayerList()::remove);
             level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());

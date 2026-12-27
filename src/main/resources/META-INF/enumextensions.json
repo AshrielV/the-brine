@@ -11,6 +11,18 @@
         false,
         128
       ]
+    },
+    {
+      "enum": "net/minecraft/world/entity/MobCategory",
+      "name": "THE_BRINE_COAL",
+      "constructor": "(Ljava/lang/String;IZZI)V",
+      "parameters": [
+        "the_brine:coal",
+        2,
+        true,
+        false,
+        128
+      ]
     }
   ]
 }

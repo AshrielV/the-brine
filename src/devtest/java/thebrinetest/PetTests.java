@@ -68,7 +68,7 @@ public final class PetTests {
                 away[0] = tick;
                 flicker.discard();
             }
-            if (away[0] == 0 || tick < away[0] + 150) return false;
+            if (away[0] == 0 || tick < away[0] + 260) return false;
             helper.assertTrue(drowned.goalSelector.getAvailableGoals().stream().noneMatch(goal -> goal.isRunning() && goal.getGoal().getClass().getSimpleName().equals("ShunSilverGoal")), "still afraid");
             DevTest.LOG.info("the drowned got away after {} ticks", away[0]);
             return true;

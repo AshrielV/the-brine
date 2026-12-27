@@ -1825,5 +1825,220 @@
     "sounds": [
       "the_brine:entity/uranium_blast"
     ]
+  },
+  "entity.sparkling.ambient": {
+    "subtitle": "subtitles.the_brine.sparkling.ambient",
+    "sounds": [
+      {
+        "name": "the_brine:entity/flicker_burn_1",
+        "volume": 0.5,
+        "pitch": 1.7
+      },
+      {
+        "name": "the_brine:entity/flicker_burn_2",
+        "volume": 0.5,
+        "pitch": 1.7
+      }
+    ]
+  },
+  "entity.sparkling.ignite": {
+    "subtitle": "subtitles.the_brine.sparkling.ignite",
+    "sounds": [
+      {
+        "name": "minecraft:item.firecharge.use",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 1.5
+      }
+    ]
+  },
+  "entity.sparkling.death": {
+    "subtitle": "subtitles.the_brine.sparkling.death",
+    "sounds": [
+      {
+        "name": "the_brine:entity/flicker_death",
+        "volume": 0.6,
+        "pitch": 1.8
+      }
+    ]
+  },
+  "entity.scorchling.ambient": {
+    "subtitle": "subtitles.the_brine.scorchling.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:block.deepslate.hit",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.7
+      }
+    ]
+  },
+  "entity.scorchling.step": {
+    "subtitle": "subtitles.the_brine.scorchling.step",
+    "sounds": [
+      {
+        "name": "minecraft:block.deepslate.step",
+        "type": "event",
+        "volume": 1,
+        "pitch": 1.6
+      }
+    ]
+  },
+  "entity.scorchling.splash": {
+    "subtitle": "subtitles.the_brine.scorchling.splash",
+    "sounds": [
+      {
+        "name": "minecraft:block.lava.pop",
+        "type": "event",
+        "volume": 1,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "entity.scorchling.hurt": {
+    "subtitle": "subtitles.the_brine.scorchling.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:block.deepslate.hit",
+        "type": "event",
+        "volume": 1,
+        "pitch": 1.35
+      }
+    ]
+  },
+  "entity.scorchling.death": {
+    "subtitle": "subtitles.the_brine.scorchling.death",
+    "sounds": [
+      {
+        "name": "minecraft:block.deepslate.break",
+        "type": "event",
+        "volume": 1,
+        "pitch": 1.3
+      }
+    ]
+  },
+  "entity.kindle.ambient": {
+    "subtitle": "subtitles.the_brine.kindle.ambient",
+    "sounds": [
+      {
+        "name": "the_brine:entity/flicker_ambient_1",
+        "volume": 0.8,
+        "pitch": 1.35
+      },
+      {
+        "name": "the_brine:entity/flicker_ambient_2",
+        "volume": 0.8,
+        "pitch": 1.35
+      },
+      {
+        "name": "the_brine:entity/flicker_ambient_3",
+        "volume": 0.8,
+        "pitch": 1.35
+      }
+    ]
+  },
+  "entity.kindle.burn": {
+    "subtitle": "subtitles.the_brine.kindle.burn",
+    "sounds": [
+      {
+        "name": "the_brine:entity/flicker_burn_1",
+        "volume": 1,
+        "pitch": 1.25
+      },
+      {
+        "name": "the_brine:entity/flicker_burn_2",
+        "volume": 1,
+        "pitch": 1.25
+      }
+    ]
+  },
+  "entity.kindle.catch": {
+    "subtitle": "subtitles.the_brine.kindle.catch",
+    "sounds": [
+      {
+        "name": "minecraft:item.firecharge.use",
+        "type": "event",
+        "volume": 1,
+        "pitch": 1.25
+      }
+    ]
+  },
+  "entity.kindle.butt": {
+    "subtitle": "subtitles.the_brine.kindle.butt",
+    "sounds": [
+      {
+        "name": "the_brine:entity/flicker_erupt_1",
+        "volume": 0.9,
+        "pitch": 1.4
+      },
+      {
+        "name": "the_brine:entity/flicker_erupt_2",
+        "volume": 0.9,
+        "pitch": 1.4
+      },
+      {
+        "name": "the_brine:entity/flicker_erupt_3",
+        "volume": 0.9,
+        "pitch": 1.4
+      }
+    ]
+  },
+  "entity.kindle.bounce": {
+    "subtitle": "subtitles.the_brine.kindle.bounce",
+    "sounds": [
+      {
+        "name": "minecraft:block.nether_wood.hit",
+        "type": "event",
+        "volume": 1,
+        "pitch": 1.2
+      }
+    ]
+  },
+  "entity.kindle.hurt": {
+    "subtitle": "subtitles.the_brine.kindle.hurt",
+    "sounds": [
+      {
+        "name": "the_brine:entity/flicker_hurt_1",
+        "volume": 1,
+        "pitch": 1.35
+      },
+      {
+        "name": "the_brine:entity/flicker_hurt_2",
+        "volume": 1,
+        "pitch": 1.35
+      },
+      {
+        "name": "the_brine:entity/flicker_hurt_3",
+        "volume": 1,
+        "pitch": 1.35
+      }
+    ]
+  },
+  "entity.kindle.death": {
+    "subtitle": "subtitles.the_brine.kindle.death",
+    "sounds": [
+      {
+        "name": "the_brine:entity/flicker_death",
+        "volume": 1,
+        "pitch": 1.35
+      }
+    ]
+  },
+  "entity.kindle.dive": {
+    "subtitle": "subtitles.the_brine.kindle.dive",
+    "sounds": [
+      {
+        "name": "minecraft:block.lava.pop",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.8
+      },
+      {
+        "name": "minecraft:item.bucket.fill_lava",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 1.3
+      }
+    ]
   }
 }

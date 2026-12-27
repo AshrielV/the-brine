@@ -2,6 +2,7 @@ package io.github.ashrielv.thebrine.pet;
 
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.entity.Flicker;
+import io.github.ashrielv.thebrine.kindle.Kindle;
 import io.github.ashrielv.thebrine.metal.BoneBlaze;
 import io.github.ashrielv.thebrine.metal.CopperBlaze;
 import io.github.ashrielv.thebrine.metal.Glint;
@@ -22,6 +23,7 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.animal.AbstractGolem;
 import net.minecraft.world.entity.monster.Blaze;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.item.Items;
@@ -51,7 +53,7 @@ public final class Taming {
 
     public static void listen(IEventBus bus) {
         bus.addListener((PlayerInteractEvent.EntityInteract event) -> {
-            if (!(event.getTarget() instanceof Mob mob) || !(mob instanceof Flicker || mob instanceof Blaze) || mob instanceof BoneBlaze || !mob.isAlive() || event.getEntity().isSpectator()) return;
+            if (!(event.getTarget() instanceof Mob mob) || !(mob instanceof Flicker || mob instanceof Blaze || mob instanceof Kindle) || mob instanceof BoneBlaze || !mob.isAlive() || event.getEntity().isSpectator()) return;
             if (!interact(event.getEntity(), mob, event.getHand())) return;
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide));
@@ -89,6 +91,7 @@ public final class Taming {
         // Water turns a blaze into a Flicker. The owner of one that would drink it has to sneak for that.
         boolean drinks = mob instanceof CopperBlaze && (owned ? !stack.is(Items.WATER_BUCKET) || !player.isSecondaryUseActive() : bond == null && !stack.is(Items.WATER_BUCKET));
         if (drinks && ((CopperBlaze) mob).pour(player, hand)) return true;
+        if (mob instanceof Kindle) return owned && !(stack.getItem() instanceof BucketItem) && command(player, mob, bond, hand, stack);
         if (stack.is(Items.WATER_BUCKET)) {
             if (doused || bond != null && !owned) return false;
             if (mob.level() instanceof ServerLevel level) {
@@ -109,7 +112,12 @@ public final class Taming {
             }
             return true;
         }
-        if (!owned || hand != InteractionHand.MAIN_HAND || stack.is(Items.NAME_TAG) || stack.getItem() instanceof SpawnEggItem) return false;
+        return owned && command(player, mob, bond, hand, stack);
+    }
+
+    /** Their owners tell them what to do with an empty hand, or anything that is of no use here. */
+    private static boolean command(Player player, Mob mob, Bond bond, InteractionHand hand, ItemStack stack) {
+        if (hand != InteractionHand.MAIN_HAND || stack.is(Items.NAME_TAG) || stack.getItem() instanceof SpawnEggItem) return false;
         if (!mob.level().isClientSide) {
             Order order = player.isSecondaryUseActive() ? Order.WANDER : bond.order() == Order.FOLLOW ? Order.STAY : Order.FOLLOW;
             mob.getNavigation().stop();

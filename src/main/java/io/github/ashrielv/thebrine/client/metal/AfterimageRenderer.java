@@ -17,6 +17,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
@@ -102,6 +103,8 @@ public class AfterimageRenderer extends EntityRenderer<Afterimage> {
         poseStack.scale(-1, -1, 1);
         poseStack.translate(0, -MIDDLE, 0);
         this.model.draw(poseStack, buffers.getBuffer(GHOST), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, FastColor.ARGB32.color((int) (255 * Mth.clamp(alpha, 0, 1)), Light.mix(Metal.MITHRIL.flame, 0xFFFFFF, 0.5F)), MetalModel.Pass.NORMAL);
+        Entity source = image.level().getEntity(image.source());
+        if (Rainbow.isOn(source)) this.model.draw(poseStack, buffers.getBuffer(Rainbow.of(source)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, Rainbow.color(source, partialTick, alpha), MetalModel.Pass.RAINBOW);
         poseStack.popPose();
         if (fold <= 0) return;
         Light.glow(poseStack, buffers, middle, 0.5F + fold * 1.1F, Metal.MITHRIL.flame, fold * 0.8F);

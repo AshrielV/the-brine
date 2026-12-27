@@ -318,7 +318,12 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
             int overlay = LivingEntityRenderer.getOverlayCoords(mob, this.renderer.getWhiteOverlayProgress(mob, partialTick));
             if (this.dull != null) model.draw(poseStack, buffers.getBuffer(this.dull), light, overlay, -1, MetalModel.Pass.DULL);
             model.draw(poseStack, buffers.getBuffer(this.heat), LightTexture.FULL_BRIGHT, overlay, -1, MetalModel.Pass.HEAT);
-            if (this.embers == null) return;
+            if (this.embers != null) this.glow(poseStack, buffers, mob, partialTick, age);
+            if (Rainbow.isOn(mob)) model.draw(poseStack, buffers.getBuffer(Rainbow.of(mob)), LightTexture.FULL_BRIGHT, overlay, Rainbow.color(mob, partialTick, brightness(mob, partialTick)), MetalModel.Pass.RAINBOW);
+        }
+
+        private void glow(PoseStack poseStack, MultiBufferSource buffers, T mob, float partialTick, float age) {
+            MetalModel<T> model = this.getParentModel();
             // Never quite still, like those of the plain Flicker.
             float wobble = age + mob.getId() * 7;
             float glow = 0.72F + 0.12F * Mth.sin(wobble * 0.13F) + 0.09F * Mth.sin(wobble * 0.41F) + 0.07F * Mth.sin(wobble * 1.07F);

@@ -1,9 +1,10 @@
 # The Brine
 
-Two elementals for Minecraft 1.21.1 on NeoForge.
+Elementals of water and fire for Minecraft 1.21.1 on NeoForge.
 
 - The **Brine** is a water elemental. Some wander the ocean and fight guardians at your side. Others guard ocean ruins from you.
-- The **[Flicker](#flickers)** is a blaze that has nearly burnt out. It sits in lava pools of the Overworld, and you can tame it and raise it into a blaze. With Embers Re-Ignited there are [seven more kinds](#metal-flickers-and-blazes) of both.
+- The **[Flicker](#flickers)** is a blaze that has nearly burnt out. It sits in lava pools of the Overworld, and you can tame it and raise it into a blaze. With a mod that adds molten metals there are [18 more kinds](#metal-flickers-and-blazes) of both.
+- [Sparklings, scorchlings and kindles](#sparklings-scorchlings-and-kindles) are what a Flicker is before it is one.
 
 ![Brines](docs/brine.png)
 
@@ -89,6 +90,26 @@ A bucket of water turns any blaze into a Flicker. Wild blazes also turn into Fli
 Flickers and blazes shiver where it is freezing, and take damage after about 20 seconds. That is anywhere under the open sky where it can snow.
 
 With [Legendary Survival Overhaul](https://www.curseforge.com/minecraft/mc-mods/legendary-survival-overhaul), its temperature decides instead. They shiver where it is cold for you, such as in a snowy plain by day, and take damage where you would get frostbite, such as in the same place at night. Fires and lava nearby keep them warm.
+
+## Sparklings, scorchlings and kindles
+
+![A sparkling, a scorchling, a kindle and a Flicker next to each other, a sparkling on the run, a scorchling glows in its bath, a kindle butts a husk, and one grows its rods](docs/kindles.png)
+
+**Sparklings** are sparks that have come alive. Now and then one jumps out of a fire, whoever lit it. It runs at you and sets fire to the ground under your feet, which is the end of it. It has 2 health, water kills it, and it cannot climb a whole block, so one step up is enough to be safe. It likes scorchlings even better than you.
+
+**Scorchlings** are lumps of coal with stubs for arms and legs. They walk about deep underground, rarely, also in peaceful worlds. They do no harm unless you hit them, and drop a coal or two. They love lava pools and swim in them, glowing more and more.
+
+**Kindles** are what a scorchling turns into when it burns. They look like the head of a Flicker, black as coal, and float right above the ground.
+
+| Who lights the scorchling | |
+|---|---|
+| You, with flint and steel or a fire charge | The kindle is yours. It follows you, fights at your side, and listens to the same [clicks](#taming-one) as a Flicker. |
+| A sparkling that gets to it | A wild kindle. |
+| Lava, after 5 seconds | A wild kindle that stays in there. |
+
+A kindle has 8 health and butts you for 1.5 damage, which sets you alight. Every blow sends it flying, and it bounces and rolls until it has caught itself. Wild ones attack you, but run from the first scratch and only come back once they have got over it. Yours are not afraid.
+
+As soon as a kindle sees lava or molten metal within 16 blocks, it drops everything and dives in. After a minute in there it is a Flicker, or one of that [metal](#metal-flickers-and-blazes), and still yours if it was before. Tell it to stay if you do not want that.
 
 ## Metal Flickers and blazes
 
@@ -392,12 +413,15 @@ In `config/the_brine-common.toml`, or in the game under Mods:
 | `wanderingRarity` | 200 | Only one in this many attempts to spawn a wandering Brine succeeds. Higher is rarer. With 200, one spawns within 128 blocks of a player in the ocean about every 6 minutes. |
 | `flickerCaveRarity` | 400 | The same for Flickers in lava underground. With 400, one spawns within 48 blocks of a player deep down, where there is the most lava, about every 7 minutes. |
 | `flickerSurfaceRarity` | 10 | The same for Flickers in lava pools under the open sky. With 10, a pool near a player gets one about every 7 minutes. |
+| `sparklingRarity` | 2500 | Every fire has a chance of one in this many, about every 2 seconds, that a sparkling jumps out of it. With 2500, that is one in 80 minutes for a single fire that keeps burning, and none within 24 blocks of another one. |
+| `scorchlingRarity` | 1000 | The same as for Brines, for scorchlings underground. With 1000, one spawns within 48 blocks of a player deep down about every 8 minutes. |
 | `guardingChance` | 0.15 | The chance that a newly generated ocean ruin has a guard. |
 
 With a data pack you can change these tags:
 
 - `#the_brine:spawns_brines` (biomes): where Brines wander.
 - `#the_brine:spawns_flickers` (biomes): where Flickers live, if there is natural lava. Biomes of any dimension can be added or left out.
+- `#the_brine:spawns_scorchlings` (biomes): where scorchlings live, on natural stone and well below the surface.
 - `#the_brine:guarded_ruins` (structures): what Brines guard.
 - `#the_brine:ocean_monuments` (structures): where a Brine keeps helping you. Monuments from YUNG's Better Ocean Monuments are included.
 - `#the_brine:magnetic_items` and `#the_brine:magnetic_blocks`: what nickel blazes pull to themselves. These are the lists of Alex's Caves, and whatever is added to the ones of that mod, `#alexscaves:ferromagnetic_items` and `#alexscaves:ferromagnetic_blocks`, counts as well.

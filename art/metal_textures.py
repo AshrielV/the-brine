@@ -18,6 +18,7 @@ invar_rune_0.png to _15.png                                the signs that invar 
 stain_0.png to _3.png                                      what is left of somebody after the beam of a uranium blaze
 radiation.png                                              a side of the cube that a uranium Flicker sends out, can be repeated
 uranium_blaze_white.png                                    nothing but the head, in white
+ronald.png, ronald_bones.png                               what is not crust on the rods of a blaze with that name, in gray
 mushroom_smoke.png                                         a lump of the cloud when it blows up
 """
 import math
@@ -594,6 +595,21 @@ def smoke():
     save(image, 'mushroom_smoke')
 
 
+def rainbow():
+    """The rods without their crust, in gray, for the game to color."""
+    shades = {2: 128, 3: 160, 4: 196, 5: 228, 6: 255}
+    rods = Image.new('RGBA', (64, 32))
+    for (x, y), c in SHEET.items():
+        if y >= 16 and int(c) in shades: rods.putpixel((x, y), (shades[int(c)],) * 3 + (255,))
+    save(rods, 'ronald')
+    embers, bones = Image.open(os.path.join(OUT, 'bone_blaze_glow.png')).convert('RGBA'), Image.new('RGBA', (64, 32))
+    for x in range(32):
+        for y in range(16, 32):
+            *color, alpha = embers.getpixel((x, y))
+            if alpha: bones.putpixel((x, y), (max(150, max(color)),) * 3 + (255,))
+    save(bones, 'ronald_bones')
+
+
 SHEET = blaze_sheet()
 for name, (ramp, heat) in RAMPS.items(): draw(name, ramp.split(), heat)
 patina()
@@ -606,6 +622,7 @@ pinned()
 chime()
 tunes()
 bones()
+rainbow()
 soul_charge()
 forgeling()
 runes()

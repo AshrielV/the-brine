@@ -250,6 +250,7 @@ public final class Shots {
         this.planInvar(has);
         this.planMithril(has);
         this.planUranium(has);
+        this.planKindles(has);
         if (has.test("dawnstone_comet")) {
             this.wipe();
             this.add(null, 5, "tp @s -2.4 63.8 -5 0 -4");
@@ -947,6 +948,93 @@ public final class Shots {
                     if (at == 0) force((io.github.ashrielv.thebrine.metal.MetalMob) metalMob(level, mithril, true), io.github.ashrielv.thebrine.metal.Move.BESTOW);
                 });
             }
+        }
+    }
+
+    private void planKindles(java.util.function.Predicate<String> has) {
+        String clean = "fill -16 63 -16 16 80 16 air replace smooth_stone", floor = "fill -16 58 -16 16 62 16 smooth_stone", still = "{NoAI:1b,PersistenceRequired:1b,Rotation:[%sf,0f]}";
+        String foe = "summon husk %s 63 0.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[90f,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900},{id:\"minecraft:generic.knockback_resistance\",base:1}]}";
+        java.util.function.Function<ServerLevel, net.minecraft.world.entity.Mob> husk = level -> level.getEntities(EntityType.HUSK, LivingEntity::isAlive).stream().findFirst().orElse(null);
+        for (String kind : List.of("", "_night")) if (has.test("kindle_look" + kind)) {
+            this.wipe();
+            this.add(null, 5, clean, floor, "tp @s 0.5 63.3 -2.4 0 10", "time set " + (kind.isEmpty() ? 6000 : 18000));
+            this.add(null, 30, "summon the_brine:sparkling 1.7 63 0.2 " + still.formatted(165), "summon the_brine:scorchling 0.8 63 0.2 " + still.formatted(170), "summon the_brine:kindle -0.2 63 0.2 " + still.formatted(190), "summon the_brine:flicker -1.4 63 0.5 " + still.formatted(195));
+            for (int i = 0; i < 60; i++) this.add("kindle_look%s_%03d".formatted(kind, i), 2);
+            this.add(null, 2, "time set 6000");
+        }
+        for (String kind : List.of("", "_night")) if (has.test("ronald" + kind)) {
+            this.wipe();
+            this.add(null, 5, clean, floor, "tp @s 0.5 66 -6 0 14", "time set " + (kind.isEmpty() ? 6000 : 18000));
+            var metals = io.github.ashrielv.thebrine.metal.Metal.values();
+            List<String> summons = new ArrayList<>(List.of("summon blaze -5.8 63.2 -0.5 {NoAI:1b,PersistenceRequired:1b,Rotation:[180f,0f],CustomName:'\"Ronald\"'}", "summon the_brine:bone_blaze -5.8 63.2 5 {NoAI:1b,PersistenceRequired:1b,Rotation:[180f,0f],CustomName:'\"Ronald\"'}"));
+            for (int i = 0; i < metals.length; i++) summons.add("summon the_brine:%s_blaze %s %s %s {NoAI:1b,PersistenceRequired:1b,Rotation:[180f,0f],CustomName:'\"%s\"'}".formatted(metals[i].getSerializedName(), 6 - i % 6 * 2.1, 63.2 + i / 6 * 0.6, i / 6 * 2.8, i == 5 ? "Robert" : "Ronald"));
+            this.add(null, 20, summons.toArray(String[]::new));
+            for (int i = 0; i < 24; i++) this.add("ronald%s_%02d".formatted(kind, i), 10);
+            this.add(null, 2, "time set 6000");
+        }
+        for (String metal : List.of("tin", "electrum", "mithril", "lead")) if (has.test("ronald_" + metal)) {
+            this.wipe();
+            this.add(null, 5, clean, floor, "tp @s 0.5 65.5 -7 0 12", "time set 6000");
+            this.add(null, 20, "summon the_brine:%s_blaze -4 63.2 0.5 {PersistenceRequired:1b,Rotation:[-90f,0f],CustomName:'\"Ronald\"'}".formatted(metal), foe.formatted("4"));
+            for (int i = 0; i < 50; i++) this.add("ronald_%s_%02d".formatted(metal, i), 2, level -> metalMob(level, io.github.ashrielv.thebrine.metal.Metal.valueOf(metal.toUpperCase(java.util.Locale.ROOT)), true).setTarget(husk.apply(level)));
+        }
+        for (String name : List.of("kindle_small", "kindle_coal", "kindle_head")) if (has.test(name)) {
+            String mob = name.endsWith("small") ? "sparkling" : name.endsWith("coal") ? "scorchling" : "kindle";
+            this.wipe();
+            this.add(null, 5, clean, floor, mob.equals("sparkling") ? "tp @s 0.5 61.75 -0.35 0 6" : "tp @s 0.5 62.2 -1 0 10");
+            this.add(null, 30, "summon the_brine:%s 0.5 63 0.6 ".formatted(mob) + still.formatted(155));
+            for (int i = 0; i < 90; i++) this.add("%s_%03d".formatted(name, i), 1);
+        }
+        // Runs at somebody, and the camera with it.
+        for (String name : List.of("kindle_run", "kindle_walk", "kindle_float")) if (has.test(name)) {
+            var type = name.endsWith("run") ? Content.SPARKLING : name.endsWith("walk") ? Content.SCORCHLING : Content.KINDLE;
+            this.wipe();
+            this.add(null, 5, clean, floor, "tp @s -6 63 -3 0 12");
+            this.add(null, 10, "summon the_brine:%s -7 63 0.5 {PersistenceRequired:1b,Rotation:[-90f,0f]}".formatted(type.getId().getPath()), foe.formatted("6"));
+            for (int i = 0; i < 70; i++) this.add("%s_%03d".formatted(name, i), 1, level -> {
+                var mob = (net.minecraft.world.entity.Mob) level.getEntities(type.get(), entity -> true).stream().findFirst().orElse(null);
+                if (mob == null || husk.apply(level) == null) return;
+                mob.setTarget(husk.apply(level));
+                if (name.endsWith("walk")) mob.getNavigation().moveTo(6, 63, 0.5, 1);
+                level.players().get(0).teleportTo(level, mob.getX() + 0.5, 61.9, mob.getZ() - 1.5, 12, 12);
+            });
+        }
+        if (has.test("kindle_bath")) {
+            this.wipe();
+            this.add(null, 5, clean, floor, "fill -2 62 -1 3 62 4 lava", "tp @s 0.5 62.6 -1 0 28");
+            this.add(null, 1, "summon the_brine:scorchling 0.5 62.6 1.5 {PersistenceRequired:1b,Rotation:[180f,0f]}");
+            for (int i = 0; i < 80; i++) this.add("kindle_bath_%03d".formatted(i), 2);
+        }
+        for (String name : List.of("kindle_butt", "kindle_light", "kindle_thrown")) if (has.test(name)) {
+            this.wipe();
+            this.add(null, 5, clean, floor, name.endsWith("thrown") ? "tp @s -1.5 63.4 -5 0 14" : name.endsWith("light") ? "tp @s 0.5 62.4 -2.2 0 10" : "tp @s 0 62.4 -2.6 0 10");
+            this.add(null, 20, name.endsWith("light") ? "summon the_brine:scorchling 0.5 63 0.5 {PersistenceRequired:1b,Rotation:[160f,0f]}" : "summon the_brine:kindle -0.5 63 0.5 {PersistenceRequired:1b,Rotation:[-90f,0f]}", name.endsWith("light") ? "say" : foe.formatted("1.6"));
+            for (int i = 0; i < 90; i++) {
+                int tick = i;
+                this.add("%s_%03d".formatted(name, i), 1, level -> {
+                    if (name.endsWith("light")) {
+                        if (tick == 6) level.getEntities(Content.SCORCHLING.get(), one -> true).forEach(one -> io.github.ashrielv.thebrine.kindle.Kindling.light(level, one, level.players().get(0)));
+                        return;
+                    }
+                    var mob = level.getEntities(Content.KINDLE.get(), one -> true).stream().findFirst().orElse(null);
+                    if (mob == null) return;
+                    if (name.endsWith("butt")) mob.setTarget(husk.apply(level));
+                    else if (tick == 4) mob.hurt(level.damageSources().mobAttack(husk.apply(level)), 1);
+                });
+            }
+        }
+        // How far it has got, out of the lava, so that there is something to see.
+        if (has.test("kindle_ripe")) for (String into : List.of("", "gold", "copper")) {
+            this.wipe();
+            this.add(null, 5, clean, floor, "tp @s 0.5 64.6 -4.4 0 12");
+            for (int i = 0; i < 6; i++) this.add(null, 1, "summon the_brine:kindle %s 64 0.5 {NoAI:1b,NoGravity:1b,PersistenceRequired:1b,Rotation:[180f,0f],Soaked:%d%s}".formatted(4 - i * 1.4, new int[]{0, 350, 640, 800, 960, 1190}[i], into.isEmpty() ? "" : ",Into:\"" + into + "\""));
+            for (int i = 0; i < 4; i++) this.add("kindle_ripe%s_%d".formatted(into, i), 8);
+        }
+        if (has.test("kindle_dive")) {
+            this.wipe();
+            this.add(null, 5, clean, floor, "fill 1 62 -1 4 62 2 lava", "tp @s 0.7 62.9 -3 0 20");
+            this.add(null, 1, "summon the_brine:kindle -3.5 63 0.5 {PersistenceRequired:1b,Rotation:[-90f,0f]}");
+            for (int i = 0; i < 80; i++) this.add("kindle_dive_%03d".formatted(i), 1);
         }
     }
 

@@ -81,6 +81,7 @@ public class ElectrumRodRenderer extends EntityRenderer<ElectrumRod> {
             poseStack.scale(1.01F, 1.01F, 1.01F);
             rod.render(poseStack, buffers.getBuffer(RenderType.entityTranslucentEmissive(HEAT)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, FastColor.ARGB32.color((int) (Math.min(heat, 1) * 255), -1));
         }
+        Rainbow.paint(entity.master(), partialTick, poseStack, buffers, rod, heat);
         poseStack.popPose();
         super.render(entity, yaw, partialTick, poseStack, buffers, light);
     }

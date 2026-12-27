@@ -66,7 +66,7 @@ public record Bond(UUID owner, Order order, BlockPos post, int lava, Optional<Me
         return entity.getExistingDataOrNull(Content.BOND);
     }
 
-    static void set(Mob mob, Bond bond) {
+    public static void set(Mob mob, Bond bond) {
         mob.setData(Content.BOND, bond);
         apply(mob, bond);
     }

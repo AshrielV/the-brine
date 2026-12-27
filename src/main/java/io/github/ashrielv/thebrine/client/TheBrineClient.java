@@ -3,6 +3,9 @@ package io.github.ashrielv.thebrine.client;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.TheBrine;
+import io.github.ashrielv.thebrine.client.kindle.KindleRenderer;
+import io.github.ashrielv.thebrine.client.kindle.ScorchlingRenderer;
+import io.github.ashrielv.thebrine.client.kindle.SparklingRenderer;
 import io.github.ashrielv.thebrine.client.metal.ArcParticle;
 import io.github.ashrielv.thebrine.client.metal.BronzeFire;
 import io.github.ashrielv.thebrine.client.metal.ChimeParticle;
@@ -12,6 +15,7 @@ import io.github.ashrielv.thebrine.client.metal.GuardNotes;
 import io.github.ashrielv.thebrine.client.metal.HumSound;
 import io.github.ashrielv.thebrine.client.metal.MetalRenderer;
 import io.github.ashrielv.thebrine.client.metal.MithrilMotions;
+import io.github.ashrielv.thebrine.client.metal.Rainbow;
 import io.github.ashrielv.thebrine.client.metal.Shock;
 import io.github.ashrielv.thebrine.client.metal.TuneParticle;
 import io.github.ashrielv.thebrine.client.music.Jukeboxes;
@@ -21,6 +25,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.client.renderer.entity.BlazeRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.resources.PlayerSkin;
@@ -95,6 +100,9 @@ public final class TheBrineClient {
         event.registerEntityRenderer(Content.WATER_BOLT.get(), WaterBoltRenderer::new);
         event.registerEntityRenderer(Content.WAVE.get(), WaveRenderer::new);
         event.registerEntityRenderer(Content.FLICKER.get(), FlickerRenderer::new);
+        event.registerEntityRenderer(Content.SPARKLING.get(), SparklingRenderer::new);
+        event.registerEntityRenderer(Content.SCORCHLING.get(), ScorchlingRenderer::new);
+        event.registerEntityRenderer(Content.KINDLE.get(), KindleRenderer::new);
         event.registerEntityRenderer(Content.FLAME_WAVE.get(), FlameWaveRenderer::new);
         event.registerEntityRenderer(Content.EMBER.get(), EmberRenderer::new);
         MetalRenderer.register(event);
@@ -104,6 +112,9 @@ public final class TheBrineClient {
         event.registerLayerDefinition(WaterBoltRenderer.LAYER, WaterBoltRenderer::createModel);
         event.registerLayerDefinition(WaveRenderer.LAYER, WaveRenderer::createModel);
         event.registerLayerDefinition(FlickerModel.LAYER, FlickerModel::createBodyLayer);
+        event.registerLayerDefinition(SparklingRenderer.LAYER, SparklingRenderer.Model::create);
+        event.registerLayerDefinition(ScorchlingRenderer.LAYER, ScorchlingRenderer.Model::create);
+        event.registerLayerDefinition(KindleRenderer.LAYER, KindleRenderer.Model::create);
         MetalRenderer.registerModel(event);
     }
 
@@ -115,6 +126,7 @@ public final class TheBrineClient {
         for (EntityType<?> type : event.getEntityTypes()) {
             EntityRenderer<?> entityRenderer = event.getRenderer(type);
             if (entityRenderer instanceof LivingEntityRenderer renderer) renderer.addLayer(new BubbledLayer(renderer));
+            if (entityRenderer instanceof BlazeRenderer blaze) blaze.addLayer(new Rainbow.Layer<>(blaze));
         }
     }
 
@@ -125,6 +137,7 @@ public final class TheBrineClient {
         event.registerSpriteSet(Content.GLOW.get(), sprites -> new GlintParticle.Provider(sprites, GlintParticle.Kind.GLOW));
         event.registerSpriteSet(Content.FIRE_BREATH.get(), sprites -> new GlintParticle.Provider(sprites, GlintParticle.Kind.BREATH));
         event.registerSpriteSet(Content.METAL_SPARK.get(), sprites -> new GlintParticle.Provider(sprites, GlintParticle.Kind.SPARK));
+        event.registerSpriteSet(Content.DRIFTING_SPARK.get(), sprites -> new GlintParticle.Provider(sprites, GlintParticle.Kind.DRIFT));
         event.registerSpecial(Content.DROPLET.get(), new DropletParticle.Provider());
         event.registerSpecial(Content.ARC.get(), new ArcParticle.Provider());
         event.registerSpriteSet(Content.CHIME.get(), ChimeParticle.Provider::new);

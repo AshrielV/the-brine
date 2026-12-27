@@ -85,6 +85,7 @@ public class NickelRodRenderer extends EntityRenderer<NickelRod> {
         rod.render(poseStack, buffers.getBuffer(RenderType.entityCutoutNoCull(blaze ? BLAZE : FLICKER)), light, OverlayTexture.pack(OverlayTexture.u(0), jolt > 0.5F));
         poseStack.scale(1.01F, 1.01F, 1.01F);
         rod.render(poseStack, buffers.getBuffer(RenderType.entityTranslucentEmissive(blaze ? BLAZE_HEAT : FLICKER_HEAT)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, FastColor.ARGB32.color((int) (Math.min(heat, 1) * 255), -1));
+        if (master != null) Rainbow.paint(master.mob(), partialTick, poseStack, buffers, rod, heat);
         poseStack.popPose();
         super.render(entity, yaw, partialTick, poseStack, buffers, light);
     }

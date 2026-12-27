@@ -74,6 +74,7 @@ public class TinRodRenderer extends EntityRenderer<TinRod> {
             poseStack.scale(1.01F, 1.01F, 1.01F);
             rod.render(poseStack, buffers.getBuffer(RenderType.entityTranslucentEmissive(textures[1])), LightTexture.FULL_BRIGHT, overlay, FastColor.ARGB32.color((int) (heat * 255), -1));
         }
+        Rainbow.paint(entity.master(), partialTick, poseStack, buffers, rod, heat);
         if (!entity.isOfBlaze()) rod.render(poseStack, buffers.getBuffer(RenderType.eyes(textures[2])), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFC0C0C0);
         poseStack.popPose();
 

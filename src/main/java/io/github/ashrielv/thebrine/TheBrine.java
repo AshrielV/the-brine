@@ -5,6 +5,9 @@ import io.github.ashrielv.thebrine.entity.Allegiance;
 import io.github.ashrielv.thebrine.entity.BlazeCooling;
 import io.github.ashrielv.thebrine.entity.Brine;
 import io.github.ashrielv.thebrine.entity.Flicker;
+import io.github.ashrielv.thebrine.kindle.Kindle;
+import io.github.ashrielv.thebrine.kindle.Scorchling;
+import io.github.ashrielv.thebrine.kindle.Sparkling;
 import io.github.ashrielv.thebrine.metal.AluminumBlaze;
 import io.github.ashrielv.thebrine.metal.BoneBlaze;
 import io.github.ashrielv.thebrine.metal.CopperBlaze;
@@ -46,6 +49,9 @@ public final class TheBrine {
         modBus.addListener((EntityAttributeCreationEvent event) -> {
             event.put(Content.BRINE.get(), Brine.createAttributes().build());
             event.put(Content.FLICKER.get(), Flicker.createAttributes().build());
+            event.put(Content.SPARKLING.get(), Sparkling.createAttributes().build());
+            event.put(Content.SCORCHLING.get(), Scorchling.createAttributes().build());
+            event.put(Content.KINDLE.get(), Kindle.createAttributes().build());
             event.put(Content.TIN_ROD.get(), TinRod.createAttributes().build());
             event.put(Content.FORGELING.get(), Forgeling.createAttributes().build());
             event.put(Content.BONE_BLAZE.get(), BoneBlaze.createAttributes().build());
@@ -59,10 +65,15 @@ public final class TheBrine {
                     Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Brine::checkSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
             event.register(Content.FLICKER.get(), SpawnPlacementTypes.IN_LAVA,
                     Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Flicker::checkSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
+            event.register(Content.SCORCHLING.get(), SpawnPlacementTypes.ON_GROUND,
+                    Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Scorchling::checkSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
         });
         modBus.addListener((BuildCreativeModeTabContentsEvent event) -> {
             if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
                 event.accept(Content.BRINE_SPAWN_EGG.get());
+                event.accept(Content.SPARKLING_SPAWN_EGG.get());
+                event.accept(Content.SCORCHLING_SPAWN_EGG.get());
+                event.accept(Content.KINDLE_SPAWN_EGG.get());
                 event.accept(Content.FLICKER_SPAWN_EGG.get());
                 for (Metal metal : Metal.values()) Content.eggs(metal).forEach(event::accept);
             }

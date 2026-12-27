@@ -29,6 +29,9 @@
 - Uranium Flickers, from molten uranium. They tap their rods together and send out cubes of radiation that hurt everyone, friends as well. The more you hurt them, the faster they tap, and the more rods join in.
 - Uranium Blazes fire a beam that does 20 damage at once and blinds you, and leaves nothing but a stain of those it kills. Badly hurt, they fly up and explode like a nuclear bomb.
 - All mobs run from uranium ones, except for those of the Toxic Caves. With Alex's Caves they irradiate, set off nuclear sirens, and hazmat suits help against them.
+- New mob: the sparkling, a spark with eyes that rarely jumps out of a fire, runs at players and sets fire to the ground under their feet. It cannot climb whole blocks.
+- New mob: the scorchling, a neutral little lump of coal that rarely spawns deep underground, drops coal and loves to swim in lava.
+- New mob: the kindle, the head of a Flicker without its rods. A sparkling or lava makes a wild one of a scorchling, and flint and steel one that is yours. It dives into lava or molten metal and is a Flicker of that after a minute.
 - Copper Blazes can be filled with a bucket and emptied with an empty one, also with fluids that only exist in buckets. Sneak to shrink your own to a Flicker with a water bucket.
 - The stream of the Copper Blaze is drawn flat and in pixels, and splashes in the colors of its fluid where it hits.
 - Flickers and blazes drop the rod of their metal from any mod that has one, by its tag `c:rods/<metal>`, not only from Create Vintage and Create Crafts & Additions.

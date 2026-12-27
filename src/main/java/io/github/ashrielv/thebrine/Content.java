@@ -9,6 +9,9 @@ import io.github.ashrielv.thebrine.entity.FlameWave;
 import io.github.ashrielv.thebrine.entity.Flicker;
 import io.github.ashrielv.thebrine.entity.WaterBolt;
 import io.github.ashrielv.thebrine.entity.Wave;
+import io.github.ashrielv.thebrine.kindle.Kindle;
+import io.github.ashrielv.thebrine.kindle.Scorchling;
+import io.github.ashrielv.thebrine.kindle.Sparkling;
 import io.github.ashrielv.thebrine.metal.Afterimage;
 import io.github.ashrielv.thebrine.metal.AluminumBlaze;
 import io.github.ashrielv.thebrine.metal.AluminumFlicker;
@@ -146,6 +149,13 @@ public final class Content {
     /** In a category of its own, so that all the monsters in the dark do not use up its chances. */
     public static final DeferredHolder<EntityType<?>, EntityType<Flicker>> FLICKER = ENTITIES.register("flicker", id ->
             EntityType.Builder.of(Flicker::new, MobCategory.valueOf("THE_BRINE_LAVA")).sized(0.6F, 1.25F).eyeHeight(1.05F).fireImmune().clientTrackingRange(8).build(id.toString()));
+    /** The three that come before a Flicker. Scorchlings have a category of their own, as bats would use up all the chances. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Sparkling>> SPARKLING = ENTITIES.register("sparkling", id ->
+            EntityType.Builder.of(Sparkling::new, MobCategory.MONSTER).sized(0.25F, 0.25F).eyeHeight(0.12F).fireImmune().clientTrackingRange(6).build(id.toString()));
+    public static final DeferredHolder<EntityType<?>, EntityType<Scorchling>> SCORCHLING = ENTITIES.register("scorchling", id ->
+            EntityType.Builder.of(Scorchling::new, MobCategory.valueOf("THE_BRINE_COAL")).sized(0.5F, 0.6F).eyeHeight(0.38F).fireImmune().clientTrackingRange(6).build(id.toString()));
+    public static final DeferredHolder<EntityType<?>, EntityType<Kindle>> KINDLE = ENTITIES.register("kindle", id ->
+            EntityType.Builder.of(Kindle::new, MobCategory.MONSTER).sized(0.5F, 0.65F).eyeHeight(0.42F).fireImmune().clientTrackingRange(8).build(id.toString()));
     public static final DeferredHolder<EntityType<?>, EntityType<FlameWave>> FLAME_WAVE = ENTITIES.register("flame_wave", id ->
             EntityType.Builder.<FlameWave>of(FlameWave::new, MobCategory.MISC).sized(0.5F, 0.5F).fireImmune().noSave().noSummon().build(id.toString()));
     public static final DeferredHolder<EntityType<?>, EntityType<Ember>> EMBER = ENTITIES.register("ember", id ->
@@ -223,6 +233,12 @@ public final class Content {
     public static final DeferredItem<Item> BRINE_ROD = ITEMS.registerSimpleItem("brine_rod");
     public static final DeferredItem<Item> FLICKER_SPAWN_EGG = ITEMS.register("flicker_spawn_egg", () ->
             new DeferredSpawnEggItem(FLICKER, 0x2A2220, 0xF0701A, new Item.Properties()));
+    public static final DeferredItem<Item> SPARKLING_SPAWN_EGG = ITEMS.register("sparkling_spawn_egg", () ->
+            new DeferredSpawnEggItem(SPARKLING, 0xFFA632, 0xFFF0B0, new Item.Properties()));
+    public static final DeferredItem<Item> SCORCHLING_SPAWN_EGG = ITEMS.register("scorchling_spawn_egg", () ->
+            new DeferredSpawnEggItem(SCORCHLING, 0x1F1F24, 0x6C6C78, new Item.Properties()));
+    public static final DeferredItem<Item> KINDLE_SPAWN_EGG = ITEMS.register("kindle_spawn_egg", () ->
+            new DeferredSpawnEggItem(KINDLE, 0x413127, 0xFFA632, new Item.Properties()));
     /** Burns three times as long as coal, see data/neoforge/data_maps/item/furnace_fuels.json. */
     public static final DeferredItem<Item> FLICKERING_ROD = ITEMS.registerSimpleItem("flickering_rod");
 
@@ -252,6 +268,22 @@ public final class Content {
     public static final DeferredHolder<SoundEvent, SoundEvent> BRINE_CAST = sound("entity.brine.cast");
     public static final DeferredHolder<SoundEvent, SoundEvent> WATER_BOLT_WOOSH = sound("entity.water_bolt.woosh");
     public static final DeferredHolder<SoundEvent, SoundEvent> WATER_BOLT_HIT = sound("entity.water_bolt.hit");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SPARKLING_AMBIENT = sound("entity.sparkling.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SPARKLING_IGNITE = sound("entity.sparkling.ignite");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SPARKLING_DEATH = sound("entity.sparkling.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SCORCHLING_AMBIENT = sound("entity.scorchling.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SCORCHLING_STEP = sound("entity.scorchling.step");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SCORCHLING_SPLASH = sound("entity.scorchling.splash");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SCORCHLING_HURT = sound("entity.scorchling.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SCORCHLING_DEATH = sound("entity.scorchling.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> KINDLE_AMBIENT = sound("entity.kindle.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> KINDLE_BURN = sound("entity.kindle.burn");
+    public static final DeferredHolder<SoundEvent, SoundEvent> KINDLE_CATCH = sound("entity.kindle.catch");
+    public static final DeferredHolder<SoundEvent, SoundEvent> KINDLE_DIVE = sound("entity.kindle.dive");
+    public static final DeferredHolder<SoundEvent, SoundEvent> KINDLE_BUTT = sound("entity.kindle.butt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> KINDLE_BOUNCE = sound("entity.kindle.bounce");
+    public static final DeferredHolder<SoundEvent, SoundEvent> KINDLE_HURT = sound("entity.kindle.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> KINDLE_DEATH = sound("entity.kindle.death");
     public static final DeferredHolder<SoundEvent, SoundEvent> FLICKER_AMBIENT = sound("entity.flicker.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> FLICKER_BURN = sound("entity.flicker.burn");
     public static final DeferredHolder<SoundEvent, SoundEvent> FLICKER_HURT = sound("entity.flicker.hurt");
@@ -459,6 +491,8 @@ public final class Content {
     public static final DeferredHolder<ParticleType<?>, Glint.Type> GLOW = PARTICLES.register("glow", Glint.Type::new);
     /** What flies off metal that is struck. */
     public static final DeferredHolder<ParticleType<?>, Glint.Type> METAL_SPARK = PARTICLES.register("metal_spark", Glint.Type::new);
+    /** One pixel that drifts up from a fire. */
+    public static final DeferredHolder<ParticleType<?>, Glint.Type> DRIFTING_SPARK = PARTICLES.register("drifting_spark", Glint.Type::new);
     public static final DeferredHolder<ParticleType<?>, Glint.Type> FIRE_BREATH = PARTICLES.register("fire_breath", Glint.Type::new);
     /** What the stream of a copper blaze throws around, in the colors of the fluid. */
     public static final DeferredHolder<ParticleType<?>, Droplet.Type> DROPLET = PARTICLES.register("droplet", Droplet.Type::new);

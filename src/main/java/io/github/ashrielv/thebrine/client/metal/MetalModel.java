@@ -37,7 +37,9 @@ class MetalModel<T extends LivingEntity & MetalMob> extends EntityModel<T> {
         /** All that has not gone cold. */
         NORMAL, HEAT, DULL,
         /** Only the head. */
-        HEAD
+        HEAD,
+        /** Only the rods, unless they have gone cold, and less where they are hot. */
+        RAINBOW
     }
 
     private final ModelPart head;
@@ -107,6 +109,7 @@ class MetalModel<T extends LivingEntity & MetalMob> extends EntityModel<T> {
             float alpha = this.presence * switch (pass) {
                 case NORMAL -> part.dull >= 1 ? 0 : 1;
                 case HEAD -> i == this.pose.rods ? 1 : 0;
+                case RAINBOW -> i == this.pose.rods ? 0 : (1 - part.dull) * (1 - Math.min(part.heat, 1) * 0.55F);
                 case HEAT -> part.heat * (1 - part.dull);
                 case DULL -> part.dull;
             };

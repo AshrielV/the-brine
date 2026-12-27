@@ -1,5 +1,9 @@
 package io.github.ashrielv.thebrine.entity.ai.flicker;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.function.Consumer;
 import io.github.ashrielv.thebrine.Content;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -54,8 +58,21 @@ public final class LavaPools {
     public static BlockPos nearest(ServerLevel level, BlockPos center, Predicate<FluidState> hot) {
         BlockPos own = surface(level, center, hot);
         if (own != null) return own;
-        BlockPos from = center.offset(-RANGE, -HEIGHT, -RANGE), to = center.offset(RANGE, HEIGHT, RANGE);
         BlockPos[] nearest = {null};
+        search(level, center, hot, pos -> nearest[0] == null || pos.distSqr(center) < nearest[0].distSqr(center), pos -> nearest[0] = pos);
+        return nearest[0];
+    }
+
+    /** All of them, the closest ones first. */
+    public static List<BlockPos> around(ServerLevel level, BlockPos center, Predicate<FluidState> hot) {
+        List<BlockPos> found = new ArrayList<>();
+        search(level, center, hot, pos -> true, found::add);
+        found.sort(Comparator.comparingDouble(pos -> pos.distSqr(center)));
+        return found;
+    }
+
+    private static void search(ServerLevel level, BlockPos center, Predicate<FluidState> hot, Predicate<BlockPos> worthwhile, Consumer<BlockPos> found) {
+        BlockPos from = center.offset(-RANGE, -HEIGHT, -RANGE), to = center.offset(RANGE, HEIGHT, RANGE);
         SectionPos.betweenClosedStream(
                 SectionPos.blockToSectionCoord(from.getX()), SectionPos.blockToSectionCoord(from.getY()), SectionPos.blockToSectionCoord(from.getZ()),
                 SectionPos.blockToSectionCoord(to.getX()), SectionPos.blockToSectionCoord(to.getY()), SectionPos.blockToSectionCoord(to.getZ())).forEach(section -> {
@@ -67,10 +84,8 @@ public final class LavaPools {
             for (BlockPos pos : BlockPos.betweenClosed(
                     Math.max(from.getX(), section.minBlockX()), Math.max(from.getY(), section.minBlockY()), Math.max(from.getZ(), section.minBlockZ()),
                     Math.min(to.getX(), section.maxBlockX()), Math.min(to.getY(), section.maxBlockY()), Math.min(to.getZ(), section.maxBlockZ()))) {
-                if (nearest[0] != null && pos.distSqr(center) >= nearest[0].distSqr(center)) continue;
-                if (hot.test(chunk.getFluidState(pos)) && chunk.getBlockState(pos.above()).isAir()) nearest[0] = pos.immutable();
+                if (worthwhile.test(pos) && hot.test(chunk.getFluidState(pos)) && chunk.getBlockState(pos.above()).isAir()) found.accept(pos.immutable());
             }
         });
-        return nearest[0];
     }
 }
