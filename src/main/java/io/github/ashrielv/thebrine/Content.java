@@ -58,10 +58,12 @@ import io.github.ashrielv.thebrine.metal.Mote;
 import io.github.ashrielv.thebrine.metal.NickelBlaze;
 import io.github.ashrielv.thebrine.metal.NickelFlicker;
 import io.github.ashrielv.thebrine.metal.NickelRod;
+import io.github.ashrielv.thebrine.metal.NuclearBlast;
 import io.github.ashrielv.thebrine.metal.Orders;
 import io.github.ashrielv.thebrine.metal.OxidizedPile;
 import io.github.ashrielv.thebrine.metal.PlatinumBlaze;
 import io.github.ashrielv.thebrine.metal.PlatinumFlicker;
+import io.github.ashrielv.thebrine.metal.RadiationWave;
 import io.github.ashrielv.thebrine.metal.Raised;
 import io.github.ashrielv.thebrine.metal.Rattled;
 import io.github.ashrielv.thebrine.metal.RuneBurst;
@@ -70,10 +72,13 @@ import io.github.ashrielv.thebrine.metal.SilverBlaze;
 import io.github.ashrielv.thebrine.metal.SilverFlicker;
 import io.github.ashrielv.thebrine.metal.SilverSpike;
 import io.github.ashrielv.thebrine.metal.SoulCharge;
+import io.github.ashrielv.thebrine.metal.Stain;
 import io.github.ashrielv.thebrine.metal.TinBlaze;
 import io.github.ashrielv.thebrine.metal.TinFlicker;
 import io.github.ashrielv.thebrine.metal.TinRod;
 import io.github.ashrielv.thebrine.metal.Tune;
+import io.github.ashrielv.thebrine.metal.UraniumBlaze;
+import io.github.ashrielv.thebrine.metal.UraniumFlicker;
 import io.github.ashrielv.thebrine.metal.ZincBlaze;
 import io.github.ashrielv.thebrine.metal.ZincFlicker;
 import io.github.ashrielv.thebrine.pet.Bond;
@@ -168,6 +173,7 @@ public final class Content {
         metal(Metal.CONSTANTAN, ConstantanFlicker::new, ConstantanBlaze::new);
         metal(Metal.INVAR, InvarFlicker::new, InvarBlaze::new);
         metal(Metal.MITHRIL, MithrilFlicker::new, MithrilBlaze::new);
+        metal(Metal.URANIUM, UraniumFlicker::new, UraniumBlaze::new);
     }
 
     public static final DeferredHolder<EntityType<?>, EntityType<MoltenGlob>> MOLTEN_GLOB = projectile("molten_glob", MoltenGlob::new, 0.5F);
@@ -206,6 +212,11 @@ public final class Content {
             EntityType.Builder.<RuneBurst>of(RuneBurst::new, MobCategory.MISC).sized(0.25F, 0.25F).fireImmune().clientTrackingRange(6).updateInterval(20).noSummon().noSave().build(id.toString()));
     /** What a mithril blaze leaves behind when it is fast, and the spark that comes of it. */
     public static final DeferredHolder<EntityType<?>, EntityType<Afterimage>> AFTERIMAGE = projectile("afterimage", Afterimage::new, 0.4F);
+    /** What comes out of the rods of a uranium Flicker, and out of a uranium blaze that nobody has stopped in time. */
+    public static final DeferredHolder<EntityType<?>, EntityType<RadiationWave>> RADIATION_WAVE = ENTITIES.register("radiation_wave", id ->
+            EntityType.Builder.<RadiationWave>of(RadiationWave::new, MobCategory.MISC).sized(0.25F, 0.25F).fireImmune().clientTrackingRange(6).updateInterval(20).noSummon().noSave().build(id.toString()));
+    public static final DeferredHolder<EntityType<?>, EntityType<NuclearBlast>> NUCLEAR_BLAST = ENTITIES.register("nuclear_blast", id ->
+            EntityType.Builder.<NuclearBlast>of(NuclearBlast::new, MobCategory.MISC).sized(0.25F, 0.25F).fireImmune().clientTrackingRange(16).updateInterval(20).noSummon().noSave().build(id.toString()));
     public static final DeferredItem<Item> BRINE_SPAWN_EGG = ITEMS.register("brine_spawn_egg", () ->
             new DeferredSpawnEggItem(BRINE, 0x03CDFF, 0x00CC99, new Item.Properties()));
     /** Only a drop so far, it has no use yet. */
@@ -227,6 +238,9 @@ public final class Content {
             .mapColor(MapColor.NONE).noCollission().instabreak().replaceable().noLootTable().noOcclusion().sound(SoundType.SCULK_VEIN).pushReaction(PushReaction.DESTROY));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<InvarRune.Origin>> INVAR_RUNE_ENTITY = BLOCK_ENTITIES.register("invar_rune", () ->
             BlockEntityType.Builder.of(InvarRune.Origin::new, INVAR_RUNE.get()).build(null));
+    /** All that is left of somebody whom a uranium blaze has hit. There is no item for it, it is only good for a piece of coal. */
+    public static final DeferredBlock<Stain> STAIN = BLOCKS.registerBlock("stain", Stain::new, BlockBehaviour.Properties.of()
+            .mapColor(MapColor.NONE).noCollission().instabreak().replaceable().noOcclusion().sound(SoundType.SCULK_VEIN).pushReaction(PushReaction.DESTROY));
     /** On the item of such a pile: who it was. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> REMAINS = COMPONENTS.registerComponentType("remains", builder ->
             builder.persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).cacheEncoding());
@@ -424,6 +438,13 @@ public final class Content {
     public static final DeferredHolder<SoundEvent, SoundEvent> MITHRIL_PULSE = sound("entity.metal_flicker.mithril_pulse");
     public static final DeferredHolder<SoundEvent, SoundEvent> MITHRIL_FLASH = sound("entity.metal_flicker.mithril_flash");
     public static final DeferredHolder<SoundEvent, SoundEvent> MITHRIL_FLICK = sound("entity.metal_flicker.mithril_flick");
+    public static final DeferredHolder<SoundEvent, SoundEvent> URANIUM_TAP = sound("entity.metal_flicker.uranium_tap");
+    public static final DeferredHolder<SoundEvent, SoundEvent> URANIUM_CHARGE = sound("entity.metal_flicker.uranium_charge");
+    public static final DeferredHolder<SoundEvent, SoundEvent> URANIUM_BEAM = sound("entity.metal_flicker.uranium_beam");
+    public static final DeferredHolder<SoundEvent, SoundEvent> URANIUM_VAPORIZE = sound("entity.metal_flicker.uranium_vaporize");
+    public static final DeferredHolder<SoundEvent, SoundEvent> URANIUM_DRAG = sound("entity.metal_flicker.uranium_drag");
+    public static final DeferredHolder<SoundEvent, SoundEvent> URANIUM_MELTDOWN = sound("entity.metal_flicker.uranium_meltdown");
+    public static final DeferredHolder<SoundEvent, SoundEvent> URANIUM_BLAST = sound("entity.metal_flicker.uranium_blast");
     public static final DeferredHolder<SoundEvent, SoundEvent> BONE_RASP = sound("entity.bone_blaze.rasp");
     public static final DeferredHolder<SoundEvent, SoundEvent> BONE_HURT = sound("entity.bone_blaze.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> BONE_CRUMBLE = sound("entity.bone_blaze.crumble");
@@ -453,6 +474,10 @@ public final class Content {
     /** The original, which only exists while Alex's Caves is installed. */
     public static final DeferredHolder<MobEffect, MobEffect> ALEXS_BUBBLED = DeferredHolder.create(Registries.MOB_EFFECT,
             ResourceLocation.fromNamespaceAndPath("alexscaves", "bubbled"));
+
+    /** The radiation of Alex's Caves. */
+    public static final DeferredHolder<MobEffect, MobEffect> IRRADIATED = DeferredHolder.create(Registries.MOB_EFFECT,
+            ResourceLocation.fromNamespaceAndPath("alexscaves", "irradiated"));
 
     /** Tells clients which entities are inside a bubble. The game only tells players about their own effects. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> IN_BUBBLE = ATTACHMENTS.register("in_bubble", () ->
@@ -529,6 +554,17 @@ public final class Content {
 
     /** What a zinc Flicker takes in for somebody else. */
     public static final ResourceKey<DamageType> STRAIN = ResourceKey.create(Registries.DAMAGE_TYPE, TheBrine.id("strain"));
+
+    /** The waves of a uranium Flicker, which spare nobody, the beam of a uranium blaze, and what becomes of that in the end. */
+    public static final ResourceKey<DamageType> RADIATION = ResourceKey.create(Registries.DAMAGE_TYPE, TheBrine.id("radiation"));
+    public static final ResourceKey<DamageType> GAMMA = ResourceKey.create(Registries.DAMAGE_TYPE, TheBrine.id("gamma"));
+    public static final ResourceKey<DamageType> MELTDOWN = ResourceKey.create(Registries.DAMAGE_TYPE, TheBrine.id("meltdown"));
+    /** Whom radiation does nothing to, who does not run from it either, and what keeps it out, a quarter for each piece. */
+    public static final TagKey<EntityType<?>> IMMUNE_TO_RADIATION = TagKey.create(Registries.ENTITY_TYPE, TheBrine.id("immune_to_radiation"));
+    public static final TagKey<EntityType<?>> NOT_AFRAID_OF_RADIATION = TagKey.create(Registries.ENTITY_TYPE, TheBrine.id("not_afraid_of_radiation"));
+    public static final TagKey<Item> KEEPS_RADIATION_OUT = TagKey.create(Registries.ITEM, TheBrine.id("keeps_radiation_out"));
+    /** What a nuclear explosion leaves standing, besides everything that is as tough as obsidian. */
+    public static final TagKey<Block> SURVIVES_MELTDOWNS = TagKey.create(Registries.BLOCK, TheBrine.id("survives_meltdowns"));
 
     /** On whom no zinc Flicker sits, whom no zinc blaze carries off, and which shots its rods cannot do anything about. */
     public static final TagKey<EntityType<?>> TOO_BIG_TO_GUARD = TagKey.create(Registries.ENTITY_TYPE, TheBrine.id("too_big_to_guard"));

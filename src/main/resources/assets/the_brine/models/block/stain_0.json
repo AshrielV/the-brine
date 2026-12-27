@@ -1,0 +1,6 @@
+{
+  "parent": "the_brine:block/stain",
+  "textures": {
+    "stain": "the_brine:block/stain_0"
+  }
+}

@@ -3,6 +3,10 @@ package thebrinetest;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.entity.Brine;
 import io.github.ashrielv.thebrine.entity.WaterBolt;
+import io.github.ashrielv.thebrine.metal.Metal;
+import io.github.ashrielv.thebrine.metal.UraniumBlaze;
+import io.github.ashrielv.thebrine.metal.UraniumFlicker;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -10,11 +14,25 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
 
 /** Needs Alex's Caves and Citadel in run/alexscaves-tests/mods. */
 @GameTestHolder("the_brine_alexscaves")
@@ -39,6 +57,98 @@ public final class AlexsCavesTests {
         helper.assertTrue(entity.hasEffect(Content.ALEXS_BUBBLED), name + " does not have the effect of Alex's Caves");
         helper.assertTrue(!entity.hasEffect(Content.BUBBLED), name + " has the Brine's own effect");
         helper.assertTrue(entity.hasData(Content.IN_BUBBLE), "nobody can see the bubble of the " + name);
+    }
+
+    /** The waves of a uranium Flicker irradiate, natives of the Toxic Caves do not mind, and neither does somebody in a hazmat suit. */
+    @GameTest(template = "pad", timeoutTicks = 400)
+    public static void irradiates(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 2);
+        sea.yard(20, 60, 60, 0, 0);
+        UraniumFlicker flicker = MetalTests.flicker(sea, Metal.URANIUM, 0, 0);
+        flicker.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        ServerPlayer bare = sea.player(5, Sea.YARD, 0), half = sea.player(-5, Sea.YARD, 0), suited = sea.player(0, Sea.YARD, 5);
+        Mob native1 = (Mob) BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse("alexscaves:gammaroach")).create(sea.level);
+        native1.moveTo(sea.origin.add(3, Sea.YARD, -3));
+        native1.goalSelector.removeAllGoals(goal -> true);
+        native1.targetSelector.removeAllGoals(goal -> true);
+        sea.level.addFreshEntity(native1);
+        List<EquipmentSlot> slots = List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET);
+        List<String> pieces = List.of("mask", "chestplate", "leggings", "boots");
+        for (int i = 0; i < 4; i++) {
+            Item piece = BuiltInRegistries.ITEM.get(ResourceLocation.parse("alexscaves:hazmat_" + pieces.get(i)));
+            helper.assertTrue(piece != Items.AIR, "there is no " + pieces.get(i));
+            suited.setItemSlot(slots.get(i), new ItemStack(piece));
+            if (i < 2) half.setItemSlot(slots.get(i), new ItemStack(piece));
+        }
+        double[] first = {0};
+        sea.run(380, tick -> {
+            if (tick < 70) {
+                for (ServerPlayer player : List.of(bare, half, suited)) {
+                    player.setHealth(20);
+                    player.removeAllEffects();
+                }
+                return false;
+            }
+            flicker.setTarget(bare);
+            if (tick == 110) first[0] = half.getHealth();
+            if (tick < 300) return false;
+            DevTest.LOG.info("ALEX radiation: bare {}, half {}, suited {}, native {}", bare.getHealth(), half.getHealth(), suited.getHealth(), native1.getHealth());
+            helper.assertTrue(bare.hasEffect(Content.IRRADIATED) && half.hasEffect(Content.IRRADIATED), "nobody is irradiated");
+            helper.assertTrue(!bare.hasEffect(MobEffects.POISON), "poisoned as well");
+            helper.assertTrue(!suited.hasEffect(Content.IRRADIATED) && suited.getHealth() == 20, "the suit does not help");
+            helper.assertTrue(bare.getHealth() < half.getHealth() && half.getHealth() < 20, "half a suit does not help half: " + bare.getHealth() + ", " + half.getHealth());
+            helper.assertTrue(!native1.hasEffect(Content.IRRADIATED) && native1.getHealth() == native1.getMaxHealth(), "the native got hurt");
+            helper.assertTrue(native1.goalSelector.getAvailableGoals().isEmpty(), "the native is afraid");
+            return true;
+        });
+    }
+
+    /** Its meltdown sets off sirens far away, and is the real bomb in the end. */
+    @GameTest(template = "pad", timeoutTicks = 500)
+    public static void nuclearSirens(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 3);
+        sea.yard(20, 60, 60, 0, 0);
+        UraniumBlaze blaze = MetalTests.blaze(sea, Metal.URANIUM, 0, 0);
+        BlockPos at = BlockPos.containing(sea.origin.add(60, Sea.YARD, 20));
+        Block siren = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("alexscaves:nuclear_siren"));
+        helper.assertTrue(siren != Blocks.AIR, "there is no siren");
+        sea.level.setBlockAndUpdate(at.below(), Blocks.STONE.defaultBlockState());
+        sea.level.setBlockAndUpdate(at, siren.defaultBlockState());
+        boolean[] howls = {false};
+        int[] gone = {-1};
+        sea.run(480, tick -> {
+            boolean on = isHowling(sea, at);
+            if (tick <= 40) helper.assertTrue(!on, "howls for no reason");
+            if (tick == 40) blaze.setHealth(3);
+            howls[0] |= on;
+            if (blaze.isAlive()) return false;
+            if (gone[0] < 0) {
+                gone[0] = tick;
+                helper.assertTrue(howls[0], "the siren does not howl");
+            }
+            if (tick < gone[0] + 5) return false;
+            if (tick == gone[0] + 5) {
+                List<String> there = sea.level.getEntitiesOfClass(Entity.class, MetalTests.around(sea)).stream().map(entity -> BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString()).toList();
+                helper.assertTrue(there.contains("alexscaves:nuclear_explosion") && !there.contains("the_brine:nuclear_blast"), "blew up as " + there);
+            }
+            if (tick < gone[0] + 60) return false;
+            BlockPos floor = BlockPos.containing(sea.origin).above(Sea.YARD - 1);
+            int holes = 0;
+            for (BlockPos pos : BlockPos.betweenClosed(floor.offset(-20, 0, -20), floor.offset(20, 0, 20))) if (!sea.level.getBlockState(pos).is(Blocks.STONE)) holes++;
+            DevTest.LOG.info("ALEX blast: {} holes", holes);
+            helper.assertTrue(holes > 330 && holes < 720, holes + " holes");
+            helper.assertTrue(!isHowling(sea, at), "still howls");
+            return true;
+        });
+    }
+
+    private static boolean isHowling(Sea sea, BlockPos at) {
+        BlockEntity siren = sea.level.getBlockEntity(at);
+        try {
+            return (boolean) siren.getClass().getMethod("isActivated", BlockState.class).invoke(siren, sea.level.getBlockState(at));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** Its bolts give the effect of Alex's Caves, which drowns, runs out and washes off as it does there. */

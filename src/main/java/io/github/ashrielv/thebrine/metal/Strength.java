@@ -30,6 +30,7 @@ public final class Strength {
             case CONSTANTAN -> flicker.add(Attributes.MAX_HEALTH, 14).add(Attributes.MOVEMENT_SPEED, 0.27).add(Attributes.FOLLOW_RANGE, 24);
             case INVAR -> flicker.add(Attributes.MAX_HEALTH, 16).add(Attributes.MOVEMENT_SPEED, 0.27).add(Attributes.ATTACK_DAMAGE, 2).add(Attributes.FOLLOW_RANGE, 24);
             case MITHRIL -> flicker.add(Attributes.MAX_HEALTH, 14).add(Attributes.MOVEMENT_SPEED, 0.31).add(Attributes.ATTACK_DAMAGE, 4).add(Attributes.FOLLOW_RANGE, 24);
+            case URANIUM -> flicker.add(Attributes.MAX_HEALTH, 20).add(Attributes.MOVEMENT_SPEED, 0.19).add(Attributes.ATTACK_DAMAGE, 2).add(Attributes.FOLLOW_RANGE, 20);
         };
     }
 
@@ -53,6 +54,7 @@ public final class Strength {
             case CONSTANTAN -> blaze.add(Attributes.MAX_HEALTH, 24).add(Attributes.MOVEMENT_SPEED, 0.26);
             case INVAR -> blaze.add(Attributes.MAX_HEALTH, 26).add(Attributes.MOVEMENT_SPEED, 0.26);
             case MITHRIL -> blaze.add(Attributes.MAX_HEALTH, 24).add(Attributes.MOVEMENT_SPEED, 0.32).add(Attributes.ATTACK_DAMAGE, 9);
+            case URANIUM -> blaze.add(Attributes.MAX_HEALTH, 28).add(Attributes.MOVEMENT_SPEED, 0.27).add(Attributes.ATTACK_DAMAGE, 20);
         };
     }
 }

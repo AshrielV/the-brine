@@ -19,6 +19,7 @@ import io.github.ashrielv.thebrine.metal.NickelBlaze;
 import io.github.ashrielv.thebrine.metal.PlatinumBlaze;
 import io.github.ashrielv.thebrine.metal.SilverBlaze;
 import io.github.ashrielv.thebrine.metal.TinBlaze;
+import io.github.ashrielv.thebrine.metal.UraniumBlaze;
 import io.github.ashrielv.thebrine.metal.ZincBlaze;
 import net.minecraft.util.Mth;
 import org.joml.Quaternionf;
@@ -54,6 +55,7 @@ final class BlazeMotions {
             case ConstantanBlaze constantan -> ConstantanMotions.blaze(constantan, now);
             case InvarBlaze invar -> InvarMotions.blaze(invar, now);
             case MithrilBlaze mithril -> MithrilMotions.blaze(mithril, now);
+            case UraniumBlaze uranium -> UraniumMotions.blaze(uranium, now);
             case BoneBlaze bone -> BronzeMotions.bone(bone, now);
             default -> {
             }

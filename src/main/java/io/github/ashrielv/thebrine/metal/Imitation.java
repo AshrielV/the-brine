@@ -35,7 +35,9 @@ public enum Imitation {
     /** A small wall that does not hold for long. */
     WALL(Metal.CONSTANTAN, 3, 9, 12, 26, 230),
     /** Beats a blow aside and stabs back with the same rod. */
-    RIPOSTE(Metal.MITHRIL, 0, 2.6, 5, 15, 200);
+    RIPOSTE(Metal.MITHRIL, 0, 2.6, 5, 15, 200),
+    /** Taps its rod against another one, for a small wave of radiation. */
+    CHIRP(Metal.URANIUM, 0, 3.6, 13, 27, 160);
 
     public final Metal metal;
     /** From how close and how far away it uses that. */

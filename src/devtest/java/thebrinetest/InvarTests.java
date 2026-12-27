@@ -406,7 +406,7 @@ public final class InvarTests {
 
     @GameTest(template = "pad", timeoutTicks = 2200)
     public static void powersFour(GameTestHelper helper) {
-        powers(helper, 30, Imitation.RIPOSTE);
+        powers(helper, 30, Imitation.RIPOSTE, Imitation.CHIRP);
     }
 
     /** With nothing to show it strikes sparks at whoever gets too close, and would rather be somewhere else. */

@@ -92,7 +92,7 @@ With [Legendary Survival Overhaul](https://www.curseforge.com/minecraft/mc-mods/
 
 ## Metal Flickers and blazes
 
-![The Flickers and blazes of lead, platinum, gold, iron, dawnstone, silver, copper, tin, zinc, aluminum, electrum, nickel, bronze, brass, constantan, invar and mithril](docs/metals.png)
+![The Flickers and blazes of lead, platinum, gold, iron, dawnstone, silver, copper, tin, zinc, aluminum, electrum, nickel, bronze, brass, constantan, invar, mithril and uranium](docs/metals.png)
 
 These need a mod with molten metals. [Embers Re-Ignited](https://www.curseforge.com/minecraft/mc-mods/embers-re-ignited) has all of them, but any other mod does as well if its fluids have the usual tags, such as `#c:molten_copper`. Without molten metal, they only come from spawn eggs.
 
@@ -100,7 +100,7 @@ These need a mod with molten metals. [Embers Re-Ignited](https://www.curseforge.
 - **Blaze:** feed your Flicker 10 buckets of the same molten metal. It does not matter whether it has bathed before. A bucket of another metal, or of lava, starts the count anew.
 - **Back:** a bucket of water turns a metal blaze into a Flicker of the same metal. Sneak for that with your own [copper](#copper) one.
 
-They never turn up in the wild, and metal blazes do not cool down outside the Nether. Everything else about [taming](#taming-one) and the [cold](#cold) stays the same, except that [copper](#copper), [tin](#tin), [zinc](#zinc), [aluminum](#aluminum), [electrum](#electrum), [nickel](#nickel), [bronze](#bronze), [brass](#brass), [constantan](#constantan), [invar](#invar) and [mithril](#mithril) have their own ways.
+They never turn up in the wild, and metal blazes do not cool down outside the Nether. Everything else about [taming](#taming-one) and the [cold](#cold) stays the same, except that [copper](#copper), [tin](#tin), [zinc](#zinc), [aluminum](#aluminum), [electrum](#electrum), [nickel](#nickel), [bronze](#bronze), [brass](#brass), [constantan](#constantan), [invar](#invar), [mithril](#mithril) and [uranium](#uranium) have their own ways.
 
 ![An attack of each of them](docs/metal_attacks.png)
 
@@ -123,6 +123,7 @@ They never turn up in the wild, and metal blazes do not cool down outside the Ne
 | **Constantan** | 14 | Sits in a cube of force that takes 20 damage, and only moves in straight lines. It pushes you into walls, where you suffocate, or off cliffs. |
 | **Invar** | 16 | Carves runes into floors and walls that curse whoever touches them. It looks other metal Flickers and blazes up and down and copies what they can do, one rod for each metal. |
 | **Mithril** | 14 | A fencer. It parries every blow and every shot and stabs back at once. Only what breaks shields, such as an axe, gets through. It dashes sideways to get behind you. |
+| **Uranium** | 20 | Slow, and never runs. It taps its rods together, and every tap sends out a cube of radiation, 10 blocks far. That hits everyone, its friends as well, for 2.5 damage. The less health it has left, the more rods tap. |
 
 | | Health | Blaze |
 |---|---|---|
@@ -143,6 +144,7 @@ They never turn up in the wild, and metal blazes do not cool down outside the Ne
 | **Constantan** | 24 | Puts up walls of force around you, one every 2 seconds. Then they close in on you and bash you against the ground and the ceiling, 3 damage each time. |
 | **Invar** | 26 | Makes up to six forgelings, small cubes with one glowing eye that roll after it and shoot fire. In lava or molten metal it turns them into Flickers. |
 | **Mithril** | 24 | Sweeps around you in wide curves. The images it leaves behind turn into sparks that take away your good effects. Then it waits for your blow, runs you through, and lifts you up on its lance. |
+| **Uranium** | 28 | Flies at you while a green light grows inside it. Then a white beam does 20 damage at once and blinds you. Its rods fly off, and it takes 5 seconds to get them back. Badly hurt, it blows up. |
 
 Wild gold and brass ones help the monsters around them, tamed ones help you and your pets.
 
@@ -350,11 +352,34 @@ Bosses, wardens, elder guardians, shulkers, and mobs that are too big for the ca
 
 **Your own blaze looks after you.** Every now and then it flicks a spark at you, sooner if you need it, that takes away all bad effects and does no damage.
 
+### Uranium
+
+![A uranium Flicker taps its rods together, a cube of radiation spreads over a husk, a uranium blaze fires its beam and loses its rods, points them at its white head, and blows up in a mushroom cloud](docs/uranium.png)
+
+**Everyone is afraid of them.** Mobs run from uranium Flickers and blazes, monsters and animals alike. Only bosses, invar Flickers, the natives of the Toxic Caves, and pets that were told to stay do not.
+
+**A Flicker taps** as soon as it has an enemy within about 8 blocks. Two of its rods lie flat below its head, draw apart, and strike each other with a loud chirp and a blue flash. Out of that grows a cube of radiation that turns green and reaches 10 blocks far.
+
+- It hits everyone once, also behind walls and shields: 2.5 damage that armor does not stop, and a small push. **That includes you and your pets**, even if the Flicker is yours. Only uranium ones are immune.
+- Without Alex's Caves there is a chance of 35% to be poisoned for 5 seconds.
+- For every quarter of its health that is gone, two more rods begin to tap, each pair to a beat of its own. When all eight do, they hang below its head in a row.
+
+**A blaze looms.** It rises two blocks into the air and comes for you while the light in it grows for 2.5 seconds. From up to 13 blocks away it fires a white beam that does 20 magic damage and turns your screen white. Whoever dies from that is gone in a puff of black smoke, and a stain on the ground is all that is left. Break the stain for a piece of coal.
+
+- **A shield stops the beam**, and breaks for good. You cannot raise another one for 5 seconds.
+- **Then it is your turn.** The beam throws all of its rods away. They come back in painful little jerks, and it can do nothing until it has them all.
+
+**It melts down** when it has less than 30% of its health left. It flies up out of reach, its rods point at its head from all sides and close in, and its head flashes white. After 8.5 seconds it explodes and leaves a crater about 25 blocks wide. Kill it before that, and nothing happens. **A tame one does the same**, so keep an eye on its health. With `mobGriefing` off, no blocks break.
+
+**With [Alex's Caves](https://www.curseforge.com/minecraft/mc-mods/alexs-caves)** they irradiate you instead of poisoning you, a hazmat suit keeps the radiation out, a quarter with each piece, the meltdown sets off nuclear sirens, and the explosion is the one of its Nucleeper.
+
+Do you get a headache from flashing lights? Turn on "Hide Lightning Flashes" in the accessibility settings, and these flashes are a lot weaker.
+
 ### Drops
 
 If any mod adds a rod of their metal, they drop that instead of Flickering Rods and blaze rods. They go by the common tag `c:rods/<metal>`, such as `c:rods/nickel`, so it does not matter which mod it is. If several mods have one, it is always the first one in the tag. Without any, they drop their usual rods.
 
-For example, [Create Vintage](https://modrinth.com/mod/create-vintage-unofficial-port) has rods of lead, silver, tin, zinc and nickel, and [Create Crafts & Additions](https://modrinth.com/mod/createaddition) has those of iron, gold, copper, electrum and brass.
+For example, [Create Vintage](https://modrinth.com/mod/create-vintage-unofficial-port) has rods of lead, silver, tin, zinc, nickel, bronze, constantan, invar and uranium, and [Create Crafts & Additions](https://modrinth.com/mod/createaddition) has those of iron, gold, copper, electrum and brass.
 
 Data packs can use the same kind of drop: the loot table entry `the_brine:first_of_tag` gives the first item of the tag in `name`, and lets the next entry of a `minecraft:alternatives` have its turn if the tag is empty.
 
@@ -377,12 +402,15 @@ With a data pack you can change these tags:
 - `#the_brine:ocean_monuments` (structures): where a Brine keeps helping you. Monuments from YUNG's Better Ocean Monuments are included.
 - `#the_brine:magnetic_items` and `#the_brine:magnetic_blocks`: what nickel blazes pull to themselves. These are the lists of Alex's Caves, and whatever is added to the ones of that mod, `#alexscaves:ferromagnetic_items` and `#alexscaves:ferromagnetic_blocks`, counts as well.
 - `#the_brine:cannot_be_commanded` (entity types): who does not listen to bronze and brass blazes. Bosses are in it, and Wardens and Elder Guardians.
+- `#the_brine:not_afraid_of_radiation` and `#the_brine:immune_to_radiation` (entity types): who does not run from uranium ones, and whom their waves do not hurt. The mobs in `#alexscaves:resists_radiation` are in both.
+- `#the_brine:keeps_radiation_out` (items): armor against those waves. Each piece keeps off a quarter.
+- `#the_brine:survives_meltdowns` (blocks): what a meltdown does not destroy, such as obsidian, and everything in `#alexscaves:nuke_proof`. Alex's Caves only goes by its own tag.
 
 To change what they drop, override the files in `data/the_brine/loot_table/entities`.
 
 ## Building
 
-`./gradlew build` writes the jar to `build/libs`. `./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests runMetalmoreTests runFluidsTests runPetsTests runCopperTests runTinTests runZincTests runAluminumTests runElectrumTests runNickelTests runBronzeTests runBrassTests runConstantanTests runInvarTests runMithrilTests` checks behavior, world generation and spawning on test servers. `./gradlew runAlexscavesTests` checks the game with Alex's Caves, once that mod and Citadel are in `run/alexscaves-tests/mods`, and `./gradlew runSurvivalTests` the one with Legendary Survival Overhaul in `run/survival-tests/mods`. `./gradlew runEmbersTests` needs Embers Re-Ignited, Create, Create Vintage, Create Crafts & Additions, and Soul Fire'd with Prometheus and Cobweb in `run/embers-tests/mods`, and `./gradlew runBeyondTests` The Beyond in `run/beyond-tests/mods`. `./gradlew runShots`, `runFlickerShots` and `runMetalShots` take screenshots in a real client. `art` has the scripts that made the animations, the textures and sounds of the Flicker, the textures of the metal ones, the pile and the bonk of the copper ones, and the sounds of the tin ones.
+`./gradlew build` writes the jar to `build/libs`. `./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests runMetalmoreTests runFluidsTests runPetsTests runCopperTests runTinTests runZincTests runAluminumTests runElectrumTests runNickelTests runBronzeTests runBrassTests runConstantanTests runInvarTests runMithrilTests runUraniumTests` checks behavior, world generation and spawning on test servers. `./gradlew runAlexscavesTests` checks the game with Alex's Caves, once that mod and Citadel are in `run/alexscaves-tests/mods`, and `./gradlew runSurvivalTests` the one with Legendary Survival Overhaul in `run/survival-tests/mods`. `./gradlew runEmbersTests` needs Embers Re-Ignited, Create, Create Vintage, Create Crafts & Additions, and Soul Fire'd with Prometheus and Cobweb in `run/embers-tests/mods`, and `./gradlew runBeyondTests` The Beyond in `run/beyond-tests/mods`. `./gradlew runShots`, `runFlickerShots` and `runMetalShots` take screenshots in a real client. `art` has the scripts that made the animations, the textures and sounds of the Flicker, the textures of the metal ones, the pile and the bonk of the copper ones, and the sounds of the tin ones.
 
 ## Credits and license
 

@@ -1,0 +1,9 @@
+{
+  "values": [
+    "#minecraft:wither_immune",
+    {
+      "id": "#alexscaves:nuke_proof",
+      "required": false
+    }
+  ]
+}

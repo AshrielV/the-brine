@@ -16,6 +16,7 @@ import io.github.ashrielv.thebrine.metal.MetalFlicker;
 import io.github.ashrielv.thebrine.metal.MetalMob;
 import io.github.ashrielv.thebrine.metal.MithrilBlaze;
 import io.github.ashrielv.thebrine.metal.Move;
+import io.github.ashrielv.thebrine.metal.UraniumBlaze;
 import io.github.ashrielv.thebrine.metal.Veiled;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -67,6 +68,7 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
         this.flicker = flicker;
         this.embers = embers;
         this.addLayer(new Fire<>(this, "textures/entity/metal/" + name));
+        if (name.equals("uranium_blaze")) this.addLayer(new Whiteout<>(this));
     }
 
     private static MetalRenderer<BoneBlaze> bones(EntityRendererProvider.Context context) {
@@ -96,6 +98,8 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
         event.registerEntityRenderer(Content.FORGELING.get(), ForgelingRenderer::new);
         event.registerEntityRenderer(Content.RUNE_BURST.get(), RuneBurstRenderer::new);
         event.registerEntityRenderer(Content.AFTERIMAGE.get(), AfterimageRenderer::new);
+        event.registerEntityRenderer(Content.RADIATION_WAVE.get(), RadiationWaveRenderer::new);
+        event.registerEntityRenderer(Content.NUCLEAR_BLAST.get(), NuclearBlastRenderer::new);
     }
 
     public static void registerModel(EntityRenderersEvent.RegisterLayerDefinitions event) {
@@ -273,6 +277,22 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
         @Override
         public void render(PoseStack poseStack, MultiBufferSource buffers, int light, BoneBlaze mob, float limbSwing, float limbSwingAmount, float partialTick, float age, float headYaw, float headPitch) {
             if (!mob.isInvisible()) this.getParentModel().draw(poseStack, buffers.getBuffer(SKELETON), light, LivingEntityRenderer.getOverlayCoords(mob, 0), -1, MetalModel.Pass.HEAD);
+        }
+    }
+
+    /** The head of a uranium blaze that is about to blow up. */
+    private static class Whiteout<T extends Mob & MetalMob> extends RenderLayer<T, MetalModel<T>> {
+        private static final RenderType WHITE = RenderType.eyes(TheBrine.id("textures/entity/metal/uranium_blaze_white.png"));
+
+        Whiteout(MetalRenderer<T> renderer) {
+            super(renderer);
+        }
+
+        @Override
+        public void render(PoseStack poseStack, MultiBufferSource buffers, int light, T mob, float limbSwing, float limbSwingAmount, float partialTick, float age, float headYaw, float headPitch) {
+            float white = mob instanceof UraniumBlaze uranium ? UraniumMotions.whiteness(uranium, partialTick) : 0;
+            // This is light that gets added, so nothing shades it, and there is less of it the darker it is.
+            if (white > 0.02F && !mob.isInvisible()) this.getParentModel().draw(poseStack, buffers.getBuffer(WHITE), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, FastColor.ARGB32.colorFromFloat(1, white, white, white), MetalModel.Pass.HEAD);
         }
     }
 

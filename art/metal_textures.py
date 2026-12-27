@@ -15,6 +15,10 @@ bone_blaze.png, _glow.png, _heat.png                       the charred bones of 
 soul_charge.png                                            the fire that it spits, in four frames
 forgeling.png, _glow.png, _heat.png                        the cube with an eye that an invar blaze makes, the eye, and all of it while it is new
 invar_rune_0.png to _15.png                                the signs that invar Flickers carve. Their shapes are in InvarRune.java
+stain_0.png to _3.png                                      what is left of somebody after the beam of a uranium blaze
+radiation.png                                              a side of the cube that a uranium Flicker sends out, can be repeated
+uranium_blaze_white.png                                    nothing but the head, in white
+mushroom_smoke.png                                         a lump of the cloud when it blows up
 """
 import math
 import os
@@ -46,6 +50,7 @@ RAMPS = {
     'constantan': ('2b1512 5a2c22 8c4a3a b96a53 dd917b f3bda9 fff0e6', 'b8583f cc7256 e39278 f3b29a fcd0bd ffe9df fff8f4'.split()),
     'invar': ('1a2425 344648 566e70 7ba09e a0c1c1 c3dbdd f2fffc', '7ba09e 94b7b6 a9c9c9 bcd6d8 d6eaec ecf8f8 ffffff'.split()),
     'mithril': ('2a2f24 454d3c 6e7a61 93a47e b9cf9e dcf5c1 f9fff2', '93a47e b0c49b c3d9ab dcf5c1 ebffd6 f7ffec ffffff'.split()),
+    'uranium': ('0d150c 1b2c1a 2d412c 46683f 6fae55 a9ef7c ecffd6', '46683f 5f9a4c 7ecb55 9dee62 c2ff85 e2ffbd ffffff'.split()),
     'zinc': ('1c211b 3b423a 5e6356 868974 a3ab96 b5d1ba e4f7e2', '686c5d 999985 adbfa0 b5d1ba cfe8cf e6f8e2 ffffff'.split()),
 }
 # What copper looks like when it is exposed, weathered and oxidized, each from the dark parts to the bright ones.
@@ -523,6 +528,72 @@ def spark():
     save(image, 'metal_spark', PARTICLES)
 
 
+def stains():
+    """What is left of somebody: a burnt middle, tongues that shot out of it, and drops that flew farther."""
+    for shape in range(4):
+        rng = random.Random(40 + shape)
+        tongues = [(k * math.tau / 7 + rng.uniform(-0.35, 0.35), rng.uniform(4.6, 8.4)) for k in range(7)]
+        image = Image.new('RGBA', (16, 16))
+        body = set()
+        for y in range(16):
+            for x in range(16):
+                dx, dy = x - 7.5, y - 7.5
+                far, angle = math.hypot(dx, dy), math.atan2(dy, dx)
+                reach = 3.7 + 0.5 * math.sin(angle * 3 + shape)
+                for at, length in tongues:
+                    off = abs((angle - at + math.pi) % math.tau - math.pi)
+                    # They get narrower towards their ends.
+                    if off * far < 1.1 * (1 - far / (length + 1.5)) + 0.45: reach = max(reach, length)
+                if far <= reach: body.add((x, y))
+        for _ in range(6):
+            angle, far = rng.uniform(0, math.tau), rng.uniform(6.2, 8.6)
+            x, y = round(7.5 + math.cos(angle) * far), round(7.5 + math.sin(angle) * far)
+            if 0 <= x < 16 and 0 <= y < 16: body.add((x, y))
+        for x, y in body:
+            far = math.hypot(x - 7.5, y - 7.5)
+            rim = any((x + i, y + j) not in body for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            color = rng.choice(('1d1c1b', '262422', '1d1c1b')) if rim else rng.choice(('0a0a0a', '0f0e0e', '141312'))
+            # A little of what did it is still in there.
+            if not rim and far < 3.2 and rng.random() < 0.1: color = '2c3f24'
+            image.putpixel((x, y), rgb(color))
+        save(image, f'stain_{shape}', os.path.join(flicker.OUT, 'block'))
+
+
+def radiation():
+    """What the sides of a wave are made of. It fades by losing its faintest pixels first, and it repeats."""
+    rng = random.Random(92)
+    size = 32
+    field = [[rng.random() for _ in range(size)] for _ in range(size)]
+    for _ in range(2): field = [[(field[y][x] * 2 + field[y][x - 1] + field[y][(x + 1) % size] + field[y - 1][x] + field[(y + 1) % size][x]) / 6 for x in range(size)] for y in range(size)]
+    ranks = {at: i / size / size for i, at in enumerate(sorted(((x, y) for x in range(size) for y in range(size)), key=lambda at: field[at[1]][at[0]]))}
+    image = Image.new('RGBA', (size, size))
+    for (x, y), rank in ranks.items():
+        level = 70 if rank < 0.45 else 105 if rank < 0.75 else 150 if rank < 0.94 else 235
+        image.putpixel((x, y), (255, 255, 255, level))
+    save(image, 'radiation')
+
+
+def whiteout():
+    """The head of a uranium blaze just before the end: white all over, with nothing left of its face but a shade."""
+    image = Image.new('RGBA', (64, 32))
+    for y in range(16):
+        for x in range(32): image.putpixel((x, y), (255, 255, 255, 255))
+    save(image, 'uranium_blaze_white')
+
+
+def smoke():
+    """A side of one of the lumps that a mushroom cloud is made of. Gray, the color comes from how hot it is."""
+    rng = random.Random(15)
+    size = 16
+    field = [[rng.random() for _ in range(size)] for _ in range(size)]
+    for _ in range(2): field = [[(field[y][x] * 2 + field[y][x - 1] + field[y][(x + 1) % size] + field[y - 1][x] + field[(y + 1) % size][x]) / 6 for x in range(size)] for y in range(size)]
+    flat = sorted(value for row in field for value in row)
+    image = Image.new('RGBA', (size, size))
+    for y in range(size):
+        for x in range(size): image.putpixel((x, y), gray((176, 200, 222, 240, 255)[min(4, sum(value < field[y][x] for value in flat) * 5 // len(flat))]))
+    save(image, 'mushroom_smoke')
+
+
 SHEET = blaze_sheet()
 for name, (ramp, heat) in RAMPS.items(): draw(name, ramp.split(), heat)
 patina()
@@ -539,3 +610,7 @@ soul_charge()
 forgeling()
 runes()
 spark()
+stains()
+radiation()
+whiteout()
+smoke()

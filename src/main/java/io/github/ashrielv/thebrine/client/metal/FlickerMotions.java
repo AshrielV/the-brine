@@ -18,6 +18,7 @@ import io.github.ashrielv.thebrine.metal.NickelFlicker;
 import io.github.ashrielv.thebrine.metal.PlatinumFlicker;
 import io.github.ashrielv.thebrine.metal.SilverFlicker;
 import io.github.ashrielv.thebrine.metal.TinFlicker;
+import io.github.ashrielv.thebrine.metal.UraniumFlicker;
 import io.github.ashrielv.thebrine.metal.ZincFlicker;
 import net.minecraft.util.Mth;
 import org.joml.Quaternionf;
@@ -52,6 +53,7 @@ final class FlickerMotions {
             case ConstantanFlicker constantan -> ConstantanMotions.flicker(constantan, now);
             case InvarFlicker invar -> InvarMotions.flicker(invar, now);
             case MithrilFlicker mithril -> MithrilMotions.flicker(mithril, now);
+            case UraniumFlicker uranium -> UraniumMotions.flicker(uranium, now);
             default -> {
             }
         }

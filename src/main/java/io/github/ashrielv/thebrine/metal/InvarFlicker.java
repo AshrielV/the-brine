@@ -463,6 +463,9 @@ public class InvarFlicker extends MetalFlicker implements RodHome, Beamer {
                 this.playSound(Content.MITHRIL_STAB.get(), 0.7F, 1.15F);
                 if (this.rayFrom(this.aim, what.far) instanceof LivingEntity victim && victim.hurt(this.damageSources().mobAttack(this), 2)) this.jolt();
             }
+            case CHIRP -> {
+                if (ticks == what.act) UraniumFlicker.chirp(level, this, this.position().add(0, this.getBbHeight() * 0.35, 0));
+            }
             case BAT, PARRY -> {
             }
         }

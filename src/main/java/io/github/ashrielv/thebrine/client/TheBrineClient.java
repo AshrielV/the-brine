@@ -12,6 +12,7 @@ import io.github.ashrielv.thebrine.client.metal.GuardNotes;
 import io.github.ashrielv.thebrine.client.metal.HumSound;
 import io.github.ashrielv.thebrine.client.metal.MetalRenderer;
 import io.github.ashrielv.thebrine.client.metal.MithrilMotions;
+import io.github.ashrielv.thebrine.client.metal.Shock;
 import io.github.ashrielv.thebrine.client.metal.TuneParticle;
 import io.github.ashrielv.thebrine.client.music.Jukeboxes;
 import io.github.ashrielv.thebrine.metal.ForceField;
@@ -54,7 +55,10 @@ public final class TheBrineClient {
         modBus.addListener(TheBrineClient::addBubbles);
         modBus.addListener(TheBrineClient::registerParticles);
         modBus.addListener(TheBrineClient::registerShaders);
-        modBus.addListener((RegisterGuiLayersEvent event) -> event.registerBelowAll(TheBrine.id("inside_bubble"), BubbleOverlay::render));
+        modBus.addListener((RegisterGuiLayersEvent event) -> {
+            event.registerBelowAll(TheBrine.id("inside_bubble"), BubbleOverlay::render);
+            event.registerAboveAll(TheBrine.id("flash"), Shock::render);
+        });
         NeoForge.EVENT_BUS.addListener(TheBrineClient::lookUpAndClick);
         NeoForge.EVENT_BUS.addListener(TheBrineClient::holdStill);
         NeoForge.EVENT_BUS.addListener(MithrilMotions::holdHead);
@@ -65,6 +69,7 @@ public final class TheBrineClient {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> MetalRenderer.forgetAll());
         Jukeboxes.listen(NeoForge.EVENT_BUS);
         HumSound.listen(NeoForge.EVENT_BUS);
+        Shock.listen(NeoForge.EVENT_BUS);
         ForceField.viewer = () -> Minecraft.getInstance().player;
     }
 

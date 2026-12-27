@@ -1,0 +1,10 @@
+{
+  "values": [
+    "the_brine:uranium_flicker",
+    "the_brine:uranium_blaze",
+    {
+      "id": "#alexscaves:resists_radiation",
+      "required": false
+    }
+  ]
+}

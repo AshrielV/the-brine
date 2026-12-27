@@ -72,6 +72,10 @@
     {
       "id": "#c:molten_dwarven_mithril",
       "required": false
+    },
+    {
+      "id": "#c:molten_uranium",
+      "required": false
     }
   ]
 }

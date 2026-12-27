@@ -19,7 +19,9 @@ public final class Truce {
         // What they borrow from other mods hits everybody, so this sorts it out.
         bus.addListener((LivingIncomingDamageEvent event) -> {
             Entity attacker = event.getSource().getEntity();
-            if (attacker instanceof MetalMob && attacker != event.getEntity() && !event.getSource().is(Content.STRAIN) && Combat.spares(attacker, event.getEntity())) event.setCanceled(true);
+            // Except for what does not know any friends.
+            if (event.getSource().is(Content.STRAIN) || event.getSource().is(Content.RADIATION) || event.getSource().is(Content.MELTDOWN)) return;
+            if (attacker instanceof MetalMob && attacker != event.getEntity() && Combat.spares(attacker, event.getEntity())) event.setCanceled(true);
         });
         bus.addListener((EntityJoinLevelEvent event) -> {
             if (event.getLevel().isClientSide || !(event.getEntity() instanceof PathfinderMob mob)) return;

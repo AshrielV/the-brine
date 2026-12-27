@@ -34,7 +34,8 @@ public enum Metal implements StringRepresentable {
     CONSTANTAN("constantan", 0xE88A68, 0xFFE6D6, 0x5A2C20, 0xD88E78),
     INVAR("invar", 0x9CC8C2, 0xF2FFFC, 0x34484A, 0xB1D0D1),
     /** Embers calls it dwarven. */
-    MITHRIL("mithril", 0xC6EE94, 0xFAFFF0, 0x454D3C, 0xC3D9AB, "dwarven_mithril");
+    MITHRIL("mithril", 0xC6EE94, 0xFAFFF0, 0x454D3C, 0xC3D9AB, "dwarven_mithril"),
+    URANIUM("uranium", 0x74F03E, 0xEEFFD8, 0x1F321E, 0x6CC94A);
 
     public static final StringRepresentable.EnumCodec<Metal> CODEC = StringRepresentable.fromEnum(Metal::values);
     /** Lava and every molten metal. Flickers feel at home in all of it. */

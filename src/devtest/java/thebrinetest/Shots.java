@@ -249,6 +249,7 @@ public final class Shots {
         this.planConstantan(has);
         this.planInvar(has);
         this.planMithril(has);
+        this.planUranium(has);
         if (has.test("dawnstone_comet")) {
             this.wipe();
             this.add(null, 5, "tp @s -2.4 63.8 -5 0 -4");
@@ -746,7 +747,7 @@ public final class Shots {
         for (var what : io.github.ashrielv.thebrine.metal.Imitation.values()) {
             String name = "invar_mimic_" + what.name().toLowerCase(java.util.Locale.ROOT);
             if (!has.test(name) && !has.test("invar_mimic")) continue;
-            boolean close = List.of("KICK", "JAB", "WHIRL", "BREATH", "RIPOSTE").contains(what.name());
+            boolean close = List.of("KICK", "JAB", "WHIRL", "BREATH", "RIPOSTE", "CHIRP").contains(what.name());
             this.wipe();
             this.add(null, 5, clean, floor, "time set 6000", "tp @s 0.2 64 -3.6 0 8", "gamerule mobGriefing false");
             this.add(null, 20, "summon the_brine:invar_flicker -1 63 0.5 {Rotation:[-90f,0f],PersistenceRequired:1b," + slow + "}", "summon iron_golem " + (close ? 1.6 : 5) + " 63 0.5 " + foe);
@@ -946,6 +947,70 @@ public final class Shots {
                     if (at == 0) force((io.github.ashrielv.thebrine.metal.MetalMob) metalMob(level, mithril, true), io.github.ashrielv.thebrine.metal.Move.BESTOW);
                 });
             }
+        }
+    }
+
+    private void planUranium(java.util.function.Predicate<String> has) {
+        var uranium = io.github.ashrielv.thebrine.metal.Metal.URANIUM;
+        String clean = "fill -16 63 -16 16 80 16 air replace smooth_stone", floor = "fill -16 58 -16 16 62 16 smooth_stone", slow = "attributes:[{id:\"minecraft:generic.movement_speed\",base:0}]";
+        String foe = "summon husk %s 63 0.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[90f,0f],Health:%sf,attributes:[{id:\"minecraft:generic.max_health\",base:900},{id:\"minecraft:generic.knockback_resistance\",base:1}]}";
+        java.util.function.Function<ServerLevel, net.minecraft.world.entity.Mob> husk = level -> level.getEntities(EntityType.HUSK, LivingEntity::isAlive).stream().findFirst().orElse(null);
+        if (has.test("uranium_look")) {
+            this.wipe();
+            this.add(null, 5, clean, "tp @s 0.5 63.3 -3.4 0 4", "time set 6000");
+            this.add("uranium_look", 40, "summon the_brine:uranium_flicker 1.6 63 0.5 {NoAI:1b,Rotation:[160f,0f]}", "summon the_brine:uranium_blaze -0.9 63.4 0.5 {NoAI:1b,Rotation:[180f,0f]}");
+            this.add("uranium_look_night", 10, "time set 18000");
+            this.add(null, 2, "time set 6000");
+        }
+        // Close to its rods, with one pair more each time, and from far enough away to see a wave.
+        for (int pairs = 1; pairs <= 4; pairs++) for (String kind : List.of("tap", "wave", "wave_night")) {
+            String name = "uranium_" + kind + pairs;
+            if (!has.test(name)) continue;
+            boolean wave = !kind.equals("tap");
+            float health = 20 * (1.1F - pairs * 0.25F);
+            this.wipe();
+            this.add(null, 5, clean, floor, "fill -16 63 9 16 72 9 " + (wave ? "air" : "gray_concrete"), "time set " + (kind.endsWith("night") ? 18000 : 6000), wave ? "tp @s 0.5 74 -22 0 24" : "tp @s 0.5 64 -2.6 0 12");
+            this.add(null, 20, "summon the_brine:uranium_flicker 0.5 63 0.5 {Rotation:[180f,0f],PersistenceRequired:1b," + slow + "}", foe.formatted("5.5", 900));
+            for (int i = 0; i < (wave ? 52 : 70); i++) this.add("%s_%03d".formatted(name, i), i < 4 ? 3 : 1, level -> {
+                metalMob(level, uranium, false).setHealth(health);
+                metalMob(level, uranium, false).setTarget(husk.apply(level));
+            });
+            this.add(null, 5, "time set 6000", "fill -16 63 9 16 72 9 gray_concrete");
+        }
+        // The beam: from the side, close to its rods, and what is left of somebody.
+        for (String name : List.of("uranium_beam", "uranium_beam_night", "uranium_rods", "uranium_stain")) if (has.test(name)) {
+            boolean rods = name.endsWith("rods"), stain = name.endsWith("stain");
+            this.wipe();
+            this.add(null, 5, clean, floor, "fill -16 63 -8 16 64 8 air", "fill -16 63 9 16 72 9 " + (name.endsWith("beam") || name.endsWith("night") ? "air" : "gray_concrete"), "time set " + (name.endsWith("night") ? 18000 : 6000),
+                    rods ? "tp @s -4.5 65 -5 0 6" : stain ? "tp @s 5.5 65.6 -3.2 0 34" : "tp @s 0.5 67.5 -11 0 14");
+            this.add(null, 20, "summon the_brine:uranium_blaze -4.5 63.4 0.5 {Rotation:[-90f,0f],PersistenceRequired:1b," + slow + "}", foe.formatted("5.5", stain ? 10 : 900));
+            if (stain) this.add(null, 44, level -> metalMob(level, uranium, true).setTarget(husk.apply(level)));
+            for (int i = 0; i < (stain ? 40 : 100); i++) this.add("%s_%03d".formatted(name, i), stain ? 1 : i < 8 ? 5 : i < 30 ? 1 : 2, level -> {
+                var victim = husk.apply(level);
+                if (victim != null) metalMob(level, uranium, true).setTarget(victim);
+            });
+            this.add(null, 5, "time set 6000", "fill -16 63 9 16 72 9 gray_concrete");
+        }
+        // Through the eyes of whoever gets hit, with a wave and with a beam.
+        for (boolean beam : new boolean[]{false, true}) {
+            String name = beam ? "uranium_victim_beam" : "uranium_victim_wave";
+            if (!has.test(name)) continue;
+            this.wipe();
+            this.add(null, 5, clean, floor, "time set 6000", "gamemode survival", "effect clear @s", "tp @s 0.5 63 -5 0 0", "attribute @s minecraft:generic.max_health base set 400", "effect give @s minecraft:instant_health 1 9");
+            this.add(null, 30, "summon the_brine:uranium_%s 0.5 63.4 2.5 {Rotation:[180f,0f],PersistenceRequired:1b,%s}".formatted(beam ? "blaze" : "flicker", slow));
+            if (beam) this.add(null, 46, level -> metalMob(level, uranium, true).setTarget(level.players().get(0)));
+            for (int i = 0; i < (beam ? 60 : 50); i++) this.add("%s_%03d".formatted(name, i), 1, level -> metalMob(level, uranium, beam).setTarget(level.players().get(0)));
+            this.add(null, 5, "attribute @s minecraft:generic.max_health base set 20", "clear @s", "gamemode spectator", "effect give @s night_vision infinite 0 true");
+        }
+        // The end, close to it and from far away. Afterwards the place has to be built again.
+        for (String name : List.of("uranium_end", "uranium_end_night", "uranium_blast", "uranium_blast_night")) if (has.test(name)) {
+            boolean blast = name.contains("blast");
+            this.wipe();
+            this.add(null, 5, clean, floor, "fill -16 63 9 16 72 9 air", "time set " + (name.endsWith("night") ? 18000 : 6000), blast ? "tp @s 0.5 76 -54 0 0" : "tp @s 0.5 70.4 -4.5 0 0");
+            this.add(null, 20, "summon the_brine:uranium_blaze 0.5 63.4 0.5 {Rotation:[180f,0f],PersistenceRequired:1b}");
+            this.add(null, blast ? 168 : 2, level -> metalMob(level, uranium, true).setHealth(5));
+            for (int i = 0; i < (blast ? 72 : 82); i++) this.add("%s_%03d".formatted(name, i), blast ? i < 24 ? 1 : 4 : i < 60 ? 2 : 1);
+            this.add(null, 20, "time set 6000", floor, clean, "fill -16 63 9 16 72 9 gray_concrete");
         }
     }
 

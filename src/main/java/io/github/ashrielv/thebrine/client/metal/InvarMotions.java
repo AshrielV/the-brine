@@ -291,6 +291,12 @@ final class InvarMotions {
                 now.shake(give * 0.5F);
                 now.blend = 1.5F;
             }
+            case CHIRP -> {
+                // It has only one that does this, so it needs one of its own to strike it with.
+                float until = t < act ? act - t : 100, since = t < act ? 100 : t - act, up = Ease.smooth(t, 0, 5) * (1 - Ease.smooth(t, what.end - 8, what.end));
+                float felt = UraniumMotions.tap(now, new int[]{active, active / 4 * 4 + (active + 2) % 4}, new Vector3f(0, 15, 0), 0.25F, until, since, up);
+                head.move(0, felt * 1.3F - up * 0.8F, 0);
+            }
             case RIPOSTE -> {
                 // Aside with the blow, and from there straight ahead, all with the same rod.
                 float give = Ease.hit(t, 0, 5), out = Ease.in(t, act - 2.2F, act) * (1 - Ease.smooth(t, act + 2, what.end - 2)), up = 1 - Ease.smooth(t, what.end - 6, what.end), turned = Ease.smooth(t, 1, act - 1.5F), stretch = 1.25F + 0.55F * out;
@@ -539,6 +545,7 @@ final class InvarMotions {
                 Vec3 from = new Vec3(0, flicker.getBbHeight() / 2, 0), way = flicker.way().subtract(from);
                 MithrilMotions.thrust(poseStack, buffers, from, way.normalize(), (float) way.length(), t - what.act);
             }
+            case CHIRP -> UraniumMotions.light(poseStack, buffers, UraniumMotions.meeting(15), t < what.act ? what.act - t : 100, t < what.act ? 100 : t - what.act);
             case WALL -> Light.glow(poseStack, buffers, eyes(flicker, 0.6, partialTick).add(0, -0.6, 0), 1.3F, color, flash);
             default -> {
             }

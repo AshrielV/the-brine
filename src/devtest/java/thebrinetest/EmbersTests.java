@@ -159,6 +159,11 @@ public final class EmbersTests {
         bathe(helper, 71, Metal.MITHRIL);
     }
 
+    @GameTest(template = "pad", timeoutTicks = 500)
+    public static void uraniumBath(GameTestHelper helper) {
+        bathe(helper, 72, Metal.URANIUM);
+    }
+
     /** What an invar blaze makes depends on what is in the pool. */
     @GameTest(template = "pad", timeoutTicks = 1200)
     public static void forgesCopper(GameTestHelper helper) {
@@ -257,7 +262,7 @@ public final class EmbersTests {
         });
     }
 
-    /** Uranium is no home for anybody yet, and lava changes nothing. */
+    /** Oil is no home for anybody, and lava changes nothing. */
     @GameTest(template = "pad", timeoutTicks = 400)
     public static void otherBaths(GameTestHelper helper) {
         Sea sea = new Sea(helper, 46);
@@ -265,7 +270,7 @@ public final class EmbersTests {
         Flicker flicker = sea.add(Content.FLICKER.get(), 0, YARD - 1.5, 0);
         sea.run(300, tick -> {
             helper.assertTrue(flicker.isAlive() && sea.level.getEntitiesOfClass(MetalFlicker.class, MetalTests.around(sea)).isEmpty(), "it changed");
-            if (tick == 120) fill(sea, molten("uranium"));
+            if (tick == 120) fill(sea, BuiltInRegistries.BLOCK.get(ResourceLocation.parse("embers:dwarven_oil_block")).defaultBlockState());
             return tick > 280;
         });
     }
@@ -302,11 +307,11 @@ public final class EmbersTests {
         // One that nobody has tamed is not fed but tamed, if it is wet.
         Flicker wild = sea.add(Content.FLICKER.get(), 2, YARD, 0);
         helper.assertTrue(!MetalTests.use(player, wild, bucket("lead")).is(Items.BUCKET) && Bond.of(wild) == null, "tamed a dry one");
-        // Molten uranium is nothing for them.
+        // Oil is nothing for them.
         MetalTests.use(player, wild, Items.WATER_BUCKET);
         MetalTests.use(player, wild, Items.LAVA_BUCKET);
-        MetalTests.use(player, wild, bucket("uranium"));
-        helper.assertTrue(Bond.of(wild).lava() == 1 && Bond.of(wild).feed().isEmpty(), "counts uranium");
+        MetalTests.use(player, wild, item("embers:dwarven_oil_bucket"));
+        helper.assertTrue(Bond.of(wild).lava() == 1 && Bond.of(wild).feed().isEmpty(), "counts oil");
         sea.run(5, tick -> true);
     }
 
@@ -396,6 +401,7 @@ public final class EmbersTests {
                     case BRASS -> item("createaddition:brass_rod");
                     case CONSTANTAN -> item("vintage:constantan_rod");
                     case INVAR -> item("vintage:invar_rod");
+                    case URANIUM -> item("vintage:uranium_rod");
                     // Vintage 1.6.5 has pictures of a platinum and an aluminum rod, but not the rods.
                     case PLATINUM, ALUMINUM, DAWNSTONE, MITHRIL -> MetalTests.strangeRod(metal, mob);
                 };

@@ -140,7 +140,15 @@ public enum Move {
     /** Mithril blaze: runs somebody through, lifts them up and lets its power loose on them. */
     IMPALE,
     /** Mithril blaze: flicks a spark at its owner. */
-    BESTOW;
+    BESTOW,
+    /** Uranium Flicker: taps its rods together, again and again, and every time a wave of radiation comes out. */
+    TAP,
+    /** Uranium blaze: flies at somebody while it gets brighter and brighter inside. */
+    LOOM,
+    /** Uranium blaze: a white beam, and then a lot of trouble to get all of its rods back. */
+    NOVA,
+    /** Uranium blaze: the end of it, and of everything around it. */
+    MELTDOWN;
 
     private static final Move[] ALL = values();
 

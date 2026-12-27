@@ -33,6 +33,8 @@ import io.github.ashrielv.thebrine.metal.SilverBlaze;
 import io.github.ashrielv.thebrine.metal.SilverFlicker;
 import io.github.ashrielv.thebrine.metal.Spinner;
 import io.github.ashrielv.thebrine.metal.TinBlaze;
+import io.github.ashrielv.thebrine.metal.UraniumBlaze;
+import io.github.ashrielv.thebrine.metal.UraniumFlicker;
 import io.github.ashrielv.thebrine.metal.ZincBlaze;
 import io.github.ashrielv.thebrine.metal.ZincFlicker;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -80,6 +82,8 @@ final class Extras {
             case BrassBlaze brass -> BrassMotions.extras(brass, partialTick, poseStack, buffers);
             case MithrilFlicker mithril -> MithrilMotions.extras(mithril, partialTick, poseStack, buffers);
             case MithrilBlaze mithril -> MithrilMotions.extras(mithril, partialTick, poseStack, buffers);
+            case UraniumFlicker uranium -> UraniumMotions.extras(uranium, partialTick, poseStack, buffers);
+            case UraniumBlaze uranium -> UraniumMotions.extras(uranium, partialTick, age, poseStack, buffers);
             case InvarFlicker invar -> InvarMotions.extras(invar, partialTick, age, poseStack, buffers);
             case InvarBlaze invar -> InvarMotions.extras(invar, partialTick, age, poseStack, buffers);
             case ConstantanBlaze constantan -> ConstantanMotions.extras(constantan, partialTick, poseStack, buffers);

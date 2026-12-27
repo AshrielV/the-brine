@@ -26,6 +26,9 @@
 - Iron Flickers and Blazes fan the fire of Invar Blazes, which makes that faster. Nickel Blazes can lift forgelings, too.
 - Mithril Flickers, from molten mithril. They parry every blow and shot, stab back at once, and dash around to get behind you. Only what breaks shields gets through their guard.
 - Mithril Blazes sweep around you, and their images turn into sparks that take away good effects. Strike them while they wait, and they lift you up on their lance. Tame ones take away your bad effects.
+- Uranium Flickers, from molten uranium. They tap their rods together and send out cubes of radiation that hurt everyone, friends as well. The more you hurt them, the more rods tap.
+- Uranium Blazes fire a beam that does 20 damage at once and blinds you, and leaves nothing but a stain of those it kills. Badly hurt, they fly up and explode like a nuclear bomb.
+- All mobs run from uranium ones, except for those of the Toxic Caves. With Alex's Caves they irradiate, set off nuclear sirens, and hazmat suits help against them.
 - Copper Blazes can be filled with a bucket and emptied with an empty one, also with fluids that only exist in buckets. Sneak to shrink your own to a Flicker with a water bucket.
 - The stream of the Copper Blaze is drawn flat and in pixels, and splashes in the colors of its fluid where it hits.
 - Flickers and blazes drop the rod of their metal from any mod that has one, by its tag `c:rods/<metal>`, not only from Create Vintage and Create Crafts & Additions.

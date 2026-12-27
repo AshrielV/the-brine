@@ -34,6 +34,8 @@
     "the_brine:invar_flicker",
     "the_brine:invar_blaze",
     "the_brine:mithril_flicker",
-    "the_brine:mithril_blaze"
+    "the_brine:mithril_blaze",
+    "the_brine:uranium_flicker",
+    "the_brine:uranium_blaze"
   ]
 }

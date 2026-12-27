@@ -773,6 +773,8 @@ public final class MetalTests {
         MetalFlicker first = tame(sea, player, flicker(sea, Metal.IRON, 0, 0));
         pets.add(first);
         for (Metal metal : Metal.values()) {
+            // Those spare nobody.
+            if (metal == Metal.URANIUM) continue;
             MetalBlaze blaze = blaze(sea, metal, -1, metal.ordinal() - 3);
             blaze.setData(Content.BOND, Bond.of(first));
             MetalFlicker flicker = flicker(sea, metal, -3, metal.ordinal() - 3);
