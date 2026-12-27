@@ -330,12 +330,9 @@
   "entity.metal_flicker.iron_fan": {
     "subtitle": "subtitles.the_brine.metal_flicker.iron_fan",
     "sounds": [
-      {
-        "name": "minecraft:entity.ender_dragon.flap",
-        "type": "event",
-        "volume": 0.3,
-        "pitch": 1.7
-      }
+      "the_brine:entity/invar_fan_1",
+      "the_brine:entity/invar_fan_2",
+      "the_brine:entity/invar_fan_3"
     ]
   },
   "entity.metal_flicker.iron_bash": {
@@ -1443,15 +1440,22 @@
       }
     ]
   },
+  "entity.metal_flicker.invar_carve_short": {
+    "subtitle": "subtitles.the_brine.metal_flicker.invar_carve",
+    "sounds": [
+      "the_brine:entity/invar_carve_short"
+    ]
+  },
   "entity.metal_flicker.invar_carve": {
     "subtitle": "subtitles.the_brine.metal_flicker.invar_carve",
     "sounds": [
-      {
-        "name": "minecraft:block.lava.pop",
-        "type": "event",
-        "volume": 0.7,
-        "pitch": 1.7
-      }
+      "the_brine:entity/invar_carve_middle"
+    ]
+  },
+  "entity.metal_flicker.invar_carve_long": {
+    "subtitle": "subtitles.the_brine.metal_flicker.invar_carve",
+    "sounds": [
+      "the_brine:entity/invar_carve_long"
     ]
   },
   "entity.metal_flicker.invar_etched": {
@@ -1468,23 +1472,7 @@
   "entity.metal_flicker.invar_glow": {
     "subtitle": "subtitles.the_brine.metal_flicker.invar_glow",
     "sounds": [
-      {
-        "name": "minecraft:block.respawn_anchor.charge",
-        "type": "event",
-        "volume": 0.5,
-        "pitch": 1.7
-      }
-    ]
-  },
-  "entity.metal_flicker.invar_burst": {
-    "subtitle": "subtitles.the_brine.metal_flicker.invar_burst",
-    "sounds": [
-      {
-        "name": "minecraft:entity.evoker.cast_spell",
-        "type": "event",
-        "volume": 0.8,
-        "pitch": 1.5
-      }
+      "the_brine:entity/invar_rune"
     ]
   },
   "entity.metal_flicker.invar_examine": {
@@ -1498,26 +1486,10 @@
       }
     ]
   },
-  "entity.metal_flicker.invar_shake": {
-    "subtitle": "subtitles.the_brine.metal_flicker.invar_shake",
-    "sounds": [
-      {
-        "name": "minecraft:block.chain.hit",
-        "type": "event",
-        "volume": 0.8,
-        "pitch": 1.5
-      }
-    ]
-  },
   "entity.metal_flicker.invar_change": {
     "subtitle": "subtitles.the_brine.metal_flicker.invar_change",
     "sounds": [
-      {
-        "name": "minecraft:block.smithing_table.use",
-        "type": "event",
-        "volume": 0.9,
-        "pitch": 1.3
-      }
+      "the_brine:entity/invar_change"
     ]
   },
   "entity.metal_flicker.invar_spark": {
@@ -1545,23 +1517,25 @@
   "entity.metal_flicker.invar_bellows": {
     "subtitle": "subtitles.the_brine.metal_flicker.invar_bellows",
     "sounds": [
-      {
-        "name": "minecraft:item.firecharge.use",
-        "type": "event",
-        "volume": 0.5,
-        "pitch": 0.7
-      }
+      "the_brine:entity/invar_bellows_long"
+    ]
+  },
+  "entity.metal_flicker.invar_bellows_middle": {
+    "subtitle": "subtitles.the_brine.metal_flicker.invar_bellows",
+    "sounds": [
+      "the_brine:entity/invar_bellows_middle"
+    ]
+  },
+  "entity.metal_flicker.invar_bellows_short": {
+    "subtitle": "subtitles.the_brine.metal_flicker.invar_bellows",
+    "sounds": [
+      "the_brine:entity/invar_bellows_short"
     ]
   },
   "entity.metal_flicker.invar_hatch": {
     "subtitle": "subtitles.the_brine.metal_flicker.invar_hatch",
     "sounds": [
-      {
-        "name": "minecraft:block.anvil.use",
-        "type": "event",
-        "volume": 0.5,
-        "pitch": 1.4
-      }
+      "the_brine:entity/invar_hatch"
     ]
   },
   "entity.metal_flicker.invar_open": {
@@ -1589,12 +1563,10 @@
   "entity.metal_flicker.invar_roll": {
     "subtitle": "subtitles.the_brine.metal_flicker.invar_roll",
     "sounds": [
-      {
-        "name": "minecraft:block.metal.step",
-        "type": "event",
-        "volume": 0.8,
-        "pitch": 0.8
-      }
+      "the_brine:entity/invar_roll_1",
+      "the_brine:entity/invar_roll_2",
+      "the_brine:entity/invar_roll_3",
+      "the_brine:entity/invar_roll_4"
     ]
   },
   "entity.metal_flicker.invar_aim": {
@@ -1611,12 +1583,7 @@
   "entity.metal_flicker.invar_blast": {
     "subtitle": "subtitles.the_brine.metal_flicker.invar_blast",
     "sounds": [
-      {
-        "name": "minecraft:entity.blaze.shoot",
-        "type": "event",
-        "volume": 0.5,
-        "pitch": 1.4
-      }
+      "the_brine:entity/invar_blast"
     ]
   },
   "entity.metal_flicker.invar_cooled": {
@@ -1688,23 +1655,13 @@
   "entity.metal_flicker.invar_dip": {
     "subtitle": "subtitles.the_brine.metal_flicker.invar_dip",
     "sounds": [
-      {
-        "name": "minecraft:item.bucket.empty_lava",
-        "type": "event",
-        "volume": 0.5,
-        "pitch": 1.5
-      }
+      "the_brine:entity/invar_dip"
     ]
   },
   "entity.metal_flicker.invar_draw": {
     "subtitle": "subtitles.the_brine.metal_flicker.invar_draw",
     "sounds": [
-      {
-        "name": "minecraft:item.bucket.fill_lava",
-        "type": "event",
-        "volume": 0.8,
-        "pitch": 1.3
-      }
+      "the_brine:entity/invar_draw"
     ]
   },
   "entity.metal_flicker.invar_sink": {

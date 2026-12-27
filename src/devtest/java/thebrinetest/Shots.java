@@ -714,7 +714,7 @@ public final class Shots {
         }
         if (has.test("invar_burst")) {
             this.wipe();
-            this.add(null, 5, clean, floor, "time set 6000", "tp @s 1.9 64 -1.2 28 28");
+            this.add(null, 5, clean, floor, "time set 6000", "tp @s 1.9 64 -1.2 28 28", "fill -2 63 -2 2 63 2 air");
             this.add(null, 5, level -> {
                 InvarTests.call(io.github.ashrielv.thebrine.metal.InvarRune.class, "carve", level, new BlockPos(0, 63, 0), net.minecraft.core.Direction.UP, 15, java.util.UUID.randomUUID());
             });

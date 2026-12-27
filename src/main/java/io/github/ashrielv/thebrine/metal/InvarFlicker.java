@@ -190,7 +190,7 @@ public class InvarFlicker extends MetalFlicker implements RodHome, Beamer {
         // It holds its own rod right in front of its eyes.
         Vec3 ahead = subject != null ? subject.position().subtract(this.position()).multiply(1, 0, 1) : Vec3.directionFromRotation(0, this.getYHeadRot());
         if (ahead.lengthSqr() > 0.01) this.getLookControl().setLookAt(this.getEyePosition().add(ahead.normalize().scale(3)));
-        if (ticks > 20 && ticks < CHANGE && ticks % 4 == 0) this.playSound(Content.INVAR_SHAKE.get(), 0.5F, 0.9F + (ticks - 20) * 0.03F);
+        if (ticks == CHANGE - 20) this.playSound(Content.INVAR_CHANGE.get(), 1, 1);
         if (ticks == CHANGE) {
             if (subject instanceof MetalMob metal && this.rodOf(metal.metal()) < 0 && this.copied(this.activeRod()) == null) {
                 this.copy(this.activeRod(), metal.metal());
@@ -199,7 +199,6 @@ public class InvarFlicker extends MetalFlicker implements RodHome, Beamer {
                 level.sendParticles(Glint.glow(metal.metal(), 0.8F), at.x, at.y, at.z, 14, 0.12, 0.1, 0.12, 0.07);
                 level.sendParticles(Glint.spark(metal.metal(), 0.9F), at.x, at.y, at.z, 12, 0.1, 0.1, 0.1, 0.16);
             }
-            this.playSound(Content.INVAR_CHANGE.get(), 1, 1);
         }
         if (ticks >= SHOW) {
             this.subject = null;
@@ -258,7 +257,8 @@ public class InvarFlicker extends MetalFlicker implements RodHome, Beamer {
                 else if (ticks > PATIENCE) this.rest(10);
             }
             case 1 -> {
-                if (ticks % 5 == 1) this.playSound(Content.INVAR_CARVE.get(), 0.6F, 0.95F + this.random.nextFloat() * 0.1F);
+                // As long as it takes.
+                if (ticks == 1) this.playSound((dots < 14 ? Content.INVAR_CARVE_SHORT : dots < 19 ? Content.INVAR_CARVE : Content.INVAR_CARVE_LONG).get(), 0.8F, 0.97F + this.random.nextFloat() * 0.06F);
                 if (ticks < dots * DOT + 2) return;
                 Bond bond = Bond.of(this);
                 if (InvarRune.carve(level, this.place(), this.face(), this.sign(), bond == null ? null : bond.owner())) {

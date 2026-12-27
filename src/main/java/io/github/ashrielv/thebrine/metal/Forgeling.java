@@ -107,6 +107,9 @@ public class Forgeling extends PathfinderMob implements Enemy {
     // Clients: how it is turned, how fast it tumbles, and when things happened.
     private final Quaternionf turn = new Quaternionf(), turnO = new Quaternionf();
     private final Vector3f tumble = new Vector3f();
+    /** How far it has rolled since the last clink, and when that was. */
+    private float rolled;
+    private int clinked;
     private float air = 1, airO = 1;
     private int seenShots = -1, blast = 100, bars, barsSince;
 
@@ -445,7 +448,7 @@ public class Forgeling extends PathfinderMob implements Enemy {
         this.entityData.set(FAR, (float) hit.getLocation().distanceTo(from));
         this.entityData.set(SHOTS, this.entityData.get(SHOTS) + 1);
         if (hit instanceof EntityHitResult entity && entity.getEntity() instanceof LivingEntity victim) Combat.scorch(victim, this, leader.getTarget() == victim ? leader : this, DAMAGE, 3);
-        this.playSound(Content.INVAR_BLAST.get(), 0.9F, 1.1F + this.random.nextFloat() * 0.25F);
+        this.playSound(Content.INVAR_BLAST.get(), 0.9F, 1 + this.random.nextFloat() * 0.1F);
         this.setDeltaMovement(this.getDeltaMovement().add(aim.x * -0.55, Math.max(-aim.y * 0.4, 0) + 0.2, aim.z * -0.55));
         this.aimTicks = 0;
         this.reload = RELOAD + this.random.nextInt(24);
@@ -672,8 +675,13 @@ public class Forgeling extends PathfinderMob implements Enemy {
         } else if (flat > 0.03) {
             float share = (float) (flat / SIZE) * Mth.HALF_PI;
             this.turn.premul(new Quaternionf().rotationAxis(share, (float) (step.z / flat), 0, (float) (-step.x / flat)));
-            if (this.onGround() && this.random.nextInt(9) == 0 && !this.isSilent())
-                this.level().playLocalSound(this.getX(), this.getY(), this.getZ(), Content.INVAR_ROLL.get(), this.getSoundSource(), 0.35F, 0.9F + this.random.nextFloat() * 0.4F, false);
+            this.rolled += share;
+            // Not with every side that comes down, or it rattles.
+            if (this.onGround() && this.rolled > Mth.HALF_PI && this.tickCount - this.clinked > 3 && !this.isSilent()) {
+                this.rolled = 0;
+                this.clinked = this.tickCount;
+                this.level().playLocalSound(this.getX(), this.getY(), this.getZ(), Content.INVAR_ROLL.get(), this.getSoundSource(), 0.35F, 0.96F + this.random.nextFloat() * 0.08F, false);
+            }
         } else if (this.onGround() && fast < 0.1F) this.settle();
         this.turn.normalize();
         float heat = this.heat();

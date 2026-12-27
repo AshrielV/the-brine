@@ -22,7 +22,7 @@ public final class Fan {
                 if (ticks >= UNFOLDED) moves.nextPhase();
             }
             case BEATING -> {
-                if (blows(ticks, hands)) mob.playSound(Content.IRON_FAN.get(), 0.7F, 0.9F + mob.getRandom().nextFloat() * 0.25F);
+                if (blows(ticks, hands)) mob.playSound(Content.IRON_FAN.get(), 0.7F, 1);
             }
             default -> {
                 if (ticks >= FOLDED) moves.end();

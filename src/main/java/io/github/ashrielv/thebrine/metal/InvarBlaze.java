@@ -296,9 +296,12 @@ public class InvarBlaze extends MetalBlaze implements Lifter {
         this.getLookControl().setLookAt(this.position().add(Vec3.directionFromRotation(0, this.yBodyRot).scale(2)).add(0, ticks > CLOSED && ticks < OPEN ? -0.4 : 1.4, 0));
         if (ticks == 6) this.playSound(Content.INVAR_CAGE.get(), 1, 1);
         // One with every breath, but if there are many who help, that would be too much.
-        if (ticks > CLOSED && ticks < HATCH && breaths(ticks) != breaths(ticks - 1) && this.tickCount - this.wheezed > 4) {
+        if (ticks > CLOSED && ticks < HATCH - 5 && (ticks == CLOSED + 1 || breaths(ticks) != breaths(ticks - 1)) && this.tickCount - this.wheezed > 7) {
             this.wheezed = this.tickCount;
-            this.playSound(Content.INVAR_BELLOWS.get(), 0.8F, 0.7F + (ticks - CLOSED) * 0.5F / (HATCH - CLOSED));
+            int lasts = 1;
+            while (breaths(ticks + lasts) == breaths(ticks)) lasts++;
+            lasts >>= this.fanned();
+            this.playSound((lasts > 25 ? Content.INVAR_BELLOWS : lasts > 14 ? Content.INVAR_BELLOWS_MIDDLE : Content.INVAR_BELLOWS_SHORT).get(), 0.8F, 1);
         }
         if (ticks == HATCH) {
             this.newborn = new Forgeling(this, this.cage());
@@ -359,7 +362,7 @@ public class InvarBlaze extends MetalBlaze implements Lifter {
                 if (into == 8) this.playSound(Content.INVAR_DIP.get(), 0.8F, 0.9F + this.random.nextFloat() * 0.2F);
                 if (into == PULLED && ticks / BAR < BARS) {
                     apprentice.addBar();
-                    this.playSound(Content.INVAR_DRAW.get(), 0.9F, 0.8F + ticks / BAR * 0.07F);
+                    this.playSound(Content.INVAR_DRAW.get(), 0.9F, 0.95F + ticks / BAR * 0.015F);
                     level.sendParticles(ParticleTypes.LAVA, above.x, above.y - HEIGHT, above.z, 2, 0.3, 0, 0.3, 0);
                 }
                 if (ticks < BAR * BARS + 6) return;

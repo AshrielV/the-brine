@@ -77,12 +77,11 @@ public class RuneBurst extends Entity {
                     this.getZ() + this.random.nextGaussian() * 0.12, 0, 0.02, 0);
             return;
         }
-        if (this.tickCount == 1) this.playSound(Content.INVAR_GLOW.get(), 0.9F, 0.9F + this.random.nextFloat() * 0.2F);
+        if (this.tickCount == 1) this.playSound(Content.INVAR_GLOW.get(), 1, 0.97F + this.random.nextFloat() * 0.06F);
         if (this.tickCount < BURST) return;
         Vec3 at = this.position().add(Vec3.atLowerCornerOf(this.face().getNormal()).scale(0.3));
         level.sendParticles(Glint.glow(Metal.INVAR, 1), at.x, at.y, at.z, 16, 0.08, 0.08, 0.08, 0.13);
         level.sendParticles(Glint.flame(Metal.INVAR, 0.6F), at.x, at.y, at.z, 8, 0.1, 0.1, 0.1, 0.05);
-        this.playSound(Content.INVAR_BURST.get(), 1, 0.9F + this.random.nextFloat() * 0.2F);
         if (this.victim != null && this.victim.isAlive() && this.victim.level() == level) this.curse(level, this.victim);
         this.discard();
     }
