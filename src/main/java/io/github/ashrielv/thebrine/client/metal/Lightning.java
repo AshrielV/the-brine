@@ -53,13 +53,18 @@ final class Lightning {
      * @param end   how far it has got
      */
     static void draw(PoseStack poseStack, MultiBufferSource buffers, Vec3 from, Vec3 to, long seed, float width, float strength, float start, float end, Vec3 away) {
+        draw(poseStack, buffers, from, to, seed, width, strength, start, end, away, Metal.ELECTRUM.flame, Metal.ELECTRUM.core);
+    }
+
+    /** The same in other colors. */
+    static void draw(PoseStack poseStack, MultiBufferSource buffers, Vec3 from, Vec3 to, long seed, float width, float strength, float start, float end, Vec3 away, int color, int core) {
         if (strength <= 0.01F || end <= start) return;
         List<Bit> bits = wander(RandomSource.create(seed * 0x9E3779B97F4A7C15L), to.subtract(from), width, away);
         for (int layer = 0; layer < 2; layer++) {
             for (Bit bit : bits) {
                 if (bit.at < start || bit.at >= end) continue;
-                if (layer == 0) Light.bar(poseStack, buffers, from.add(bit.from), from.add(bit.to), bit.width * 2.4F, Metal.ELECTRUM.flame, 0.34F * strength, true);
-                else Light.bar(poseStack, buffers, from.add(bit.from), from.add(bit.to), bit.width, Light.mix(Metal.ELECTRUM.flame, Metal.ELECTRUM.core, 0.55F + 0.45F * strength), Math.min(1, strength * 1.2F), false);
+                if (layer == 0) Light.bar(poseStack, buffers, from.add(bit.from), from.add(bit.to), bit.width * 2.4F, color, 0.34F * strength, true);
+                else Light.bar(poseStack, buffers, from.add(bit.from), from.add(bit.to), bit.width, Light.mix(color, core, 0.55F + 0.45F * strength), Math.min(1, strength * 1.2F), false);
             }
         }
     }

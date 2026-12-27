@@ -260,13 +260,13 @@ public final class UraniumTests {
                 if (blaze.moves().is(Move.LOOM)) top[0] = Math.max(top[0], sea.offset(blaze).y - YARD);
                 if (lost(husk) == 0) return false;
                 first[0] = tick;
-                helper.assertTrue(Math.abs(lost(husk) - 20) < 0.01, "lost " + lost(husk));
+                helper.assertTrue(lost(husk) > 23 && lost(husk) < 30, "lost " + lost(husk));
                 helper.assertTrue(blaze.moves().is(Move.NOVA) && tick - 20 >= UraniumBlaze.CHARGED, "shot after " + (tick - 20));
                 helper.assertTrue(top[0] > 1.6 && top[0] < 2.8, "flew " + top[0] + " high");
                 helper.assertTrue(blaze.distanceTo(husk) < 15, "shot from " + blaze.distanceTo(husk) + " away");
                 return false;
             }
-            if (lost(husk) < 21) return false;
+            if (lost(husk) < 31) return false;
             DevTest.LOG.info("beams after {} and {} more ticks, {} high", first[0] - 20, tick - first[0], top[0]);
             helper.assertTrue(tick - first[0] >= UraniumBlaze.DRAWN + UraniumBlaze.CHARGED, "shot again after " + (tick - first[0]));
             return true;

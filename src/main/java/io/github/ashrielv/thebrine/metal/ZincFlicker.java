@@ -101,6 +101,7 @@ public class ZincFlicker extends MetalFlicker {
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FleeToLavaGoal(this));
+        this.goalSelector.addGoal(0, new AttuneGoal<>(this));
         this.goalSelector.addGoal(1, new StayGoal(this));
         this.goalSelector.addGoal(2, new ZincGoals.Board(this));
         this.goalSelector.addGoal(3, new ZincGoals.Evade(this));
@@ -489,6 +490,12 @@ public class ZincFlicker extends MetalFlicker {
     }
 
     // Its lava
+
+    /** Its hiding place. */
+    @Override
+    protected boolean seeksPools() {
+        return true;
+    }
 
     @Override
     protected float frightenedAt() {

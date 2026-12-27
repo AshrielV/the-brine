@@ -4,6 +4,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -44,7 +45,7 @@ public class NickelFlicker extends MetalFlicker implements NickelMob {
             this.getNavigation().stop();
             return;
         }
-        if (this.isReady() && sees && distance < Arms.RANGE) this.moves.start(Move.REACH);
+        if (this.isReady() && sees && distance < Arms.RANGE && !this.arms.isMoving()) this.moves.start(Move.REACH);
         if (--this.sideTicks <= 0 || this.horizontalCollision && this.sideTicks < 30) {
             this.side = -this.side;
             this.sideTicks = 50 + this.random.nextInt(70);
@@ -71,10 +72,19 @@ public class NickelFlicker extends MetalFlicker implements NickelMob {
         super.tick();
         if (this.level().isClientSide || !this.isAlive()) return;
         this.arms.tick();
+        this.arms.help((ServerLevel) this.level(), 1);
         if (this.getActiveEffects().isEmpty()) return;
         // From before it was of nickel.
         this.removeAllEffects();
         this.gleam.show();
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean hurt = super.hurt(source, amount);
+        // Its friends have to do without it as long as it has to look after itself.
+        if (hurt && !this.level().isClientSide && source.getEntity() instanceof LivingEntity attacker && attacker != this) this.arms.defend();
+        return hurt;
     }
 
     // No effect

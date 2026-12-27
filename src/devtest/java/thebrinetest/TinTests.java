@@ -258,11 +258,10 @@ public final class TinTests {
     @GameTest(template = "pad", timeoutTicks = 750)
     public static void healingGrowsRods(GameTestHelper helper) {
         Sea sea = new Sea(helper, 8);
-        sea.yard(SIZE, 0, 0, 2, 2);
-        TinFlicker hurt = edit(flicker(sea, Metal.TIN, 10, 0), tag -> tag.putInt("Rods", 16)), bather = edit(sea.add((net.minecraft.world.entity.EntityType<TinFlicker>) Content.flicker(Metal.TIN), 0, YARD - 0.5, 0), tag -> tag.putInt("Rods", 16));
+        sea.yard(SIZE, 60, 60, 0, 0);
+        TinFlicker hurt = edit(flicker(sea, Metal.TIN, 10, 0), tag -> tag.putInt("Rods", 16));
         TinBlaze alone = edit(blaze(sea, Metal.TIN, -10, 0), tag -> tag.putInt("Rods", 256));
         hurt.setHealth(4);
-        bather.setHealth(4);
         sea.run(720, tick -> {
             if (tick == 5) {
                 hurt.heal(6);
@@ -271,8 +270,6 @@ public final class TinTests {
                 helper.assertTrue(hurt.rods().left() == 8, "has " + hurt.rods().left() + " rods after all of it");
             }
             if (tick < 640) return false;
-            DevTest.LOG.info("TIN: {} rods from {} health in lava, {} by itself", bather.rods().left() - 1, bather.getHealth() - 4, alone.rods().left() - 1);
-            helper.assertTrue(bather.rods().left() > 3, "grew " + (bather.rods().left() - 1) + " in lava");
             helper.assertTrue(alone.rods().left() == 2, "grew " + (alone.rods().left() - 1) + " by itself");
             return true;
         });
@@ -308,7 +305,7 @@ public final class TinTests {
         });
     }
 
-    /** A pet has its rods bring things, except for what its owner threw away. */
+    /** A pet has its rods bring everything that lies around, no matter where it comes from. */
     @GameTest(template = "pad", timeoutTicks = 900)
     public static void blazeFetches(GameTestHelper helper) {
         Sea sea = new Sea(helper, 10);
@@ -322,9 +319,10 @@ public final class TinTests {
         double[][] spots = {{-9, 0}, {4, 9}, {-2, -8}, {8, 5}};
         var things = List.of(Items.DIAMOND, Items.EMERALD, Items.BLAZE_ROD, Items.COAL);
         for (int i = 0; i < 4; i++) sea.level.addFreshEntity(new ItemEntity(sea.level, sea.origin.x + spots[i][0], sea.origin.y + YARD, sea.origin.z + spots[i][1], new ItemStack(things.get(i), 3), 0, 0, 0));
-        ItemEntity rubbish = new ItemEntity(sea.level, sea.origin.x + 5, sea.origin.y + YARD, sea.origin.z - 5, new ItemStack(Items.ROTTEN_FLESH), 0, 0, 0);
-        rubbish.setThrower(owner);
-        sea.level.addFreshEntity(rubbish);
+        ItemEntity thrown = new ItemEntity(sea.level, sea.origin.x + 5, sea.origin.y + YARD, sea.origin.z - 5, new ItemStack(Items.ROTTEN_FLESH), 0, 0, 0);
+        thrown.setThrower(owner);
+        thrown.setPickUpDelay(40);
+        sea.level.addFreshEntity(thrown);
         int[] carried = {0}, got = new int[4];
         sea.run(850, tick -> {
             owner.setHealth(20);
@@ -334,9 +332,9 @@ public final class TinTests {
                 if (got[i] == 0 && owner.getInventory().countItem(things.get(i)) == 3) got[i] = tick;
                 all &= got[i] > 0;
             }
-            if (!all || blaze.rods().left() < 12) return false;
+            if (!all || blaze.rods().left() < 12 || thrown.isAlive()) return false;
             DevTest.LOG.info("TIN: fetched things after {} ticks, {} at a time at most", java.util.Arrays.toString(got), carried[0]);
-            helper.assertTrue(rubbish.isAlive() && owner.getInventory().countItem(Items.ROTTEN_FLESH) == 0, "brought back rubbish");
+            helper.assertTrue(owner.getInventory().countItem(Items.ROTTEN_FLESH) == 1, "somebody else has what its owner threw");
             return true;
         });
     }

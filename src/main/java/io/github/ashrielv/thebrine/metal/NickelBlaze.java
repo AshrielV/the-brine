@@ -42,6 +42,8 @@ public class NickelBlaze extends MetalBlaze implements NickelMob, Lifter {
     public static final int LIFTED = 10, CHARGE = 18, SETTLE = 9;
     /** How many things it can hold on to, and how many of them can be on their way to it at once. */
     public static final int CARRY = 6;
+    /** How many weapons it wants to have around it all the time. There has to be room for other things as well. */
+    private static final int ARMS = 4;
     private static final int AT_ONCE = 3;
     private static final double RANGE = 18, NEAR = 6.5, FAR = 12.5;
     /** How far it reaches for things and for blocks. */
@@ -57,6 +59,8 @@ public class NickelBlaze extends MetalBlaze implements NickelMob, Lifter {
     private static final int PEACE = 60;
     private static final EntityDataAccessor<Byte> OUT = SynchedEntityData.defineId(NickelBlaze.class, EntityDataSerializers.BYTE);
     private final Arms arms = new Arms(this, OUT, this::rest, this::jolt, 0, 2, 8);
+    /** How many of its arms may move the walls of a constantan blaze. The last one is always there for something else. */
+    private static final int HELPS = 2;
     private final List<Scrap> held = new ArrayList<>();
     private final Gleam gleam = new Gleam(this);
     @Nullable
@@ -89,7 +93,7 @@ public class NickelBlaze extends MetalBlaze implements NickelMob, Lifter {
         this.watch(target);
         this.arms.consider(target, distance, sees);
         if (this.level() instanceof ServerLevel level) {
-            this.gather(level);
+            this.gather(level, false);
             if (this.tickCount % 9 == 0) this.liftForgeling(level);
         }
         this.empty = this.held.isEmpty() ? this.empty + 1 : 0;
@@ -190,18 +194,18 @@ public class NickelBlaze extends MetalBlaze implements NickelMob, Lifter {
     }
 
     /** Reaches for the best thing in sight, now and then. */
-    private void gather(ServerLevel level) {
+    private void gather(ServerLevel level, boolean armsOnly) {
         if (--this.search > 0) return;
         this.search = 9 + this.random.nextInt(7);
         long coming = this.held.stream().filter(Scrap::isComing).count();
         if (this.held.size() >= CARRY || coming >= AT_ONCE || !EventHooks.canEntityGrief(level, this)) return;
         List<Find> finds = new ArrayList<>();
         Vec3 middle = Combat.center(this);
-        for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, this.getBoundingBox().inflate(THINGS), item -> item.isAlive() && !item.hasPickUpDelay() && item.getItem().is(Content.MAGNETIC_ITEMS))) {
+        for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, this.getBoundingBox().inflate(THINGS), item -> item.isAlive() && !item.hasPickUpDelay() && item.getItem().is(armsOnly ? Content.FORGED_ARMS : Content.MAGNETIC_ITEMS))) {
             finds.add(new Find(this.worth(Scrap.force(item.getItem()) + 2, item.position()), () -> Combat.isClear(this, middle, Combat.center(item)) ? this.pick(item) : null));
         }
         BlockPos here = this.blockPosition();
-        for (BlockPos pos : BlockPos.betweenClosed(here.offset(-BLOCKS, -BLOCKS_HIGH, -BLOCKS), here.offset(BLOCKS, BLOCKS_HIGH, BLOCKS))) {
+        if (!armsOnly) for (BlockPos pos : BlockPos.betweenClosed(here.offset(-BLOCKS, -BLOCKS_HIGH, -BLOCKS), here.offset(BLOCKS, BLOCKS_HIGH, BLOCKS))) {
             BlockState state = level.getBlockState(pos);
             if (state.isAir() || !Scrap.isLoose(level, pos, state)) continue;
             BlockPos at = pos.immutable();
@@ -270,6 +274,21 @@ public class NickelBlaze extends MetalBlaze implements NickelMob, Lifter {
         return Scrap.item(this, this.freeSlot(), one, at);
     }
 
+    /** Whether an invar blaze could make it happy. */
+    boolean wantsArms() {
+        return this.getTarget() == null && this.held.size() < CARRY && this.held.stream().filter(scrap -> ForgedArms.isOne(scrap.item())).count() < ARMS;
+    }
+
+    /** Takes a weapon that was made for it. */
+    boolean arm(ServerLevel level, ItemStack weapon, Vec3 at) {
+        if (this.held.size() >= CARRY) return false;
+        Scrap scrap = Scrap.item(this, this.freeSlot(), weapon, at);
+        this.held.add(scrap);
+        level.addFreshEntity(scrap);
+        this.playSound(Content.NICKEL_GRAB.get(), 0.8F, 1);
+        return true;
+    }
+
     @Nullable
     private Scrap rip(ServerLevel level, BlockPos pos, BlockState state) {
         for (Scrap other : level.getEntitiesOfClass(Scrap.class, new AABB(pos))) if (other.state() == Scrap.State.TEARING) return null;
@@ -306,6 +325,7 @@ public class NickelBlaze extends MetalBlaze implements NickelMob, Lifter {
     @Override
     protected void serverTick(ServerLevel level) {
         this.arms.tick();
+        this.arms.help(level, HELPS);
         this.held.removeIf(Entity::isRemoved);
         if (!this.getActiveEffects().isEmpty()) {
             // From before it was of nickel.
@@ -313,10 +333,12 @@ public class NickelBlaze extends MetalBlaze implements NickelMob, Lifter {
             this.gleam.show();
         }
         this.peace = this.getTarget() != null ? 0 : this.peace + 1;
+        // Before it calms down it picks up the weapons that were made for it, and it does not let go of those.
+        if (this.peace > 0 && this.peace < PEACE) this.gather(level, true);
         if (this.peace == PEACE) {
             this.lower();
-            this.held.forEach(Scrap::leave);
-            this.held.clear();
+            this.held.stream().filter(scrap -> !ForgedArms.isOne(scrap.item())).forEach(Scrap::leave);
+            this.held.removeIf(scrap -> !ForgedArms.isOne(scrap.item()));
             this.lifted(level).forEach(Forgeling::letGo);
         }
         this.ring += Mth.clamp((this.held.isEmpty() ? INNER : OUTER) - this.ring, -0.05, 0.05);

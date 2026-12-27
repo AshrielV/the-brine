@@ -4,10 +4,13 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ashrielv.thebrine.metal.Arc;
 import io.github.ashrielv.thebrine.metal.ElectrumBlaze;
 import io.github.ashrielv.thebrine.metal.ElectrumFlicker;
+import io.github.ashrielv.thebrine.metal.ElectrumMob;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.MetalBlaze;
 import io.github.ashrielv.thebrine.metal.Move;
 import io.github.ashrielv.thebrine.metal.Rods;
+import io.github.ashrielv.thebrine.metal.Surge;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -227,8 +230,33 @@ final class ElectrumMotions {
         link(mob, a, b, 0, 0.9F, Lightning.WIDTH * 0.55F, partialTick, poseStack, buffers);
     }
 
+    /** With a gift from somebody golden there is lightning all along its rings, and up and down between them. */
+    private static void surge(LivingEntity mob, Surge surge, int rods, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
+        float strength = surge.shown(partialTick);
+        if (strength <= 0.02F) return;
+        float beat = 0.8F + 0.2F * Mth.sin((mob.tickCount + partialTick) * 0.9F), width = Lightning.WIDTH * 0.75F * strength;
+        for (int rod = 0; rod < rods; rod++) {
+            int next = rod / 4 * 4 + (rod + 1) % 4, below = rod + 4;
+            if (isAway(mob, rod)) continue;
+            // High and low in turn, so that it runs around them like a wire.
+            if (!isAway(mob, next)) link(mob, rod, next, (rod & 1) == 0 ? 0.16F : -0.16F, strength * beat, width, partialTick, poseStack, buffers);
+            if (below < rods && !isAway(mob, below)) link(mob, rod, below, 0, strength * beat * 0.85F, width * 0.8F, partialTick, poseStack, buffers);
+        }
+        Light.glow(poseStack, buffers, new Vec3(0, mob.getBbHeight() * 0.5, 0), 1.3F, Metal.ELECTRUM.flame, 0.35F * strength * beat);
+    }
+
+    private static boolean isAway(LivingEntity mob, int rod) {
+        return mob instanceof ElectrumBlaze blaze && blaze.isSpecial(rod);
+    }
+
+    /** Whether there is somebody to see at all. Lightning would tell where it is. */
+    private static boolean isSeen(ElectrumMob mob, float partialTick) {
+        return mob.presence(partialTick, Minecraft.getInstance().player) > 0.7F && !mob.moves().is(Move.BLINK);
+    }
+
     static void extras(ElectrumFlicker flicker, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
-        if (flicker.isDoused()) return;
+        if (flicker.isDoused() || !isSeen(flicker, partialTick)) return;
+        surge(flicker, flicker.surge(), FlickerMotions.RODS, partialTick, poseStack, buffers);
         if (flicker.moves().idle() && !flicker.isSpent()) crackle(flicker, FlickerMotions.RODS, partialTick, poseStack, buffers);
         if (!flicker.moves().is(Move.ZAP)) return;
         float t = flicker.moves().ticks(partialTick), charge = Ease.part(t, 4, ElectrumFlicker.FIRE);
@@ -244,6 +272,8 @@ final class ElectrumMotions {
     }
 
     static void extras(ElectrumBlaze blaze, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
+        if (!isSeen(blaze, partialTick)) return;
+        surge(blaze, blaze.surge(), MetalBlaze.RODS, partialTick, poseStack, buffers);
         if (blaze.moves().idle()) crackle(blaze, MetalBlaze.RODS, partialTick, poseStack, buffers);
         if (!blaze.moves().is(Move.SNARE)) return;
         float t = blaze.moves().ticks(partialTick);

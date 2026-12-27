@@ -29,7 +29,7 @@ final class TinMotions {
     // Trouble with hovering
 
     /**
-     * With every rod that is missing it bobs and lists more. On its last one it teeters like a plate on a stick.
+     * With every rod that is missing it bobs and lists a bit more, slowly like a boat. On its last one it balances like a plate on a stick.
      *
      * @param height where its middle is
      * @param stick  where the last rod stands
@@ -38,22 +38,21 @@ final class TinMotions {
         Rods rods = mob.rods();
         boolean alone = rods.left() <= 1 && !mob.isApart();
         float loss = now.motion.follow(LOSS, mob.isApart() ? 0 : rods.loss(), 0.12F), balance = Ease.smooth(now.motion.approach(BALANCE, alone ? 1 : 0, 0.07F));
-        float sway = now.motion.run(SWAY, 0.12F + 0.75F * loss * loss + 0.35F * balance);
+        float sway = now.motion.run(SWAY, 0.05F + 0.07F * loss + 0.03F * balance);
         if (balance > 0) {
             // The rod leans one way and the head the other. It never quite falls.
-            float lean = 0.42F * balance, x = Mth.cos(sway * 0.9F), z = Mth.sin(sway * 0.9F), hop = Mth.abs(Mth.sin(sway * 0.8F));
+            float lean = 0.2F * balance, x = Mth.cos(sway * 0.9F), z = Mth.sin(sway * 0.9F);
             Pose.Part last = now.pose.rod(rods.keeper());
-            last.mix(new Pose(1, 1).rod(0).at(x * 2.4F, stick - hop * 2.5F, z * 2.4F).lean((float) Mth.atan2(z, x), -lean), balance);
-            now.pose.head().move(-x * 3.2F * balance, (Mth.sin(sway * 2.3F) * 2.2F - hop * 3) * balance, -z * 3.2F * balance).turn.premul(new Quaternionf().rotationAxis(lean * 1.2F, z, 0, -x));
+            last.mix(new Pose(1, 1).rod(0).at(x * 1.2F, stick, z * 1.2F).lean((float) Mth.atan2(z, x), -lean), balance);
+            now.pose.head().move(-x * 1.4F * balance, Mth.sin(sway * 1.3F) * 0.8F * balance, -z * 1.4F * balance).turn.premul(new Quaternionf().rotationAxis(lean * 1.2F, z, 0, -x));
         }
-        float strength = loss * loss * 0.75F + loss * 0.25F;
+        float strength = loss * 0.4F;
         if (strength < 0.01F) return;
-        float bob = (Mth.sin(sway * 2.1F) * 2.6F + Mth.sin(sway * 5.3F) * 1.4F) * strength;
-        Quaternionf list = new Quaternionf().rotationXYZ(Mth.sin(sway * 1.7F) * 0.34F * strength, 0, Mth.cos(sway * 1.25F + 0.8F) * 0.42F * strength);
-        turn(now.pose, list, new Vector3f(0, height, 0), new Vector3f(Mth.sin(sway * 1.1F) * 1.6F * strength, bob, Mth.cos(sway * 1.4F) * 1.6F * strength));
+        float bob = Mth.sin(sway * 1.3F) * 2.2F * strength;
+        Quaternionf list = new Quaternionf().rotationXYZ(Mth.sin(sway) * 0.34F * strength, 0, Mth.cos(sway * 0.8F + 0.8F) * 0.42F * strength);
+        turn(now.pose, list, new Vector3f(0, height, 0), new Vector3f(Mth.sin(sway * 0.7F) * 1.4F * strength, bob, Mth.cos(sway * 0.9F) * 1.4F * strength));
         // The rods lose their places.
-        for (int i = 0; i < now.pose.rods; i++) now.pose.rod(i).move(0, Mth.sin(sway * 3.1F + i * 2.4F) * 1.8F * strength, 0);
-        if (strength > 0.5F) now.shake((strength - 0.5F) * 0.9F);
+        for (int i = 0; i < now.pose.rods; i++) now.pose.rod(i).move(0, Mth.sin(sway * 1.6F + i * 2.4F) * 1.8F * strength, 0);
     }
 
     /** Turns all of it around one point, and moves it. */
@@ -181,8 +180,8 @@ final class TinMotions {
         down.at(0, Mth.lerp(fall, 2, low), 0).turn.set(now.phase == 0 ? new Quaternionf().rotationX(-tumble).mul(new Quaternionf().slerp(lying, fall)) : lying);
         if (now.phase == 1) {
             float shiver = 1 - up;
-            down.move(Mth.sin(now.age * 2.7F) * 0.35F * shiver, -Mth.abs(Mth.sin(now.age * 0.55F)) * 0.9F * shiver, Mth.cos(now.age * 3.1F) * 0.35F * shiver);
-            down.turn.premul(new Quaternionf().rotationZ(Mth.sin(now.age * 0.9F) * 0.12F * shiver));
+            down.move(0, -Mth.abs(Mth.sin(now.age * 0.25F)) * 0.6F * shiver, 0);
+            down.turn.premul(new Quaternionf().rotationZ(Mth.sin(now.age * 0.35F) * 0.1F * shiver));
         }
         head.set(mixed(down, head, up));
         float pull = 1 - 0.35F * (1 - Mth.clamp(up, 0, 1));

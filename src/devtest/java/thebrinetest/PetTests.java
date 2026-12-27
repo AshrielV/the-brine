@@ -12,10 +12,12 @@ import io.github.ashrielv.thebrine.metal.Move;
 import io.github.ashrielv.thebrine.metal.SilverBlaze;
 import io.github.ashrielv.thebrine.metal.SilverSpike;
 import io.github.ashrielv.thebrine.pet.Bond;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -170,24 +172,21 @@ public final class PetTests {
         });
     }
 
-    /** Stops whirling when it is badly hurt, and gets to its lava. */
-    @GameTest(template = "pad", timeoutTicks = 900)
-    public static void leadFlickerFlees(GameTestHelper helper) {
+    /** Badly hurt or not, it has no use for a pool. Only Flickers without a metal do. */
+    @GameTest(template = "pad", timeoutTicks = 500)
+    public static void leadFlickerFightsOn(GameTestHelper helper) {
         Sea sea = new Sea(helper, 5);
         sea.yard(YARD_SIZE, -11, 0, 2, 2);
         Husk victim = dummy(sea, 3, 0, 200);
         LeadFlicker flicker = flicker(sea, Metal.LEAD, 0, 0);
-        int[] hurt = {0};
-        sea.run(800, tick -> {
+        int[] spins = {0};
+        sea.run(400, tick -> {
             victim.clearFire();
             flicker.setTarget(victim);
-            if (hurt[0] == 0 && flicker.moves().is(Move.SPIN) && flicker.moves().ticks() > 60) {
-                flicker.hurt(flicker.damageSources().generic(), flicker.getHealth() - 4);
-                hurt[0] = tick;
-            }
-            if (hurt[0] == 0 || !flicker.isBathing()) return false;
-            DevTest.LOG.info("lead flicker is in its lava {} ticks after it was hurt", tick - hurt[0]);
-            return true;
+            if (tick == 5) flicker.hurt(flicker.damageSources().generic(), flicker.getHealth() - 4);
+            if (tick > 5 && flicker.moves().is(Move.SPIN)) spins[0]++;
+            helper.assertTrue(!flicker.isBathing() && flicker.distanceTo(victim) < 9, "ran away to " + sea.offset(flicker));
+            return tick >= 350 && spins[0] > 60;
         });
     }
 
@@ -224,6 +223,102 @@ public final class PetTests {
             server.setPvpAllowed(pvp);
             helper.assertTrue(!spared && peaceful && !friends, "spared " + spared + ", without pvp " + peaceful + ", friends " + friends);
             return true;
+        });
+    }
+
+    /** Nuggets, ingots and nothing else. */
+    @GameTest(template = "pad", timeoutTicks = 60)
+    public static void eatTheirMetal(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 8);
+        sea.yard(YARD_SIZE, 60, 60, 0, 0);
+        ServerPlayer owner = sea.player(0, YARD, -3);
+        for (Mob pet : new Mob[]{give(owner, flicker(sea, Metal.IRON, 1, 0)), give(owner, blaze(sea, Metal.IRON, -1, 0))}) {
+            pet.setNoAi(true);
+            pet.setHealth(3);
+            helper.assertTrue(MetalTests.use(owner, pet, Items.IRON_NUGGET).isEmpty() && pet.getHealth() == 4, "a nugget: " + pet.getHealth());
+            helper.assertTrue(MetalTests.use(owner, pet, Items.IRON_INGOT).isEmpty() && pet.getHealth() == 13, "an ingot: " + pet.getHealth());
+            helper.assertTrue(!MetalTests.use(owner, pet, Items.GOLD_INGOT).isEmpty() && pet.getHealth() == 13, "gold: " + pet.getHealth());
+            pet.setHealth(pet.getMaxHealth());
+            helper.assertTrue(!MetalTests.use(owner, pet, Items.IRON_INGOT).isEmpty(), "ate without need");
+        }
+        helper.succeed();
+    }
+
+    /** The ray does nothing to somebody behind a shield, but to somebody without one it does. */
+    @GameTest(template = "pad", timeoutTicks = 500)
+    public static void shieldStopsRay(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 9);
+        sea.yard(YARD_SIZE, 60, 60, 0, 0);
+        ServerPlayer player = sea.player(0, YARD, 0);
+        MetalBlaze blaze = blaze(sea, Metal.DAWNSTONE, 7, 0);
+        player.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+        int[] rays = {0}, open = {0};
+        boolean[] ray = {false};
+        sea.run(480, tick -> {
+            if (tick < 65) return false;
+            blaze.setTarget(player);
+            boolean guards = rays[0] < 2;
+            player.lookAt(EntityAnchorArgument.Anchor.EYES, blaze.getEyePosition());
+            if (guards && !player.isUsingItem()) player.startUsingItem(InteractionHand.OFF_HAND);
+            if (!guards && player.isUsingItem()) player.stopUsingItem();
+            boolean now = blaze.moves().is(Move.RAY) && blaze.moves().ticks() > 24;
+            if (now && !ray[0]) (guards ? rays : open)[0]++;
+            ray[0] = now;
+            if (guards) helper.assertTrue(player.getHealth() == 20, "went through the shield, health " + player.getHealth());
+            if (open[0] == 0) return false;
+            helper.assertTrue(player.getHealth() < 20, "missed without a shield");
+            return true;
+        });
+    }
+
+    /** One of gold stays where it was told to, even if there is somebody to run from and somebody to help. */
+    @GameTest(template = "pad", timeoutTicks = 700)
+    public static void goldStays(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 10);
+        sea.yard(YARD_SIZE, 60, 60, 0, 0);
+        ServerPlayer owner = sea.player(0, YARD, -12);
+        MetalFlicker flicker = give(owner, flicker(sea, Metal.GOLD, 3, 0));
+        MetalBlaze blaze = give(owner, blaze(sea, Metal.GOLD, -3, 0));
+        MetalBlaze friend = give(owner, blaze(sea, Metal.IRON, 0, 9));
+        friend.setNoAi(true);
+        Husk husk = dummy(sea, 0, 4, 500);
+        for (Mob pet : new Mob[]{flicker, blaze}) pet.setData(Content.BOND, new Bond(owner.getUUID(), Bond.Order.STAY, pet.blockPosition(), 0, Optional.empty()));
+        double[] far = {0, 0};
+        sea.run(660, tick -> {
+            friend.setHealth(10);
+            owner.setHealth(20);
+            if (tick % 100 == 50) husk.setPos(sea.origin.add(tick % 200 == 50 ? 4.5 : -4.5, YARD, 1));
+            if (tick > 200) {
+                flicker.setTarget(husk);
+                blaze.setTarget(husk);
+            }
+            far[0] = Math.max(far[0], sea.offset(flicker).subtract(3, 0, 0).horizontalDistance());
+            far[1] = Math.max(far[1], sea.offset(blaze).subtract(-3, 0, 0).horizontalDistance());
+            if (tick < 640) return false;
+            DevTest.LOG.info("gold stayed within {} and {} blocks", far[0], far[1]);
+            helper.assertTrue(far[0] < 2.5 && far[1] < 2.5, "went " + far[0] + " and " + far[1] + " blocks away");
+            return true;
+        });
+    }
+
+    /** Once their owner is fine they look after the others, and after themselves all the time. */
+    @GameTest(template = "pad", timeoutTicks = 900)
+    public static void goldHealsOthers(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 11);
+        sea.yard(YARD_SIZE, 60, 60, 0, 0);
+        ServerPlayer owner = sea.player(0, YARD, -4);
+        MetalFlicker flicker = give(owner, flicker(sea, Metal.GOLD, 3, 0));
+        MetalBlaze friend = give(owner, blaze(sea, Metal.IRON, 0, 5));
+        friend.setNoAi(true);
+        friend.setHealth(8);
+        flicker.setHealth(4);
+        sea.run(880, tick -> {
+            owner.setHealth(20);
+            if (friend.getHealth() > 14 && flicker.getHealth() > 6) {
+                DevTest.LOG.info("gold healed its friend to {} and itself to {} in {} ticks", friend.getHealth(), flicker.getHealth(), tick);
+                return true;
+            }
+            return false;
         });
     }
 }

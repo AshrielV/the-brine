@@ -213,6 +213,11 @@ public class Flicker extends Monster {
         return state.is(FluidTags.LAVA);
     }
 
+    /** Whether it goes to a pool by itself, to live in it or to hide there. Those of a metal have better things to do, except for a few. */
+    protected boolean seeksPools() {
+        return this.metal() == null;
+    }
+
     /** How much of it is under the surface when it sits in there. */
     protected double soakDepth() {
         return SOAK_DEPTH;
@@ -238,6 +243,7 @@ public class Flicker extends Monster {
     /** The surface of the lava it calls home, if there is any left nearby. */
     @Nullable
     public BlockPos lava() {
+        if (!this.seeksPools()) return null;
         if (this.lava != null && !this.isHome(this.level().getFluidState(this.lava))) this.lava = this.searchLava();
         return this.lava;
     }
@@ -256,7 +262,7 @@ public class Flicker extends Monster {
 
     @Nullable
     private BlockPos searchLava() {
-        return this.level() instanceof ServerLevel level ? LavaPools.nearest(level, this.blockPosition(), this::isHome) : null;
+        return this.seeksPools() && this.level() instanceof ServerLevel level ? LavaPools.nearest(level, this.blockPosition(), this::isHome) : null;
     }
 
     /** The share of its health at which it takes fright. */
@@ -384,8 +390,9 @@ public class Flicker extends Monster {
         if (this.tickCount % HEAL_INTERVAL == 0 && this.isBathing() && !this.isDoused()) this.heal(1);
         if (this.frightened && this.getHealth() >= this.getMaxHealth() * CALM_AT) this.frightened = false;
         Cold.tick(this);
-        Metal bath = Metal.of(level.getFluidState(this.blockPosition()));
-        this.bathTicks = bath == null || bath == this.metal() || !this.isBathing() ? 0 : this.bathTicks + 1;
+        // Once it burns with the fire of a metal, no other one gets into it that way.
+        Metal bath = this.metal() == null ? Metal.of(level.getFluidState(this.blockPosition())) : null;
+        this.bathTicks = bath == null || !this.isBathing() ? 0 : this.bathTicks + 1;
         if (this.bathTicks > 0) Taming.soak(level, this, bath, this.bathTicks >= BATH);
     }
 

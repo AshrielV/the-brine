@@ -24,7 +24,9 @@ import org.joml.Vector3f;
  * Circles somebody and shoots lightning that no shield stops. If they come too close, or get too far away, it is somewhere else all of a
  * sudden. That takes a lot out of it: until it is bright again it can do neither.
  */
-public class ElectrumFlicker extends MetalFlicker {
+public class ElectrumFlicker extends MetalFlicker implements ElectrumMob {
+    private static final EntityDataAccessor<Boolean> SURGE = SynchedEntityData.defineId(ElectrumFlicker.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> VEILED = SynchedEntityData.defineId(ElectrumFlicker.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> SPENT = SynchedEntityData.defineId(ElectrumFlicker.class, EntityDataSerializers.BOOLEAN);
     /** Where it is about to be, seen from where it is. */
     private static final EntityDataAccessor<Vector3f> WAY = SynchedEntityData.defineId(ElectrumFlicker.class, EntityDataSerializers.VECTOR3);
@@ -40,6 +42,8 @@ public class ElectrumFlicker extends MetalFlicker {
     private static final float DAMAGE = 4;
     private static final int REST = 14, LOST = 15, CORNERED = 60;
 
+    private final Surge surge = new Surge(this, SURGE);
+    private final Cloak cloak = new Cloak(this, VEILED);
     private final Fade glow = new Fade(0.07F, 1);
     private int side = 1, sideTicks, lost, spent, cornered;
     private boolean startled;
@@ -52,8 +56,20 @@ public class ElectrumFlicker extends MetalFlicker {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
+        builder.define(SURGE, false);
+        builder.define(VEILED, false);
         builder.define(SPENT, false);
         builder.define(WAY, new Vector3f());
+    }
+
+    @Override
+    public Surge surge() {
+        return this.surge;
+    }
+
+    @Override
+    public Cloak cloak() {
+        return this.cloak;
     }
 
     public boolean isSpent() {
@@ -116,10 +132,10 @@ public class ElectrumFlicker extends MetalFlicker {
         HitResult hit = Combat.ray(this, eyes, this.aim, RANGE + 3);
         Vec3 to = hit.getLocation().add(this.aim.scale(hit instanceof EntityHitResult ? 0.15 : 0));
         if (to.distanceToSqr(eyes) < 1) from = eyes.add(this.aim.scale(0.2));
-        Arc.strike(level, from, to, 1, 4, 4);
+        this.discharge(level, from, to, 1, 4, 4);
         this.playSound(Content.ELECTRUM_ZAP.get(), 1.4F, 0.97F + this.random.nextFloat() * 0.06F);
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, to.x, to.y, to.z, hit.getType() == HitResult.Type.MISS ? 3 : 12, 0.05, 0.05, 0.05, 0.3);
-        if (hit instanceof EntityHitResult entity) entity.getEntity().hurt(this.damageSources().source(Content.SHOCK, this), DAMAGE);
+        if (hit instanceof EntityHitResult entity) entity.getEntity().hurt(this.damageSources().source(Content.SHOCK, this), DAMAGE * this.surge.boost());
     }
 
     // Somewhere else
@@ -133,7 +149,9 @@ public class ElectrumFlicker extends MetalFlicker {
         this.entityData.set(WAY, to.subtract(this.position()).toVector3f());
         this.getNavigation().stop();
         this.moves.start(Move.BLINK);
-        Arc.strike(level, Combat.center(this), to.add(0, this.getBbHeight() / 2, 0), Arc.VANISH, 2, 7);
+        this.cloak.beginJump();
+        // Nothing tells where it goes if nobody can see it.
+        if (!this.cloak.isVeiled()) Arc.strike(level, Combat.center(this), to.add(0, this.getBbHeight() / 2, 0), Arc.VANISH, 2, 7);
         this.playSound(Content.ELECTRUM_BLINK.get(), 1, 1);
         return true;
     }
@@ -147,10 +165,13 @@ public class ElectrumFlicker extends MetalFlicker {
         }
         if (ticks < Arc.VANISH) return;
         Vec3 middle = Combat.center(this);
-        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, middle.x, middle.y, middle.z, 14, 0.15, 0.3, 0.15, 0.3);
-        level.sendParticles(ParticleTypes.SMOKE, middle.x, middle.y, middle.z, 8, 0.15, 0.3, 0.15, 0.01);
+        if (!this.cloak.isVeiled()) {
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, middle.x, middle.y, middle.z, 14, 0.15, 0.3, 0.15, 0.3);
+            level.sendParticles(ParticleTypes.SMOKE, middle.x, middle.y, middle.z, 8, 0.15, 0.3, 0.15, 0.01);
+        }
         // Somebody may have put something there in the meantime.
         if (level.noCollision(this, this.getDimensions(this.getPose()).makeBoundingBox(this.landing))) {
+            this.cloak.jump(this.landing);
             this.teleportTo(this.landing.x, this.landing.y, this.landing.z);
             this.resetFallDistance();
         }
@@ -197,12 +218,15 @@ public class ElectrumFlicker extends MetalFlicker {
     public boolean hurt(DamageSource source, float amount) {
         boolean hurt = super.hurt(source, amount);
         if (hurt && source.getDirectEntity() instanceof LivingEntity) this.startled = true;
+        if (hurt) this.surge.strikeBack(source);
         return hurt;
     }
 
     @Override
     public void tick() {
         super.tick();
+        this.surge.tick();
+        this.cloak.tick();
         if (this.level().isClientSide || this.spent <= 0 || --this.spent > 0) return;
         this.entityData.set(SPENT, false);
     }
@@ -213,7 +237,7 @@ public class ElectrumFlicker extends MetalFlicker {
         float before = this.glow.get(1);
         this.glow.tick(dim ? 0 : 1);
         // It lights up again.
-        if (!dim && before < 1 && this.random.nextInt(2) == 0) this.addParticle(ParticleTypes.ELECTRIC_SPARK, 0.05);
+        if (!dim && before < 1 && this.presence(1) > 0.6F && this.random.nextInt(2) == 0) this.addParticle(ParticleTypes.ELECTRIC_SPARK, 0.05);
     }
 
     @Override

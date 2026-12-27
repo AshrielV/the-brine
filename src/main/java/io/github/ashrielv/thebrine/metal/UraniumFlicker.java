@@ -105,12 +105,6 @@ public class UraniumFlicker extends MetalFlicker {
 
     // Fighting
 
-    /** It has nothing to fear. */
-    @Override
-    protected float frightenedAt() {
-        return -1;
-    }
-
     @Override
     public void fight(LivingEntity target, double distance, boolean sees) {
         this.watch(target);

@@ -15,6 +15,7 @@ import io.github.ashrielv.thebrine.metal.DawnstoneBlaze;
 import io.github.ashrielv.thebrine.metal.DawnstoneFlicker;
 import io.github.ashrielv.thebrine.metal.ElectrumBlaze;
 import io.github.ashrielv.thebrine.metal.ElectrumFlicker;
+import io.github.ashrielv.thebrine.metal.ElectrumMob;
 import io.github.ashrielv.thebrine.metal.GoldBlaze;
 import io.github.ashrielv.thebrine.metal.GoldFlicker;
 import io.github.ashrielv.thebrine.metal.InvarBlaze;
@@ -32,16 +33,21 @@ import io.github.ashrielv.thebrine.metal.PlatinumFlicker;
 import io.github.ashrielv.thebrine.metal.SilverBlaze;
 import io.github.ashrielv.thebrine.metal.SilverFlicker;
 import io.github.ashrielv.thebrine.metal.Spinner;
+import io.github.ashrielv.thebrine.metal.Tandem;
 import io.github.ashrielv.thebrine.metal.TinBlaze;
 import io.github.ashrielv.thebrine.metal.UraniumBlaze;
 import io.github.ashrielv.thebrine.metal.UraniumFlicker;
+import io.github.ashrielv.thebrine.metal.Veiled;
 import io.github.ashrielv.thebrine.metal.ZincBlaze;
 import io.github.ashrielv.thebrine.metal.ZincFlicker;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /** All that belongs to the attacks but is not part of the body. Drawn around the feet of the mob, in the directions of the world. */
@@ -64,8 +70,14 @@ final class Extras {
             case GoldBlaze gold -> GoldenFire.render(gold, partialTick, age, poseStack, buffers);
             case DawnstoneFlicker dawnstone -> barrels(dawnstone, partialTick, age, poseStack, buffers);
             case DawnstoneBlaze dawnstone -> rifle(dawnstone, partialTick, age, poseStack, buffers);
-            case SilverFlicker silver -> arrow(silver, partialTick, poseStack, buffers);
-            case SilverBlaze silver -> halo(silver, partialTick, poseStack, buffers);
+            case SilverFlicker silver -> {
+                arrow(silver, partialTick, poseStack, buffers);
+                tie(silver, silver.tandem(), partialTick, age, poseStack, buffers);
+            }
+            case SilverBlaze silver -> {
+                halo(silver, partialTick, poseStack, buffers);
+                tie(silver, silver.tandem(), partialTick, age, poseStack, buffers);
+            }
             case CopperFlicker copper -> Liquid.streak(copper, copper.getBbHeight() / 2, partialTick, poseStack, buffers);
             case CopperBlaze copper -> Liquid.render(copper, partialTick, age, poseStack, buffers);
             case TinBlaze tin -> shriek(tin, partialTick, poseStack, buffers);
@@ -90,6 +102,23 @@ final class Extras {
             default -> {
             }
         }
+    }
+
+    /** The white tether between a silver one and one of electrum. Whoever does not see them does not see that either. */
+    private static <T extends Mob & Veiled> void tie(T silver, Tandem tandem, float partialTick, float age, PoseStack poseStack, MultiBufferSource buffers) {
+        Mob other = tandem.seen();
+        float shown = tandem.shown(partialTick);
+        if (shown <= 0.02F || !(other instanceof ElectrumMob electrum) || electrum.moves().is(Move.BLINK)) return;
+        Player viewer = Minecraft.getInstance().player;
+        float seen = Math.min(silver.presence(partialTick, viewer), electrum.presence(partialTick, viewer));
+        shown *= Mth.clamp((seen - 0.5F) * 2, 0, 1);
+        if (shown <= 0.02F) return;
+        Vec3 from = new Vec3(0, silver.getBbHeight() * 0.55, 0), to = other.getPosition(partialTick).subtract(silver.getPosition(partialTick)).add(0, other.getBbHeight() * 0.55, 0);
+        long seed = Lightning.flicker(silver.getId() * 31 + other.getId(), age);
+        Lightning.draw(poseStack, buffers, from, to, seed, Lightning.WIDTH * 0.8F, shown, 0, 1, Vec3.ZERO, 0xC9D4F0, 0xFFFFFF);
+        Lightning.draw(poseStack, buffers, from, to, seed + 7919, Lightning.WIDTH * 0.45F, shown * 0.7F, 0, 1, Vec3.ZERO, 0xC9D4F0, 0xFFFFFF);
+        Light.glow(poseStack, buffers, from, 0.5F, 0xE6ECFF, shown * 0.6F);
+        Light.glow(poseStack, buffers, to, 0.5F, 0xE6ECFF, shown * 0.6F);
     }
 
     private static Vec3 eyes(LivingEntity mob, float height, double ahead, float partialTick) {

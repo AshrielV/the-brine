@@ -9,12 +9,12 @@ public final class Gleam {
     public static final int TICKS = 15;
     /** Told to clients when it begins. */
     static final byte EVENT = 101;
-    /** Ticks until it does that again, and until then if it stands in a cloud that never stops trying. */
-    private static final int AGAIN = 16, LASTING = 70, PAUSE = 12;
+    /** Ticks until it does that again, no matter how often somebody tries. It is always immune, whether it shows that or not. */
+    private static final int AGAIN = 80;
     private final LivingEntity mob;
-    private int shown = -LASTING, tried = -LASTING;
+    private int shown = -AGAIN;
     /** On clients. */
-    private int since = -LASTING;
+    private int since = -AGAIN;
 
     Gleam(LivingEntity mob) {
         this.mob = mob;
@@ -24,9 +24,7 @@ public final class Gleam {
     void show() {
         if (this.mob.level().isClientSide || !this.mob.isAlive()) return;
         int now = this.mob.tickCount;
-        boolean lasting = now != this.tried && now - this.tried < PAUSE;
-        this.tried = now;
-        if (now - this.shown < (lasting ? LASTING : AGAIN)) return;
+        if (now - this.shown < AGAIN) return;
         this.shown = now;
         this.mob.level().broadcastEntityEvent(this.mob, EVENT);
         this.mob.playSound(Content.NICKEL_PING.get(), 1.2F, 0.97F + this.mob.getRandom().nextFloat() * 0.06F);

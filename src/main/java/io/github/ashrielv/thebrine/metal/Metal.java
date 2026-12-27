@@ -7,6 +7,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.BucketItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
@@ -43,13 +44,17 @@ public enum Metal implements StringRepresentable {
 
     private final String name;
     private final List<TagKey<Fluid>> fluids;
+    private final List<TagKey<Item>> nuggets, ingots;
     /** The color of its fire, of the hottest part of that, and the two colors of its spawn eggs. */
     public final int flame, core, dark, light;
 
     /** @param others what else it is called */
     Metal(String name, int flame, int core, int dark, int light, String... others) {
         this.name = name;
-        this.fluids = Stream.concat(Stream.of(name), Stream.of(others)).map(any -> TagKey.create(Registries.FLUID, ResourceLocation.fromNamespaceAndPath("c", "molten_" + any))).toList();
+        List<String> names = Stream.concat(Stream.of(name), Stream.of(others)).toList();
+        this.fluids = names.stream().map(any -> TagKey.create(Registries.FLUID, ResourceLocation.fromNamespaceAndPath("c", "molten_" + any))).toList();
+        this.nuggets = names.stream().map(any -> TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("c", "nuggets/" + any))).toList();
+        this.ingots = names.stream().map(any -> TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("c", "ingots/" + any))).toList();
         this.flame = flame;
         this.core = core;
         this.dark = dark;
@@ -81,5 +86,12 @@ public enum Metal implements StringRepresentable {
     @Nullable
     public static Metal in(ItemStack stack) {
         return stack.getItem() instanceof BucketItem bucket ? of(bucket.content.defaultFluidState()) : null;
+    }
+
+    /** How much one piece of this heals somebody of this metal: a nugget 1, an ingot as much as the nine nuggets in it, and a bucket everything. */
+    public float healing(ItemStack stack) {
+        if (this.nuggets.stream().anyMatch(stack::is)) return 1;
+        if (this.ingots.stream().anyMatch(stack::is)) return 9;
+        return in(stack) == this ? Float.MAX_VALUE : 0;
     }
 }

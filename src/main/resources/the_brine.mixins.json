@@ -16,7 +16,9 @@
     "PoisonMobEffectMixin",
     "ProjectileMixin",
     "ServerGamePacketListenerImplMixin",
-    "StructureStartMixin"
+    "StructureStartMixin",
+    "TrialSpawnerDataAccessor",
+    "TrialSpawnerMixin"
   ],
   "client": [
     "ItemInHandRendererMixin",

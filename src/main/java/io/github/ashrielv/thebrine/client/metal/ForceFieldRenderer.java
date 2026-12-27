@@ -21,6 +21,7 @@ public class ForceFieldRenderer extends EntityRenderer<ForceField> {
     /** Ticks until it is as large as it gets. */
     private static final float SPRING = 5;
     private static final int SHARDS = 5;
+    private static final int BLUE = 0x4F6BFF, BLUE_CORE = 0xCFDBFF;
 
     public ForceFieldRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -29,8 +30,7 @@ public class ForceFieldRenderer extends EntityRenderer<ForceField> {
     /** A shield is around the one inside of it, wherever that is drawn. */
     @Override
     public Vec3 getRenderOffset(ForceField field, float partialTick) {
-        Entity master = field.isBubble() && field.stands() ? field.master() : null;
-        return master == null ? Vec3.ZERO : master.getPosition(partialTick).add(0, field.half(partialTick).y, 0).subtract(field.getPosition(partialTick));
+        return field.middle(partialTick).subtract(field.getPosition(partialTick));
     }
 
     @Override
@@ -41,13 +41,19 @@ public class ForceFieldRenderer extends EntityRenderer<ForceField> {
         float flash = Math.max(field.flash(partialTick), 1 - Ease.part(age, 0, SPRING * 1.6F)), damage = field.damage();
         boolean broken = field.state() == ForceField.State.BROKEN;
         VertexConsumer buffer = Light.solid(buffers);
+        poseStack.pushPose();
+        poseStack.mulPose(field.turn(partialTick));
         PoseStack.Pose pose = poseStack.last();
+        // Whatever a nickel one has had its hands on looks like that afterwards.
+        float blue = field.blue(partialTick);
+        int color = Light.mix(Metal.CONSTANTAN.flame, BLUE, blue), core = Light.mix(Metal.CONSTANTAN.core, BLUE_CORE, blue);
         for (Direction side : Direction.values()) {
             if (!field.isBubble() && side != field.side()) continue;
-            Pane pane = new Pane(buffer, pose, side, half, field.isBubble() ? half(half, side.getAxis()) * grown : 0, grown, field.getId() * 31 + side.ordinal() * 7);
+            Pane pane = new Pane(buffer, pose, side, half, field.isBubble() ? half(half, side.getAxis()) * grown : 0, grown, field.getId() * 31 + side.ordinal() * 7, color, core);
             if (broken) pane.shatter(ended);
             else pane.draw(age, flash, damage, 1 - ended, field.isBubble());
         }
+        poseStack.popPose();
         super.render(field, yaw, partialTick, poseStack, buffers, light);
     }
 
@@ -65,14 +71,16 @@ public class ForceFieldRenderer extends EntityRenderer<ForceField> {
         private final VertexConsumer buffer;
         private final PoseStack.Pose pose;
         private final Vector3f right, up, out, corner;
-        private final int width, height, seed;
+        private final int width, height, seed, color, core;
         private final float pixelX, pixelY;
 
         /** @param away how far it is from the middle of the whole thing */
-        Pane(VertexConsumer buffer, PoseStack.Pose pose, Direction side, Vector3f half, float away, float size, int seed) {
+        Pane(VertexConsumer buffer, PoseStack.Pose pose, Direction side, Vector3f half, float away, float size, int seed, int color, int core) {
             this.buffer = buffer;
             this.pose = pose;
             this.seed = seed;
+            this.color = color;
+            this.core = core;
             Direction.Axis axis = side.getAxis();
             this.right = axis == Direction.Axis.X ? new Vector3f(0, 0, 1) : new Vector3f(1, 0, 0);
             this.up = axis == Direction.Axis.Y ? new Vector3f(0, 0, 1) : new Vector3f(0, 1, 0);
@@ -107,7 +115,7 @@ public class ForceFieldRenderer extends EntityRenderer<ForceField> {
 
         void draw(float age, float flash, float damage, float presence, boolean faint) {
             float strength = Math.min((faint ? 0.8F : 1.4F) + damage * (faint ? 0.9F : 1.3F) + flash * 1.6F, Math.min(this.width, this.height) / 6F);
-            int color = Metal.CONSTANTAN.flame, core = Metal.CONSTANTAN.core, width = this.width, height = this.height, margin = Mth.ceil(strength * 1.2F);
+            int color = this.color, core = this.core, width = this.width, height = this.height, margin = Mth.ceil(strength * 1.2F);
             float fill = (faint ? 0.1F : 0.2F) + flash * 0.4F;
             int edge = Light.fadeAlpha(Light.mix(color, core, 0.45F + flash * 0.55F), presence * (faint ? 0.75F : 0.95F)), inner = Light.fadeAlpha(color, presence * (0.3F + flash * 0.4F));
             int[] left = new int[height], right = new int[height], bottom = new int[width], top = new int[width];
@@ -163,7 +171,7 @@ public class ForceFieldRenderer extends EntityRenderer<ForceField> {
                 x += (x / this.width - 0.5F) * 14 * fly + (one - 0.5F) * 5 * fly;
                 y += (y / this.height - 0.5F) * 14 * fly;
                 float halfX = Math.max(1, Math.round(sizeX * left * (0.35F + three * 0.65F))) / 2F, halfY = Math.max(1, Math.round(sizeY * left * (0.35F + three * 0.65F))) / 2F;
-                this.rect(x - halfX, y - halfY, x + halfX, y + halfY, Light.fadeAlpha(Light.mix(Metal.CONSTANTAN.flame, Metal.CONSTANTAN.core, one), 0.75F * left));
+                this.rect(x - halfX, y - halfY, x + halfX, y + halfY, Light.fadeAlpha(Light.mix(this.color, this.core, one), 0.75F * left));
             }
             this.corner.set(from);
         }

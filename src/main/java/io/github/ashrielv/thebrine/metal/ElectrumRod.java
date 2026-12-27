@@ -178,7 +178,7 @@ public class ElectrumRod extends Entity {
             Vec3 from = this.end(), to = other.end();
             for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(0.2))) {
                 if (Combat.spares(master != null ? master : this, entity) || entity.getBoundingBox().inflate(0.12).clip(from, to).isEmpty()) continue;
-                if (!entity.hurt(this.damageSources().source(Content.SHOCK, this, master), SHOCK)) continue;
+                if (!entity.hurt(this.damageSources().source(Content.SHOCK, this, master), SHOCK * (master == null ? 1 : master.surge().boost()))) continue;
                 level.sendParticles(Glint.glow(Metal.ELECTRUM, 0.9F), entity.getX(), entity.getY(0.6), entity.getZ(), 8, 0.2, 0.3, 0.2, 0.12);
                 entity.playSound(Content.ELECTRUM_HIT.get(), 0.8F, 1.5F);
             }

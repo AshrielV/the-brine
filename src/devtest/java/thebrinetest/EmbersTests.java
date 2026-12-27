@@ -217,7 +217,7 @@ public final class EmbersTests {
         });
     }
 
-    /** One that is out can be lit with its own metal, which it stays true to. */
+    /** One that is out can be lit with its own metal or with lava, and stays what it is. Only the metal of another one makes it one of those. */
     @GameTest(template = "pad", timeoutTicks = 200)
     public static void copperRelights(GameTestHelper helper) {
         Sea sea = new Sea(helper, 53);
@@ -230,7 +230,15 @@ public final class EmbersTests {
         flicker.setDoused(true);
         MetalTests.use(player, flicker, Items.LAVA_BUCKET);
         List<Flicker> all = sea.level.getEntitiesOfClass(Flicker.class, MetalTests.around(sea));
-        helper.assertTrue(all.size() == 1 && all.get(0).metal() == null && Bond.owner(all.get(0)) == player, "lava made " + all);
+        helper.assertTrue(all.size() == 1 && all.get(0) == flicker && !flicker.isDoused(), "lava made " + all);
+        // While it burns, that only does it good.
+        flicker.setHealth(3);
+        MetalTests.use(player, flicker, bucket("copper"));
+        helper.assertTrue(flicker.getHealth() == flicker.getMaxHealth(), "copper healed it to " + flicker.getHealth());
+        flicker.setDoused(true);
+        MetalTests.use(player, flicker, bucket("tin"));
+        all = sea.level.getEntitiesOfClass(Flicker.class, MetalTests.around(sea));
+        helper.assertTrue(all.size() == 1 && all.get(0).metal() == Metal.TIN && !all.get(0).isDoused() && Bond.owner(all.get(0)) == player, "tin made " + all);
         sea.run(5, tick -> true);
     }
 

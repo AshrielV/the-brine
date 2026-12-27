@@ -24,9 +24,10 @@ import org.joml.Vector3f;
 /** Draws what a nickel blaze has got hold of, and the tether with which it does. */
 public class ScrapRenderer extends EntityRenderer<Scrap> {
     /** How large blocks and things are drawn. A block is as large as it is until it is out of the ground. */
-    private static final float BLOCK = 0.82F, THING = 0.8F, WEAPON = 1.05F;
+    private static final float BLOCK = 0.82F, THING = 0.8F;
+    static final float WEAPON = 1.05F;
     /** Where the point of a weapon is in its picture, once the game has turned that around. */
-    private static final Vector3f POINT = new Vector3f(-1, 1, 0).normalize();
+    static final Vector3f POINT = new Vector3f(-1, 1, 0).normalize();
     private final BlockRenderDispatcher blocks;
     private final ItemRenderer items;
 

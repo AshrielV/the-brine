@@ -71,6 +71,12 @@ public record Bond(UUID owner, Order order, BlockPos post, int lava, Optional<Me
         apply(mob, bond);
     }
 
+    /** Whether it has been told to stay where it is. */
+    public static boolean stays(Mob mob) {
+        Bond bond = of(mob);
+        return bond != null && bond.order == Order.STAY;
+    }
+
     /** What the game does not save itself. */
     static void apply(Mob mob, Bond bond) {
         mob.setPersistenceRequired();

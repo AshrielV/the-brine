@@ -1,7 +1,6 @@
 {
   "values": [
     "the_brine:strain",
-    "the_brine:radiation",
-    "the_brine:gamma"
+    "the_brine:radiation"
   ]
 }

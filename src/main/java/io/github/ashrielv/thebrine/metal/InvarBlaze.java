@@ -14,12 +14,15 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
@@ -47,6 +50,10 @@ public class InvarBlaze extends MetalBlaze implements Lifter {
     public static final int BARS = 8;
     /** How far it floats above the pool meanwhile, and how far above that the feet of the Flicker are going to be. */
     public static final double HEIGHT = 1.9, ABOVE = 0.12;
+    /** Making a weapon: ticks until it has got hold of it, how often it has to pull and how long that takes, until it has shown it to everybody, and until it has settled down. */
+    public static final int GRIPPED = 34, HEAVES = 5, HEAVE = 26, GIVEN = 50, SMITH_END = 66;
+    /** How far in front of it and above its feet it shows the weapon. */
+    public static final double AHEAD = 1.05, HELD = 1.15;
     public static final int MOST = 6, CIRCLE = 3;
     /** How many iron ones can fan its fire at once. Each of them halves the time that a forgeling takes, and with this many it does not rest until it has all of them. */
     static final int HANDS = 3, EAGER = 2;
@@ -60,6 +67,9 @@ public class InvarBlaze extends MetalBlaze implements Lifter {
     /** How many are fanning its fire right now. */
     private static final EntityDataAccessor<Integer> FANNED = SynchedEntityData.defineId(InvarBlaze.class, EntityDataSerializers.INT);
 
+    /** The weapon that it is working on. */
+    private static final EntityDataAccessor<ItemStack> WORKPIECE = SynchedEntityData.defineId(InvarBlaze.class, EntityDataSerializers.ITEM_STACK);
+
     /** All that it has made. */
     private final List<UUID> brood = new ArrayList<>();
     /** Those who help it, and whether they have got here yet. */
@@ -69,7 +79,10 @@ public class InvarBlaze extends MetalBlaze implements Lifter {
     @Nullable
     private BlockPos pool;
     private Vec3 anchor = Vec3.ZERO;
-    private int broodRest = 60, forgeRest = 60, musterRest, calm, poolCheck, wheezed;
+    /** For whom the weapon is. */
+    @Nullable
+    private NickelBlaze customer;
+    private int broodRest = 60, forgeRest = 60, smithRest = 100, musterRest, calm, poolCheck, wheezed;
 
     public InvarBlaze(EntityType<? extends InvarBlaze> type, Level level) {
         super(type, level, Metal.INVAR);
@@ -80,6 +93,7 @@ public class InvarBlaze extends MetalBlaze implements Lifter {
         super.defineSynchedData(builder);
         builder.define(SPOT, BlockPos.ZERO);
         builder.define(FANNED, 0);
+        builder.define(WORKPIECE, ItemStack.EMPTY);
     }
 
     @Override
@@ -253,6 +267,11 @@ public class InvarBlaze extends MetalBlaze implements Lifter {
         if (!this.isReady() || !this.isAtLeisure() || !this.isSettled()) return null;
         int count = this.forgelings().size();
         if (count < MOST && this.isEager()) return Move.BROOD;
+        if (this.smithRest <= 0 && this.pool() != null && this.canReachPool()) {
+            this.customer = this.findCustomer();
+            if (this.customer != null) return Move.SMITH;
+            this.smithRest = 40;
+        }
         boolean smelts = this.pool() != null && !this.isCrowded() && this.canReachPool();
         if (smelts && this.forgeRest <= 0) return count == 0 ? Move.BROOD : this.apprentices().isEmpty() ? null : Move.FORGE;
         return !smelts && this.broodRest <= 0 && count < MOST ? Move.BROOD : null;
@@ -266,7 +285,11 @@ public class InvarBlaze extends MetalBlaze implements Lifter {
 
     void begin(Move work) {
         if (work == Move.BROOD) this.brood(this.position());
-        else {
+        else if (work == Move.SMITH) {
+            this.entityData.set(SPOT, this.pool);
+            this.setWorkpiece(ItemStack.EMPTY);
+            this.moves.start(Move.SMITH);
+        } else {
             this.entityData.set(SPOT, this.pool);
             this.apprentice = this.apprentices().stream().min(Comparator.comparingDouble(one -> one.distanceToSqr(this.pool.getCenter()))).orElse(null);
             if (this.apprentice == null) return;
@@ -283,6 +306,7 @@ public class InvarBlaze extends MetalBlaze implements Lifter {
     /** Something has come up. */
     void leaveWork() {
         if (this.moves.is(Move.FORGE)) this.interrupt(this.getTarget());
+        else if (this.moves.is(Move.SMITH)) this.dropWork();
         else if (this.moves.is(Move.BROOD)) this.moves.end();
     }
 
@@ -348,9 +372,7 @@ public class InvarBlaze extends MetalBlaze implements Lifter {
             this.interrupt(null);
             return;
         }
-        Vec3 above = Vec3.atBottomCenterOf(spot).add(0, surface(level, spot) - spot.getY() + HEIGHT, 0), way = above.subtract(this.position());
-        if (phase > 0 || way.horizontalDistance() < 3.5) this.hover().drive(new Vec3(Mth.clamp(way.x * 0.12, -0.13, 0.13), Mth.clamp(way.y * 0.12, -0.11, 0.11), Mth.clamp(way.z * 0.12, -0.13, 0.13)), 0.35);
-        else if (this.getNavigation().isDone() || ticks % 15 == 0) this.getNavigation().moveTo(above.x, above.y - 1, above.z, 1);
+        Vec3 way = this.goAbove(level, spot, ticks), above = this.position().add(way);
         this.getLookControl().setLookAt(above.x, above.y - HEIGHT, above.z, 20, 85);
         switch (phase) {
             case 0 -> {
@@ -403,6 +425,140 @@ public class InvarBlaze extends MetalBlaze implements Lifter {
         this.playSound(Content.INVAR_RISE.get(), 1, 1);
     }
 
+    /** Goes to its place above the pool. @return how far it still has to go */
+    private Vec3 goAbove(ServerLevel level, BlockPos spot, int ticks) {
+        Vec3 above = Vec3.atBottomCenterOf(spot).add(0, surface(level, spot) - spot.getY() + HEIGHT, 0), way = above.subtract(this.position());
+        if (this.moves.phase() > 0 || way.horizontalDistance() < 3.5) this.hover().drive(new Vec3(Mth.clamp(way.x * 0.12, -0.13, 0.13), Mth.clamp(way.y * 0.12, -0.11, 0.11), Mth.clamp(way.z * 0.12, -0.13, 0.13)), 0.35);
+        else if (this.getNavigation().isDone() || ticks % 15 == 0) this.getNavigation().moveTo(above.x, above.y - 1, above.z, 1);
+        return way;
+    }
+
+    // Making weapons
+
+    /** A nickel blaze of its own side that could need another weapon. */
+    @Nullable
+    private NickelBlaze findCustomer() {
+        return this.level().getEntitiesOfClass(NickelBlaze.class, this.getBoundingBox().inflate(AROUND, 10, AROUND), this::serves).stream().min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+    }
+
+    private boolean serves(NickelBlaze blaze) {
+        return blaze.isAlive() && blaze.wantsArms() && (Bond.of(this) == null ? Bond.of(blaze) == null : Bond.befriends(this, blaze)) && this.getSensing().hasLineOfSight(blaze);
+    }
+
+    /** What it is working on, or nothing if one cannot see that yet. */
+    public ItemStack workpiece() {
+        return this.entityData.get(WORKPIECE);
+    }
+
+    private void setWorkpiece(ItemStack stack) {
+        this.entityData.set(WORKPIECE, stack);
+    }
+
+    /** How much of a weapon it has pulled out after so many ticks, from 0 to 1. It is stuck, and comes out bit by bit. */
+    public static float drawn(float ticks) {
+        int heave = Mth.clamp((int) (ticks / HEAVE), 0, HEAVES - 1);
+        float in = Mth.clamp(ticks / HEAVE - heave, 0, 1), pull = Mth.clamp((in - 0.3F) / 0.6F, 0, 1);
+        return (heave + 0.12F * Math.min(in / 0.3F, 1) + 0.88F * pull * pull * (3 - 2 * pull)) / HEAVES;
+    }
+
+    private boolean isOverPool() {
+        return this.moves.is(Move.FORGE) && this.moves.phase() > 0 || this.moves.is(Move.SMITH) && this.moves.phase() > 0;
+    }
+
+    /** In front of its face. */
+    private Vec3 held() {
+        return this.position().add(Vec3.directionFromRotation(0, this.getYHeadRot()).scale(AHEAD)).add(0, HELD, 0);
+    }
+
+    private void smith(ServerLevel level, int ticks) {
+        int phase = this.moves.phase();
+        BlockPos spot = this.spot();
+        if (phase < 3 && !isPool(level, spot)) {
+            this.dropWork();
+            return;
+        }
+        Vec3 way = this.goAbove(level, spot, ticks), pool = Vec3.atBottomCenterOf(spot).add(0, surface(level, spot) - spot.getY(), 0);
+        if (phase < 3) this.getLookControl().setLookAt(pool.x, pool.y, pool.z, 20, 85);
+        else if (this.customer != null) this.getLookControl().setLookAt(this.customer.getX(), this.getEyeY(), this.customer.getZ(), 12, 40);
+        switch (phase) {
+            case 0 -> {
+                if (way.length() < 0.3) this.moves.nextPhase();
+                else if (ticks > 300) this.dropWork();
+            }
+            case 1 -> {
+                if (ticks == 9) this.playSound(Content.INVAR_DIP.get(), 1, 0.75F);
+                if (ticks == 24) this.playSound(Content.INVAR_CAGE.get(), 0.8F, 1.2F);
+                if (ticks < GRIPPED) return;
+                this.setWorkpiece(ForgedArms.random(Metal.of(level.getFluidState(spot)), this.random));
+                this.moves.nextPhase();
+            }
+            case 2 -> {
+                int into = ticks % HEAVE, heave = ticks / HEAVE;
+                if (into == 8 && heave < HEAVES) {
+                    this.playSound(Content.INVAR_DRAW.get(), 1, 0.62F + heave * 0.07F);
+                    this.playSound(SoundEvents.LAVA_POP, 0.9F, 0.7F + heave * 0.08F);
+                    level.sendParticles(ParticleTypes.LAVA, pool.x, pool.y, pool.z, 3, 0.2, 0, 0.2, 0);
+                }
+                if (ticks < HEAVES * HEAVE) return;
+                this.playSound(Content.INVAR_RISE.get(), 0.8F, 1.25F);
+                this.moves.nextPhase();
+            }
+            default -> {
+                if (ticks == 24) this.playSound(Content.INVAR_OPEN.get(), 1, 1.5F);
+                if (ticks == GIVEN) this.give(level);
+                if (ticks < SMITH_END) return;
+                this.smithRest = 300 + this.random.nextInt(300);
+                this.forgeRest = Math.max(this.forgeRest, 40);
+                this.rest(20);
+            }
+        }
+    }
+
+    /** The nickel blaze has been waiting for that, and pulls it to itself. */
+    private void give(ServerLevel level) {
+        ItemStack weapon = this.workpiece();
+        this.setWorkpiece(ItemStack.EMPTY);
+        if (weapon.isEmpty()) return;
+        Vec3 at = this.held();
+        if (this.customer != null && this.customer.isAlive() && this.customer.level() == level && this.customer.arm(level, weapon, at)) return;
+        ItemEntity item = new ItemEntity(level, at.x, at.y, at.z, weapon);
+        item.setDeltaMovement(Vec3.directionFromRotation(0, this.getYHeadRot()).scale(0.25).add(0, 0.2, 0));
+        level.addFreshEntity(item);
+    }
+
+    /** Something has come up. What was not done yet sinks again, and what was done falls down. */
+    private void dropWork() {
+        if (!this.moves.is(Move.SMITH)) return;
+        if (this.moves.phase() == 3 && this.level() instanceof ServerLevel level) {
+            this.customer = null;
+            this.give(level);
+        }
+        this.setWorkpiece(ItemStack.EMPTY);
+        this.smithRest = 200;
+        this.rest(10);
+    }
+
+    /** Drops of metal run off the weapon. */
+    private void drip() {
+        ItemStack weapon = this.workpiece();
+        Metal metal = weapon.isEmpty() ? null : ForgedArms.metal(weapon);
+        BlockPos spot = this.spot();
+        double x = spot.getX() + 0.5, y = surface(this.level(), spot), z = spot.getZ() + 0.5;
+        int ticks = this.moves.ticks();
+        if (this.moves.phase() == 1 && ticks > 8 || this.moves.phase() == 2) {
+            // It boils around it.
+            if (this.random.nextInt(3) == 0) this.level().addParticle(ParticleTypes.LAVA, x + this.random.nextGaussian() * 0.2, y + 0.05, z + this.random.nextGaussian() * 0.2, 0, 0, 0);
+        }
+        if (metal == null) return;
+        if (this.moves.phase() == 2) {
+            double up = drawn(ticks) * 1.5;
+            for (int i = 0; i < 2; i++) this.level().addParticle(Glint.flame(metal, 0.45F), x + this.random.nextGaussian() * 0.07, y + 0.1 + this.random.nextDouble() * up, z + this.random.nextGaussian() * 0.07, 0, -0.04, 0);
+        } else if (this.moves.phase() == 3 && ticks == 24) {
+            Vec3 at = this.held().add(0, 0.5, 0);
+            for (int i = 0; i < 14; i++) this.level().addParticle(Glint.spark(metal, 0.8F), at.x, at.y, at.z, this.random.nextGaussian() * 0.12, this.random.nextGaussian() * 0.12, this.random.nextGaussian() * 0.12);
+        }
+    }
+
     /** Drops everything. The forgeling holds it against whoever that was. */
     void interrupt(@Nullable LivingEntity culprit) {
         if (!this.moves.is(Move.FORGE) || this.moves.phase() > 2) return;
@@ -415,6 +571,7 @@ public class InvarBlaze extends MetalBlaze implements Lifter {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean hurt = super.hurt(source, amount);
+        if (hurt && !this.level().isClientSide) this.dropWork();
         if (hurt && !this.level().isClientSide) this.interrupt(source.getEntity() instanceof LivingEntity attacker ? attacker : null);
         return hurt;
     }
@@ -424,6 +581,7 @@ public class InvarBlaze extends MetalBlaze implements Lifter {
     @Override
     public void fight(LivingEntity target, double distance, boolean sees) {
         this.watch(target);
+        this.dropWork();
         if (this.moves.is(Move.BROOD)) return;
         List<Forgeling> all = this.forgelings();
         long orbiting = all.stream().filter(one -> one.lifter() == this).count(), waiting = all.stream().filter(one -> one.state() == Forgeling.State.ROLLING && this.distanceTo(one) < GATHER).count();
@@ -484,6 +642,7 @@ public class InvarBlaze extends MetalBlaze implements Lifter {
             case BROOD -> this.brood(level, ticks);
             case MUSTER -> this.muster(ticks);
             case FORGE -> this.forge(level, ticks);
+            case SMITH -> this.smith(level, ticks);
             case SPARK -> {
                 if (ticks == Flint.STRIKE) Flint.strike(this, 2, 4);
                 if (ticks >= Flint.END) this.rest(26);
@@ -499,6 +658,7 @@ public class InvarBlaze extends MetalBlaze implements Lifter {
     protected void serverTick(ServerLevel level) {
         this.broodRest--;
         this.forgeRest--;
+        this.smithRest--;
         this.musterRest--;
         // Whatever ended that, nobody stays in there.
         if (this.newborn != null && !this.moves.is(Move.BROOD)) this.letOut();
@@ -520,6 +680,7 @@ public class InvarBlaze extends MetalBlaze implements Lifter {
     @Override
     protected void show() {
         Flint.spray(this);
+        if (this.moves.is(Move.SMITH)) this.drip();
         if (!this.moves.is(Move.BROOD)) return;
         int ticks = this.moves.ticks();
         if (ticks < CLOSED - 8 || ticks > OPEN) return;
@@ -540,7 +701,7 @@ public class InvarBlaze extends MetalBlaze implements Lifter {
 
     @Override
     protected float spinSpeed() {
-        return this.moves.is(Move.FORGE) && this.moves.phase() > 0 ? 0.4F : 1;
+        return this.isOverPool() ? 0.4F : 1;
     }
 
     @Override
@@ -550,7 +711,7 @@ public class InvarBlaze extends MetalBlaze implements Lifter {
 
     @Override
     public AABB getBoundingBoxForCulling() {
-        return this.moves.is(Move.FORGE) ? super.getBoundingBoxForCulling().inflate(1.5, 3, 1.5) : super.getBoundingBoxForCulling();
+        return this.isOverPool() ? super.getBoundingBoxForCulling().inflate(1.5, 3, 1.5) : super.getBoundingBoxForCulling();
     }
 
     // Saving

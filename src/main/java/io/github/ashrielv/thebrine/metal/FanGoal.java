@@ -31,7 +31,7 @@ final class FanGoal<T extends PathfinderMob & MetalMob> extends Goal {
     private boolean isAtLeisure() {
         LivingEntity target = this.mob.getTarget();
         if (target != null && target.isAlive() || this.mob.isPassenger() || this.mob.isInWaterRainOrBubble()) return false;
-        return !(this.mob instanceof MetalFlicker flicker) || !flicker.isDoused() && !flicker.wantsToFlee() && !flicker.isFrightened();
+        return !(this.mob instanceof MetalFlicker flicker) || !flicker.isDoused();
     }
 
     private boolean stays() {

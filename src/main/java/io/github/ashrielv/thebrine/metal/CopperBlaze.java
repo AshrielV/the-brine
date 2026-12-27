@@ -52,6 +52,7 @@ import java.util.Optional;
  * see {@link Drench} for what the fluid does to them.
  */
 public class CopperBlaze extends MetalBlaze implements CopperMob, Beamer {
+    private static final EntityDataAccessor<Integer> LENT = SynchedEntityData.defineId(CopperBlaze.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> OXIDATION = SynchedEntityData.defineId(CopperBlaze.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> KICKED = SynchedEntityData.defineId(CopperBlaze.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> FLUID = SynchedEntityData.defineId(CopperBlaze.class, EntityDataSerializers.INT);
@@ -85,6 +86,8 @@ public class CopperBlaze extends MetalBlaze implements CopperMob, Beamer {
     private static final int GRUDGE = 80, OUT_OF_SIGHT = 20;
 
     private final Patina patina = new Patina(this, this.moves, OXIDATION);
+    /** Without most of its rods it cannot take up any fluid. */
+    private final Loans loans = new Loans(this, LENT, () -> this.isAlive() && !this.isStiff(), 4, 6, 5, 7, 8, 10, 9, 11);
     private final Tank tank = new Tank(this, FLUID, AMOUNT);
     private final Beam jet = new Beam(this, JET_END);
     @Nullable
@@ -118,6 +121,7 @@ public class CopperBlaze extends MetalBlaze implements CopperMob, Beamer {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
+        builder.define(LENT, 0);
         builder.define(OXIDATION, 0);
         builder.define(KICKED, (float) REACH);
         builder.define(FLUID, 0);
@@ -163,8 +167,9 @@ public class CopperBlaze extends MetalBlaze implements CopperMob, Beamer {
 
     /** From the top, the middle and the bottom ring in turn, on alternate sides. */
     private void kick() {
-        int kick = this.kicks++;
-        this.setActiveRod(kick % 3 * 4 + kick / 3 % 4, (kick & 1) == 0 ? 1 : -1);
+        int kick = this.kicks++, rod = kick % 3 * 4 + kick / 3 % 4;
+        // It always keeps those at the top.
+        this.setActiveRod(this.loans.isOut(rod) ? kick % 4 : rod, (kick & 1) == 0 ? 1 : -1);
         this.entityData.set(KICKED, Kick.guess(this, this.getTarget(), REACH));
         this.moves.start(Move.KICK);
     }
@@ -190,6 +195,11 @@ public class CopperBlaze extends MetalBlaze implements CopperMob, Beamer {
     @Override
     public float kickReach() {
         return this.entityData.get(KICKED);
+    }
+
+    @Override
+    public Loans loans() {
+        return this.loans;
     }
 
     // The drink
@@ -385,7 +395,9 @@ public class CopperBlaze extends MetalBlaze implements CopperMob, Beamer {
     @Override
     protected void serverTick(ServerLevel level) {
         this.patina.tick(level, Metal.COPPER.is(level.getFluidState(this.blockPosition())) || this.isInLava(), true);
-        if (this.isRemoved() || this.moves.is(Move.JET)) return;
+        if (this.isRemoved()) return;
+        this.loans.tick(level);
+        if (this.moves.is(Move.JET)) return;
         if (this.grudge > 0) this.grudge--;
         else this.victim = null;
         if (this.victim == null || this.isStiff() || this.tank.amount() == 0 || !this.isInRange(this.victim) || !this.hasLineOfSight(this.victim)) return;

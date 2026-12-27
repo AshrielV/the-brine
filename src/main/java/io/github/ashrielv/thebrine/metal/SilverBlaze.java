@@ -9,13 +9,17 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /** Nobody but its owner sees it until a fan of silver spikes opens above its head. */
 public class SilverBlaze extends MetalBlaze implements Veiled {
+    /** The one of electrum that it is tied to. */
+    private static final EntityDataAccessor<Integer> TIED = SynchedEntityData.defineId(SilverBlaze.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> VEILED = SynchedEntityData.defineId(SilverBlaze.class, EntityDataSerializers.BOOLEAN);
     /** How many spikes its fan has, plus eight times the number of those that are gone. */
     private static final EntityDataAccessor<Integer> SPIKES = SynchedEntityData.defineId(SilverBlaze.class, EntityDataSerializers.INT);
@@ -27,17 +31,39 @@ public class SilverBlaze extends MetalBlaze implements Veiled {
     private static final float SPACING = 27;
     private static final double RADIUS = 1.15;
 
+    private final Tandem tandem = new Tandem(this, TIED, () -> this.entityData.get(VEILED), () -> {
+    });
     private final Fade shown = new Fade(0.09F, 0);
     private int calm = UNSEEN_AFTER, turnIn = 40;
     private double side = 1;
 
     public SilverBlaze(EntityType<? extends SilverBlaze> type, Level level) {
         super(type, level, Metal.SILVER);
+        if (!level.isClientSide) this.goalSelector.addGoal(4, this.tandem.goal());
+    }
+
+    public Tandem tandem() {
+        return this.tandem;
+    }
+
+    /** It does not slide along when the other one is suddenly somewhere else. */
+    @Override
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+        if (Arc.jumps(this, x, y, z)) steps = 1;
+        super.lerpTo(x, y, z, yRot, xRot, steps);
+    }
+
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        Mob other = this.tandem.seen();
+        AABB box = super.getBoundingBoxForCulling();
+        return other == null ? box : box.minmax(other.getBoundingBox());
     }
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
+        builder.define(TIED, -1);
         builder.define(VEILED, true);
         builder.define(SPIKES, 0);
     }
@@ -80,7 +106,7 @@ public class SilverBlaze extends MetalBlaze implements Veiled {
             this.moves.start(Move.HALO);
         }
         if (this.moves.is(Move.HALO)) this.getNavigation().stop();
-        else Footwork.hold(this, target, distance, sees, 8, 14, 0.9, this.side * 0.6);
+        else if (!this.tandem.keepUp(1)) Footwork.hold(this, target, distance, sees, 8, 14, 0.9, this.side * 0.6);
     }
 
     @Override
@@ -114,6 +140,7 @@ public class SilverBlaze extends MetalBlaze implements Veiled {
     @Override
     public void tick() {
         super.tick();
+        this.tandem.tick();
         if (this.level().isClientSide && !this.isAlive()) this.show();
     }
 

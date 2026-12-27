@@ -104,7 +104,7 @@ public class DawnstoneBlaze extends MetalBlaze {
                 Vec3 direction = target != null ? Combat.center(target).subtract(this.getEyePosition()).normalize() : this.getLookAngle();
                 Vec3 from = this.muzzle(direction);
                 if (target != null) direction = Combat.center(target).subtract(from).normalize();
-                if (Embers.LOADED) Embers.blazingRay(this, from, direction);
+                if (Embers.LOADED) Embers.blazingRay(this, from, direction, this.isShielded(from, direction));
                 else this.plainRay(level, from, direction);
                 this.mark(this.activeRod(), RECHARGE);
                 this.jolt();
@@ -140,6 +140,12 @@ public class DawnstoneBlaze extends MetalBlaze {
                 this.rest(COMET_REST);
             }
         }
+    }
+
+    /** Whether the first one in the way has a shield up. In Embers, ember goes through those like through armor. */
+    private boolean isShielded(Vec3 from, Vec3 direction) {
+        return Combat.ray(this, from, direction, Embers.rayLength()) instanceof EntityHitResult hit && hit.getEntity() instanceof LivingEntity living
+                && living.isDamageSourceBlocked(this.damageSources().source(Content.SCORCH, this));
     }
 
     /** For games without Embers. */

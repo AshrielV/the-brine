@@ -30,6 +30,7 @@ import io.github.ashrielv.thebrine.metal.CopperBlaze;
 import io.github.ashrielv.thebrine.metal.CopperFlicker;
 import io.github.ashrielv.thebrine.metal.DawnstoneBlaze;
 import io.github.ashrielv.thebrine.metal.DawnstoneFlicker;
+import io.github.ashrielv.thebrine.metal.Dazzled;
 import io.github.ashrielv.thebrine.metal.Drench;
 import io.github.ashrielv.thebrine.metal.Droplet;
 import io.github.ashrielv.thebrine.metal.ElectrumBlaze;
@@ -38,6 +39,7 @@ import io.github.ashrielv.thebrine.metal.ElectrumRod;
 import io.github.ashrielv.thebrine.metal.FirstOfTag;
 import io.github.ashrielv.thebrine.metal.ForceField;
 import io.github.ashrielv.thebrine.metal.Forged;
+import io.github.ashrielv.thebrine.metal.ForgedArms;
 import io.github.ashrielv.thebrine.metal.Forgeling;
 import io.github.ashrielv.thebrine.metal.Glint;
 import io.github.ashrielv.thebrine.metal.GoldBlaze;
@@ -51,6 +53,7 @@ import io.github.ashrielv.thebrine.metal.IronBlaze;
 import io.github.ashrielv.thebrine.metal.IronFlicker;
 import io.github.ashrielv.thebrine.metal.LeadBlaze;
 import io.github.ashrielv.thebrine.metal.LeadFlicker;
+import io.github.ashrielv.thebrine.metal.LentRod;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.MetalBlaze;
 import io.github.ashrielv.thebrine.metal.MetalFlicker;
@@ -199,6 +202,8 @@ public final class Content {
     /** Both are seen from far away, as the tethers are a part of them. */
     public static final DeferredHolder<EntityType<?>, EntityType<NickelRod>> NICKEL_ROD = ENTITIES.register("nickel_rod", id ->
             EntityType.Builder.<NickelRod>of(NickelRod::new, MobCategory.MISC).sized(0.6F, 0.6F).fireImmune().clientTrackingRange(8).updateInterval(1).noSummon().build(id.toString()));
+    public static final DeferredHolder<EntityType<?>, EntityType<LentRod>> LENT_ROD = ENTITIES.register("lent_rod", id ->
+            EntityType.Builder.<LentRod>of(LentRod::new, MobCategory.MISC).sized(0.4F, 0.4F).fireImmune().clientTrackingRange(8).updateInterval(1).noSummon().noSave().build(id.toString()));
     public static final DeferredHolder<EntityType<?>, EntityType<Scrap>> SCRAP = ENTITIES.register("scrap", id ->
             EntityType.Builder.<Scrap>of(Scrap::new, MobCategory.MISC).sized(0.7F, 0.7F).fireImmune().clientTrackingRange(8).updateInterval(1).noSummon().build(id.toString()));
 
@@ -251,7 +256,8 @@ public final class Content {
             BlockEntityType.Builder.of(OxidizedPile.Remains::new, OXIDIZED_PILE.get()).build(null));
     /** Carved by invar Flickers. There is no item for it. */
     public static final DeferredBlock<InvarRune> INVAR_RUNE = BLOCKS.registerBlock("invar_rune", InvarRune::new, BlockBehaviour.Properties.of()
-            .mapColor(MapColor.NONE).noCollission().instabreak().replaceable().noLootTable().noOcclusion().sound(SoundType.SCULK_VEIN).pushReaction(PushReaction.DESTROY));
+            .mapColor(MapColor.NONE).noCollission().instabreak().replaceable().noLootTable().noOcclusion().sound(SoundType.SCULK_VEIN).pushReaction(PushReaction.DESTROY)
+            .lightLevel(state -> state.getValue(InvarRune.LIT) ? 6 : 0));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<InvarRune.Origin>> INVAR_RUNE_ENTITY = BLOCK_ENTITIES.register("invar_rune", () ->
             BlockEntityType.Builder.of(InvarRune.Origin::new, INVAR_RUNE.get()).build(null));
     /** All that is left of somebody whom a uranium blaze has hit. There is no item for it, it is only good for a piece of coal. */
@@ -535,6 +541,11 @@ public final class Content {
             AttachmentType.<Rattled>builder(() -> {
                 throw new IllegalStateException("steady");
             }).sync(Rattled.STREAM_CODEC).build());
+    /** On players whom the flash of a rune has blinded. Never ask for it without checking, there is no default. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Dazzled>> DAZZLED = ATTACHMENTS.register("dazzled", () ->
+            AttachmentType.<Dazzled>builder(() -> {
+                throw new IllegalStateException("sees well");
+            }).sync((holder, to) -> holder == to, Dazzled.STREAM_CODEC).build());
     /** On those under the command of a bronze blaze. Not saved, as neither is the command. Never ask for it without checking, there is no default. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Orders>> ORDERS = ATTACHMENTS.register("orders", () ->
             AttachmentType.<Orders>builder(() -> {
@@ -612,6 +623,8 @@ public final class Content {
     public static final TagKey<EntityType<?>> CANNOT_BE_COMMANDED = TagKey.create(Registries.ENTITY_TYPE, TheBrine.id("cannot_be_commanded"));
 
     /** What a nickel blaze can pick up and tear out: the lists of Alex's Caves, and whatever anybody adds to those or to these. */
+    /** What invar blazes forge. Nickel blazes hold on to these also when there is nobody to throw them at. */
+    public static final TagKey<Item> FORGED_ARMS = TagKey.create(Registries.ITEM, TheBrine.id("forged_arms"));
     public static final TagKey<Item> MAGNETIC_ITEMS = TagKey.create(Registries.ITEM, TheBrine.id("magnetic_items"));
     public static final TagKey<Block> MAGNETIC_BLOCKS = TagKey.create(Registries.BLOCK, TheBrine.id("magnetic_blocks"));
 
@@ -668,6 +681,7 @@ public final class Content {
     }
 
     static void register(IEventBus modBus) {
+        ForgedArms.register(ITEMS);
         ENTITIES.register(modBus);
         BLOCKS.register(modBus);
         BLOCK_ENTITIES.register(modBus);

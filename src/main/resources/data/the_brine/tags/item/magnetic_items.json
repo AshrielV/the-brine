@@ -119,6 +119,7 @@
     {
       "id": "#alexscaves:ferromagnetic_items",
       "required": false
-    }
+    },
+    "#the_brine:forged_arms"
   ]
 }

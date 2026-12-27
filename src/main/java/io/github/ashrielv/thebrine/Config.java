@@ -6,6 +6,9 @@ public final class Config {
     public static final ModConfigSpec.IntValue WANDERING_RARITY;
     public static final ModConfigSpec.DoubleValue GUARDING_CHANCE;
     public static final ModConfigSpec.IntValue FLICKER_CAVE_RARITY, FLICKER_SURFACE_RARITY, SPARKLING_RARITY, SCORCHLING_RARITY;
+    public static final ModConfigSpec.BooleanValue TRIAL_FLICKERS;
+    public static final ModConfigSpec.DoubleValue TRIAL_FLICKER_CHANCE;
+    public static final ModConfigSpec.IntValue TRIAL_FLICKERS_TOTAL, TRIAL_BLAZES;
     static final ModConfigSpec SPEC;
 
     static {
@@ -28,6 +31,19 @@ public final class Config {
         SCORCHLING_RARITY = builder
                 .comment("Only one in this many attempts to spawn a scorchling underground succeeds. Higher is rarer.")
                 .defineInRange("scorchlingRarity", 1000, 1, 100_000);
+        TRIAL_FLICKERS = builder
+                .comment("Whether some of the trial spawners in trial chambers spawn metal Flickers, and a few metal blazes instead if somebody has a bad omen.",
+                        "Which kinds that can be is up to the entity type tags the_brine:trial_flickers and the_brine:trial_blazes.")
+                .define("flickersInTrialSpawners", false);
+        TRIAL_FLICKER_CHANCE = builder
+                .comment("The chance that such a trial spawner does that instead of what it usually does.")
+                .defineInRange("trialSpawnerChance", 0.25, 0, 1);
+        TRIAL_FLICKERS_TOTAL = builder
+                .comment("How many Flickers one player has to beat there. Every other player adds 2.")
+                .defineInRange("trialFlickers", 5, 1, 64);
+        TRIAL_BLAZES = builder
+                .comment("How many blazes one player has to beat there. Every other player adds 1.")
+                .defineInRange("trialBlazes", 2, 1, 64);
         SPEC = builder.build();
     }
 

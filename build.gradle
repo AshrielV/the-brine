@@ -41,12 +41,12 @@ neoForge {
         configureEach {
             loadedMods = [mods.the_brine]
         }
-        // ./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests runMetalmoreTests runFluidsTests runPetsTests runCopperTests runTinTests runZincTests runAluminumTests runElectrumTests runNickelTests runBronzeTests runBrassTests runConstantanTests runInvarTests runMithrilTests runUraniumTests runKindleTests: check behavior and world generation on test servers, then exit.
+        // ./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests runMetalmoreTests runFluidsTests runPetsTests runCopperTests runTinTests runZincTests runAluminumTests runElectrumTests runNickelTests runBronzeTests runBrassTests runConstantanTests runInvarTests runRunesTests runMithrilTests runUraniumTests runKindleTests runTrialsTests runAlloysTests: check behavior and world generation on test servers, then exit.
         // runAlexscavesTests does the same for a game with Alex's Caves. Put that mod and Citadel into run/alexscaves-tests/mods first.
         // runSurvivalTests needs Legendary Survival Overhaul in run/survival-tests/mods.
         // runEmbersTests needs Embers Re-Ignited, Create, Create Vintage, Create Crafts & Additions, and Soul Fire'd with Prometheus and Cobweb in run/embers-tests/mods.
         // runBeyondTests needs The Beyond in run/beyond-tests/mods.
-        ['behavior', 'land', 'ocean', 'rarity', 'flicker', 'lavarity', 'metal', 'metalmore', 'fluids', 'pets', 'copper', 'tin', 'zinc', 'aluminum', 'electrum', 'nickel', 'bronze', 'brass', 'constantan', 'invar', 'mithril', 'uranium', 'kindle', 'alexscaves', 'survival', 'embers', 'beyond'].each { group ->
+        ['behavior', 'land', 'ocean', 'rarity', 'flicker', 'lavarity', 'metal', 'metalmore', 'fluids', 'pets', 'copper', 'tin', 'zinc', 'aluminum', 'electrum', 'nickel', 'bronze', 'brass', 'constantan', 'invar', 'runes', 'mithril', 'uranium', 'kindle', 'trials', 'alloys', 'alexscaves', 'survival', 'embers', 'beyond'].each { group ->
             create("${group}Tests") {
                 type = 'gameTestServer'
                 loadedMods = [mods.the_brine, mods.the_brine_devtest]
@@ -83,7 +83,7 @@ dependencies {
 }
 
 // A test must not trip over what the last run left behind.
-['Behavior', 'Land', 'Ocean', 'Rarity', 'Flicker', 'Lavarity', 'Metal', 'Metalmore', 'Fluids', 'Pets', 'Copper', 'Tin', 'Zinc', 'Aluminum', 'Electrum', 'Nickel', 'Bronze', 'Brass', 'Constantan', 'Invar', 'Mithril', 'Uranium', 'Kindle', 'Alexscaves', 'Survival', 'Embers', 'Beyond'].each { group ->
+['Behavior', 'Land', 'Ocean', 'Rarity', 'Flicker', 'Lavarity', 'Metal', 'Metalmore', 'Fluids', 'Pets', 'Copper', 'Tin', 'Zinc', 'Aluminum', 'Electrum', 'Nickel', 'Bronze', 'Brass', 'Constantan', 'Invar', 'Runes', 'Mithril', 'Uranium', 'Kindle', 'Trials', 'Alloys', 'Alexscaves', 'Survival', 'Embers', 'Beyond'].each { group ->
     tasks.matching { it.name == "run${group}Tests".toString() }.configureEach {
         def world = file("run/${group.toLowerCase()}-tests/world")
         doFirst { world.deleteDir() }

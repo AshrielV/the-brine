@@ -258,9 +258,8 @@ public final class CopperTests {
                 helper.assertTrue(back[0].moves().idle() && ((CopperFlicker) back[0]).oxidation() < 0.02, "still busy, oxidized " + ((CopperFlicker) back[0]).oxidation());
                 use(player, back[0], Items.LAVA_BUCKET);
                 List<Flicker> all = sea.level.getEntitiesOfClass(Flicker.class, around(sea).inflate(0, 40, 0));
-                helper.assertTrue(back[0].isRemoved() && all.size() == 1 && all.get(0).getType() == Content.FLICKER.get(), "lava made " + all);
-                Flicker plain = all.get(0);
-                helper.assertTrue(!plain.isDoused() && Bond.owner(plain) == player && Bond.of(plain).lava() == 1 && plain.getName().getString().equals("Penny"), "reverted to " + Bond.of(plain));
+                helper.assertTrue(all.size() == 1 && all.get(0) == back[0], "lava made " + all);
+                helper.assertTrue(!back[0].isDoused() && Bond.owner(back[0]) == player && Bond.of(back[0]).lava() == 0 && back[0].getName().getString().equals("Penny"), "turned into " + Bond.of(back[0]));
                 return true;
             }
             return false;

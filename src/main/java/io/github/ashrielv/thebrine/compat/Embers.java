@@ -10,6 +10,7 @@ import com.rekindled.embers.datagen.EmbersDamageTypes;
 import com.rekindled.embers.datagen.EmbersSounds;
 import com.rekindled.embers.particle.GlowParticleOptions;
 import com.rekindled.embers.util.EmbersColors;
+import io.github.ashrielv.thebrine.Content;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.damagesource.DamageSource;
@@ -35,9 +36,18 @@ public final class Embers {
         Weapons.spark(shooter, from, direction, damage);
     }
 
-    /** The shot of a Blazing Ray, as strong as the config of Embers says. */
-    public static void blazingRay(LivingEntity shooter, Vec3 from, Vec3 direction) {
-        Weapons.blazingRay(shooter, from, direction);
+    /**
+     * The shot of a Blazing Ray, as strong as the config of Embers says.
+     *
+     * @param stopped whether whoever it hits can stop it with their shield
+     */
+    public static void blazingRay(LivingEntity shooter, Vec3 from, Vec3 direction, boolean stopped) {
+        Weapons.blazingRay(shooter, from, direction, stopped);
+    }
+
+    /** How far that goes. */
+    public static double rayLength() {
+        return Weapons.rayLength();
     }
 
     /** The shot of a fully charged Cinder Staff. */
@@ -67,9 +77,13 @@ public final class Embers {
             play(shooter, EmbersSounds.FIREBALL.get(), 1.25F);
         }
 
-        static void blazingRay(LivingEntity shooter, Vec3 from, Vec3 direction) {
-            Vec3 to = from.add(direction.scale(ConfigManager.BLAZING_RAY_MAX_DISTANCE.get()));
-            new ProjectileRay(shooter, from, to, false, new EffectDamage(ConfigManager.BLAZING_RAY_DAMAGE.get().floatValue(), entity -> ember(shooter), 1, 1)).shoot(shooter.level());
+        static double rayLength() {
+            return ConfigManager.BLAZING_RAY_MAX_DISTANCE.get();
+        }
+
+        static void blazingRay(LivingEntity shooter, Vec3 from, Vec3 direction, boolean stopped) {
+            Vec3 to = from.add(direction.scale(rayLength()));
+            new ProjectileRay(shooter, from, to, false, new EffectDamage(ConfigManager.BLAZING_RAY_DAMAGE.get().floatValue(), entity -> stopped ? shooter.damageSources().source(Content.SCORCH, shooter) : ember(shooter), 1, 1)).shoot(shooter.level());
             play(shooter, EmbersSounds.BLAZING_RAY_FIRE.get(), 1);
         }
 

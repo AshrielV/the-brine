@@ -76,35 +76,80 @@ public final class ConstantanTests {
 
     // The Flicker
 
-    /** Around a wall it goes from corner to corner, and does not turn as long as it moves. */
-    @GameTest(template = "pad", timeoutTicks = 500)
-    public static void straightLines(GameTestHelper helper) {
+    /** Which way this is, or null if it is not along one of the axes. */
+    private static Direction axis(Vec3 step) {
+        Direction way = Direction.getNearest(step);
+        return step.normalize().dot(Vec3.atLowerCornerOf(way.getNormal())) > 0.999 ? way : null;
+    }
+
+    /** Over a lip, up a stair and over a wall that is much too long to go around, and never along anything but the axes. */
+    @GameTest(template = "pad", timeoutTicks = 700)
+    public static void fliesAlongAxes(GameTestHelper helper) {
         Sea sea = new Sea(helper, 0);
         sea.yard(SIZE, 60, 60, 0, 0);
-        stone(sea, 0, 0, -7, 0, 3, 7);
-        ConstantanFlicker flicker = flicker(sea, Metal.CONSTANTAN, 6, 0);
+        stone(sea, 9, 0, -SIZE, 9, 0, SIZE);
+        stone(sea, 3, 0, -SIZE, 5, 0, SIZE);
+        stone(sea, 3, 1, -SIZE, 4, 1, SIZE);
+        stone(sea, 0, 0, -SIZE, 0, 5, SIZE);
+        ConstantanFlicker flicker = flicker(sea, Metal.CONSTANTAN, 14, 3);
         flicker.goalSelector.removeAllGoals(goal -> true);
-        Vec3 goal = sea.origin.add(-6, YARD, 0);
-        Vec3[] last = {null, null};
-        int[] lines = {0};
-        sea.run(480, tick -> {
+        Vec3 goal = sea.origin.add(-6, YARD, -4);
+        Vec3[] last = {null};
+        Direction[] line = {null};
+        List<Direction> lines = new ArrayList<>();
+        double[] top = {0};
+        int[] still = {0};
+        sea.run(680, tick -> {
             if (tick < 30) return false;
             if (tick % 20 == 0) flicker.getNavigation().moveTo(goal.x, goal.y, goal.z, 1);
             Vec3 at = flicker.position();
-            Vec3 step = last[0] == null ? Vec3.ZERO : at.subtract(last[0]).multiply(1, 0, 1);
+            Vec3 step = last[0] == null ? Vec3.ZERO : at.subtract(last[0]);
             last[0] = at;
-            if (step.length() < 0.02) last[1] = null;
-            else {
-                Vec3 way = step.normalize();
-                if (last[1] == null) lines[0]++;
-                else helper.assertTrue(way.dot(last[1]) > 0.999, "turns while it moves: from " + last[1] + " to " + way + " at " + sea.offset(flicker));
-                last[1] = way;
-            }
+            top[0] = Math.max(top[0], sea.offset(flicker).y - YARD);
+            if (step.length() > 0.02) {
+                Direction way = axis(step);
+                helper.assertTrue(way != null, "goes " + step + " at " + sea.offset(flicker));
+                if (way != line[0]) lines.add(way);
+                line[0] = way;
+                still[0] = 0;
+            } else still[0]++;
+            helper.assertTrue(still[0] < 25 || at.subtract(goal).horizontalDistance() < 1.7, "stuck at " + sea.offset(flicker));
             // The next block is close enough for any path.
-            if (at.subtract(goal).horizontalDistance() > 1.7) return false;
-            DevTest.LOG.info("Got there in {} lines and {} ticks", lines[0], tick - 30);
-            helper.assertTrue(lines[0] >= 2 && lines[0] <= 9, lines[0] + " lines");
+            if (at.distanceTo(goal) > 1.7) return false;
+            DevTest.LOG.info("Got there in {} ticks: {}, up to {}", tick - 30, lines, top[0]);
+            helper.assertTrue(lines.contains(Direction.UP) && lines.contains(Direction.DOWN) && lines.size() <= 14 && top[0] >= 6 && top[0] < 8, lines + ", up to " + top[0]);
             return true;
+        });
+    }
+
+    /** With no wall and no cliff around it comes down on somebody from above, and lets them out again in the end. */
+    @GameTest(template = "pad", timeoutTicks = 700)
+    public static void pressesIntoGround(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 12);
+        sea.yard(SIZE, 60, 60, 0, 0);
+        ServerPlayer owner = sea.player(0, YARD, 9);
+        ConstantanFlicker flicker = own(owner, flicker(sea, Metal.CONSTANTAN, 6, 1));
+        Husk husk = still(sea, EntityType.HUSK, 0, 0);
+        int[] stuck = {0}, done = {-1};
+        double[] low = {0}, high = {0};
+        sea.run(680, tick -> {
+            husk.setTarget(null);
+            low[0] = Math.min(low[0], sea.offset(husk).y - YARD);
+            high[0] = Math.max(high[0], sea.offset(flicker).y - YARD);
+            if (done[0] >= 0) {
+                if (flicker.moves().is(Move.RAM)) return false;
+                helper.assertTrue(Math.abs(sea.offset(husk).y - YARD) < 0.3 && !husk.isInWall(), "still down there, at " + sea.offset(husk));
+                helper.assertTrue(husk.position().subtract(sea.origin).horizontalDistance() < 3, "pushed away to " + sea.offset(husk));
+                DevTest.LOG.info("Buried after {} as deep as {}, from {}, lost {}, out again after {}", done[0], low[0], high[0], 400 - husk.getHealth(), tick - done[0]);
+                return true;
+            }
+            flicker.setTarget(husk);
+            if (husk.isInWall()) stuck[0]++;
+            if (stuck[0] < 15) return false;
+            helper.assertTrue(flicker.heading() == Direction.DOWN && low[0] < -1.6 && low[0] > -2.6, "only " + low[0] + " deep, pushed " + flicker.heading());
+            helper.assertTrue(sea.offset(flicker).y > YARD - 0.1 && high[0] > 3, "the Flicker is at " + sea.offset(flicker) + ", was up at " + high[0]);
+            done[0] = tick;
+            return false;
         });
     }
 

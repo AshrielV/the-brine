@@ -22,6 +22,11 @@ public interface MetalMob {
         return false;
     }
 
+    /** Whether it does not leave the place where it was told to stay, no matter who attacks it. */
+    default boolean keepsPost() {
+        return false;
+    }
+
     /** Moves in this direction without turning away from the target. */
     void glide(Vec3 direction, double speed);
 

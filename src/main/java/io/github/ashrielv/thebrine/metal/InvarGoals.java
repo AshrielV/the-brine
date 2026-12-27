@@ -36,7 +36,7 @@ final class InvarGoals {
 
         protected boolean isAtLeisure() {
             LivingEntity target = this.flicker.getTarget();
-            return (target == null || !target.isAlive()) && !this.flicker.isDoused() && !this.flicker.wantsToFlee() && !this.flicker.isFrightened() && !this.flicker.isPassenger() && !this.flicker.isInWater();
+            return (target == null || !target.isAlive()) && !this.flicker.isDoused() && !this.flicker.isPassenger() && !this.flicker.isInWater();
         }
 
         /** Whether it has been told to stay where it is. */

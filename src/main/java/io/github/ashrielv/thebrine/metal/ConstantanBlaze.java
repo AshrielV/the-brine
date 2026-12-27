@@ -101,12 +101,14 @@ public class ConstantanBlaze extends MetalBlaze {
         }
         if (this.cage != null) {
             this.cage.last(60);
-            // Whoever got away has left some obstacles behind.
-            if (!this.cage.holds(target) && this.moves.idle()) this.cage = null;
+            if (this.cage.holds(target)) this.cage.shift(target);
+            // Whoever got away has left some obstacles behind, except for those that somebody of nickel takes along.
+            else if (!this.cage.follow(target) && this.moves.idle()) this.cage = null;
         }
         if (!this.isReady() || distance > RANGE) return;
         if (this.cage != null && this.cage.isClosed()) {
             this.moves.start(Move.CRUSH);
+            this.cage.letGo();
             this.before = this.cage.room();
             this.playSound(Content.CONSTANTAN_SHRINK.get(), 1.4F, 1);
         } else if (sees) this.squeeze();
@@ -115,6 +117,19 @@ public class ConstantanBlaze extends MetalBlaze {
     private void squeeze() {
         this.moves.start(Move.WALL);
         this.playSound(Content.CONSTANTAN_RAISE.get(), 1, 0.96F + this.random.nextFloat() * 0.08F);
+    }
+
+    /** Whether somebody of nickel may move this wall. They keep their hands off those that keep it safe. */
+    boolean lends(ForceField wall) {
+        if (this.hides || this.prey == null || !this.prey.isAlive() || this.prey != this.getTarget() || this.moves.is(Move.CRUSH) || wall.distanceToSqr(this.prey) > RANGE * RANGE) return false;
+        return this.cage == null || this.cage.needs(wall);
+    }
+
+    /** Somebody of nickel has got hold of one. */
+    void lend(ForceField wall) {
+        if (!this.lends(wall)) return;
+        if (this.cage == null) this.cage = Cage.around(this, this.prey);
+        this.cage.adopt(wall, this.prey);
     }
 
     /** The walls that it has put up go away. */
@@ -159,8 +174,9 @@ public class ConstantanBlaze extends MetalBlaze {
             if (this.hides) {
                 if (this.fort != null && !this.fort.isClosed()) this.fort.raise(level, this.fort.next(this, threat != null ? threat.position() : this.position().add(this.getLookAngle())));
             } else if (this.prey != null && this.prey.isAlive()) {
-                if (this.cage == null || !this.cage.holds(this.prey)) this.cage = Cage.around(this, this.prey);
-                if (!this.cage.isClosed()) this.cage.raise(level, this.cage.next(this.prey, this.position()));
+                if (this.cage == null || !this.cage.holds(this.prey) && !this.cage.follow(this.prey)) this.cage = Cage.around(this, this.prey);
+                Direction side = this.cage.next(this.prey, this.position());
+                if (side != null) this.cage.raise(level, side);
                 this.cage.last(100);
             }
             this.jolt();

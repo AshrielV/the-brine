@@ -60,6 +60,7 @@ final class BlazeMotions {
             default -> {
             }
         }
+        if (now.move == Move.ATTUNE) AttuneMotions.animate(blaze.metal(), now, false);
     }
 
     private static float around(Moment now, int rod) {

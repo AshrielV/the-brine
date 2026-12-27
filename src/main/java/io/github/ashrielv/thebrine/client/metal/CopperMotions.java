@@ -3,9 +3,11 @@ package io.github.ashrielv.thebrine.client.metal;
 import io.github.ashrielv.thebrine.metal.CopperBlaze;
 import io.github.ashrielv.thebrine.metal.CopperFlicker;
 import io.github.ashrielv.thebrine.metal.CopperMob;
+import io.github.ashrielv.thebrine.metal.Loans;
 import io.github.ashrielv.thebrine.metal.MetalMob;
 import io.github.ashrielv.thebrine.metal.Move;
 import io.github.ashrielv.thebrine.metal.Moves;
+import io.github.ashrielv.thebrine.metal.Rods;
 import net.minecraft.util.Mth;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -58,6 +60,8 @@ final class CopperMotions {
     private static void kick(CopperFlicker flicker, Moment now) {
         float t = now.ticks, hit = CopperFlicker.HIT, drawn = Ease.smooth(t, 0, hit - 3) * (1 - Ease.in(t, hit - 2.5F, hit)), recoil = Ease.hit(t, hit - 1, 11);
         int kicking = (flicker.moves().count() >> 1) * 5 % FlickerMotions.RODS;
+        // It never lends two in a row.
+        if (flicker.loans().isOut(kicking)) kicking = (kicking + 1) % FlickerMotions.RODS;
         Vector3f way = now.aimed(0, 0, -1);
         // The others crouch behind it, and get jerked back.
         for (int i = 0; i < FlickerMotions.RODS; i++) {
@@ -167,6 +171,15 @@ final class CopperMotions {
         now.pose.head().move(back.x, -1.5F * open + pump * 0.3F, back.z).turn.mul(new Quaternionf().rotationX(-0.12F * power));
         if (power > 0) now.shake(power * 0.22F);
         now.blend = now.phase == 0 ? 4 : 1;
+    }
+
+    /** Hides the rods that it has lent to somebody, and leads those that have just come back into their places. */
+    static void finish(Loans loans, Moment now) {
+        for (int i = 0; i < now.pose.rods; i++) {
+            Rods.Arrival arrival = loans.arrival(i);
+            if (loans.isOut(i)) now.pose.rod(i).size = 0;
+            else if (arrival != null) TinMotions.lead(now.pose.rod(i), arrival, loans.mob(), now);
+        }
     }
 
     // To pieces and back

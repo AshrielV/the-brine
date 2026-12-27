@@ -29,6 +29,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
@@ -62,6 +63,18 @@ public class ForceField extends Entity {
     private static final EntityDataAccessor<Float> HEALTH = SynchedEntityData.defineId(ForceField.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Byte> SIDE = SynchedEntityData.defineId(ForceField.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> STATE = SynchedEntityData.defineId(ForceField.class, EntityDataSerializers.BYTE);
+    /** Whether it is only there for one, and not for the enemies of its master. */
+    private static final EntityDataAccessor<Boolean> TRAP = SynchedEntityData.defineId(ForceField.class, EntityDataSerializers.BOOLEAN);
+    /** Whether somebody of nickel is just taking it somewhere else, and whether it has become stronger from that. */
+    private static final EntityDataAccessor<Boolean> TRAVELS = SynchedEntityData.defineId(ForceField.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> CHARGED = SynchedEntityData.defineId(ForceField.class, EntityDataSerializers.BOOLEAN);
+    /** How much more it can take then. */
+    public static final float CHARGE = 10;
+    /** Blocks per tick on its way to another place, ticks that takes at least and at most, and how high it swings on the way. */
+    private static final double PACE = 0.75, SWING = 0.9;
+    private static final int SOONEST = 5, LATEST = 12;
+    /** Ticks for it to turn around on the way. */
+    private static final int TURN = 7;
 
     /** Who looks at the world from this side of the connection. Set by the client. */
     public static Supplier<Player> viewer = () -> null;
@@ -71,11 +84,22 @@ public class ForceField extends Entity {
     @Nullable
     private DamageSource lastSource;
     private long lastHit;
+    /** The rod of a nickel one that holds it, or is on its way to do that. */
+    @Nullable
+    private NickelRod holder;
+    /** The rods of copper ones that sit on its corners, or are on their way there. */
+    private final LentRod[] guards = new LentRod[8];
+    private Vec3 start = Vec3.ZERO;
+    private AABB goal = new AABB(Vec3.ZERO, Vec3.ZERO);
+    private int flown, flight, settledAt;
     // Clients
     @Nullable
     private Vec3 sent;
     private Vector3f half = new Vector3f(0.5F), halfO = this.half;
-    private final Fade flash = new Fade(0.14F, 0);
+    private final Fade flash = new Fade(0.14F, 0), blue = new Fade(0.09F, 0);
+    private Direction seen = Direction.UP, turnedFrom = Direction.UP;
+    private int turnedAt = -100;
+    private boolean travelled;
 
     public ForceField(EntityType<? extends ForceField> type, Level level) {
         super(type, level);
@@ -102,6 +126,21 @@ public class ForceField extends Entity {
         return spring(level, new ForceField(master, sheet, (byte) side.ordinal(), health));
     }
 
+    /** One of the walls around somebody whom a sign has trapped. It has no master, and nobody else notices it. */
+    static ForceField trap(ServerLevel level, LivingEntity prisoner, AABB sheet, Direction side, float health, int ticks) {
+        ForceField field = new ForceField(Content.FORCE_FIELD.get(), level);
+        field.entityData.set(SIDE, (byte) side.ordinal());
+        field.entityData.set(HEALTH, field.strength = health);
+        field.entityData.set(FOE, prisoner.getId());
+        field.entityData.set(TRAP, true);
+        field.fit(sheet);
+        field.setOldPosAndRot();
+        field.left = ticks;
+        level.addFreshEntity(field);
+        field.shove(Vec3.ZERO);
+        return field;
+    }
+
     private static ForceField spring(ServerLevel level, ForceField field) {
         level.addFreshEntity(field);
         field.playSound(Content.CONSTANTAN_SPRING.get(), 1.1F, 0.95F + level.random.nextFloat() * 0.1F);
@@ -123,6 +162,9 @@ public class ForceField extends Entity {
         builder.define(HEALTH, 1F);
         builder.define(SIDE, BUBBLE);
         builder.define(STATE, (byte) 0);
+        builder.define(TRAP, false);
+        builder.define(TRAVELS, false);
+        builder.define(CHARGED, false);
     }
 
     // Its shape. Where it is counts from its middle.
@@ -162,6 +204,142 @@ public class ForceField extends Entity {
         this.entityData.set(LID, lid.getId());
     }
 
+    // What those of nickel do with it
+
+    /** Whether one of them has sent out a rod to it. */
+    boolean isReserved() {
+        return this.holder != null && this.holder.isBoundFor(this);
+    }
+
+    /** Whether one of them has got hold of it. */
+    boolean isHeld() {
+        return this.isReserved() && this.holder.isAttached();
+    }
+
+    void reserve(NickelRod rod) {
+        this.holder = rod;
+    }
+
+    void release() {
+        if (this.isReserved()) this.holder.comeHome();
+        this.holder = null;
+    }
+
+    /** Whether it is on its way to another place. It does not stop anybody until it is there. */
+    public boolean isTravelling() {
+        return this.entityData.get(TRAVELS);
+    }
+
+    /** For how long it has been where it is. */
+    int settled() {
+        return this.isTravelling() ? 0 : this.tickCount - this.settledAt;
+    }
+
+    /** Swings over to another place, and turns around on the way if it has to. */
+    void travel(AABB sheet, Direction side) {
+        Vec3 way = sheet.getCenter().subtract(this.position());
+        if (side == this.side() && way.lengthSqr() < 0.01) return;
+        this.start = this.position();
+        this.goal = sheet;
+        this.flown = 0;
+        this.flight = Mth.clamp((int) (way.length() / PACE), SOONEST, LATEST);
+        this.entityData.set(TRAVELS, true);
+        this.entityData.set(SIDE, (byte) side.ordinal());
+        this.fit(sheet.move(this.start.subtract(sheet.getCenter())));
+    }
+
+    private void fly(ServerLevel level) {
+        double share = Math.min(++this.flown / (double) this.flight, 1), eased = share * share * (3 - 2 * share);
+        Vec3 end = this.goal.getCenter(), at = this.start.lerp(end, eased).add(0, Math.sin(share * Math.PI) * SWING, 0);
+        this.fit(share >= 1 ? this.goal : this.goal.move(at.subtract(end)));
+        if (share < 1) return;
+        this.entityData.set(TRAVELS, false);
+        this.settledAt = this.movedAt = this.tickCount;
+        this.charge(level);
+        this.shove(this.inwards());
+    }
+
+    /** Whoever is in its way when it gets there should be on the inside of it. */
+    private Vec3 inwards() {
+        return Vec3.atLowerCornerOf(this.side().getNormal()).scale(-0.01);
+    }
+
+    public boolean isCharged() {
+        return this.entityData.get(CHARGED);
+    }
+
+    /** What a nickel one has had its hands on can take more. Only once, or there would be no end to it. */
+    void charge(ServerLevel level) {
+        if (this.isCharged() || !this.stands()) return;
+        this.entityData.set(CHARGED, true);
+        this.strength += CHARGE;
+        this.entityData.set(HEALTH, this.health() + CHARGE);
+        level.broadcastEntityEvent(this, FLASH);
+        AABB box = this.getBoundingBox();
+        level.sendParticles(Glint.glow(Arms.PUSH, 0xD8E2FF, 0.9F), this.getX(), this.getY(), this.getZ(), 16, box.getXsize() * 0.3, box.getYsize() * 0.3, box.getZsize() * 0.3, 0.05);
+        this.playSound(Content.NICKEL_CHARGE.get(), 1, 1.35F + this.random.nextFloat() * 0.1F);
+    }
+
+    /** How blue it looks from that. */
+    public float blue(float partialTick) {
+        return this.blue.get(partialTick);
+    }
+
+    private Glint glint(float size) {
+        return this.isCharged() ? Glint.glow(Arms.PUSH, 0xD8E2FF, size) : Glint.flame(Metal.CONSTANTAN, size);
+    }
+
+    // What those of copper do for it
+
+    public int corners() {
+        return this.isBubble() ? 8 : 4;
+    }
+
+    /** Which way something on this corner points: away from the middle. */
+    public Vec3 outwards(int corner) {
+        double one = (corner & 1) == 0 ? -1 : 1, two = (corner & 2) == 0 ? -1 : 1, three = (corner & 4) == 0 ? -1 : 1;
+        if (this.isBubble()) return new Vec3(one, two, three).normalize();
+        return (switch (this.side().getAxis()) {
+            case X -> new Vec3(0, one, two);
+            case Y -> new Vec3(one, 0, two);
+            case Z -> new Vec3(one, two, 0);
+        }).normalize();
+    }
+
+    /** Where this corner is, seen from its middle. */
+    private Vec3 corner(int corner, Vector3f half) {
+        Vec3 way = this.outwards(corner);
+        return new Vec3(Math.signum(way.x) * half.x, Math.signum(way.y) * half.y, Math.signum(way.z) * half.z);
+    }
+
+    Vec3 corner(int corner) {
+        return this.position().add(this.corner(corner, this.entityData.get(HALF)));
+    }
+
+    /** A corner on which there is nothing yet, or -1. */
+    int freeCorner() {
+        for (int corner = 0; corner < this.corners(); corner++) if (this.guards[corner] == null || !this.guards[corner].isBoundFor(this)) return corner;
+        return -1;
+    }
+
+    void reserve(LentRod rod, int corner) {
+        this.guards[corner] = rod;
+    }
+
+    /** The one that takes a hit there instead of it, if there is any. */
+    @Nullable
+    private LentRod guard(Vec3 at) {
+        LentRod best = null;
+        for (int corner = 0; corner < this.corners(); corner++) {
+            LentRod rod = this.guards[corner];
+            if (rod == null || !rod.isBoundFor(this) || !rod.isGuarding()) continue;
+            if (best == null || rod.distanceToSqr(at) < best.distanceToSqr(at)) best = rod;
+        }
+        return best;
+    }
+
+    // Moving somebody
+
     private void carryAlong(Vec3 moved) {
         if (moved.lengthSqr() < 1.0E-6) return;
         this.movedAt = this.tickCount;
@@ -189,8 +367,9 @@ public class ForceField extends Entity {
 
     /** Whether this one, or what they have shot, cannot get through. */
     public boolean stops(Entity entity) {
+        if (this.entityData.get(TRAP)) return this.stands() && this.holds(entity instanceof Projectile shot ? shot.getOwner() : entity);
         Mob master = this.master();
-        if (!this.stands() || master == null || entity == master || entity.isSpectator()) return false;
+        if (!this.stands() || this.isTravelling() || master == null || entity == master || entity.isSpectator()) return false;
         if (entity instanceof Projectile shot) return shot.getOwner() == null ? !Bond.spares(shot, master) : this.stops(shot.getOwner());
         for (Entity passenger : entity.getPassengers()) if (this.stops(passenger)) return true;
         if (!(entity instanceof LivingEntity living)) return false;
@@ -200,9 +379,16 @@ public class ForceField extends Entity {
         return this.level().isClientSide ? Bond.of(master) == null != living instanceof Enemy : BronzeFlicker.isEnemy(master, living);
     }
 
+    private boolean holds(@Nullable Entity entity) {
+        if (entity == null) return false;
+        if (entity.getId() == this.entityData.get(FOE)) return !entity.isSpectator();
+        for (Entity passenger : entity.getPassengers()) if (this.holds(passenger)) return true;
+        return false;
+    }
+
     /** Whether somebody it stops is right at it. */
     boolean touches(LivingEntity living) {
-        return this.getBoundingBox().inflate(0.35, 0, 0.35).intersects(living.getBoundingBox()) && this.stops(living);
+        return this.getBoundingBox().inflate(0.35, this.plunges() ? 0.35 : 0, 0.35).intersects(living.getBoundingBox()) && this.stops(living);
     }
 
     /** Whether one of them is moving this player around right now. Wherever that puts them is fine, also if it is inside of a wall. */
@@ -216,20 +402,38 @@ public class ForceField extends Entity {
         return driver instanceof Player player ? player.isLocalPlayer() : !this.level().isClientSide;
     }
 
+    private boolean plunges() {
+        return this.isBubble() && this.master() instanceof ConstantanFlicker flicker && flicker.plunges();
+    }
+
     /** Takes along whoever is in its way. */
     private void shove(Vec3 moved) {
         if (!this.stands()) return;
         AABB box = this.getBoundingBox();
+        if (moved.y > 0 && this.isBubble() && this.master() instanceof ConstantanFlicker flicker && flicker.pulls()) this.lift(box, moved.y);
         for (Entity entity : this.level().getEntities(this, box)) {
             if (entity.isPassenger() || entity instanceof Projectile || !this.moves(entity) || !this.stops(entity)) continue;
             Vec3 to = this.wayOut(box, entity.getBoundingBox(), moved);
             if (to == null) continue;
-            if (this.isBubble()) this.press(entity, to);
+            // Into the ground nothing stops them but the one who comes after them.
+            if (this.plunges()) entity.setPos(entity.position().add(to));
+            else if (this.isBubble()) this.press(entity, to);
             else entity.move(MoverType.SHULKER, to);
             Vec3 now = entity.getDeltaMovement(), way = moved.lengthSqr() < 1.0E-6 ? to : moved;
             // Whoever is pushed over an edge flies on.
             entity.setDeltaMovement(carry(now.x, way.x), now.y, carry(now.z, way.z));
             entity.hasImpulse = true;
+        }
+    }
+
+    /** Whoever it has buried comes up out of the ground behind it, like a cork. */
+    private void lift(AABB box, double rise) {
+        for (Entity entity : this.level().getEntities(this, box.expandTowards(0, -3, 0))) {
+            if (entity.isPassenger() || entity instanceof Projectile || !this.moves(entity) || !this.stops(entity)) continue;
+            if (entity.getY() > box.minY || this.level().noBlockCollision(entity, entity.getBoundingBox().deflate(1.0E-3))) continue;
+            entity.setPos(entity.getX(), entity.getY() + rise, entity.getZ());
+            entity.setDeltaMovement(0, 0.08, 0);
+            entity.resetFallDistance();
         }
     }
 
@@ -241,7 +445,7 @@ public class ForceField extends Entity {
     @Nullable
     private Vec3 wayOut(AABB box, AABB other, Vec3 moved) {
         Vec3 off = other.getCenter().subtract(box.getCenter());
-        Vec3 way = this.isBubble() ? moved.multiply(1, 0, 1) : moved;
+        Vec3 way = this.plunges() ? moved.multiply(0, 1, 0) : this.isBubble() ? moved.multiply(1, 0, 1) : moved;
         if (way.lengthSqr() > 1.0E-6 && (this.isBubble() ? way.dot(off) > -0.2 * way.length() : true)) {
             way = way.normalize();
             double far = Double.MAX_VALUE;
@@ -310,13 +514,19 @@ public class ForceField extends Entity {
         this.lastHit = level.getGameTime();
         Vec3 at = this.nearest(source.getSourcePosition());
         if (source.is(Content.CANNOT_HURT_FORCE_FIELDS)) {
-            level.sendParticles(Glint.flame(Metal.CONSTANTAN, 0.6F), at.x, at.y, at.z, 2, 0.1, 0.1, 0.1, 0.01);
+            level.sendParticles(this.glint(0.6F), at.x, at.y, at.z, 2, 0.1, 0.1, 0.1, 0.01);
             return false;
         }
         Mob master = this.master();
         if (attacker instanceof LivingEntity living && master != null) master.setLastHurtByMob(living);
+        LentRod guard = this.guard(at);
+        if (guard != null) {
+            guard.takeHit(level);
+            level.broadcastEntityEvent(this, FLASH);
+            return true;
+        }
         this.entityData.set(HEALTH, this.health() - amount);
-        level.sendParticles(Glint.flame(Metal.CONSTANTAN, 0.8F), at.x, at.y, at.z, 7, 0.2, 0.2, 0.2, 0.05);
+        level.sendParticles(this.glint(0.8F), at.x, at.y, at.z, 7, 0.2, 0.2, 0.2, 0.05);
         if (this.health() <= 0) {
             this.shatter(level);
             return true;
@@ -334,7 +544,7 @@ public class ForceField extends Entity {
         return this.isBubble() && master != null ? player.interactOn(master, hand) : InteractionResult.PASS;
     }
 
-    private Vec3 nearest(@Nullable Vec3 from) {
+    Vec3 nearest(@Nullable Vec3 from) {
         AABB box = this.getBoundingBox();
         if (from == null) return box.getCenter();
         return new Vec3(Mth.clamp(from.x, box.minX, box.maxX), Mth.clamp(from.y + 1, box.minY, box.maxY), Mth.clamp(from.z, box.minZ, box.maxZ));
@@ -392,22 +602,26 @@ public class ForceField extends Entity {
     @Override
     public void tick() {
         super.tick();
-        if (this.level() instanceof ServerLevel) {
+        if (this.level() instanceof ServerLevel level) {
             Mob master = this.master();
             if (!this.stands()) {
                 if (++this.ended > LEFTOVER) this.discard();
                 return;
             }
-            if (master == null || !master.isAlive() || --this.left <= 0) {
+            boolean trap = this.entityData.get(TRAP);
+            if (--this.left <= 0 || (trap ? !(level.getEntity(this.entityData.get(FOE)) instanceof LivingEntity prisoner) || !prisoner.isAlive() : master == null || !master.isAlive())) {
                 this.fade();
                 return;
             }
+            if (trap) return;
             LivingEntity foe = master.getTarget();
             this.entityData.set(FOE, foe instanceof Player ? foe.getId() : -1);
-            this.follow(master);
+            if (this.isTravelling()) this.fly(level);
+            else this.follow(master);
             return;
         }
         this.flash.tick(0);
+        this.blue.tick(this.isCharged() ? 1 : 0);
         this.halfO = this.half;
         this.half = new Vector3f(this.entityData.get(HALF));
         if (!this.stands()) {
@@ -423,6 +637,8 @@ public class ForceField extends Entity {
             Vec3 lid = this.level().getEntity(this.entityData.get(LID)) instanceof ForceField field ? field.sent : null;
             this.setPos(lid != null ? lid.add(new Vec3(this.entityData.get(OFFSET))) : this.sent);
             this.carryAlong(this.position().subtract(before));
+            if (this.travelled && !this.isTravelling()) this.shove(this.inwards());
+            this.travelled = this.isTravelling();
         }
     }
 
@@ -459,6 +675,11 @@ public class ForceField extends Entity {
     public void onSyncedDataUpdated(EntityDataAccessor<?> data) {
         super.onSyncedDataUpdated(data);
         if (HALF.equals(data)) this.setBoundingBox(this.makeBoundingBox());
+        if (!SIDE.equals(data) || !this.level().isClientSide || this.isBubble() || this.side() == this.seen) return;
+        // The first news of that is where it has sprung up.
+        this.turnedFrom = this.tickCount == 0 ? this.side() : this.seen;
+        this.turnedAt = this.tickCount;
+        this.seen = this.side();
     }
 
     @Override
@@ -488,6 +709,24 @@ public class ForceField extends Entity {
         return this.tickCount <= 1 ? new Vector3f(this.entityData.get(HALF)) : new Vector3f(this.halfO).lerp(this.half, partialTick);
     }
 
+    /** Its middle, wherever that is drawn: a shield is around the one inside of it. */
+    public Vec3 middle(float partialTick) {
+        Entity master = this.isBubble() && this.stands() ? this.master() : null;
+        return master == null ? this.getPosition(partialTick) : master.getPosition(partialTick).add(0, this.half(partialTick).y, 0);
+    }
+
+    /** How far it still has to turn on its way to another side. */
+    public Quaternionf turn(float partialTick) {
+        float left = 1 - Mth.clamp((this.tickCount - this.turnedAt + partialTick) / TURN, 0, 1);
+        if (this.isBubble() || left <= 0 || this.turnedFrom.getAxis() == this.side().getAxis()) return new Quaternionf();
+        return new Quaternionf().slerp(new Quaternionf().rotationTo(this.side().step(), this.turnedFrom.step()), left * left * (3 - 2 * left));
+    }
+
+    /** Where this corner is drawn, seen from its middle. */
+    public Vec3 corner(int corner, float partialTick) {
+        return new Vec3(this.turn(partialTick).transform(this.corner(corner, this.half(partialTick)).toVector3f()));
+    }
+
     /** Ticks since it came to its end. */
     public float ended(float partialTick) {
         return this.stands() ? 0 : this.ended + partialTick;
@@ -495,7 +734,8 @@ public class ForceField extends Entity {
 
     /** From 0 to 1, how much it has been through. */
     public float damage() {
-        return this.entityData.get(HEALTH) <= 0 ? 1 : 1 - Math.min(this.entityData.get(HEALTH) / (this.isBubble() ? ConstantanFlicker.SHIELD : ConstantanBlaze.WALL), 1);
+        float full = (this.isBubble() ? ConstantanFlicker.SHIELD : ConstantanBlaze.WALL) + (this.isCharged() ? CHARGE : 0);
+        return this.health() <= 0 ? 1 : 1 - Math.min(this.health() / full, 1);
     }
 
     @Override

@@ -29,7 +29,7 @@ final class DrinkGoal extends Goal {
     }
 
     private boolean isThirsty() {
-        return this.blaze.getTarget() == null && !this.blaze.isStiff() && this.blaze.tank().amount() <= Tank.FULL - Tank.BUCKET;
+        return this.blaze.getTarget() == null && !this.blaze.isStiff() && !this.blaze.loans().any() && this.blaze.tank().amount() <= Tank.FULL - Tank.BUCKET;
     }
 
     @Override

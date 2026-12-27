@@ -15,6 +15,7 @@ import io.github.ashrielv.thebrine.metal.ForceField;
 import io.github.ashrielv.thebrine.metal.Forged;
 import io.github.ashrielv.thebrine.metal.Forgeling;
 import io.github.ashrielv.thebrine.metal.GuardNote;
+import io.github.ashrielv.thebrine.metal.ForgedArms;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.Orders;
 import io.github.ashrielv.thebrine.metal.Raised;
@@ -77,6 +78,7 @@ public final class TheBrine {
                 event.accept(Content.FLICKER_SPAWN_EGG.get());
                 for (Metal metal : Metal.values()) Content.eggs(metal).forEach(event::accept);
             }
+            if (event.getTabKey() == CreativeModeTabs.COMBAT) for (Metal metal : Metal.values()) ForgedArms.of(metal).forEach(event::accept);
             if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) event.accept(Content.OXIDIZED_PILE_ITEM.get());
             if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
                 event.accept(Content.BRINE_ROD.get());

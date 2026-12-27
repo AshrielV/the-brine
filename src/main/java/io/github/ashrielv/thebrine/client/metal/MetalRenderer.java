@@ -89,6 +89,7 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
         event.registerEntityRenderer(Content.TIN_ROD.get(), TinRodRenderer::new);
         event.registerEntityRenderer(Content.ELECTRUM_ROD.get(), ElectrumRodRenderer::new);
         event.registerEntityRenderer(Content.NICKEL_ROD.get(), NickelRodRenderer::new);
+        event.registerEntityRenderer(Content.LENT_ROD.get(), LentRodRenderer::new);
         event.registerEntityRenderer(Content.SCRAP.get(), ScrapRenderer::new);
         event.registerEntityRenderer(Content.BRONZE_CROSS.get(), BronzeCrossRenderer::new);
         event.registerEntityRenderer(Content.BRONZE_ROD.get(), BronzeRodRenderer::new);
@@ -97,6 +98,7 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
         event.registerEntityRenderer(Content.FORCE_FIELD.get(), ForceFieldRenderer::new);
         event.registerEntityRenderer(Content.FORGELING.get(), ForgelingRenderer::new);
         event.registerEntityRenderer(Content.RUNE_BURST.get(), RuneBurstRenderer::new);
+        event.registerBlockEntityRenderer(Content.INVAR_RUNE_ENTITY.get(), RuneRenderer::new);
         event.registerEntityRenderer(Content.AFTERIMAGE.get(), AfterimageRenderer::new);
         event.registerEntityRenderer(Content.RADIATION_WAVE.get(), RadiationWaveRenderer::new);
         event.registerEntityRenderer(Content.NUCLEAR_BLAST.get(), NuclearBlastRenderer::new);

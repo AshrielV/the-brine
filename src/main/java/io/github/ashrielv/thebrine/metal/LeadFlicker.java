@@ -43,7 +43,7 @@ public class LeadFlicker extends MetalFlicker {
             case SPIN -> {
                 if (this.moves.phase() == 0) {
                     this.approach(target, 0.8);
-                    if (distance > 14 || canLob && distance > 7 || this.wantsToFlee()) this.moves.nextPhase();
+                    if (distance > 14 || canLob && distance > 7) this.moves.nextPhase();
                 }
             }
             default -> {

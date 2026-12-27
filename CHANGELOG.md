@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.6.0
+
+- Flickers and blazes charge the runes of invar Flickers. Each metal has its own way to do that, and its own effect: a silver spike, a flash, a launch into the air, a cage of force, and so on.
+- Nickel Flickers and blazes move the walls of constantan blazes to wherever somebody tries to get out, and make walls and cubes of force stronger.
+- Copper Flickers and blazes lend their rods to walls and cubes of force. Each rod takes one hit.
+- Gold ones charge those of electrum: twice the damage, and a stroke for everyone who hits them with something magnetic.
+- Silver ones pair up with those of electrum. They share their invisibility and leave together.
+- Invar Blazes forge swords and axes for nickel blazes, one of each for all 18 metals.
+- Metal Flickers can turn up in trial spawners, and blazes with a bad omen. That is off by default.
+- Constantan Flickers move along straight lines like the bullet of a shulker, fly up over steps and walls, and press you into the ground from above.
+- Nuggets, ingots and buckets of their own metal heal Flickers and blazes.
+- Gold ones slowly heal themselves, help other friends once their owner is fine, and stay where they are told to.
+- A bath in another molten metal no longer changes a metal Flicker, and most of them no longer look for pools. To change one, put it out and light it with a bucket of the other metal. A bucket of lava lights it and keeps its metal.
+- The beam of the Uranium Blaze does 30 damage instead of 20, but armor helps against it.
+- The meltdown of a Uranium Blaze falls silent when somebody kills it in time.
+- A shield stops the ray of the Dawnstone Blaze.
+- Tame Tin Blazes fetch all items around them, also those that you threw away.
+- Tin ones wobble less, and more slowly.
+- Nickel ones shine at most once every 4 seconds.
+- Kindles bob up and down while they float.
+
 ## 1.5.0
 
 - Tin Flickers and Tin Blazes, from molten tin. They throw their rods, which roll back to them on their own, and fall to pieces instead of dying as long as they have more than one rod.

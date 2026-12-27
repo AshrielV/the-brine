@@ -1,7 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
 import io.github.ashrielv.thebrine.Content;
-import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -14,14 +13,9 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-
-import java.util.Comparator;
-import java.util.HashSet;
-import java.util.Set;
 
 /**
  * Whirls its rods around its head and lets go of them one by one. Its shriek weakens those who hear it and sends its rods running.
@@ -38,9 +32,6 @@ public class TinBlaze extends MetalBlaze implements TinMob {
     public static final int SHRIEK = 12, HUSH = 36, SHRIEK_END = 44;
     private static final int SHRIEK_REST = 280, HASTE = 120, WEAKNESS = 160;
     private static final double RANGE = 16, EARSHOT = 13, KNOCKBACK = 1.6, FLOAT = 0.07;
-    /** How far it sends its rods for something, how many of them, and how close to its owner things may lie. */
-    private static final double ERRAND = 12, AT_HAND = 2;
-    private static final int RUNNERS = 4;
     /** Ticks for which it is left alone until it grows a new rod by itself. */
     private static final int REGROW = 600;
 
@@ -167,38 +158,7 @@ public class TinBlaze extends MetalBlaze implements TinMob {
         this.rods.tick(level);
         this.peace = this.getTarget() != null || this.isApart() ? 0 : this.peace + 1;
         if (this.peace > 0 && this.peace % REGROW == 0) this.rods.grow();
-        if (this.peace > 10 && this.tickCount % 12 == 0) this.sendRunner(level);
-    }
-
-    // Fetching
-
-    /** Sends a rod for something that lies around, if its owner could use it. */
-    private void sendRunner(ServerLevel level) {
-        Player owner = Bond.owner(this);
-        if (owner == null || !owner.isAlive() || owner.isSpectator() || this.distanceToSqr(owner) > 24 * 24 || !this.moves.idle()) return;
-        int rod = this.rods.next(-1);
-        if (rod < 0 || this.rods.left() <= RODS / 2) return;
-        Set<ItemEntity> taken = new HashSet<>();
-        int[] runners = new int[1];
-        this.rods.forEach(level, loose -> {
-            if (loose.prey() != null) taken.add(loose.prey());
-            if (loose.prey() != null || !loose.load().isEmpty()) runners[0]++;
-        });
-        if (runners[0] >= RUNNERS) return;
-        level.getEntitiesOfClass(ItemEntity.class, this.getBoundingBox().inflate(ERRAND, 5, ERRAND), item -> !taken.contains(item) && isWanted(item, owner))
-                .stream().min(Comparator.comparingDouble(this::distanceToSqr)).ifPresent(item -> {
-                    Vec3 way = item.position().subtract(this.position()).multiply(1, 0, 1), hop = way.normalize().scale(Math.min(0.24, way.length() * 0.05));
-                    this.rods.launch(level, rod, this.position().add(way.normalize().scale(0.45)).add(0, 0.9, 0), new Vec3(hop.x, 0.24, hop.z), 0, 1).fetch(item);
-                    this.playSound(Content.TIN_REJOIN.get(), 0.5F, 1.5F);
-                });
-    }
-
-    /** Nothing that they threw away themselves, nothing at their feet, and nothing they have no room for. */
-    private static boolean isWanted(ItemEntity item, Player owner) {
-        return item.isAlive() && !item.hasPickUpDelay() && item.getOwner() != owner && item.distanceToSqr(owner) > AT_HAND * AT_HAND
-                // What mods set on things that are not to be moved, like those on a conveyor belt.
-                && !item.getPersistentData().getBoolean("PreventRemoteMovement")
-                && (owner.getInventory().getFreeSlot() >= 0 || owner.getInventory().getSlotWithRemainingSpace(item.getItem()) >= 0);
+        if (this.peace > 10) Errands.tick(level, this);
     }
 
     // Being struck, and coming back from it

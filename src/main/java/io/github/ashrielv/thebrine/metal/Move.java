@@ -148,7 +148,11 @@ public enum Move {
     /** Uranium blaze: a white beam, and then a lot of trouble to get all of its rods back. */
     NOVA,
     /** Uranium blaze: the end of it, and of everything around it. */
-    MELTDOWN;
+    MELTDOWN,
+    /** All of them, each in its own way: puts some of its power into a sign of an invar Flicker. */
+    ATTUNE,
+    /** Invar blaze: pulls a weapon for a nickel blaze out of something molten. */
+    SMITH;
 
     private static final Move[] ALL = values();
 

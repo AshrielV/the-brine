@@ -92,6 +92,7 @@ public abstract class MetalBlaze extends Blaze implements MetalMob {
         this.goalSelector.addGoal(2, new FightGoal<>(this));
         this.goalSelector.addGoal(4, this.createFollowGoal());
         this.goalSelector.addGoal(5, new MoveTowardsRestrictionGoal(this, 1));
+        this.goalSelector.addGoal(0, new AttuneGoal<>(this));
         this.goalSelector.addGoal(7, this.createStrollGoal());
         this.goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8));
         this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
@@ -203,7 +204,7 @@ public abstract class MetalBlaze extends Blaze implements MetalMob {
             this.rest--;
             for (int rod = 0; rod < RODS; rod++) if (this.rodTimers[rod] > 0 && --this.rodTimers[rod] == 0) this.unmark(rod);
             this.serverTick(level);
-            if (!this.moves.idle()) this.perform(level, this.moves.current(), this.moves.ticks());
+            if (!this.moves.idle() && !this.moves.is(Move.ATTUNE)) this.perform(level, this.moves.current(), this.moves.ticks());
         } else {
             this.spinO = this.spin;
             this.spin += this.spinSpeed();

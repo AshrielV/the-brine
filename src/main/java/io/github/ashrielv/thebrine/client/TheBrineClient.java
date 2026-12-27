@@ -9,6 +9,7 @@ import io.github.ashrielv.thebrine.client.kindle.SparklingRenderer;
 import io.github.ashrielv.thebrine.client.metal.ArcParticle;
 import io.github.ashrielv.thebrine.client.metal.BronzeFire;
 import io.github.ashrielv.thebrine.client.metal.ChimeParticle;
+import io.github.ashrielv.thebrine.client.metal.DoomSound;
 import io.github.ashrielv.thebrine.client.metal.DropletParticle;
 import io.github.ashrielv.thebrine.client.metal.GlintParticle;
 import io.github.ashrielv.thebrine.client.metal.GuardNotes;
@@ -20,6 +21,7 @@ import io.github.ashrielv.thebrine.client.metal.Shock;
 import io.github.ashrielv.thebrine.client.metal.TuneParticle;
 import io.github.ashrielv.thebrine.client.music.Jukeboxes;
 import io.github.ashrielv.thebrine.metal.ForceField;
+import io.github.ashrielv.thebrine.metal.UraniumBlaze;
 import io.github.ashrielv.thebrine.metal.ZincFlicker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
@@ -76,6 +78,7 @@ public final class TheBrineClient {
         HumSound.listen(NeoForge.EVENT_BUS);
         Shock.listen(NeoForge.EVENT_BUS);
         ForceField.viewer = () -> Minecraft.getInstance().player;
+        UraniumBlaze.listener = DoomSound::begin;
     }
 
     /** Players cannot click on what sits on them, as they would get in the way of it all the time. So this is what looking up is for. */

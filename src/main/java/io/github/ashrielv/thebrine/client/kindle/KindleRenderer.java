@@ -114,6 +114,8 @@ public class KindleRenderer extends MobRenderer<Kindle, KindleRenderer.Model> {
     public static class Model extends HierarchicalModel<Kindle> {
         /** How high the middle of it is above the ground, in pixels. */
         static final float HOVER = 6.3F;
+        /** How far up and down it goes while it idles, in pixels of the model. It never touches the ground. */
+        private static final float BOB = 2;
         private static final int COUNT = 8;
         private static final float GROUND = 24;
         private final ModelPart root, head;
@@ -145,7 +147,9 @@ public class KindleRenderer extends MobRenderer<Kindle, KindleRenderer.Model> {
             float loose = kindle.loose(partialTick), calm = 1 - loose, move = Math.min(limbSwingAmount * 1.4F, 1) * calm;
             float speed = kindle.isAfraid() ? 0.34F : 0.13F, middle = Mth.lerp(loose, HOVER, 3.5F) / SCALE;
 
-            this.head.y = GROUND - middle - Mth.sin(wobble * speed) * 0.75F * calm;
+            // With nothing to do it bobs up and down above the ground. In its bath and on its way there is less of that.
+            float bob = kindle.isAfraid() || kindle.isBathing() ? 0.75F : Mth.lerp(move, BOB, 0.75F);
+            this.head.y = GROUND - middle - Mth.sin(wobble * speed) * bob * calm;
             this.head.yRot = headYaw * Mth.DEG_TO_RAD * calm;
             // Leans into the way it is going, and sways a little as it goes.
             this.head.xRot = headPitch * Mth.DEG_TO_RAD * calm + move * 0.24F;

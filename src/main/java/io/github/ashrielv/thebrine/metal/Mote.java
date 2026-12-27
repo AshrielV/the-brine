@@ -61,7 +61,7 @@ public class Mote extends Projectile {
         this.strength = strength;
     }
 
-    Mote(Mob owner, Vec3 from, LivingEntity friend, Gift gift) {
+    Mote(Entity owner, Vec3 from, LivingEntity friend, Gift gift) {
         this(Content.MOTE.get(), owner.level());
         this.setOwner(owner);
         this.setPos(from);
@@ -109,6 +109,7 @@ public class Mote extends Projectile {
         Gift gift = this.gift();
         if (gift.effect.value().isInstantenous()) gift.effect.value().applyInstantenousEffect(this, this.getOwner(), friend, gift.amplifier, this.strength);
         else friend.addEffect(new MobEffectInstance(gift.effect, (int) (gift.duration * this.strength), gift.amplifier), this.getOwner());
+        Surge.give(friend, Surge.BLESSED);
         // A ring of light that runs up the body.
         int count = 24;
         double radius = friend.getBbWidth() * 0.8 + 0.1;

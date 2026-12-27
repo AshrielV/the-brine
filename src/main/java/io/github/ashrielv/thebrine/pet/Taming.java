@@ -9,6 +9,7 @@ import io.github.ashrielv.thebrine.metal.Glint;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.MetalBlaze;
 import io.github.ashrielv.thebrine.pet.Bond.Order;
+import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -41,7 +42,8 @@ import java.util.Optional;
 
 /**
  * Water puts a Flicker out, lava lights it again and wins it over, and enough lava makes a blaze of it.
- * A molten metal does all that lava does, and makes a blaze of that metal. A bath in it makes a Flicker of that metal.
+ * A molten metal does all that lava does, and makes a blaze of that metal. A bath in it makes a Flicker of that metal of an ordinary one,
+ * and a bucket of it does the same with any that is out. Those of a metal also eat nuggets and ingots of it.
  */
 public final class Taming {
     /** Buckets of lava until a Flicker is a blaze, counting the one that lit it. */
@@ -88,6 +90,7 @@ public final class Taming {
         Bond bond = Bond.of(mob);
         boolean owned = bond != null && bond.owner().equals(player.getUUID());
         boolean doused = mob instanceof Flicker flicker && flicker.isDoused();
+        if (owned && nourish(player, mob, stack, hand)) return true;
         // Water turns a blaze into a Flicker. The owner of one that would drink it has to sneak for that.
         boolean drinks = mob instanceof CopperBlaze && (owned ? !stack.is(Items.WATER_BUCKET) || !player.isSecondaryUseActive() : bond == null && !stack.is(Items.WATER_BUCKET));
         if (drinks && ((CopperBlaze) mob).pour(player, hand)) return true;
@@ -106,13 +109,36 @@ public final class Taming {
             if (!(mob instanceof Flicker flicker) || !(owned || bond == null && doused)) return false;
             if (mob.level() instanceof ServerLevel level) {
                 empty(player, hand, stack);
-                // While it is out, one of copper forgets what it was made of.
-                boolean plain = metal == null && doused && flicker.metal() == Metal.COPPER;
-                feed(level, plain ? revert(level, flicker) : flicker, player, metal);
+                // While it is out it takes on the fire of whatever lights it again. Lava only brings back its own.
+                boolean turns = metal != null && doused && flicker.metal() != metal;
+                feed(level, turns ? turn(level, flicker, metal) : flicker, player, metal);
             }
             return true;
         }
         return owned && command(player, mob, bond, hand, stack);
+    }
+
+    /** Heals one with its own metal, bit by bit or all at once. Flickers grow from buckets, so those are not only medicine to them. */
+    private static boolean nourish(Player player, Mob mob, ItemStack stack, InteractionHand hand) {
+        Metal metal = mob instanceof MetalBlaze blaze ? blaze.metal() : mob instanceof Flicker flicker ? flicker.metal() : null;
+        float healing = metal == null ? 0 : metal.healing(stack);
+        boolean bucket = Metal.in(stack) != null, hurt = mob.getHealth() < mob.getMaxHealth();
+        // One of copper that feels fine drinks it like anything else.
+        if (healing <= 0 || bucket && (mob instanceof Flicker || mob instanceof CopperBlaze && !hurt)) return false;
+        if (!hurt || !(mob.level() instanceof ServerLevel level)) return true;
+        if (bucket) {
+            empty(player, hand, stack);
+            mob.playSound(SoundEvents.BUCKET_EMPTY_LAVA, 0.7F, 1.1F);
+            burst(level, mob, ParticleTypes.LAVA, 4);
+        } else {
+            burst(level, mob, new ItemParticleOption(ParticleTypes.ITEM, stack.copyWithCount(1)), 6);
+            mob.playSound(SoundEvents.GENERIC_EAT, 0.6F, 1.3F + mob.getRandom().nextFloat() * 0.2F);
+            stack.consume(1, player);
+        }
+        mob.heal(healing);
+        mob.playSound(SoundEvents.LAVA_POP, 0.8F, 1.2F);
+        burst(level, mob, Glint.flame(metal, 1), bucket ? 24 : healing > 1 ? 12 : 4);
+        return true;
     }
 
     /** Their owners tell them what to do with an empty hand, or anything that is of no use here. */
@@ -149,7 +175,7 @@ public final class Taming {
         Bond.set(flicker, bond);
         flicker.setDoused(false);
         flicker.onFed(metal);
-        flicker.heal(LAVA_HEALING);
+        flicker.heal(metal == null ? LAVA_HEALING : flicker.getMaxHealth());
         flicker.playSound(SoundEvents.BUCKET_EMPTY_LAVA, 0.7F, 1.1F);
         flicker.playSound(Content.FLICKER_SHOOT.get(), 0.8F, 1.3F);
         burst(level, flicker, fire(metal), 14);
@@ -165,16 +191,25 @@ public final class Taming {
                 : Component.translatable(state + ".lava", name, flicker.metal().molten()), true);
     }
 
-    /** Makes an ordinary Flicker of one that burnt with a metal. */
-    private static Flicker revert(ServerLevel level, Flicker flicker) {
-        if (!EventHooks.canLivingConvert(flicker, Content.FLICKER.get(), timer -> {
+    /** Makes a Flicker of this metal of any other one. If something does not allow that it is still the same one. */
+    private static Flicker turn(ServerLevel level, Flicker flicker, Metal metal) {
+        EntityType<? extends Flicker> type = Content.flicker(metal);
+        if (!EventHooks.canLivingConvert(flicker, type, timer -> {
         })) return flicker;
         Bond bond = Bond.of(flicker);
-        Flicker plain = flicker.convertTo(Content.FLICKER.get(), false);
-        if (plain == null) return flicker;
-        if (bond != null) Bond.set(plain, bond);
-        EventHooks.onLivingConvert(flicker, plain);
-        return plain;
+        LivingEntity target = flicker.getTarget();
+        boolean doused = flicker.isDoused();
+        Flicker changed = flicker.convertTo(type, false);
+        if (changed == null) return flicker;
+        if (bond != null) Bond.set(changed, bond);
+        changed.setDoused(doused);
+        changed.setTarget(target);
+        burst(level, changed, fire(metal), 40);
+        burst(level, changed, ParticleTypes.LAVA, 10);
+        changed.playSound(SoundEvents.FIRECHARGE_USE, 0.8F, 1.3F);
+        changed.playSound(Content.FLICKER_SHOOT.get(), 0.8F, 1.2F);
+        EventHooks.onLivingConvert(flicker, changed);
+        return changed;
     }
 
     private static ParticleOptions fire(@Nullable Metal metal) {
@@ -218,26 +253,11 @@ public final class Taming {
         return flicker;
     }
 
-    /** A Flicker sits in a metal that is not its own. It takes on the color bit by bit, and then it is a Flicker of that metal. */
+    /** An ordinary Flicker sits in a metal. It takes on the color bit by bit, and then it is a Flicker of that metal. */
     public static void soak(ServerLevel level, Flicker flicker, Metal metal, boolean done) {
         burst(level, flicker, fire(metal), 2);
         if (flicker.tickCount % 12 == 0) flicker.playSound(SoundEvents.LAVA_POP, 0.6F, 0.8F + flicker.getRandom().nextFloat() * 0.5F);
-        EntityType<? extends Flicker> type = Content.flicker(metal);
-        if (!done || !EventHooks.canLivingConvert(flicker, type, timer -> {
-        })) return;
-        Bond bond = Bond.of(flicker);
-        LivingEntity target = flicker.getTarget();
-        boolean doused = flicker.isDoused();
-        Flicker changed = flicker.convertTo(type, false);
-        if (changed == null) return;
-        if (bond != null) Bond.set(changed, bond);
-        changed.setDoused(doused);
-        changed.setTarget(target);
-        burst(level, changed, fire(metal), 40);
-        burst(level, changed, ParticleTypes.LAVA, 10);
-        changed.playSound(SoundEvents.FIRECHARGE_USE, 0.8F, 1.3F);
-        changed.playSound(Content.FLICKER_SHOOT.get(), 0.8F, 1.2F);
-        EventHooks.onLivingConvert(flicker, changed);
+        if (done) turn(level, flicker, metal);
     }
 
     private static void burst(ServerLevel level, Mob mob, ParticleOptions particle, int count) {

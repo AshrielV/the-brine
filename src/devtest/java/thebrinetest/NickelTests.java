@@ -310,7 +310,7 @@ public final class NickelTests {
     }
 
     /** Neither kind of potion, nor an arrow, nor a cloud, nor a command does anything but make it shine and ping. */
-    @GameTest(template = "pad", timeoutTicks = 700)
+    @GameTest(template = "pad", timeoutTicks = 800)
     public static void shrugsOffEffects(GameTestHelper helper) {
         Sea sea = new Sea(helper, 6);
         sea.yard(SIZE, 60, 60, 0, 0);
@@ -322,37 +322,39 @@ public final class NickelTests {
         };
         NeoForge.EVENT_BUS.addListener(listener);
         int[][] seen = new int[6][];
-        sea.run(660, tick -> {
+        sea.run(790, tick -> {
             for (Mob mob : both) {
                 helper.assertTrue(mob.getActiveEffects().isEmpty(), "has an effect: " + mob.getActiveEffects());
-                helper.assertTrue(mob.getHealth() == mob.getMaxHealth() || tick > 210 && tick < 280, "got hurt");
+                helper.assertTrue(mob.getHealth() == mob.getMaxHealth() || tick > 370 && tick < 450, "got hurt");
                 if (tick == 10) splash(sea, Potions.POISON, mob);
-                if (tick == 60) splash(sea, Potions.STRONG_HARMING, mob);
-                if (tick == 110) helper.assertTrue(!mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100)), "got faster");
-                if (tick == 160) mob.forceAddEffect(new MobEffectInstance(MobEffects.GLOWING, 100), null);
-                if (tick == 210) {
+                if (tick == 100) splash(sea, Potions.STRONG_HARMING, mob);
+                if (tick == 190) helper.assertTrue(!mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100)), "got faster");
+                if (tick == 280) mob.forceAddEffect(new MobEffectInstance(MobEffects.GLOWING, 100), null);
+                if (tick == 370) {
                     Arrow arrow = new Arrow(sea.level, mob.getX() - 2, mob.getY() + 1, mob.getZ(), new ItemStack(Items.ARROW), null);
                     arrow.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100));
                     arrow.shoot(1, 0, 0, 1.5F, 0);
                     sea.level.addFreshEntity(arrow);
                 }
-                if (tick == 270) mob.setHealth(mob.getMaxHealth());
-                if (tick == 280) {
+                if (tick == 440) mob.setHealth(mob.getMaxHealth());
+                if (tick == 460) {
                     AreaEffectCloud cloud = new AreaEffectCloud(sea.level, mob.getX(), mob.getY(), mob.getZ());
                     cloud.setPotionContents(new PotionContents(Potions.POISON));
                     cloud.setRadius(2);
-                    cloud.setDuration(200);
+                    cloud.setDuration(240);
                     sea.level.addFreshEntity(cloud);
                 }
+                // And somebody who does not give up.
+                if (tick >= 460 && tick < 700) mob.addEffect(new MobEffectInstance(MobEffects.POISON, 100));
             }
-            if (tick % 50 == 9 && tick / 50 < 6) seen[tick / 50] = pings.clone();
-            if (tick < 520) return false;
+            if (tick % 90 == 9 && tick / 90 < 6) seen[tick / 90] = pings.clone();
+            if (tick < 720) return false;
             NeoForge.EVENT_BUS.unregister(listener);
             DevTest.LOG.info("NICKEL: pings after nothing, poison, harming, addEffect, forceAddEffect and an arrow {}, after a cloud {}", java.util.Arrays.deepToString(seen), pings);
             for (int i = 0; i < 2; i++) {
                 for (int step = 0; step < 6; step++) helper.assertTrue(seen[step][i] == step, "pings " + java.util.Arrays.deepToString(seen));
-                // Not all the time while it stands in a cloud.
-                helper.assertTrue(pings[i] >= 7 && pings[i] <= 10, pings[i] + " pings in the end");
+                // Only every few seconds while that never stops.
+                helper.assertTrue(pings[i] >= 7 && pings[i] <= 9, pings[i] + " pings in the end");
             }
             return true;
         });

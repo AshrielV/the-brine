@@ -70,7 +70,7 @@ Killed by a player, it drops up to one Flickering Rod, more with Looting. The ro
 ### Taming one
 
 1. **Put it out** with a bucket of water. It turns to charred wood, shivers, barely moves and cannot attack.
-2. **Light it** with a bucket of lava. Now it is yours, follows you and fights at your side.
+2. **Light it** with a bucket of lava. Now it is yours, follows you and fights at your side. If it is of some [metal](#metal-flickers-and-blazes), it stays that way.
 3. **Raise it.** With the tenth bucket of lava, counting the first, it becomes a full blaze that is still yours. Each bucket also heals it.
 
 | Your Flicker or blaze | |
@@ -117,8 +117,10 @@ As soon as a kindle sees lava or molten metal within 16 blocks, it drops everyth
 
 These need a mod with molten metals. [Embers Re-Ignited](https://www.curseforge.com/minecraft/mc-mods/embers-re-ignited) has all of them, but any other mod does as well if its fluids have the usual tags, such as `#c:molten_copper`. Without molten metal, they only come from spawn eggs.
 
-- **Flicker:** let any Flicker bathe in a molten metal for 3 seconds. It takes on that metal and stays yours if you had tamed it.
+- **Flicker:** let an ordinary Flicker bathe in a molten metal for 3 seconds. It takes on that metal and stays yours if you had tamed it. One that has a metal already does not change in there.
+- **Another metal:** put a Flicker out with water and light it with a bucket of the other molten metal. A bucket of lava lights it as well, but it keeps the metal that it has.
 - **Blaze:** feed your Flicker 10 buckets of the same molten metal. It does not matter whether it has bathed before. A bucket of another metal, or of lava, starts the count anew.
+- **Food:** a nugget of their own metal heals them by 1, an ingot by 9, and a bucket of it completely.
 - **Back:** a bucket of water turns a metal blaze into a Flicker of the same metal. Sneak for that with your own [copper](#copper) one.
 
 They never turn up in the wild, and metal blazes do not cool down outside the Nether. Everything else about [taming](#taming-one) and the [cold](#cold) stays the same, except that [copper](#copper), [tin](#tin), [zinc](#zinc), [aluminum](#aluminum), [electrum](#electrum), [nickel](#nickel), [bronze](#bronze), [brass](#brass), [constantan](#constantan), [invar](#invar), [mithril](#mithril) and [uranium](#uranium) have their own ways.
@@ -152,7 +154,7 @@ They never turn up in the wild, and metal blazes do not cool down outside the Ne
 | **Platinum** | 24 | Its rods unfold into three wheels around its head. The inner ones snap to its temples, the head starts to spin, and it fires a beam for 4.5 seconds. The beam turns slowly, so you can outrun it. It breaks no blocks. |
 | **Gold** | 14 | Quick, and hovers two blocks up. It ties itself to an ally with a cord of golden fire that heals, feeds, and protects from fire. With nobody to look after, it floats above its target and lashes down with up to four arms of the same fire. |
 | **Iron** | 30 | Breathes fire at anyone within 5 blocks, without ever stopping. Its rods lock into four crosses that it turns toward its attacker. Each takes one blow and is back after 5 seconds, or after 10 if you used an axe. |
-| **Dawnstone** | 26 | Raises a rod next to its head and fires a Blazing Ray with it. The rod then stays gray for 20 seconds. Now and then it backs off, spreads its rods, and calls down the largest fireball of a Cinder Staff. |
+| **Dawnstone** | 26 | Raises a rod next to its head and fires a Blazing Ray with it, which a shield stops. The rod then stays gray for 20 seconds. Now and then it backs off, spreads its rods, and calls down the largest fireball of a Cinder Staff. |
 | **Silver** | 20 | Nobody sees it before it attacks, except its owner, who sees it faintly. It fans out 3 to 5 spikes above its head and fires them one after the other. Each takes 10% of your maximum health, or 8 from bosses. Armor helps here too. |
 | **Copper** | 28 | Kicks with rods from all three rings in turn, twice a second and up to 6 blocks far. Hurt it, and it washes you away with the fluid in its heart. |
 | **Tin** | 22 | Spins four rods above its head and slings them, 3 damage each. With enough of them on the ground, it shrieks: you get Weakness for 8 seconds, and its rods come back twice as fast for 6. |
@@ -165,9 +167,33 @@ They never turn up in the wild, and metal blazes do not cool down outside the Ne
 | **Constantan** | 24 | Puts up walls of force around you, one every 2 seconds. Then they close in on you and bash you against the ground and the ceiling, 3 damage each time. |
 | **Invar** | 26 | Makes up to six forgelings, small cubes with one glowing eye that roll after it and shoot fire. In lava or molten metal it turns them into Flickers. |
 | **Mithril** | 24 | Sweeps around you in wide curves. The images it leaves behind turn into sparks that take away your good effects. Then it waits for your blow, runs you through, and lifts you up on its lance. |
-| **Uranium** | 28 | Flies at you while a green light grows inside it. Then a white beam does 20 damage at once and blinds you. Its rods fly off, and it takes 5 seconds to get them back. Badly hurt, it blows up. |
+| **Uranium** | 28 | Flies at you while a green light grows inside it. Then a white beam does up to 30 damage at once and blinds you. Its rods fly off, and it takes 5 seconds to get them back. Badly hurt, it blows up. |
 
-Wild gold and brass ones help the monsters around them, tamed ones help you and your pets.
+Wild gold and brass ones help the monsters around them, tamed ones help you and your pets. Gold ones look after you first, and after your pets once you are fine. They also slowly heal themselves.
+
+Only ordinary Flickers and those of dawnstone and zinc look for lava or molten metal to sit in. The others have no use for it.
+
+### Together
+
+Alloys get help from the metals that they are made of. They have to be on the same side: all of them wild, or all of them yours.
+
+**Constantan and nickel.** A nickel Flicker grabs one of the walls of a constantan blaze with a blue tether, and moves it to wherever you are trying to get out. It does not fight meanwhile. With four of them, running does not get you anywhere. A nickel blaze moves up to two walls and still has an arm left to fight. The walls that a constantan blaze hides behind stay where they are. A constantan Flicker only gets a short zap for its cube. Whatever they have touched turns blue and takes 10 more damage, once.
+
+- **Hit the nickel Flicker,** and it lets go and defends itself for the next 10 seconds.
+
+**Constantan and copper.** A copper Flicker lends up to four of its rods, a copper blaze up to eight. They float at the corners of a cube or a wall and point outward. Each takes one whole hit, no matter how hard, and then flies back to its owner. They also come back if their owner is more than 15 blocks away. A copper blaze cannot drink while it has lent any.
+
+**Electrum and gold.** The motes of a gold Flicker charge up one of electrum for 8 seconds, and the cord of a gold blaze does for as long as it lasts. Lightning runs along all of its rods then. The lightning of a Flicker and the fences of a blaze do twice the damage. Hit it with something magnetic, such as an iron sword, and you get a stroke of 4 damage yourself.
+
+**Electrum and silver.** One of silver looks for one of electrum and stays with it. Within 8 blocks a white tether runs between them. When the silver one is invisible, so is the other one, with its tether and its lightning. When the electrum one leaves in a flash, both of them are at the new place. That startles a silver Flicker so much that both vanish right away.
+
+**Iron and invar.** Iron ones fan the fire of an [invar blaze](#invar).
+
+### In trial chambers
+
+They can also turn up in trial spawners. That is off unless you turn on `flickersInTrialSpawners` in the [settings](#settings). A quarter of the trial spawners in trial chambers then spawns Flickers of one metal. With a bad omen they are blazes, and fewer of them. The rewards stay the same.
+
+Those that break blocks, take them away or set fire to them are left out: the Flickers of lead, dawnstone, nickel, invar and uranium, and the blazes of dawnstone, copper, nickel and uranium. You can change that with the tags `#the_brine:trial_flickers` and `#the_brine:trial_blazes`.
 
 ### Copper
 
@@ -175,7 +201,7 @@ Wild gold and brass ones help the monsters around them, tamed ones help you and 
 
 **It can dive.** Copper ones follow you under water, fight there, and give off bubbles instead of smoke. But the water turns them green, and the greener they are, the slower they get. After 5 minutes under water they fall to pieces, and an **Oxidized Copper Pile** is all that is left. The green burns off again in the air, in half that time, and much faster in lava or molten copper.
 
-**An axe brings it back.** Scrape the pile, and a Flicker gets up that is out and shivers, still yours and with its old name. A bucket of molten copper lights it. A bucket of lava does too, but makes an ordinary Flicker of it. You can also mine the pile and carry it somewhere else first.
+**An axe brings it back.** Scrape the pile, and a Flicker gets up that is out and shivers, still yours and with its old name. A bucket of molten copper or of lava lights it. You can also mine the pile and carry it somewhere else first.
 
 **It is a bodyguard.** A tame one stays close to you and goes for whatever enemy is closest to you, no matter whom you hit yourself. It goes up to 12 blocks away from you for that, and less far the more enemies there are.
 
@@ -205,7 +231,7 @@ A wild one still turns into a Flicker if you use a water bucket on it. Your own 
 
 **It is light.** Blows send it farther than others.
 
-**A tame blaze fetches things.** It sends up to four rods at a time for items within 12 blocks of it, and they carry them to you. They leave alone what you threw away yourself, and what does not fit into your inventory.
+**A tame blaze fetches things.** It sends up to four rods at a time for any items within 12 blocks of it, and they carry them to you. They leave alone what does not fit into your inventory.
 
 ### Zinc
 
@@ -279,7 +305,7 @@ Bosses, wardens, elder guardians, shulkers, and mobs that are too big for the ca
 
 **Nothing gets lost.** Things that are not blocks fall to the ground where they hit, so you can take the sword that was thrown at you, but the blaze may want it back. After the fight it puts blocks that it has not thrown back into their places. It leaves blocks alone that have something in them. With the game rule `mobGriefing` off it only has its arms.
 
-**Effects do nothing to either of them,** no matter whether they are good or bad. A shine runs over their body then, with a bright ping.
+**Effects do nothing to either of them,** no matter whether they are good or bad. A shine runs over their body then, with a bright ping, but only once every 4 seconds.
 
 ### Bronze
 
@@ -329,7 +355,9 @@ Bosses, wardens, elder guardians, shulkers, and mobs that are too big for the ca
 
 **A Flicker lives in a cube of force.** Friends walk right through it. For everyone else it is solid, and it takes their blows and shots. It breaks after 20 damage, but fire and lightning do nothing to it.
 
-**It pushes.** It only moves in straight lines and turns on the spot. When it squeezes its rods together, it is about to shoot toward you, and it picks a side from which there is a wall, a cliff or lava behind you. It pushes you right into the blocks, holds you there for up to 3 seconds, and backs off. The push itself does no damage.
+**It pushes.** It only moves along straight lines, like the bullet of a shulker: north, south, east, west, up or down, and turns on the spot. Steps and walls do not stop it, it just goes up. When it squeezes its rods together, it is about to shoot toward you, and it picks a side from which there is a wall, a cliff or lava behind you. It pushes you right into the blocks, holds you there for up to 3 seconds, and backs off. The push itself does no damage.
+
+**In the open it comes from above.** With nothing around to push you into, it rises above you and presses you straight down into the ground.
 
 **Break the cube,** and the Flicker drops to the ground for 2 seconds. Then it slowly rises, shakes its head, and squeezes until its fire is lit again. All of that takes 6 seconds, and then the cube is back.
 
@@ -347,6 +375,29 @@ Bosses, wardens, elder guardians, shulkers, and mobs that are too big for the ca
 
 **Runes curse enemies.** Whoever touches one that was not carved by a friend makes it glow and burst, and gets a random bad effect for 8 seconds. Runes of wild Flickers hit players, pets and golems. Those of your own hit monsters, and players that you may fight. Which effects there are is up to the tag `the_brine:rune_effects`.
 
+**Others charge its runes.** When Flickers and blazes of other metals come by a rune of their own side, each has its own way to fill it. The rune then glows in the color of their metal and does something else:
+
+| | A rune that it has charged |
+|---|---|
+| **Lead** | Makes you so heavy that you barely get off the ground, for 5 seconds. |
+| **Platinum** | A pillar of light burns whoever stands in it. |
+| **Gold** | Sends gold motes to up to five friends of whoever carved it. |
+| **Iron** | A burst of fire. |
+| **Dawnstone** | An explosion that breaks no blocks. |
+| **Silver** | A silver spike shoots up out of the ground and takes 20% of your maximum health, or 5 from bosses. |
+| **Copper** | Launches you straight up. |
+| **Tin** | A shriek. Everyone within 11 blocks gets Weakness for 10 seconds. |
+| **Zinc** | Swats you away. |
+| **Aluminum** | A whirlwind picks you up. |
+| **Electrum** | Lightning that jumps on to up to five others. |
+| **Nickel** | Pulls everyone within 7 blocks to it for 3.5 seconds. |
+| **Bronze** | A bell. Up to eight monsters within 28 blocks come for you, or the pets of whoever owns the rune. |
+| **Brass** | A whistle. Everyone within 9 blocks gets Wither for 7 seconds. |
+| **Constantan** | Walls of force shut you in for 5.5 seconds, unless you break one. |
+| **Invar** | Two curses at once. Only the blaze does that. |
+| **Mithril** | Takes away all of your good effects. |
+| **Uranium** | A flash that leaves you blind and deaf for a while. |
+
 **It copies others.** It walks up to a Flicker or blaze of another metal, looks it up and down, and holds one of its own rods in front of its eyes until that shakes and turns into the other metal. From then on it can do a weaker version of what that one does: one rod whirls instead of two, one barrel shoots, the wall of force is small and does not last. It learns each metal once, and has eight rods for that. Without anything to copy it spits sparks from close by, but would rather stay away.
 
 **A blaze makes forgelings.** With no lava around, it goes down, closes its rods to a cage, and heats that up for 10 seconds until there is a white-hot cube in it. A new forgeling has 6 health. It cools down within a minute, and then has 12. A blaze has up to six of them. They roll after it, swim in lava and molten metal, and nothing hot can hurt them.
@@ -358,6 +409,8 @@ Bosses, wardens, elder guardians, shulkers, and mobs that are too big for the ca
 **Nickel blazes** can lift forgelings of their own side as well, up to three that the invar blaze does not need.
 
 **It makes Flickers.** Near lava or molten metal, it sends a forgeling into the pool, hovers above it, and pulls eight molten bars out with its rods. The forgeling sinks, and rises again as the Flicker of that metal, or as a plain one from lava. It belongs to whoever owns the blaze. Hit the blaze before that, and the bars fall, and the forgeling comes for you. With four Flickers around a pool, it stops.
+
+**It forges weapons for nickel blazes.** With a nickel blaze of its own side and lava or molten metal nearby, it slowly pulls a sword or an axe out of the pool, all of metal, and the nickel blaze takes it. In a pool of molten metal it is of that metal, in lava of any. There is one of each kind for all 18 metals, as good as iron and twice as durable. A nickel blaze keeps up to four of them, throws them at you, and drops them when it dies. There is no recipe for them.
 
 ### Mithril
 
@@ -385,7 +438,7 @@ Bosses, wardens, elder guardians, shulkers, and mobs that are too big for the ca
 - Without Alex's Caves there is a chance of 35% to be poisoned for 5 seconds.
 - **The less health it has left, the faster it taps.** Its beat speeds up with every bit of damage, up to 1.6 times. On top of that, two more rods join in for every quarter of its health that is gone, each pair to a beat of its own. When all eight tap, they hang below its head in a row. In all, one that is almost dead sends out about seven times as many waves as an unhurt one.
 
-**A blaze looms.** It rises two blocks into the air and comes for you while the light in it grows for 2.5 seconds. From up to 13 blocks away it fires a white beam, a narrow cone that is almost as wide as you where it hits. It does 20 magic damage and turns your screen white. Whoever dies from that is gone in a puff of black smoke, and a stain on the ground is all that is left. Break the stain for a piece of coal.
+**A blaze looms.** It rises two blocks into the air and comes for you while the light in it grows for 2.5 seconds. From up to 13 blocks away it fires a white beam, a narrow cone that is almost as wide as you where it hits. It does 30 damage, less with armor, and turns your screen white. Whoever dies from that is gone in a puff of black smoke, and a stain on the ground is all that is left. Break the stain for a piece of coal.
 
 - **A shield stops the beam**, and breaks for good. You cannot raise another one for 5 seconds.
 - **Then it is your turn.** The beam throws all of its rods away. They come back in painful little jerks, and it can do nothing until it has them all.
@@ -416,6 +469,10 @@ In `config/the_brine-common.toml`, or in the game under Mods:
 | `sparklingRarity` | 2500 | Every fire has a chance of one in this many, about every 2 seconds, that a sparkling jumps out of it. With 2500, that is one in 80 minutes for a single fire that keeps burning, and none within 24 blocks of another one. |
 | `scorchlingRarity` | 1000 | The same as for Brines, for scorchlings underground. With 1000, one spawns within 48 blocks of a player deep down about every 8 minutes. |
 | `guardingChance` | 0.15 | The chance that a newly generated ocean ruin has a guard. |
+| `flickersInTrialSpawners` | false | Whether metal Flickers and blazes turn up in [trial spawners](#in-trial-chambers). |
+| `trialSpawnerChance` | 0.25 | The share of trial spawners that does that. |
+| `trialFlickers` | 5 | How many Flickers one player has to beat there. Every other player adds 2. |
+| `trialBlazes` | 2 | The same for blazes with a bad omen. Every other player adds 1. |
 
 With a data pack you can change these tags:
 
@@ -425,6 +482,7 @@ With a data pack you can change these tags:
 - `#the_brine:guarded_ruins` (structures): what Brines guard.
 - `#the_brine:ocean_monuments` (structures): where a Brine keeps helping you. Monuments from YUNG's Better Ocean Monuments are included.
 - `#the_brine:magnetic_items` and `#the_brine:magnetic_blocks`: what nickel blazes pull to themselves. These are the lists of Alex's Caves, and whatever is added to the ones of that mod, `#alexscaves:ferromagnetic_items` and `#alexscaves:ferromagnetic_blocks`, counts as well.
+- `#the_brine:trial_flickers` and `#the_brine:trial_blazes` (entity types): who turns up in trial spawners.
 - `#the_brine:cannot_be_commanded` (entity types): who does not listen to bronze and brass blazes. Bosses are in it, and Wardens and Elder Guardians.
 - `#the_brine:not_afraid_of_radiation` and `#the_brine:immune_to_radiation` (entity types): who does not run from uranium ones, and whom their waves do not hurt. The mobs in `#alexscaves:resists_radiation` are in both.
 - `#the_brine:keeps_radiation_out` (items): armor against those waves. Each piece keeps off a quarter.

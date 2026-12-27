@@ -31,7 +31,7 @@ import java.util.Set;
  */
 public class NickelRod extends Entity {
     public enum State {
-        REACHING, WINDING, STRIKING, RETURNING
+        REACHING, WINDING, STRIKING, RETURNING, GRIPPING
     }
 
     private static final EntityDataAccessor<Byte> STATE = SynchedEntityData.defineId(NickelRod.class, EntityDataSerializers.BYTE);
@@ -49,11 +49,17 @@ public class NickelRod extends Entity {
     private static final double DRAWN = 0.8, BEYOND = 1.5;
     /** Ticks behind a wall after which it gives up, and after which it is back in any case. */
     private static final int CUT_OFF = 14, LATE = 60;
+    /** For how long it has to hold on to a field of force before that has got its share, how far away from its middle, and from how far away its owner can do that. */
+    private static final int ZAP = 14;
+    private static final double OFF = 0.3, REACH = 27;
     private Vec3 goal = Vec3.ZERO, direction = new Vec3(0, -1, 0);
     @Nullable
     private LivingEntity target;
     private double left;
-    private int stage, hidden;
+    private int stage, hidden, gripped;
+    /** The one that it goes to, or holds on to. */
+    @Nullable
+    private ForceField field;
     private final Set<Entity> struck = new HashSet<>();
     // Clients
     private Vec3 pointing = new Vec3(0, 1, 0), pointingO = this.pointing;
@@ -142,6 +148,27 @@ public class NickelRod extends Entity {
         this.playSound(Content.NICKEL_WIND.get(), 0.7F, 0.95F + this.random.nextFloat() * 0.1F);
     }
 
+    /** Goes to a field of force instead, and holds on to that. */
+    void grip(ForceField field) {
+        this.field = field;
+        this.gripped = 0;
+        this.noPhysics = true;
+        this.setState(State.GRIPPING);
+    }
+
+    boolean isBoundFor(ForceField field) {
+        return !this.isRemoved() && this.field == field && this.state() == State.GRIPPING;
+    }
+
+    @Nullable
+    ForceField field() {
+        return this.field;
+    }
+
+    boolean isAttached() {
+        return this.gripped > 0;
+    }
+
     void comeHome() {
         if (this.state() == State.RETURNING) return;
         this.setState(State.RETURNING);
@@ -165,6 +192,10 @@ public class NickelRod extends Entity {
         }
         if (this.state() == State.RETURNING) {
             this.goHome(master);
+            return;
+        }
+        if (this.state() == State.GRIPPING) {
+            this.hold(level, master);
             return;
         }
         if (this.target == null || !this.target.isAlive()) {
@@ -200,6 +231,37 @@ public class NickelRod extends Entity {
             }
             default -> this.pierce(level, master);
         }
+    }
+
+    /** Goes to the outside of the field, and then it is there wherever that goes. */
+    private void hold(ServerLevel level, Arms master) {
+        Vec3 from = Combat.center(master.mob());
+        this.hidden = Combat.isClear(this, from, this.center()) ? 0 : this.hidden + 1;
+        if (this.field == null || !this.field.stands() || this.hidden > CUT_OFF || this.field.position().distanceToSqr(from) > REACH * REACH) {
+            this.comeHome();
+            return;
+        }
+        Vec3 off = from.subtract(this.field.position()).normalize(), to = this.field.isBubble() ? this.field.nearest(from).add(off.scale(OFF)) : this.field.position().add(off.scale(OFF));
+        Vec3 way = to.subtract(this.center());
+        if (this.gripped == 0) {
+            double pace = Math.min(0.5 + this.stage * 0.15, STRIKE);
+            this.point(way);
+            if (way.length() > pace) {
+                this.setDeltaMovement(way.normalize().scale(pace));
+                this.setPos(this.position().add(this.getDeltaMovement()));
+                return;
+            }
+            this.playSound(Content.NICKEL_CLANG.get(), 0.7F, 1.5F);
+            if (this.field.master() instanceof ConstantanBlaze blaze) blaze.lend(this.field);
+        }
+        this.gripped++;
+        this.setDeltaMovement(way);
+        this.setPos(this.position().add(way));
+        this.point(off.reverse());
+        if (this.gripped != ZAP) return;
+        this.field.charge(level);
+        // It has got its own place. Nobody can move that.
+        if (this.field.isBubble()) this.comeHome();
     }
 
     /** Darts through everyone in its way. */
@@ -279,7 +341,7 @@ public class NickelRod extends Entity {
             this.setState(State.REACHING);
             master.struck(this);
         }
-        master.strain(attacker, amount);
+        master.strain(this, attacker, amount);
         return true;
     }
 

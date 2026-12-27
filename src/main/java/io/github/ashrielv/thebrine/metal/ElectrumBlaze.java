@@ -4,6 +4,9 @@ import io.github.ashrielv.thebrine.Content;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.DamageTypeTags;
@@ -30,7 +33,9 @@ import java.util.UUID;
  * through whoever is in the middle. When nobody bothers it, it quietly sticks another one somewhere far off. What would kill it only drives it
  * there, for as long as that rod is not broken.
  */
-public class ElectrumBlaze extends MetalBlaze {
+public class ElectrumBlaze extends MetalBlaze implements ElectrumMob {
+    private static final EntityDataAccessor<Boolean> SURGE = SynchedEntityData.defineId(ElectrumBlaze.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> VEILED = SynchedEntityData.defineId(ElectrumBlaze.class, EntityDataSerializers.BOOLEAN);
     /** Ticks until it is up where it can see everything, ticks for each shot, for the charge, and between the rods as they come back. */
     public static final int RISE = 14, SHOT = 6, CHARGE = 30, YANK = 2;
     /** In which order it uses its rods. The lowest go first. */
@@ -47,6 +52,8 @@ public class ElectrumBlaze extends MetalBlaze {
     private record Refuge(UUID rod, int slot, Vec3 at) {
     }
 
+    private final Surge surge = new Surge(this, SURGE);
+    private final Cloak cloak = new Cloak(this, VEILED);
     private final List<ElectrumRod> out = new ArrayList<>();
     private Snare snare = new Snare(List.of(), false);
     private double altitude;
@@ -59,6 +66,37 @@ public class ElectrumBlaze extends MetalBlaze {
 
     public ElectrumBlaze(EntityType<? extends ElectrumBlaze> type, Level level) {
         super(type, level, Metal.ELECTRUM);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(SURGE, false);
+        builder.define(VEILED, false);
+    }
+
+    @Override
+    public Surge surge() {
+        return this.surge;
+    }
+
+    @Override
+    public Cloak cloak() {
+        return this.cloak;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        this.surge.tick();
+        this.cloak.tick();
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean hurt = super.hurt(source, amount);
+        if (hurt) this.surge.strikeBack(source);
+        return hurt;
     }
 
     /** The rod that it shoots after so many others, or -1 if it has not that many left. */
@@ -303,10 +341,13 @@ public class ElectrumBlaze extends MetalBlaze {
             }
             if (ticks < Arc.VANISH) return;
             Vec3 middle = Combat.center(this);
-            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, middle.x, middle.y, middle.z, 24, 0.2, 0.4, 0.2, 0.4);
-            level.sendParticles(Glint.flame(Metal.ELECTRUM, 1), middle.x, middle.y, middle.z, 16, 0.2, 0.4, 0.2, 0.05);
+            if (!this.cloak.isVeiled()) {
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, middle.x, middle.y, middle.z, 24, 0.2, 0.4, 0.2, 0.4);
+                level.sendParticles(Glint.flame(Metal.ELECTRUM, 1), middle.x, middle.y, middle.z, 16, 0.2, 0.4, 0.2, 0.05);
+            }
             Vec3 at = this.refuge.at;
             ElectrumRod rod = this.hidden(level);
+            this.cloak.jump(at);
             this.teleportTo(at.x, at.y, at.z);
             this.low = LIE_LOW;
             this.hideRest = ESCAPED_REST;
@@ -324,7 +365,9 @@ public class ElectrumBlaze extends MetalBlaze {
             if (this.refuge != null) {
                 this.dropRods();
                 this.moves.start(Move.BLINK);
-                Arc.strike(level, Combat.center(this), this.refuge.at.add(0, this.getBbHeight() / 2, 0), Arc.VANISH, 2, 9);
+                this.cloak.beginJump();
+                // Nothing tells where it goes if nobody can see it.
+                if (!this.cloak.isVeiled()) Arc.strike(level, Combat.center(this), this.refuge.at.add(0, this.getBbHeight() / 2, 0), Arc.VANISH, 2, 9);
                 this.playSound(Content.ELECTRUM_BLINK.get(), 1.6F, 1);
             }
         }

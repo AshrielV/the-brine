@@ -7,6 +7,7 @@ import io.github.ashrielv.thebrine.metal.InvarFlicker;
 import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.metal.BronzeBlaze;
 import io.github.ashrielv.thebrine.metal.BronzeFlicker;
+import io.github.ashrielv.thebrine.metal.CopperMob;
 import io.github.ashrielv.thebrine.metal.ElectrumBlaze;
 import io.github.ashrielv.thebrine.metal.MetalMob;
 import io.github.ashrielv.thebrine.metal.NickelMob;
@@ -88,6 +89,7 @@ class MetalModel<T extends LivingEntity & MetalMob> extends EntityModel<T> {
         if (mob instanceof ZincFlicker zinc) ZincMotions.finish(zinc, moment);
         if (mob instanceof ElectrumBlaze electrum) ElectrumMotions.finish(electrum, moment);
         if (mob instanceof NickelMob nickel) NickelMotions.finish(nickel.arms(), moment);
+        if (mob instanceof CopperMob copper) CopperMotions.finish(copper.loans(), moment);
         if (mob instanceof BronzeFlicker bronze) BronzeMotions.finish(bronze, moment);
         if (mob instanceof BronzeBlaze bronze) BronzeMotions.finish(bronze, moment);
         if (mob instanceof Flicker) InvarMotions.forged(mob, moment);

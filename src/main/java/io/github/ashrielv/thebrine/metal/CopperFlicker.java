@@ -30,6 +30,7 @@ import org.jetbrains.annotations.Nullable;
 public class CopperFlicker extends MetalFlicker implements CopperMob {
     private static final EntityDataAccessor<Integer> OXIDATION = SynchedEntityData.defineId(CopperFlicker.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> KICKED = SynchedEntityData.defineId(CopperFlicker.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Integer> LENT = SynchedEntityData.defineId(CopperFlicker.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> SCARED = SynchedEntityData.defineId(CopperFlicker.class, EntityDataSerializers.BOOLEAN);
     /** Ticks until the rod hits, and until it is back. */
     public static final int HIT = 11, END = 26;
@@ -38,6 +39,7 @@ public class CopperFlicker extends MetalFlicker implements CopperMob {
     private static final int REST = 26;
 
     private final Patina patina = new Patina(this, this.moves, OXIDATION);
+    private final Loans loans = new Loans(this, LENT, () -> this.isAlive() && !this.isDoused() && !this.isTooBusyToFight(), 1, 3, 5, 7);
 
     public CopperFlicker(EntityType<? extends CopperFlicker> type, Level level) {
         super(type, level, Metal.COPPER);
@@ -51,6 +53,7 @@ public class CopperFlicker extends MetalFlicker implements CopperMob {
         builder.define(OXIDATION, 0);
         builder.define(KICKED, (float) REACH);
         builder.define(SCARED, false);
+        builder.define(LENT, 0);
     }
 
     @Override
@@ -116,6 +119,11 @@ public class CopperFlicker extends MetalFlicker implements CopperMob {
         return this.entityData.get(KICKED);
     }
 
+    @Override
+    public Loans loans() {
+        return this.loans;
+    }
+
     // Brines
 
     /** Whether there is a Brine around. Its rods huddle together then. */
@@ -144,6 +152,7 @@ public class CopperFlicker extends MetalFlicker implements CopperMob {
             this.entityData.set(SCARED, !this.isStiff() && !level.getEntitiesOfClass(Brine.class, this.getBoundingBox().inflate(FEAR), brine -> brine.isAlive() && this.hasLineOfSight(brine)).isEmpty());
         }
         this.patina.tick(level, this.isBathing(), !this.isDoused());
+        if (!this.isRemoved()) this.loans.tick(level);
     }
 
     @Override

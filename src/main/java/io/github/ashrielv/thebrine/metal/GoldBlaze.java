@@ -103,7 +103,9 @@ public class GoldBlaze extends MetalBlaze {
 
     @Override
     protected void serverTick(ServerLevel level) {
-        if (this.tickCount % 10 == 0 || this.companion != null && !Allies.isFriend(this, this.companion)) this.companion = Allies.companion(this, SEARCH);
+        if (this.tickCount % Allies.REGENERATION == 0) this.heal(1);
+        // One that has to stay only cares for those who are close enough.
+        if (this.tickCount % 10 == 0 || this.companion != null && !Allies.isFriend(this, this.companion)) this.companion = Allies.companion(this, Bond.stays(this) ? TETHER : SEARCH);
         LivingEntity friend = this.companion;
         if (friend != null) {
             boolean near = this.distanceTo(friend) < TETHER && this.hasLineOfSight(friend);
@@ -116,6 +118,7 @@ public class GoldBlaze extends MetalBlaze {
 
     private void nourish(LivingEntity friend) {
         if (friend.isOnFire()) friend.clearFire();
+        Surge.give(friend, Surge.TIED);
         if (this.tickCount % 20 == 0 && !(friend instanceof NickelMob)) friend.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 60, 0, true, false, true), this);
         if (this.tickCount % 8 != 0) return;
         if (friend.getHealth() < friend.getMaxHealth()) friend.heal(1);
@@ -147,16 +150,25 @@ public class GoldBlaze extends MetalBlaze {
         }
         this.watch(target);
         Vec3 way = target.position().subtract(this.position()).multiply(1, 0, 1);
-        this.hover().setAltitude(target.getY() + target.getBbHeight() + 1.7);
-        if (way.length() > 8 || !sees) {
-            Footwork.approach(this, target, 1.2);
-            this.setArms(Math.min(this.armCount(), 1));
-            return;
+        if (Bond.stays(this)) {
+            Vec3 home = Bond.of(this).post().getBottomCenter().subtract(this.position()).multiply(1, 0, 1);
+            this.glide(home.normalize(), Math.min(home.length() * 0.6, 1));
+            if (way.length() > STRIKE || !sees) {
+                this.setArms(Math.min(this.armCount(), 1));
+                return;
+            }
+        } else {
+            this.hover().setAltitude(target.getY() + target.getBbHeight() + 1.7);
+            if (way.length() > 8 || !sees) {
+                Footwork.approach(this, target, 1.2);
+                this.setArms(Math.min(this.armCount(), 1));
+                return;
+            }
+            // Wobbles about above the target instead of sitting still.
+            double angle = this.tickCount * 0.07;
+            way = way.add(Math.cos(angle) * 0.9, 0, Math.sin(angle * 1.3) * 0.9);
+            this.glide(way.normalize(), Math.min(way.length() * 0.6, 1.3));
         }
-        // Wobbles about above the target instead of sitting still.
-        double angle = this.tickCount * 0.07;
-        way = way.add(Math.cos(angle) * 0.9, 0, Math.sin(angle * 1.3) * 0.9);
-        this.glide(way.normalize(), Math.min(way.length() * 0.6, 1.3));
         this.entityData.set(OTHER, target.getId());
         this.fightTicks++;
         if (this.fightTicks % GROW == 1 && this.armCount() < MAX_ARMS) {
@@ -170,6 +182,12 @@ public class GoldBlaze extends MetalBlaze {
             this.entityData.set(ARMS, this.entityData.get(ARMS) + 8);
             this.playSound(Content.GOLD_LASH.get(), 0.9F, 0.9F + this.random.nextFloat() * 0.3F);
         } else this.nextStrike = 4;
+    }
+
+    /** With a friend to look after it does not go anywhere, and without one it strikes whoever comes close. */
+    @Override
+    public boolean keepsPost() {
+        return this.companion != null;
     }
 
     private boolean canReach(LivingEntity target) {

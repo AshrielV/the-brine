@@ -7,7 +7,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -29,6 +33,8 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.AABB;
@@ -45,6 +51,7 @@ import java.util.UUID;
 /**
  * What an invar Flicker has carved into a block with its ray: one sign in the middle of the face, half as wide as that. It can be broken, but
  * nobody ever gets hold of one. Whoever touches it without being a friend of the one that carved it has something coming, see {@link RuneBurst}.
+ * Somebody of another metal may have put some of their power into it. Then it glows, and something else happens, see {@link RunePower}.
  */
 public class InvarRune extends BaseEntityBlock {
     public static final MapCodec<InvarRune> CODEC = simpleCodec(InvarRune::new);
@@ -53,6 +60,8 @@ public class InvarRune extends BaseEntityBlock {
     public static final int SIGNS = 16;
     /** Which of all the signs it is. */
     public static final IntegerProperty SIGN = IntegerProperty.create("sign", 0, SIGNS - 1);
+    /** Whether there is power in it. */
+    public static final BooleanProperty LIT = BlockStateProperties.LIT;
     /** All signs. The textures are made from these, see art/metal_textures.py. */
     private static final String[] SHAPES = {
             ".######. ......#. ...#..#. ......#. ..##..#. .#....#. .#....#. ..####..",
@@ -84,7 +93,7 @@ public class InvarRune extends BaseEntityBlock {
 
     public InvarRune(Properties properties) {
         super(properties);
-        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.UP).setValue(SIGN, 0));
+        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.UP).setValue(SIGN, 0).setValue(LIT, false));
     }
 
     /** From one dot to the closest one that is left. */
@@ -163,15 +172,30 @@ public class InvarRune extends BaseEntityBlock {
         return true;
     }
 
+    /** Puts the power of this metal into the sign there. */
+    static void attune(ServerLevel level, BlockPos pos, Metal metal) {
+        BlockState state = level.getBlockState(pos);
+        if (!state.is(Content.INVAR_RUNE.get()) || !(level.getBlockEntity(pos) instanceof Origin origin)) return;
+        origin.metal = metal;
+        origin.setChanged();
+        level.setBlock(pos, state.setValue(LIT, true), Block.UPDATE_ALL);
+        level.sendBlockUpdated(pos, state, state.setValue(LIT, true), Block.UPDATE_ALL);
+        Direction face = state.getValue(FACING);
+        Vec3 at = Vec3.atLowerCornerOf(pos).add(middle(face)).add(Vec3.atLowerCornerOf(face.getNormal()).scale(0.1));
+        level.sendParticles(Glint.glow(metal, 0.8F), at.x, at.y, at.z, 12, 0.12, 0.12, 0.12, 0.05);
+        level.playSound(null, at.x, at.y, at.z, Content.INVAR_ETCHED.get(), SoundSource.NEUTRAL, 0.8F, 1.2F);
+    }
+
     // Touching
 
     @Override
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
         if (!(level instanceof ServerLevel server) || !(entity instanceof LivingEntity victim) || !victim.isAlive() || victim.isSpectator()) return;
-        UUID owner = level.getBlockEntity(pos) instanceof Origin origin ? origin.owner : null;
+        Origin origin = level.getBlockEntity(pos) instanceof Origin here ? here : null;
+        UUID owner = origin == null ? null : origin.owner;
         Direction face = state.getValue(FACING);
         if (!victim.getBoundingBox().inflate(0.03).move(-pos.getX(), -pos.getY(), -pos.getZ()).intersects(plate(face))) return;
-        RuneBurst burst = new RuneBurst(server, pos, face, state.getValue(SIGN), victim, owner);
+        RuneBurst burst = new RuneBurst(server, pos, face, state.getValue(SIGN), origin == null ? null : origin.metal, victim, owner);
         // One after the other, so that nobody gets several at once.
         if (!isEnemy(burst, owner, victim) || RuneBurst.isPending(server, victim)) return;
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
@@ -179,7 +203,7 @@ public class InvarRune extends BaseEntityBlock {
     }
 
     /** Whom the signs are meant for. They leave animals and the like alone, which only pass by. */
-    private static boolean isEnemy(RuneBurst burst, @Nullable UUID owner, LivingEntity other) {
+    static boolean isEnemy(RuneBurst burst, @Nullable UUID owner, LivingEntity other) {
         if (other instanceof Player player && player.isSpectator()) return false;
         if (owner == null) return !(other instanceof Enemy) && (other instanceof Player || other instanceof AbstractGolem) || Bond.of(other) != null || other instanceof OwnableEntity pet && pet.getOwnerUUID() != null;
         if (Bond.protects(burst, other)) return false;
@@ -195,7 +219,7 @@ public class InvarRune extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, SIGN);
+        builder.add(FACING, SIGN, LIT);
     }
 
     @Override
@@ -233,25 +257,66 @@ public class InvarRune extends BaseEntityBlock {
         return new Origin(pos, state);
     }
 
-    /** Remembers whose Flicker carved it. */
+    /** Remembers whose Flicker carved it, and whose power is in it. */
     public static final class Origin extends BlockEntity {
         @Nullable
         private UUID owner;
+        @Nullable
+        private Metal metal;
+        /** Who is about to put something into it, and until when that keeps others away. */
+        private int claimedBy = -1;
+        private long claimedUntil;
 
         public Origin(BlockPos pos, BlockState state) {
             super(Content.INVAR_RUNE_ENTITY.get(), pos, state);
+        }
+
+        @Nullable
+        UUID owner() {
+            return this.owner;
+        }
+
+        /** Whose power is in it, or null if it is a plain one. */
+        @Nullable
+        public Metal metal() {
+            return this.metal;
+        }
+
+        void claim(Entity by) {
+            this.claimedBy = by.getId();
+            this.claimedUntil = by.level().getGameTime() + 30;
+        }
+
+        /** Whether somebody else is at it. */
+        boolean isClaimed(Entity than) {
+            return this.claimedBy != than.getId() && than.level().getGameTime() < this.claimedUntil;
+        }
+
+        @Override
+        public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+            CompoundTag tag = new CompoundTag();
+            if (this.metal != null) tag.putString("Metal", this.metal.getSerializedName());
+            return tag;
+        }
+
+        @Override
+        public Packet<ClientGamePacketListener> getUpdatePacket() {
+            return ClientboundBlockEntityDataPacket.create(this);
         }
 
         @Override
         protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
             super.saveAdditional(tag, registries);
             if (this.owner != null) tag.putUUID("Owner", this.owner);
+            if (this.metal != null) tag.putString("Metal", this.metal.getSerializedName());
         }
 
         @Override
         protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
             super.loadAdditional(tag, registries);
             this.owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
+            this.metal = null;
+            for (Metal metal : Metal.values()) if (metal.getSerializedName().equals(tag.getString("Metal"))) this.metal = metal;
         }
     }
 }

@@ -13,7 +13,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
 
-/** A Flicker that has bathed in a molten metal. It lives like any other, but fights in its own way. */
+/** A Flicker that has bathed in a molten metal. It fights in its own way, and most of them no longer care for pools. */
 public abstract class MetalFlicker extends Flicker implements MetalMob {
     private static final EntityDataAccessor<Integer> MOVE = SynchedEntityData.defineId(MetalFlicker.class, EntityDataSerializers.INT);
     /** Told to clients when it should flinch from what it just did. */
@@ -42,6 +42,12 @@ public abstract class MetalFlicker extends Flicker implements MetalMob {
     public void onSyncedDataUpdated(EntityDataAccessor<?> data) {
         super.onSyncedDataUpdated(data);
         if (MOVE.equals(data)) this.moves.check();
+    }
+
+    @Override
+    protected void registerGoals() {
+        super.registerGoals();
+        this.goalSelector.addGoal(0, new AttuneGoal<>(this));
     }
 
     @Override
@@ -120,7 +126,7 @@ public abstract class MetalFlicker extends Flicker implements MetalMob {
         if (!this.isAlive()) return;
         if (this.level() instanceof ServerLevel level) {
             this.rest--;
-            if (!this.moves.idle()) this.perform(level, this.moves.current(), this.moves.ticks());
+            if (!this.moves.idle() && !this.moves.is(Move.ATTUNE)) this.perform(level, this.moves.current(), this.moves.ticks());
         } else {
             this.jolt.tick(0);
             this.show();

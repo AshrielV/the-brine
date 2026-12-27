@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.player.Player;
@@ -248,6 +249,8 @@ public final class Shots {
         this.planBrass(has);
         this.planConstantan(has);
         this.planInvar(has);
+        this.planSigns(has);
+        this.planAlloys(has);
         this.planMithril(has);
         this.planUranium(has);
         this.planKindles(has);
@@ -828,6 +831,140 @@ public final class Shots {
                 });
             }
             this.add(null, 5, floor);
+        }
+    }
+
+    /** Later additions to the invar ones: a weapon for a nickel blaze, and signs that others have put something into. */
+    private void planSigns(java.util.function.Predicate<String> has) {
+        var invar = io.github.ashrielv.thebrine.metal.Metal.INVAR;
+        String clean = "fill -16 63 -16 16 80 16 air replace smooth_stone", floor = "fill -16 58 -16 16 62 16 smooth_stone";
+        for (String name : List.of("smith_sword", "smith_axe", "smith_near")) if (has.test(name)) {
+            boolean near = name.endsWith("near");
+            this.wipe();
+            this.add(null, 5, clean, floor, "time set 6000", near ? "tp @s 0.5 63.6 -3 0 10" : "tp @s 0.5 65 -5 0 14");
+            this.add(null, 5, "fill -1 61 -1 2 62 2 lava");
+            this.add(null, 8, "summon the_brine:invar_blaze 0.5 64 3.5 {Rotation:[180f,0f],PersistenceRequired:1b}", "summon the_brine:nickel_blaze 4.5 63 2.5 {Rotation:[90f,0f],PersistenceRequired:1b,attributes:[{id:\"minecraft:generic.movement_speed\",base:0}]}");
+            for (int i = 0; i < 110; i++) {
+                int shot = i;
+                this.add("%s_%03d".formatted(name, i), 3, level -> {
+                    var smith = (io.github.ashrielv.thebrine.metal.InvarBlaze) metalMob(level, invar, true);
+                    if (shot < 5) InvarTests.set(smith, "smithRest", 0);
+                    InvarTests.set(smith, "broodRest", 99);
+                    // Always the same ones, so that one can compare.
+                    if (!smith.workpiece().isEmpty()) InvarTests.call(smith, "setWorkpiece", io.github.ashrielv.thebrine.metal.ForgedArms.of(near ? io.github.ashrielv.thebrine.metal.Metal.MITHRIL : io.github.ashrielv.thebrine.metal.Metal.DAWNSTONE).get(name.endsWith("axe") ? 1 : 0).getDefaultInstance());
+                });
+            }
+            this.add(null, 5, floor);
+        }
+        if (has.test("smith_arms")) {
+            this.wipe();
+            this.add(null, 5, clean, floor, "time set 6000", "tp @s 0.5 65 -4.4 0 14");
+            for (int part = 0; part < 2; part++) {
+                int half = part;
+                this.add("smith_arms_" + part, 10, level -> {
+                    level.getEntities(EntityType.ITEM_DISPLAY, entity -> true).forEach(net.minecraft.world.entity.Entity::discard);
+                    for (int i = 0; i < 18; i++) {
+                        ItemStack stack = io.github.ashrielv.thebrine.metal.ForgedArms.of(io.github.ashrielv.thebrine.metal.Metal.values()[i]).get(half).getDefaultInstance();
+                        level.getServer().getCommands().performPrefixedCommand(level.getServer().createCommandSourceStack().withSuppressedOutput(), "summon item_display %s %s 1.5 {item:{id:\"%s\",count:1},Rotation:[180f,0f],brightness:{sky:15,block:15}}"
+                                .formatted(4.5 - i % 9, 65.4 - i / 9 * 1.2, net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem())));
+                    }
+                });
+            }
+        }
+        // One of each kind next to its sign, and what the sign does.
+        for (var metal : io.github.ashrielv.thebrine.metal.Metal.values()) for (boolean blaze : new boolean[]{false, true}) {
+            String name = "attune_" + metal.getSerializedName() + (blaze ? "_blaze" : "_flicker");
+            if (!has.test(name) && !has.test(blaze ? "attune_blazes" : "attune_flickers") || metal == invar && !blaze) continue;
+            this.wipe();
+            this.add(null, 5, clean, floor, "time set 6000", blaze ? "tp @s 2.6 63.9 -2.6 45 6" : "tp @s 2.1 63.6 -2.1 45 14");
+            this.add(null, 1, level -> InvarTests.call(io.github.ashrielv.thebrine.metal.InvarRune.class, "carve", level, new BlockPos(0, 63, -2), net.minecraft.core.Direction.UP, 3, null));
+            this.add(null, 12, "summon the_brine:%s_%s 0.5 63 0.5 {Rotation:[180f,0f],PersistenceRequired:1b,attributes:[{id:\"minecraft:generic.movement_speed\",base:0}]}".formatted(metal.getSerializedName(), blaze ? "blaze" : "flicker"));
+            for (int i = 0; i < 26; i++) this.add("%s_%03d".formatted(name, i), 2, level -> {
+                for (var wrapped : metalMob(level, metal, blaze).goalSelector.getAvailableGoals()) if (wrapped.getGoal().getClass().getSimpleName().equals("AttuneGoal")) InvarTests.set(wrapped.getGoal(), "wait", 0);
+            });
+        }
+        if (has.test("signs_all")) for (String time : List.of("6000", "18000")) {
+            this.wipe();
+            this.add(null, 5, clean, floor, "time set " + time, "tp @s 0.5 66.6 -2.4 0 48");
+            this.add("signs_all_" + time, 20, level -> {
+                for (int i = 0; i < 18; i++) {
+                    BlockPos pos = new BlockPos(4 - i % 9, 63, 2 - i / 9 * 2);
+                    InvarTests.call(io.github.ashrielv.thebrine.metal.InvarRune.class, "carve", level, pos, net.minecraft.core.Direction.UP, i % 16, null);
+                    InvarTests.call(io.github.ashrielv.thebrine.metal.InvarRune.class, "attune", level, pos, io.github.ashrielv.thebrine.metal.Metal.values()[i]);
+                }
+            });
+            this.add(null, 2, "time set 6000");
+        }
+        for (var metal : io.github.ashrielv.thebrine.metal.Metal.values()) {
+            String name = "sign_" + metal.getSerializedName();
+            if (!has.test(name) && !has.test("sign_each")) continue;
+            this.wipe();
+            this.add(null, 5, clean, floor, "time set 6000", metal == io.github.ashrielv.thebrine.metal.Metal.PLATINUM || metal == io.github.ashrielv.thebrine.metal.Metal.COPPER ? "tp @s 0.5 66 -7 0 5" : "tp @s 0.5 64.4 -4 0 14");
+            this.add(null, 3, level -> {
+                InvarTests.call(io.github.ashrielv.thebrine.metal.InvarRune.class, "carve", level, new BlockPos(0, 63, 0), net.minecraft.core.Direction.UP, 3, java.util.UUID.randomUUID());
+                InvarTests.call(io.github.ashrielv.thebrine.metal.InvarRune.class, "attune", level, new BlockPos(0, 63, 0), metal);
+            });
+            this.add(null, 1, "summon husk 0.5 63 0.5 {Silent:1b,PersistenceRequired:1b,Rotation:[180f,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900},{id:\"minecraft:generic.movement_speed\",base:0}]}");
+            for (int i = 0; i < 36; i++) this.add("%s_%03d".formatted(name, i), i < 24 ? 1 : 2);
+        }
+    }
+
+    private static void bind(ServerLevel level, net.minecraft.world.entity.LivingEntity target) {
+        for (net.minecraft.world.entity.Entity entity : level.getAllEntities()) if (entity instanceof net.minecraft.world.entity.Mob mob && mob instanceof io.github.ashrielv.thebrine.metal.MetalMob && target != null) {
+            if (io.github.ashrielv.thebrine.pet.Bond.of(mob) == null) AlloyTests.own(level.players().getFirst(), mob);
+            mob.setTarget(target);
+        }
+    }
+
+    /** What alloys and the metals they are made of do for each other. */
+    private void planAlloys(java.util.function.Predicate<String> has) {
+        var nickel = io.github.ashrielv.thebrine.metal.Metal.NICKEL;
+        var constantan = io.github.ashrielv.thebrine.metal.Metal.CONSTANTAN;
+        var electrum = io.github.ashrielv.thebrine.metal.Metal.ELECTRUM;
+        var silver = io.github.ashrielv.thebrine.metal.Metal.SILVER;
+        String clean = "fill -16 63 -16 16 80 16 air replace smooth_stone", floor = "fill -16 58 -16 16 62 16 smooth_stone";
+        String still = "PersistenceRequired:1b,attributes:[{id:\"minecraft:generic.movement_speed\",base:0}]}";
+        if (has.test("alloy_walls")) {
+            this.wipe();
+            this.add(null, 5, clean, floor, "time set 6000", "gamemode creative", "tp @s 0.5 71 -11.5 0 34");
+            this.add(null, 5, "summon husk -9 63 0.5 {Tags:[\"runs\"],PersistenceRequired:1b,Silent:1b,attributes:[{id:\"minecraft:generic.max_health\",base:900}],Health:900f}", "summon the_brine:constantan_blaze -4 63 7 {PersistenceRequired:1b}",
+                    "summon the_brine:nickel_flicker -8 63 9 {PersistenceRequired:1b}", "summon the_brine:nickel_flicker 0 63 10 {PersistenceRequired:1b}", "summon the_brine:nickel_flicker 8 63 9 {PersistenceRequired:1b}", "summon the_brine:copper_blaze -1 63 4 {PersistenceRequired:1b}");
+            for (int i = 0; i < 150; i++) this.add("alloy_walls_%03d".formatted(i), 2, level -> {
+                var husk = (net.minecraft.world.entity.Mob) level.getEntities(EntityType.HUSK, entity -> true).getFirst();
+                husk.setTarget(null);
+                bind(level, husk);
+                if (!husk.isPassenger()) husk.setDeltaMovement(husk.getX() > 9 ? -0.35 : 0.35, husk.getDeltaMovement().y, 0);
+            });
+        }
+        if (has.test("alloy_cube")) {
+            this.wipe();
+            this.add(null, 5, clean, floor, "time set 6000", "tp @s 1.6 64.6 -4 20 14");
+            this.add(null, 5, "summon the_brine:constantan_flicker 0.5 63 0.5 {Rotation:[180f,0f]," + still, "summon the_brine:copper_flicker -3 63 1.5 {Rotation:[180f,0f]," + still, "summon the_brine:copper_blaze 3.5 63 3 {Rotation:[180f,0f]," + still);
+            for (int i = 0; i < 70; i++) {
+                int shot = i;
+                this.add("alloy_cube_%03d".formatted(i), 3, level -> {
+                    if (shot == 32) level.getServer().getCommands().performPrefixedCommand(level.getServer().createCommandSourceStack().withSuppressedOutput(), "summon the_brine:nickel_flicker -1.5 63 4 {Rotation:[180f,0f]," + still);
+                    var flicker = (io.github.ashrielv.thebrine.metal.ConstantanFlicker) metalMob(level, constantan, false);
+                    if (shot == 50 || shot == 56) flicker.shield().hurt(level.damageSources().magic(), 5);
+                });
+            }
+        }
+        if (has.test("alloy_surge")) for (boolean blaze : new boolean[]{false, true}) {
+            this.wipe();
+            this.add(null, 5, clean, floor, "time set " + (blaze ? 6000 : 18000), blaze ? "tp @s 0.5 63.8 -2.6 0 6" : "tp @s 0.5 63.4 -2 0 10");
+            this.add(null, 20, "summon the_brine:electrum_%s 0.5 63 0.5 {Rotation:[180f,0f],".formatted(blaze ? "blaze" : "flicker") + still);
+            for (int i = 0; i < 12; i++) this.add("alloy_surge_%s_%03d".formatted(blaze ? "blaze" : "flicker", i), 3, level -> InvarTests.call(io.github.ashrielv.thebrine.metal.Surge.class, "give", metalMob(level, electrum, blaze), 40));
+        }
+        if (has.test("alloy_tandem")) {
+            this.wipe();
+            this.add(null, 5, clean, floor, "time set 6000", "tp @s 0.5 64.6 -5 0 12");
+            this.add(null, 5, "summon the_brine:electrum_flicker 2.5 63 0.5 {Rotation:[180f,0f]," + still, "summon the_brine:silver_flicker -1.5 63 0.5 {Rotation:[180f,0f]," + still);
+            for (int i = 0; i < 40; i++) {
+                int shot = i;
+                this.add("alloy_tandem_%03d".formatted(i), 3, level -> {
+                    if (shot == 14) InvarTests.call(metalMob(level, silver, false), "startle");
+                });
+            }
         }
     }
 

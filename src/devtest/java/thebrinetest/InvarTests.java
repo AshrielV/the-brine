@@ -4,6 +4,7 @@ import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.entity.Flicker;
 import io.github.ashrielv.thebrine.metal.ForceField;
 import io.github.ashrielv.thebrine.metal.Forged;
+import io.github.ashrielv.thebrine.metal.ForgedArms;
 import io.github.ashrielv.thebrine.metal.Forgeling;
 import io.github.ashrielv.thebrine.metal.Imitation;
 import io.github.ashrielv.thebrine.metal.InvarBlaze;
@@ -15,6 +16,7 @@ import io.github.ashrielv.thebrine.metal.MetalMob;
 import io.github.ashrielv.thebrine.metal.Move;
 import io.github.ashrielv.thebrine.metal.NickelBlaze;
 import io.github.ashrielv.thebrine.metal.RuneBurst;
+import io.github.ashrielv.thebrine.metal.Scrap;
 import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -583,6 +585,71 @@ public final class InvarTests {
             helper.assertTrue(!flicker.isNoAi() && Forged.heat(flicker, 0) == 0 && flicker.getExistingDataOrNull(Content.FORGED) == null, "never gets going");
             return true;
         });
+    }
+
+    /** Pulls a sword or an axe out of the lava for a nickel blaze, slowly. That one keeps it, throws it at somebody, and takes it back afterwards. */
+    @GameTest(template = "pad", timeoutTicks = 1200)
+    public static void armsNickelBlazes(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 17);
+        sea.yard(SIZE, 5, 0, 2, 2);
+        InvarBlaze smith = blaze(sea, Metal.INVAR, 0, 0);
+        NickelBlaze nickel = blaze(sea, Metal.NICKEL, -3, 4);
+        for (Mob mob : List.of(smith, nickel)) mob.targetSelector.removeAllGoals(goal -> true);
+        Husk foe = still(sea, EntityType.HUSK, -14, 0);
+        int[] begun = {-1}, given = {-1}, thrown = {-1}, back = {-1};
+        ItemStack[] weapon = {ItemStack.EMPTY};
+        sea.run(1180, tick -> {
+            List<Scrap> held = sea.level.getEntitiesOfClass(Scrap.class, MetalTests.around(sea));
+            if (given[0] < 0) {
+                set(smith, "smithRest", 0);
+                set(smith, "broodRest", 99);
+                if (smith.moves().is(Move.SMITH) && smith.moves().phase() > 0 && begun[0] < 0) begun[0] = tick;
+                if (!smith.workpiece().isEmpty()) weapon[0] = smith.workpiece().copy();
+                if (held.isEmpty()) return false;
+                given[0] = tick;
+                helper.assertTrue(held.size() == 1 && ItemStack.matches(held.getFirst().item(), weapon[0]) && ForgedArms.metal(weapon[0]) != null, "got " + held.stream().map(Scrap::item).toList() + " instead of " + weapon[0]);
+                DevTest.LOG.info("Forged {} in {} ticks", weapon[0], tick - begun[0]);
+                helper.assertTrue(begun[0] > 0 && tick - begun[0] > 180, "done after " + (tick - begun[0]));
+            }
+            set(smith, "smithRest", 999);
+            // Nothing happens for a while, and it does not let go of it.
+            if (tick < given[0] + 100) return false;
+            if (tick == given[0] + 100) helper.assertTrue(held.size() == 1 && held.getFirst().distanceTo(nickel) < 4, "lost it");
+            if (thrown[0] < 0) {
+                nickel.setTarget(foe);
+                if (foe.getHealth() > 396) return false;
+                thrown[0] = tick;
+                DevTest.LOG.info("{} took {} from {}", foe.getType(), 400 - foe.getHealth(), weapon[0]);
+                nickel.setTarget(null);
+                return false;
+            }
+            if (tick < thrown[0] + 90) return false;
+            if (tick > thrown[0] + 90) return true;
+            helper.assertTrue(held.stream().anyMatch(scrap -> scrap.item().is(weapon[0].getItem())), "left it behind");
+            return false;
+        });
+    }
+
+    /** There are two of each metal, with everything that belongs to them. */
+    @GameTest(template = "pad", timeoutTicks = 100)
+    public static void armsAreComplete(GameTestHelper helper) {
+        Set<net.minecraft.world.item.Item> all = new HashSet<>();
+        for (Metal metal : Metal.values()) {
+            for (net.minecraft.world.item.Item item : ForgedArms.of(metal)) {
+                ItemStack stack = item.getDefaultInstance();
+                String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).getPath();
+                boolean sword = id.endsWith("_sword");
+                ItemStack iron = new ItemStack(sword ? Items.IRON_SWORD : Items.IRON_AXE);
+                all.add(item);
+                helper.assertTrue(stack.getMaxDamage() == 2 * iron.getMaxDamage() && stack.getAttributeModifiers().equals(iron.getAttributeModifiers()), id + " is not like iron: " + stack.getAttributeModifiers());
+                helper.assertTrue(stack.getDestroySpeed(Blocks.OAK_LOG.defaultBlockState()) == iron.getDestroySpeed(Blocks.OAK_LOG.defaultBlockState()), id + " is slow");
+                helper.assertTrue(stack.is(sword ? net.minecraft.tags.ItemTags.SWORDS : net.minecraft.tags.ItemTags.AXES) && stack.is(Content.MAGNETIC_ITEMS) && stack.is(Content.FORGED_ARMS), id + " lacks a tag");
+                helper.assertTrue(ForgedArms.metal(stack) == metal && id.contains(metal.getSerializedName()), id + " is of " + ForgedArms.metal(stack));
+                for (String file : List.of("textures/item/" + id + ".png", "models/item/" + id + ".json")) helper.assertTrue(ForgedArms.class.getResource("/assets/the_brine/" + file) != null, "no " + file);
+            }
+        }
+        helper.assertTrue(all.size() == 36, all.size() + " weapons");
+        helper.succeed();
     }
 
     /** A hit in the middle of that, and the bars fall and the forgeling is angry. */

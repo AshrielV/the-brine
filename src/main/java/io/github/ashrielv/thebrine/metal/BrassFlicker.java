@@ -53,7 +53,7 @@ public class BrassFlicker extends MetalFlicker {
 
     /** Whether it has no time for a break between its hops. */
     boolean isHurried() {
-        return this.alone && this.getTarget() != null || this.isFrightened();
+        return this.alone && this.getTarget() != null;
     }
 
     void hop() {

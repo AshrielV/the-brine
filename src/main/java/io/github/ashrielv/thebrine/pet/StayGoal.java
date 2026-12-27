@@ -1,12 +1,13 @@
 package io.github.ashrielv.thebrine.pet;
 
+import io.github.ashrielv.thebrine.metal.MetalMob;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.EnumSet;
 
-/** Keeps a pet at its post. It still defends itself, and goes back afterwards. */
+/** Keeps a pet at its post. Most of them still defend themselves, and go back afterwards. */
 public class StayGoal extends Goal {
     private static final double CLOSE_ENOUGH = 1.5;
     private final Mob mob;
@@ -19,8 +20,7 @@ public class StayGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        Bond bond = Bond.of(this.mob);
-        return bond != null && bond.order() == Bond.Order.STAY && this.mob.getTarget() == null;
+        return Bond.stays(this.mob) && (this.mob.getTarget() == null || this.mob instanceof MetalMob metal && metal.keepsPost());
     }
 
     @Override

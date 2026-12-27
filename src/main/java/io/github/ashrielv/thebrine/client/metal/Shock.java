@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.client.metal;
 
+import io.github.ashrielv.thebrine.metal.Dazzled;
 import io.github.ashrielv.thebrine.metal.NuclearBlast;
 import io.github.ashrielv.thebrine.metal.Radiation;
 import io.github.ashrielv.thebrine.metal.RadiationWave;
@@ -90,8 +91,9 @@ public final class Shock {
     }
 
     public static void render(GuiGraphics graphics, DeltaTracker time) {
-        if (flashAge >= OVER) return;
-        float white = whiteness(time.getGameTimeDeltaPartialTick(true));
+        LocalPlayer player = Minecraft.getInstance().player;
+        float partialTick = time.getGameTimeDeltaPartialTick(true), white = player == null ? 0 : Dazzled.whiteness(player, partialTick) * brightness();
+        if (flashAge < OVER) white = Math.max(white, whiteness(partialTick));
         if (white > 0.004F) graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), FastColor.ARGB32.color((int) (255 * Math.min(white, 1)), 0xFFFFFF));
     }
 

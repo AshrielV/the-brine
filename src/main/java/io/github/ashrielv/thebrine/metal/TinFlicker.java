@@ -14,7 +14,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Keeps back and throws its rods, which roll back to it. The fewer it has left, the worse it hovers. It keeps the last one and runs.
- * A deadly blow only knocks it to pieces, as long as it has pieces to be knocked to.
+ * A deadly blow only knocks it to pieces, as long as it has pieces to be knocked to. As a pet it has them bring things to its owner.
  */
 public class TinFlicker extends MetalFlicker implements TinMob {
     private static final EntityDataAccessor<Integer> RODS_LEFT = SynchedEntityData.defineId(TinFlicker.class, EntityDataSerializers.INT);
@@ -25,7 +25,7 @@ public class TinFlicker extends MetalFlicker implements TinMob {
     private static final double RANGE = 14, KNOCKBACK = 1.9;
 
     private final Rods rods = new Rods(this, RODS_LEFT, RODS);
-    private int side = 1;
+    private int side = 1, peace;
 
     public TinFlicker(EntityType<? extends TinFlicker> type, Level level) {
         super(type, level, Metal.TIN);
@@ -94,7 +94,10 @@ public class TinFlicker extends MetalFlicker implements TinMob {
     @Override
     protected void serverTick(ServerLevel level) {
         super.serverTick(level);
-        if (!this.isRemoved()) this.rods.tick(level);
+        if (this.isRemoved()) return;
+        this.rods.tick(level);
+        this.peace = this.getTarget() != null || this.isApart() || this.isDoused() ? 0 : this.peace + 1;
+        if (this.peace > 10) Errands.tick(level, this);
     }
 
     // Being struck, and coming back from it

@@ -10,7 +10,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-/** Never fights itself. It runs from its enemies and sends motes of light to its friends, which make them stronger for a while. */
+/**
+ * Never fights itself. It runs from its enemies and sends motes of light to its friends, which make them stronger for a while. When there is
+ * no fight a tame one patches up its owner, and then everybody else who belongs to them.
+ */
 public class GoldFlicker extends MetalFlicker {
     /** Ticks until the mote leaves the crown of rods, and until they are back. */
     public static final int RELEASE = 18, END = 28;
@@ -51,12 +54,15 @@ public class GoldFlicker extends MetalFlicker {
     @Override
     protected void serverTick(ServerLevel level) {
         super.serverTick(level);
-        // Looks after its owner without being told, also when there is no fight.
-        if (this.getTarget() == null && this.tickCount % 20 == 0 && this.isReady() && Bond.owner(this) instanceof Player owner
-                && owner.getHealth() < owner.getMaxHealth() * 0.6F && this.distanceTo(owner) < RANGE && this.hasLineOfSight(owner)) {
-            this.friend = owner;
-            this.moves.start(Move.BLESS);
-        }
+        if (this.tickCount % Allies.REGENERATION == 0 && !this.isDoused()) this.heal(1);
+        // Looks after its owner and their friends without being told, also when there is no fight.
+        if (this.tickCount % 10 == 0 && this.isReady() && (this.getTarget() == null ? !this.isWild() : Bond.stays(this))) this.bless(this.getTarget());
+    }
+
+    /** It would only run away. */
+    @Override
+    public boolean keepsPost() {
+        return true;
     }
 
     @Override

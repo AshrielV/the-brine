@@ -13,6 +13,7 @@ import net.neoforged.neoforge.common.ItemAbilities;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 
+import java.util.Comparator;
 import java.util.function.IntConsumer;
 
 /**
@@ -40,6 +41,11 @@ public final class Arms {
     private static final int COOL = 26, APART = 12;
     /** For how long it remembers that somebody has held up a shield, and that it does not see them. */
     private static final int WARY = 50, PATIENCE = 40;
+    /** How far it reaches for the fields of force of its friends, how often it looks for one, and for how long it does not after somebody has knocked a rod off one. */
+    private static final double HELP = 21;
+    private static final int LOOK = 5, TIRED = 70;
+    /** For how long one with only two arms has no time for others after somebody has hit it. */
+    private static final int DEFENDS = 200;
 
     /** A rod while it is out there. */
     private static final class Arm {
@@ -47,7 +53,9 @@ public final class Arms {
         private NickelRod rod;
         /** Where it waits, as an angle around the target. */
         private double angle;
-        private int cool;
+        private int cool, tired;
+        /** Whether it is busy with a field of force. */
+        private boolean helps;
 
         private boolean isOut() {
             return this.rod != null && !this.rod.isRemoved();
@@ -63,7 +71,7 @@ public final class Arms {
     /** Which of its rods they are. */
     private final int[] rods;
     private final Arm[] arms;
-    private int lost, wary, apart;
+    private int lost, wary, apart, defends;
     private float strain;
     private boolean shaken;
     /** On clients. */
@@ -135,7 +143,11 @@ public final class Arms {
                     this.strain = 0;
                     this.shaken = false;
                     // Against a shield it takes all of them.
-                    for (int i = 0; i < (this.wary > 0 ? this.arms.length : 1); i++) this.launch(level, i, target);
+                    for (int i = 0, sent = 0; i < this.arms.length; i++) {
+                        if (this.isOut(i) || sent > 0 && this.wary <= 0) continue;
+                        this.launch(level, i, target);
+                        sent++;
+                    }
                     this.moves.nextPhase();
                 }
             }
@@ -151,11 +163,13 @@ public final class Arms {
                 this.direct(target);
             }
             case TAKE_BACK -> {
-                for (Arm arm : this.arms) if (arm.isOut()) {
-                    if (ticks < 80) return;
-                    arm.rod.discard();
+                for (int i = 0; i < this.arms.length; i++) if (!this.arms[i].helps) {
+                    if (this.arms[i].isOut()) {
+                        if (ticks < 80) return;
+                        this.arms[i].rod.discard();
+                    }
+                    this.setOut(i, false);
                 }
-                this.mob.getEntityData().set(this.data, (byte) 0);
                 if (!this.shaken) {
                     this.rest.accept(12);
                     return;
@@ -174,7 +188,11 @@ public final class Arms {
     }
 
     private void launch(ServerLevel level, int arm, LivingEntity target) {
-        Vec3 eyes = this.mob.getEyePosition(), way = Combat.center(target).subtract(eyes).normalize(), aside = new Vec3(-way.z, 0, way.x).normalize().scale(0.45);
+        this.launch(level, arm, Combat.center(target)).angle = this.bearing(target);
+    }
+
+    private Arm launch(ServerLevel level, int arm, Vec3 to) {
+        Vec3 eyes = this.mob.getEyePosition(), way = to.subtract(eyes).normalize(), aside = new Vec3(-way.z, 0, way.x).normalize().scale(0.45);
         aside = switch (arm) {
             case 0 -> aside;
             case 1 -> aside.reverse();
@@ -185,11 +203,66 @@ public final class Arms {
         NickelRod rod = new NickelRod(this, arm, from, way);
         Arm sent = this.arms[arm];
         sent.rod = rod;
-        sent.angle = this.bearing(target);
         sent.cool = 6;
         this.setOut(arm, true);
         level.addFreshEntity(rod);
         this.mob.playSound(Content.NICKEL_REACH.get(), 1, 0.95F + this.mob.getRandom().nextFloat() * 0.1F);
+        return sent;
+    }
+
+    // Helping those of constantan
+
+    /** Somebody has hit it, so it needs its arms for itself. */
+    void defend() {
+        this.defends = DEFENDS;
+        for (Arm arm : this.arms) if (arm.helps && arm.isOut()) arm.rod.comeHome();
+    }
+
+    /** Whether it holds on to a wall, or is about to. */
+    boolean isMoving() {
+        for (Arm arm : this.arms) if (arm.helps && arm.isOut() && arm.rod.field() != null && !arm.rod.field().isBubble()) return true;
+        return false;
+    }
+
+    private boolean canHelp(ForceField field) {
+        if (!field.stands() || field.isReserved() || !Allies.areAllies(this.mob, field.master())) return false;
+        if (field.isBubble() ? field.isCharged() : !(field.master() instanceof ConstantanBlaze blaze) || !blaze.lends(field)) return false;
+        return Combat.isClear(this.mob, Combat.center(this.mob), field.position());
+    }
+
+    /**
+     * Has to run in every tick on the server. Takes hold of the walls with which a constantan blaze is trying to catch somebody, and brings
+     * them to where they are needed. Shields it only gives a short zap, as those have their own place.
+     *
+     * @param most how many of its arms may do that at the same time
+     */
+    void help(ServerLevel level, int most) {
+        for (Arm arm : this.arms) {
+            arm.tired--;
+            if (!arm.isOut()) arm.helps = false;
+        }
+        if (--this.defends > 0) return;
+        if ((this.mob.tickCount + this.mob.getId()) % LOOK != 0 || !this.mob.isAlive() || this.isResetting() || this.isStunned()) return;
+        for (int i = 0; i < most; i++) {
+            Arm arm = this.arms[i];
+            if (arm.helps || arm.tired > 0 || (arm.isOut() ? arm.rod.state() != NickelRod.State.REACHING : this.isOut(i))) continue;
+            ForceField field = level.getEntitiesOfClass(ForceField.class, this.mob.getBoundingBox().inflate(HELP), this::canHelp).stream()
+                    // A zap does not take long.
+                    .min(Comparator.comparingDouble(one -> one.distanceTo(this.mob) - (one.isBubble() ? HELP : 0))).orElse(null);
+            if (field == null) return;
+            if (!arm.isOut()) this.launch(level, i, field.position());
+            arm.helps = true;
+            arm.rod.grip(field);
+            field.reserve(arm.rod);
+            // With only two of them it takes all of its strength to move a wall.
+            if (!field.isBubble() && this.arms.length == 2) this.standDown();
+            return;
+        }
+    }
+
+    /** Whether it has no strength for that. */
+    private boolean isStunned() {
+        return this.mob instanceof MetalFlicker flicker && flicker.isDoused() || !this.moves.idle() && !this.moves.is(Move.REACH) && !this.moves.is(Move.HEAVE);
     }
 
     /** The angle around somebody at which it is itself. */
@@ -206,7 +279,7 @@ public final class Arms {
         this.apart--;
         for (int i = 0; i < this.arms.length; i++) {
             Arm arm = this.arms[i];
-            if (!arm.isOut() || arm.rod.state() == NickelRod.State.RETURNING) continue;
+            if (arm.helps || !arm.isOut() || arm.rod.state() == NickelRod.State.RETURNING) continue;
             out++;
             arm.cool--;
             if (arm.rod.isStriking()) continue;
@@ -223,7 +296,7 @@ public final class Arms {
         }
         if (ready == 0) return;
         if (guarded && out > 1) {
-            if (ready == out) for (Arm arm : this.arms) if (arm.isOut()) arm.rod.strike();
+            if (ready == out) for (Arm arm : this.arms) if (arm.isOut() && !arm.helps) arm.rod.strike();
         } else if (this.apart <= 0) {
             this.arms[chosen].rod.strike();
             this.apart = APART;
@@ -236,7 +309,7 @@ public final class Arms {
 
     private void takeBack() {
         boolean any = false;
-        for (Arm arm : this.arms) if (arm.isOut()) {
+        for (Arm arm : this.arms) if (arm.isOut() && !arm.helps) {
             arm.rod.comeHome();
             any = true;
         }
@@ -254,7 +327,8 @@ public final class Arms {
     /** Has to run in every tick on the server. */
     void tick() {
         // Something else has come up, such as a bucket of water. Whatever is still out there comes back anyway.
-        if (!this.moves.is(Move.REACH)) for (Arm arm : this.arms) if (arm.isOut()) arm.rod.comeHome();
+        boolean stunned = this.isStunned();
+        if (!this.moves.is(Move.REACH)) for (Arm arm : this.arms) if (arm.isOut() && (!arm.helps || stunned)) arm.rod.comeHome();
         for (int i = 0; i < this.arms.length; i++) if (this.isOut(i) && !this.arms[i].isOut()) {
             this.arms[i].rod = null;
             this.setOut(i, false);
@@ -282,10 +356,16 @@ public final class Arms {
     }
 
     /** Somebody has hit one of them. */
-    void strain(Entity attacker, float amount) {
-        this.strain += amount;
+    void strain(NickelRod rod, Entity attacker, float amount) {
         this.jolt.run();
         if (attacker instanceof LivingEntity living) this.mob.setLastHurtByMob(living);
+        Arm arm = this.arms[rod.arm()];
+        if (arm.helps) {
+            arm.tired = TIRED;
+            rod.comeHome();
+            return;
+        }
+        this.strain += amount;
         if (this.strain >= LIMIT * this.arms.length) this.shaken = true;
     }
 

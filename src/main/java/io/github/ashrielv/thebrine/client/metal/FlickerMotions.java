@@ -57,6 +57,7 @@ final class FlickerMotions {
             default -> {
             }
         }
+        if (now.move == Move.ATTUNE) AttuneMotions.animate(flicker.metal(), now, true);
     }
 
     private static float around(Moment now, int rod) {

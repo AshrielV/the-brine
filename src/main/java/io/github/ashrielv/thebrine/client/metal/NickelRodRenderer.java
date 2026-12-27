@@ -58,6 +58,9 @@ public class NickelRodRenderer extends EntityRenderer<NickelRod> {
             // It never hangs there quite still.
             turn.premul(new Quaternionf().rotationXYZ(Mth.sin(age * 0.21F) * 0.16F, 0, Mth.cos(age * 0.17F) * 0.16F));
             heat = 0.25F + 0.5F * Ease.hit(since, 0, 12);
+        } else if (state == NickelRod.State.GRIPPING) {
+            heat = 0.65F + 0.2F * Mth.sin(age * 0.8F);
+            shown = shown.add(Mth.sin(age * 4.1F) * 0.015, Mth.sin(age * 5.3F) * 0.015, Mth.cos(age * 4.7F) * 0.015);
         }
         if (jolt > 0) {
             turn.premul(new Quaternionf().rotationXYZ(Mth.sin(age * 2.6F) * jolt * 0.9F, 0, Mth.cos(age * 2.2F) * jolt * 0.9F));

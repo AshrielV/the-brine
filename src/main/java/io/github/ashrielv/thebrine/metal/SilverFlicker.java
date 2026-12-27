@@ -8,30 +8,55 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /** Circles its target from afar, slips out of sight whenever things get tight, and shoots spikes of silver. The undead run from it. */
 public class SilverFlicker extends MetalFlicker implements Veiled {
+    /** The one of electrum that it is tied to. */
+    private static final EntityDataAccessor<Integer> TIED = SynchedEntityData.defineId(SilverFlicker.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> VEILED = SynchedEntityData.defineId(SilverFlicker.class, EntityDataSerializers.BOOLEAN);
     /** Ticks until the spike has formed, until it flies, and until the rods are back. */
     public static final int FORMED = 16, FIRE = 20, END = 32;
     static final float BOSS_DAMAGE = 5;
     private static final int REST = 34, VEIL = 60, BETWEEN_VEILS = 160;
 
+    private final Tandem tandem = new Tandem(this, TIED, this::isVeiled, this::startle);
     private final Fade shown = new Fade(0.1F, 1);
     private int veilTicks, nextVeil = 80, turnIn = 40;
     private double side = 1;
 
     public SilverFlicker(EntityType<? extends SilverFlicker> type, Level level) {
         super(type, level, Metal.SILVER);
+        if (!level.isClientSide) this.goalSelector.addGoal(4, this.tandem.goal());
+    }
+
+    public Tandem tandem() {
+        return this.tandem;
+    }
+
+    /** It does not slide along when the other one is suddenly somewhere else. */
+    @Override
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+        if (Arc.jumps(this, x, y, z)) steps = 1;
+        super.lerpTo(x, y, z, yRot, xRot, steps);
+    }
+
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        Mob other = this.tandem.seen();
+        AABB box = super.getBoundingBoxForCulling();
+        return other == null ? box : box.minmax(other.getBoundingBox());
     }
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
+        builder.define(TIED, -1);
         builder.define(VEILED, false);
     }
 
@@ -47,7 +72,7 @@ public class SilverFlicker extends MetalFlicker implements Veiled {
             this.moves.start(Move.SPIKE);
         } else if (this.moves.idle() && this.nextVeil <= 0 && distance < 14) this.veil(VEIL);
         double speed = this.moves.idle() ? this.isVeiled() ? 1.3 : 1.05 : 0.6;
-        Footwork.hold(this, target, distance, sees, 9, 14, speed, this.side);
+        if (!this.tandem.keepUp(Math.max(speed, 1))) Footwork.hold(this, target, distance, sees, 9, 14, speed, this.side);
     }
 
     @Override
@@ -69,7 +94,15 @@ public class SilverFlicker extends MetalFlicker implements Veiled {
     @Override
     public void tick() {
         super.tick();
+        this.tandem.tick();
         if (this.level().isClientSide && !this.isAlive()) this.show();
+    }
+
+    /** The one it is tied to is about to leave in a flash. */
+    private void startle() {
+        if (this.isDoused() || this.isVeiled() && this.veilTicks > VEIL / 2) return;
+        if (this.moves.is(Move.SPIKE)) this.moves.end();
+        this.veil(VEIL);
     }
 
     private boolean isVeiled() {

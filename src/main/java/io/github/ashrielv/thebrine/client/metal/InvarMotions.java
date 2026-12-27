@@ -3,6 +3,7 @@ package io.github.ashrielv.thebrine.client.metal;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ashrielv.thebrine.metal.Flint;
 import io.github.ashrielv.thebrine.metal.Forged;
+import io.github.ashrielv.thebrine.metal.ForgedArms;
 import io.github.ashrielv.thebrine.metal.Imitation;
 import io.github.ashrielv.thebrine.metal.InvarBlaze;
 import io.github.ashrielv.thebrine.metal.InvarFlicker;
@@ -12,11 +13,17 @@ import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.MetalBlaze;
 import io.github.ashrielv.thebrine.metal.Move;
 import io.github.ashrielv.thebrine.metal.Rods;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -377,6 +384,7 @@ final class InvarMotions {
             case BROOD -> brood(now);
             case MUSTER -> muster(now);
             case FORGE -> forge(blaze, now);
+            case SMITH -> smith(blaze, now);
             case SPARK -> strike(now, 4, 6, -1);
             default -> {
             }
@@ -418,6 +426,90 @@ final class InvarMotions {
         }
         now.pose.head().move(0, low * 3 - high * 4, 0).turn.mul(new Quaternionf().rotationX(low * 0.4F - high * 0.45F));
         now.blend = 5;
+    }
+
+    /** How long a weapon is from end to end, in blocks. */
+    private static final float WEAPON = 1.5F;
+
+    /** Where the middle of the weapon is that a smith works on, seen from its feet, and which way the point shows. */
+    private static Vec3[] weapon(InvarBlaze blaze, int phase, float t, float partialTick) {
+        BlockPos spot = blaze.spot();
+        double surface = blaze.level().getFluidState(spot).getHeight(blaze.level(), spot);
+        Vec3 pool = Vec3.atBottomCenterOf(spot).add(0, surface, 0).subtract(blaze.getPosition(partialTick));
+        // Under the surface at first, with the point down.
+        Vec3 out = pool.add(0, -WEAPON * 0.5 - 0.06 + (phase < 2 ? 0 : phase == 2 ? InvarBlaze.drawn(t) : 1) * (WEAPON + 0.16), 0), down = new Vec3(0, -1, 0);
+        if (phase < 3) return new Vec3[]{out, down};
+        Vec3 ahead = Vec3.directionFromRotation(0, blaze.getViewYRot(partialTick));
+        float up = Ease.smooth(t, 2, 20), turn = Mth.PI * Ease.over(t, 6, 23);
+        Vec3 held = ahead.scale(InvarBlaze.AHEAD).add(0, InvarBlaze.HELD, 0);
+        return new Vec3[]{out.lerp(held, up).add(ahead.scale(0.35 * Mth.sin(up * Mth.PI))), down.scale(Mth.cos(turn)).add(ahead.scale(Mth.sin(turn)))};
+    }
+
+    /** Reaches down with four of its rods, and pulls with all its might, again and again, until there is a weapon between them. */
+    private static void smith(InvarBlaze blaze, Moment now) {
+        float t = now.ticks;
+        int phase = now.phase;
+        float ready = phase == 0 ? Ease.smooth(t, 0, 20) : phase == 3 ? 1 - Ease.smooth(t, InvarBlaze.GIVEN + 2, InvarBlaze.SMITH_END) : 1;
+        Vec3[] weapon = weapon(blaze, phase, t, now.partialTick);
+        // How hard it is pulling right now, and how far the wheel of its other rods has turned.
+        float into = phase == 2 ? t % InvarBlaze.HEAVE / InvarBlaze.HEAVE : 0, strain = phase == 2 ? Ease.smooth(into, 0, 0.3F) * (1 - Ease.smooth(into, 0.62F, 0.95F)) : 0;
+        float wound = phase == 2 ? InvarBlaze.drawn(t) * 9 : phase == 3 ? 9 : 0, show = phase == 3 ? Ease.over(t, 14, 26) * (1 - Ease.smooth(t, InvarBlaze.GIVEN - 4, InvarBlaze.GIVEN + 6)) : 0;
+        float shine = phase == 3 ? Ease.hit(t, 24, 12) : 0;
+        for (int i = 0; i < MetalBlaze.RODS; i++) {
+            if (i % 3 == 0) continue;
+            float around = i * Mth.PI / 6 + now.age * 0.015F + wound, x = Mth.cos(around), z = Mth.sin(around), far = 10.5F + show * 2.5F - strain * 1.5F;
+            Pose.Part spoke = part(-1).at(x * far, 5 - strain * 2 - show * 5, z * far).lean(around, 1.2F - show * 0.9F + strain * 0.15F);
+            now.pose.rod(i).mix(spoke, ready);
+            now.pose.rod(i).heat = Math.max(strain * 0.35F, shine);
+        }
+        // The other four are the tongs. They hold the grip, which is the end that comes out first.
+        float reach = phase == 0 ? 0 : phase == 1 ? Ease.smooth(t, 3, 16) : phase == 2 ? 1 : 1 - Ease.smooth(t, InvarBlaze.GIVEN - 6, InvarBlaze.GIVEN);
+        float gap = phase == 1 ? Mth.lerp(Ease.over(t, 20, 28), 5.5F, 1.9F) : phase == 3 ? 1.9F + Ease.smooth(t, InvarBlaze.GIVEN - 6, InvarBlaze.GIVEN) * 5 : 1.9F;
+        Vector3f way = now.local(weapon[1], 1).normalize(), end = now.local(weapon[0], 1).add(0, Moment.FEET, 0).sub(new Vector3f(way).mul(WEAPON * 16 * 0.36F));
+        Vector3f side = Math.abs(way.y) > 0.99F ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0).cross(way).normalize(), other = new Vector3f(way).cross(side).normalize();
+        for (int i = 0; i < 4; i++) {
+            float around = i * Mth.HALF_PI + Mth.PI / 4 + (phase == 1 ? (1 - Ease.smooth(t, 3, 24)) * 1.4F : 0), a = Mth.cos(around), b = Mth.sin(around), shake = strain * 0.35F;
+            Vector3f out = new Vector3f(side).mul(a).add(new Vector3f(other).mul(b)), at = new Vector3f(end).add(new Vector3f(out).mul(gap)).add(new Vector3f(way).mul(phase == 1 ? -2 : -3.5F));
+            Vector3f point = new Vector3f(way).add(new Vector3f(out).mul(-0.16F));
+            Pose.Part tong = part(-1).at(at.x + Mth.sin(now.age * 2.9F + i) * shake, at.y, at.z + Mth.cos(now.age * 3.3F + i) * shake).point(point.x, point.y, point.z);
+            Pose.Part rod = now.pose.rod(i * 3).mix(tong, reach);
+            rod.heat = reach * (phase == 1 ? Ease.part(t, 12, 30) : phase == 2 ? 0.95F - 0.35F * InvarBlaze.drawn(t) : 0.6F * (1 - Ease.smooth(t, 0, 30)));
+        }
+        // It leans back while it pulls, and looks at its work from both sides.
+        float dip = phase == 1 ? Ease.smooth(t, 3, 16) : phase == 2 ? 1 - Ease.smooth(t, InvarBlaze.HEAVES * InvarBlaze.HEAVE - 12, InvarBlaze.HEAVES * InvarBlaze.HEAVE) : 0;
+        now.pose.head().move(0, dip * 2.5F - strain * 4, 0).turn.mul(new Quaternionf().rotationXYZ(-strain * 0.3F, 0, show * Mth.sin(t * 0.2F) * 0.22F));
+        now.pose.head().heat = strain * 0.2F;
+        now.shake(strain * strain * 0.7F);
+        now.blend = 5;
+    }
+
+    /** The weapon itself. It comes out white hot, and cools down until it is done. */
+    private static void drawWeapon(InvarBlaze blaze, float t, float partialTick, float age, PoseStack poseStack, MultiBufferSource buffers) {
+        ItemStack stack = blaze.workpiece();
+        int phase = blaze.moves().phase();
+        Metal metal = stack.isEmpty() ? null : ForgedArms.metal(stack);
+        if (metal == null || phase < 2) return;
+        Vec3[] weapon = weapon(blaze, phase, t, partialTick);
+        float drawn = phase == 2 ? InvarBlaze.drawn(t) : 1, heat = phase == 2 ? 1 - 0.4F * drawn * drawn : 0.6F * (1 - Ease.smooth(t, 0, 26)), into = t % InvarBlaze.HEAVE / InvarBlaze.HEAVE;
+        float strain = phase == 2 ? Ease.smooth(into, 0, 0.3F) * (1 - Ease.smooth(into, 0.62F, 0.95F)) * 0.012F : 0;
+        poseStack.pushPose();
+        poseStack.translate(weapon[0].x + Mth.sin(age * 2.9F) * strain, weapon[0].y, weapon[0].z + Mth.cos(age * 3.3F) * strain);
+        // It turns around its own axis once while it shows it.
+        float roll = -blaze.getViewYRot(partialTick) * Mth.DEG_TO_RAD + (phase == 3 ? Ease.smooth(t, 22, InvarBlaze.GIVEN) * Mth.TWO_PI : 0);
+        Vector3f way = weapon[1].toVector3f();
+        poseStack.mulPose(new Quaternionf().rotationAxis(way.y < 0 ? -roll : roll, way).mul(new Quaternionf().rotationTo(ScrapRenderer.POINT, way)));
+        poseStack.scale(ScrapRenderer.WEAPON, ScrapRenderer.WEAPON, ScrapRenderer.WEAPON);
+        int light = heat > 0.05F ? LightTexture.FULL_BRIGHT : LightTexture.pack(12, blaze.level().getBrightness(LightLayer.SKY, blaze.blockPosition()));
+        Minecraft.getInstance().getItemRenderer().renderStatic(stack, ItemDisplayContext.FIXED, light, OverlayTexture.pack(OverlayTexture.u(heat * 0.9F), OverlayTexture.v(false)), poseStack, buffers, blaze.level(), blaze.getId());
+        poseStack.popPose();
+        // Its glow has the color of the metal.
+        float out = drawn * WEAPON;
+        Vec3 top = weapon[0].subtract(weapon[1].scale(WEAPON * 0.5));
+        for (int i = 0; i < 4; i++) {
+            float along = (i + 0.5F) / 4 * out;
+            Light.glow(poseStack, buffers, top.add(weapon[1].scale(along)), 0.85F, metal.flame, heat * 0.75F);
+        }
+        if (phase == 3) Light.star(poseStack, buffers, weapon[0].add(weapon[1].scale(0.5)), 5, metal.flame, 0xFFFFFF, Ease.hit(t, 24, 10));
     }
 
     /** Where one of the bars belongs, in the coordinates of a Flicker that stands there. */
@@ -555,6 +647,7 @@ final class InvarMotions {
     static void extras(InvarBlaze blaze, float partialTick, float age, PoseStack poseStack, MultiBufferSource buffers) {
         float t = blaze.moves().ticks(partialTick);
         if (blaze.moves().is(Move.SPARK)) Light.glow(poseStack, buffers, new Vec3(0, 1.5, 0).add(blaze.getViewVector(partialTick).scale(0.7)), 1.1F, Metal.INVAR.core, Ease.hit(t, Flint.STRIKE, 5));
+        if (blaze.moves().is(Move.SMITH)) drawWeapon(blaze, t, partialTick, age, poseStack, buffers);
         if (!blaze.moves().is(Move.BROOD)) return;
         // The fire in the middle, until there is somebody in it.
         float work = Ease.part(t, InvarBlaze.CLOSED - 8, InvarBlaze.HATCH), made = Ease.hit(t, InvarBlaze.HATCH, 14);

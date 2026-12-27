@@ -1,9 +1,14 @@
 package io.github.ashrielv.thebrine.metal;
 
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.entity.ai.flicker.LavaNavigation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.FluidTags;
@@ -15,13 +20,17 @@ import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
 import java.util.List;
 
-/** Lives in a cube of force and pushes others around with that: into walls, or off cliffs. It only ever moves in straight lines. */
+/**
+ * Lives in a cube of force and pushes others around with that: into walls, off cliffs, or from above straight into the ground. It flies, and
+ * only ever along the axes of the world.
+ */
 public class ConstantanFlicker extends MetalFlicker {
     /** What its shield can take, and how large it is. */
     public static final float SHIELD = 20;
@@ -32,42 +41,52 @@ public class ConstantanFlicker extends MetalFlicker {
     public static final int LIES = 40, RISES = 28, SHAKES = 28, SQUEEZES = 18;
     /** Blocks per tick while it rushes. */
     private static final double RUSH = 0.42;
-    /** How far it pushes somebody, and from how far away it begins. */
-    private static final double PUSH = 9, RANGE = 9, START = 3.6;
-    /** Blocks per tick on its way back from a wall, and those of whom it has let go of. */
-    private static final double RETREAT = 0.2, ESCAPE = 0.14;
+    /** The same at the end of a fall, and for how far it can step aside in a tick before that. */
+    private static final double PLUNGE = 0.85, AIM = 0.17;
+    /** How far it pushes somebody, and from how far away it does that. */
+    private static final double PUSH = 9, RANGE = 9;
+    /** From where it would like to begin, or if there is no room for that, from how close: behind somebody, and above their head. */
+    private static final double[] DISTANCES = {3.6, 2.4}, HEIGHTS = {3.4, 1.6};
+    /** Blocks per tick on its way back from a wall, or up from the ground, and those of whom it has let go of. */
+    private static final double RETREAT = 0.2, LIFT = 0.3, ESCAPE = 0.14;
+    /** How much it likes to bury somebody. Any wall or cliff around is better, so this is for places in the open. */
+    private static final double BURIAL = 0.35;
     /** For how long it presses somebody into a wall at most. */
     private static final int PRESS = 60, REST = 45;
-    private static final int DIRECTIONS = 16;
     /** As deep as this counts as a cliff. */
     private static final int CLIFF = 4;
     /** How many ticks it takes at most to get to the right side of somebody. */
     private static final int PATIENCE = 90;
+    private static final EntityDataAccessor<Direction> HEADING = SynchedEntityData.defineId(ConstantanFlicker.class, EntityDataSerializers.DIRECTION);
     @Nullable
     private ForceField shield;
-    /** The way it pushes. */
-    private Vec3 heading = Vec3.ZERO;
     private double left;
-    /** The way that it would like to push, and from where. */
+    /** The way that it would like to push next. */
     @Nullable
-    private Vec3 plan, start;
+    private Direction plan;
     private int planned, waited, free;
     private boolean retreats;
-    /** Those that it has pushed into a wall. */
+    /** Those that it has pushed into a wall, or into the ground. */
     private List<LivingEntity> stuck = List.of();
 
     public ConstantanFlicker(EntityType<? extends ConstantanFlicker> type, Level level) {
         super(type, level, Metal.CONSTANTAN);
-        this.moveControl = new LineControl(this);
+        this.moveControl = new AxisControl(this);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(HEADING, Direction.NORTH);
     }
 
     @Override
     protected PathNavigation createNavigation(Level level) {
-        return new LineNavigation(this, level);
+        return new AxisNavigation(this, level);
     }
 
-    private LineControl line() {
-        return (LineControl) this.moveControl;
+    private AxisControl line() {
+        return (AxisControl) this.moveControl;
     }
 
     // Its shield
@@ -82,6 +101,8 @@ public class ConstantanFlicker extends MetalFlicker {
         this.shield = null;
         if (!this.isAlive() || this.isDoused()) return;
         this.getNavigation().stop();
+        this.stuck.forEach(this::unearth);
+        this.stuck = List.of();
         this.setDeltaMovement(0, Math.min(this.getDeltaMovement().y, 0), 0);
         this.moves.start(Move.DAZE);
         this.playSound(Content.CONSTANTAN_FAINT.get(), 1, 1);
@@ -104,6 +125,14 @@ public class ConstantanFlicker extends MetalFlicker {
     public void setDoused(boolean doused) {
         super.setDoused(doused);
         if (doused && this.shield != null) this.shield.fade();
+        // Then it has to walk like everybody else.
+        if (doused == this.navigation instanceof AxisNavigation) this.navigation = doused ? new LavaNavigation(this, this.level()) : new AxisNavigation(this, this.level());
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (!this.level().isClientSide) this.stuck.forEach(this::unearth);
+        super.remove(reason);
     }
 
     @Override
@@ -123,11 +152,59 @@ public class ConstantanFlicker extends MetalFlicker {
         return !this.isOut();
     }
 
+    // Getting around
+
+    /** Whether it moves through the air. Without its fire it lies on the ground, or walks there. */
+    boolean flies() {
+        return !this.isDoused() && !this.isOut() && !this.isPassenger();
+    }
+
+    @Override
+    protected double getDefaultGravity() {
+        return this.flies() ? 0 : super.getDefaultGravity();
+    }
+
+    /** Whether an enemy is so close below that it would come down on them. */
+    boolean wouldLandOn(double height) {
+        AABB box = this.getBoundingBox().inflate((SIZE - this.getBbWidth()) / 2, 0, (SIZE - this.getBbWidth()) / 2).expandTowards(0, -Math.min(height, 6), 0);
+        return !this.level().getEntitiesOfClass(LivingEntity.class, box, other -> other != this && BronzeFlicker.isEnemy(this, other)).isEmpty();
+    }
+
+    /** Whether it fits through there on a straight line. */
+    private boolean isFree(Vec3 from, Vec3 to) {
+        return this.level().noBlockCollision(this, this.getBoundingBox().move(from.subtract(this.position())).expandTowards(to.subtract(from)).deflate(0.05));
+    }
+
     // Where to push somebody
 
+    /** Which way it pushes, or is going to. */
+    public Direction heading() {
+        return this.entityData.get(HEADING);
+    }
+
+    private Vec3 way() {
+        return Vec3.atLowerCornerOf(this.heading().getNormal());
+    }
+
+    private boolean isPressing(int from, int to) {
+        return this.heading() == Direction.DOWN && this.moves.is(Move.RAM) && this.moves.phase() >= from && this.moves.phase() <= to;
+    }
+
+    /** Whether its shield takes whoever is below down into the ground. */
+    boolean plunges() {
+        return this.isPressing(1, 2);
+    }
+
+    /** Whether its shield takes them out of there again. */
+    boolean pulls() {
+        return this.isPressing(3, 3);
+    }
+
     /** How badly it ends for somebody who is pushed this way, from 0 to about 1. */
-    private double peril(LivingEntity target, Vec3 way) {
+    private double peril(LivingEntity target, Direction side) {
         Level level = this.level();
+        if (side == Direction.DOWN) return isSoft(level, target) ? BURIAL : 0;
+        Vec3 way = Vec3.atLowerCornerOf(side.getNormal());
         double y = target.getY();
         for (double far = 0.5; far <= PUSH - 2; far += 0.5) {
             Vec3 at = target.position().add(way.scale(far));
@@ -152,76 +229,133 @@ public class ConstantanFlicker extends MetalFlicker {
         return 0;
     }
 
+    /** Whether there is enough ground below somebody to bury them in, and no hole below that. */
+    private static boolean isSoft(Level level, LivingEntity target) {
+        BlockPos ground = BlockPos.containing(target.getX(), target.getY() - 0.1, target.getZ());
+        for (int i = 0; i < 2 && level.getBlockState(ground).getCollisionShape(level, ground).isEmpty(); i++) ground = ground.below();
+        int deep = Mth.ceil(target.getBbHeight());
+        for (int i = 0; i < deep; i++) if (!level.getBlockState(ground.below(i)).isSuffocating(level, ground.below(i))) return false;
+        return ground.getY() - deep > level.getMinBuildHeight();
+    }
+
+    /** Where it has to be to push them that way, or null if there is no room. */
+    @Nullable
+    private Vec3 start(LivingEntity target, Direction side) {
+        Vec3 way = Vec3.atLowerCornerOf(side.getNormal()), at = target.position();
+        if (side == Direction.DOWN) {
+            Vec3 top = at.add(0, target.getBbHeight() + 0.1, 0);
+            for (double high : HEIGHTS) if (this.isFree(top, top.add(0, high, 0))) return top.add(0, high, 0);
+            return null;
+        }
+        for (double far : DISTANCES) if (this.isFree(at.add(way.scale(-far)).add(0, 0.05, 0), at.add(0, 0.05, 0))) return at.subtract(way.scale(far));
+        return null;
+    }
+
     private void plan(LivingEntity target) {
         Vec3 direct = target.position().subtract(this.position()).multiply(1, 0, 1).normalize();
-        this.plan = direct;
-        this.start = null;
+        this.plan = null;
         this.planned = this.tickCount;
-        // It would rather not go all the way around somebody.
-        double best = 0.05;
-        for (int i = 0; i < DIRECTIONS; i++) {
-            Vec3 way = i == 0 ? direct : new Vec3(1, 0, 0).yRot(i * Mth.TWO_PI / DIRECTIONS);
-            double turn = 1 - way.dot(direct), worth = this.peril(target, way) - turn * 0.25;
+        double best = -9;
+        for (Direction side : Direction.values()) {
+            if (side == Direction.UP || this.start(target, side) == null) continue;
+            // It would rather not go all the way around somebody, and not do the same thing all the time.
+            double effort = side == Direction.DOWN ? this.heading() == Direction.DOWN ? 0.5 : 0.1 : (1 - Vec3.atLowerCornerOf(side.getNormal()).dot(direct)) * 0.25;
+            double worth = this.peril(target, side) - effort + this.random.nextDouble() * 0.15;
             if (worth <= best) continue;
-            Vec3 start = target.position().subtract(way.scale(START));
-            if (turn > 0.05 && !LineNavigation.isStraight(this, start.with(Direction.Axis.Y, target.getY()), target.position())) continue;
             best = worth;
-            this.plan = way;
-            this.start = turn > 0.05 ? start : null;
+            this.plan = side;
         }
     }
 
     @Override
     public void fight(LivingEntity target, double distance, boolean sees) {
         if (!this.moves.idle()) return;
-        if (!this.isReady() || this.shield() == null || !sees || distance > RANGE) {
+        this.watch(target);
+        if (this.shield() == null || distance > RANGE || !sees && distance > SIZE * 2) {
             this.plan = null;
             this.waited = 0;
-            if (!sees || distance > RANGE - 3) this.approach(target, 1.1);
-            else {
-                this.getNavigation().stop();
-                this.watch(target);
-            }
+            this.approach(target, 1.1);
             return;
         }
-        this.watch(target);
-        if (this.plan == null || this.tickCount - this.planned > 25) this.plan(target);
-        Vec3 way = target.position().subtract(this.position()).multiply(1, 0, 1).normalize();
-        boolean there = this.start == null || way.dot(this.plan) > 0.94;
-        if (there || ++this.waited > PATIENCE) {
+        if (this.plan == null || this.tickCount - this.planned > 50) this.plan(target);
+        Vec3 start = this.plan == null ? null : this.start(target, this.plan);
+        if (start == null) {
+            this.plan = null;
+            this.approach(target, 1.1);
+            return;
+        }
+        if (this.isReady() && this.isInPlace(target)) {
+            this.entityData.set(HEADING, this.plan);
             this.plan = null;
             this.waited = 0;
             this.getNavigation().stop();
-            this.heading = way;
             this.moves.start(Move.RAM);
             this.playSound(Content.CONSTANTAN_SQUEEZE.get(), 0.9F, 1.05F);
-        } else if (this.getNavigation().isDone() || this.tickCount % 10 == 0) {
-            if (!this.getNavigation().moveTo(this.start.x, target.getY(), this.start.z, 1.35) && this.getNavigation().isDone()) this.waited += 20;
+        } else if (++this.waited > PATIENCE) {
+            this.plan = null;
+            this.waited = 0;
+        } else this.go(target, start);
+    }
+
+    /** Whether somebody is right in front of it, seen in the direction of its plan. */
+    private boolean isInPlace(LivingEntity target) {
+        Vec3 off = target.position().subtract(this.position());
+        if (this.plan == Direction.DOWN) return Math.abs(off.x) < 0.6 && Math.abs(off.z) < 0.6 && off.y < -target.getBbHeight() - 0.8;
+        double ahead = off.dot(Vec3.atLowerCornerOf(this.plan.getNormal())), beside = Math.abs(off.get(this.plan.getClockWise().getAxis()));
+        return ahead > 1.6 && ahead < RANGE && beside < 0.6 && off.y > -1 && off.y < 1.2 && this.isFree(this.position().add(0, 0.05, 0), this.position().add(Vec3.atLowerCornerOf(this.plan.getNormal()).scale(ahead)).add(0, 0.05, 0));
+    }
+
+    /** To where it can begin. If somebody is in between, over them. */
+    private void go(LivingEntity target, Vec3 start) {
+        Vec3 at = this.position(), to = start;
+        double top = target.getY() + target.getBbHeight() + 0.25, wide = (SIZE + target.getBbWidth()) / 2 + 0.1;
+        AABB there = new AABB(at.x, 0, at.z, to.x, 1, to.z).inflate(wide, 0, wide);
+        boolean past = there.contains(target.getX(), 0.5, target.getZ());
+        if (past && Math.abs(at.x - to.x) + Math.abs(at.z - to.z) > 0.3) {
+            // Up, across, and only then down again.
+            if (at.y < top) to = new Vec3(at.x, top + 0.1, at.z);
+            else to = new Vec3(to.x, Math.max(at.y, to.y), to.z);
         }
+        boolean open = this.isFree(at.add(0, 0.05, 0), new Vec3(to.x, Math.max(at.y, to.y) + 0.05, to.z)) && !this.line().isStuck();
+        if (open) this.line().head(to, this.plan == Direction.DOWN ? 1.7 : 1.5);
+        else if (this.getNavigation().isDone() || this.tickCount % 10 == 0) this.getNavigation().moveTo(start.x, start.y, start.z, 1.5);
     }
 
     @Override
     public void standDown() {
-        if (this.moves.is(Move.RAM)) this.rest(REST);
+        if (this.moves.is(Move.RAM)) this.stopRam();
         this.plan = null;
     }
 
-    // How far its shield reaches in the direction it goes to
-    private double reach() {
-        return SIZE / 2 / Math.max(Math.abs(this.heading.x), Math.abs(this.heading.z));
+    private void stopRam() {
+        this.stuck.forEach(this::unearth);
+        this.stuck = List.of();
+        this.rest(REST);
+    }
+
+    /** Nobody stays below the ground for good. */
+    private void unearth(LivingEntity other) {
+        if (this.heading() != Direction.DOWN || !other.isAlive() || this.level().noBlockCollision(other, other.getBoundingBox().deflate(0.01))) return;
+        for (double up = 0.25; up <= 4; up += 0.25) {
+            if (!this.level().noBlockCollision(other, other.getBoundingBox().move(0, up, 0).deflate(0.01))) continue;
+            other.teleportTo(other.getX(), other.getY() + up, other.getZ());
+            return;
+        }
     }
 
     private boolean isWallAhead() {
-        return Cage.clip(this, this.position().add(0, 1.3, 0), this.heading, this.reach() + RUSH * 0.6).getType() != HitResult.Type.MISS;
+        return Cage.clip(this, this.position().add(0, 1.3, 0), this.way(), SIZE / 2 + RUSH * 0.6).getType() != HitResult.Type.MISS;
     }
 
-    private boolean isEdgeAhead() {
-        return this.onGround() && GlideControl.step(this, BlockPos.containing(this.position().add(this.heading.scale(0.7)).add(0, 0.1, 0))) == null;
+    /** Whether there is a step in front of it that it can get over. */
+    private boolean isStepAhead() {
+        Vec3 ahead = this.way().scale(0.7), low = this.position().add(0, 0.05, 0);
+        return !this.isFree(low, low.add(ahead)) && this.isFree(low.add(0, 1.05, 0), low.add(0, 1.05, 0).add(ahead)) && this.isFree(low, low.add(0, 1.05, 0));
     }
 
     private void face() {
-        float yaw = (float) (Mth.atan2(this.heading.z, this.heading.x) * Mth.RAD_TO_DEG) - 90;
-        this.setYRot(Mth.approachDegrees(this.getYRot(), yaw, 24));
+        if (this.heading().getAxis().isVertical()) return;
+        this.setYRot(Mth.approachDegrees(this.getYRot(), this.heading().toYRot(), 24));
         this.yBodyRot = this.yHeadRot = this.getYRot();
     }
 
@@ -234,35 +368,40 @@ public class ConstantanFlicker extends MetalFlicker {
     private void ram(ServerLevel level, int ticks) {
         LivingEntity target = this.getTarget();
         if (this.shield() == null) {
-            this.rest(REST);
+            this.stopRam();
             return;
         }
-        if (this.moves.phase() == 0 && ticks < SET && target != null) this.heading = target.position().subtract(this.position()).multiply(1, 0, 1).normalize();
+        boolean down = this.heading() == Direction.DOWN;
         this.face();
-        this.line().dash(this.moves.phase() == 1 ? this.heading.scale(RUSH) : Vec3.ZERO);
         switch (this.moves.phase()) {
             case 0 -> {
+                this.line().dash(target != null && ticks < SET ? this.aim(target) : Vec3.ZERO);
                 if (ticks < WINDUP) return;
                 this.left = PUSH + (target == null ? 0 : Math.min(this.distanceTo(target), RANGE));
+                this.stuck = List.of();
                 this.playSound(Content.CONSTANTAN_RUSH.get(), 1.2F, 0.95F + this.random.nextFloat() * 0.1F);
                 this.moves.nextPhase();
             }
             case 1 -> {
-                this.left -= RUSH;
-                boolean wall = this.isWallAhead();
+                double pace = down ? Math.min(RUSH + ticks * 0.06, PLUNGE) : RUSH;
+                this.line().dash(!down && this.isStepAhead() ? new Vec3(0, 0.35, 0) : this.way().scale(pace));
+                this.left -= pace;
+                Vec3 off = target == null ? Vec3.ZERO : target.position().subtract(this.position());
+                boolean wall = down ? ticks > 1 && this.verticalCollisionBelow : this.isWallAhead();
                 // Nobody left in front of it.
-                boolean past = target == null || target.position().subtract(this.position()).dot(this.heading) < -1;
-                if (!wall && !past && this.left > 0 && !this.isEdgeAhead()) return;
+                boolean past = !down && (target == null || off.dot(this.way()) < -1 || off.y < -1.5);
+                if (!wall && !past && this.left > 0) return;
                 this.line().dash(Vec3.ZERO);
-                this.setDeltaMovement(0, this.getDeltaMovement().y, 0);
+                this.setDeltaMovement(Vec3.ZERO);
                 this.free = 0;
-                this.stuck = List.of();
                 this.retreats = wall;
                 this.moves.nextPhase();
                 if (!wall) this.moves.nextPhase();
-                else this.playSound(Content.CONSTANTAN_HIT.get(), 1, 0.85F);
+                else this.playSound(Content.CONSTANTAN_HIT.get(), 1, down ? 0.7F : 0.85F);
+                if (wall && down) this.dust(level);
             }
             case 2 -> {
+                this.line().dash(down ? new Vec3(0, -0.05, 0) : Vec3.ZERO);
                 // As long as somebody is in between.
                 List<LivingEntity> held = level.getEntitiesOfClass(LivingEntity.class, this.shield.getBoundingBox().inflate(0.4), other -> other.isInWall() && this.shield.touches(other));
                 if (!held.isEmpty()) this.stuck = held;
@@ -270,17 +409,35 @@ public class ConstantanFlicker extends MetalFlicker {
                 if (this.free > 8 || ticks >= PRESS) this.moves.nextPhase();
             }
             default -> {
-                // Straight back, and whoever is in the wall gets out of there. Players do that by themselves.
-                if (this.retreats) {
-                    this.line().dash(this.heading.scale(-RETREAT));
-                    for (LivingEntity other : this.stuck) {
-                        Vec3 movement = other.getDeltaMovement();
-                        if (!(other instanceof Player) && other.isInWall()) other.setDeltaMovement(-this.heading.x * ESCAPE, movement.y, -this.heading.z * ESCAPE);
-                    }
+                // Straight back, and whoever is in there gets out. Players get out of walls by themselves, but not out of the ground.
+                this.line().dash(this.retreats ? this.way().scale(down ? -LIFT : -RETREAT) : Vec3.ZERO);
+                if (this.retreats && !down) for (LivingEntity other : this.stuck) {
+                    Vec3 movement = other.getDeltaMovement(), way = this.way();
+                    if (!(other instanceof Player) && other.isInWall()) other.setDeltaMovement(-way.x * ESCAPE, movement.y, -way.z * ESCAPE);
                 }
-                if (ticks >= BRAKE) this.rest(REST);
+                if (ticks >= (down && !this.stuck.isEmpty() ? BRAKE + 4 : BRAKE)) this.stopRam();
             }
         }
+    }
+
+    /** One more step to the side while it winds up, so that they are right in front of it. */
+    private Vec3 aim(LivingEntity target) {
+        Vec3 off = target.position().subtract(this.position());
+        Direction.Axis best = null;
+        for (Direction.Axis axis : Direction.Axis.values()) {
+            if (axis == this.heading().getAxis() || axis == Direction.Axis.Y && Math.abs(off.y) < 0.3) continue;
+            if (best == null || Math.abs(off.get(axis)) > Math.abs(off.get(best))) best = axis;
+        }
+        double step = best == null ? 0 : Mth.clamp(off.get(best), -AIM, AIM);
+        return best == null ? Vec3.ZERO : new Vec3(best == Direction.Axis.X ? step : 0, best == Direction.Axis.Y ? step : 0, best == Direction.Axis.Z ? step : 0);
+    }
+
+    private void dust(ServerLevel level) {
+        BlockPos ground = BlockPos.containing(this.getX(), this.getY() - 0.2, this.getZ());
+        BlockState state = level.getBlockState(ground);
+        if (state.isAir()) return;
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), this.getX(), this.getY() + 0.1, this.getZ(), 40, 0.7, 0.05, 0.7, 0.15);
+        level.playSound(null, ground, state.getSoundType(level, ground, this).getBreakSound(), this.getSoundSource(), 1, 0.7F);
     }
 
     private void recover(ServerLevel level, int ticks) {

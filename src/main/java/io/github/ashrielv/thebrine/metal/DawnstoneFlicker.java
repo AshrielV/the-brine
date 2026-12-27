@@ -19,6 +19,12 @@ public class DawnstoneFlicker extends MetalFlicker {
         super(type, level, Metal.DAWNSTONE);
     }
 
+    /** It shoots twice as fast in there. */
+    @Override
+    protected boolean seeksPools() {
+        return true;
+    }
+
     @Override
     public void fight(LivingEntity target, double distance, boolean sees) {
         this.watch(target);

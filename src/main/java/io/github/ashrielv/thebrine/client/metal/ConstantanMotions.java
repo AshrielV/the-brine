@@ -6,6 +6,7 @@ import io.github.ashrielv.thebrine.metal.ConstantanFlicker;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.Move;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
@@ -39,7 +40,7 @@ final class ConstantanMotions {
 
     static void flicker(ConstantanFlicker flicker, Moment now) {
         switch (now.move) {
-            case RAM -> ram(now);
+            case RAM -> ram(now, flicker.heading() == Direction.DOWN);
             case DAZE -> daze(now);
             default -> {
                 if (!flicker.isDoused()) hold(now);
@@ -66,12 +67,12 @@ final class ConstantanMotions {
         return new Pose(1, 1).rod(0).at(x * half, MIDDLE + y * half, z).point(-x * inwards, -y * inwards, -1);
     }
 
-    /** It leans back, pulls itself together, and then all of it goes ahead. */
-    private static void ram(Moment now) {
+    /** It leans back, pulls itself together, and then all of it goes ahead, or down on somebody. */
+    private static void ram(Moment now, boolean down) {
         float t = now.ticks;
         if (now.phase == 3) {
             hold(now);
-            now.pose.head().move(0, 0, 2 * Ease.hit(t, 0, ConstantanFlicker.BRAKE)).turn.mul(new Quaternionf().rotationX(-0.3F * Ease.hit(t, 0, ConstantanFlicker.BRAKE)));
+            if (!down) now.pose.head().move(0, 0, 2 * Ease.hit(t, 0, ConstantanFlicker.BRAKE)).turn.mul(new Quaternionf().rotationX(-0.3F * Ease.hit(t, 0, ConstantanFlicker.BRAKE)));
             return;
         }
         float back = now.phase == 0 ? Ease.smooth(t, 0, 10) : 0, tight = now.phase == 0 ? Ease.in(t, 6, ConstantanFlicker.WINDUP) : 0;
@@ -94,6 +95,14 @@ final class ConstantanMotions {
         now.pose.head().heat = tight * 0.4F + press * 0.35F;
         now.shake(tight * 0.35F + press * 0.3F);
         now.blend = now.phase == 0 ? 6 : 2;
+        if (!down) return;
+        // The same thing, face down.
+        Quaternionf turn = new Quaternionf().rotationX(now.phase == 0 ? Mth.HALF_PI * Ease.smooth(t, 0, 9) : Mth.HALF_PI);
+        Vector3f middle = new Vector3f(0, MIDDLE, 0);
+        for (Pose.Part part : now.pose.parts) {
+            turn.transform(part.at.sub(middle)).add(middle);
+            part.turn.premul(turn);
+        }
     }
 
     /** What is left of it on the ground, or half way up from there. */
