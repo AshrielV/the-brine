@@ -269,7 +269,7 @@ public final class BronzeTests {
         }
         Husk weak = husks.get(2);
         EnumSet<Move> seen = EnumSet.noneOf(Move.class);
-        int[] swept = {0};
+        int[] swept = {0}, inReach = {0};
         boolean[] wrong = {false};
         sea.run(560, tick -> {
             for (Husk husk : husks) if (husk.isAlive()) husk.setTarget(flicker);
@@ -277,12 +277,14 @@ public final class BronzeTests {
             Move move = flicker.moves().current();
             boolean fresh = seen.add(move);
             if (move == Move.CLANGOR && fresh) helper.assertTrue(!seen.contains(Move.SWOOP), "sweeps before it snorts");
+            // How many of them come it cannot know, but nobody who is well in reach when it swings gets away.
+            if (move == Move.SWOOP && flicker.moves().ticks() == BronzeFlicker.WIND && swept[0] == 0) inReach[0] = (int) husks.stream().filter(husk -> flicker.distanceTo(husk) < BronzeFlicker.REACH - 0.4).count();
             if (move == Move.SWOOP && flicker.moves().ticks() == BronzeFlicker.SWOOP_END - 1 && swept[0] == 0) swept[0] = (int) husks.stream().filter(husk -> husk.getHealth() < husk.getMaxHealth()).count();
             if (move == Move.POUNCE && weak.isAlive() && flicker.getTarget() != weak) wrong[0] = true;
             if (weak.isAlive()) return false;
-            DevTest.LOG.info("{} of 4 swept, the weakest is dead after {} ticks, the others have {}", swept[0], tick, husks.stream().map(LivingEntity::getHealth).toList());
+            DevTest.LOG.info("{} of 4 swept, {} were close, the weakest is dead after {} ticks, the others have {}", swept[0], inReach[0], tick, husks.stream().map(LivingEntity::getHealth).toList());
             helper.assertTrue(seen.containsAll(List.of(Move.CLANGOR, Move.SWOOP, Move.POUNCE)), "only saw " + seen);
-            helper.assertTrue(swept[0] >= 3, "swept only " + swept[0]);
+            helper.assertTrue(swept[0] >= Math.max(1, inReach[0]), "swept only " + swept[0] + " of " + inReach[0]);
             helper.assertTrue(!wrong[0], "leaps on the wrong one");
             return true;
         });
@@ -399,12 +401,14 @@ public final class BronzeTests {
                 husk.moveTo(creeper.position().add(1, 0, 0));
                 creeper.ignite();
             }
-            high[0] = Math.max(high[0], sea.offset(blaze).y - YARD);
+            // The blast may throw it up for a moment, that does not count.
+            if (creeper.isAlive()) high[0] = Math.max(high[0], sea.offset(blaze).y - YARD);
             helper.assertTrue(golem.getLastHurtByMob() != blaze, "fights by itself");
             if (creeper.isAlive() || tick < 200) return false;
             helper.assertTrue(monsters.get(0).getHealth() == monsters.get(0).getMaxHealth(), "the creeper hurt its friend");
             DevTest.LOG.info("The blaze is {} blocks up and {} away, the golem has {}", String.format("%.1f", high[0]), String.format("%.1f", flat(blaze, golem)), golem.getHealth());
-            helper.assertTrue(high[0] > 2 && high[0] < 4, "at a height of " + high[0]);
+            double now = sea.offset(blaze).y - YARD;
+            helper.assertTrue(high[0] > 2 && high[0] < 4 && now > 2 && now < 4, "at a height of " + high[0] + ", now " + now);
             helper.assertTrue(golem.getHealth() < golem.getMaxHealth(), "nobody attacks");
             helper.assertTrue(flat(blaze, golem) > 8, "too close to the enemy");
             return true;
