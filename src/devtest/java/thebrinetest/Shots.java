@@ -842,7 +842,7 @@ public final class Shots {
             boolean near = name.endsWith("near");
             this.wipe();
             this.add(null, 5, clean, floor, "time set 6000", near ? "tp @s 0.5 63.6 -3 0 10" : "tp @s 0.5 65 -5 0 14");
-            this.add(null, 5, "fill -1 61 -1 2 62 2 lava");
+            this.add(null, 5, "fill -1 61 -1 2 62 2 embers:molten_%s_block".formatted(near ? "nickel" : "dawnstone"));
             this.add(null, 8, "summon the_brine:invar_blaze 0.5 64 3.5 {Rotation:[180f,0f],PersistenceRequired:1b}", "summon the_brine:nickel_blaze 4.5 63 2.5 {Rotation:[90f,0f],PersistenceRequired:1b,attributes:[{id:\"minecraft:generic.movement_speed\",base:0}]}");
             for (int i = 0; i < 110; i++) {
                 int shot = i;
@@ -851,7 +851,7 @@ public final class Shots {
                     if (shot < 5) InvarTests.set(smith, "smithRest", 0);
                     InvarTests.set(smith, "broodRest", 99);
                     // Always the same ones, so that one can compare.
-                    if (!smith.workpiece().isEmpty()) InvarTests.call(smith, "setWorkpiece", io.github.ashrielv.thebrine.metal.ForgedArms.of(near ? io.github.ashrielv.thebrine.metal.Metal.MITHRIL : io.github.ashrielv.thebrine.metal.Metal.DAWNSTONE).get(name.endsWith("axe") ? 1 : 0).getDefaultInstance());
+                    if (!smith.workpiece().isEmpty()) InvarTests.call(smith, "setWorkpiece", io.github.ashrielv.thebrine.metal.ForgedArms.of(near ? io.github.ashrielv.thebrine.metal.Metal.NICKEL : io.github.ashrielv.thebrine.metal.Metal.DAWNSTONE).get(name.endsWith("axe") ? 1 : 0).getDefaultInstance());
                 });
             }
             this.add(null, 5, floor);

@@ -37,6 +37,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /** A smith. It makes forgelings in a cage of its own rods, lets those fight for it, and turns them into Flickers wherever it finds something molten. */
 public class InvarBlaze extends MetalBlaze implements Lifter {
@@ -50,6 +51,7 @@ public class InvarBlaze extends MetalBlaze implements Lifter {
     public static final int BARS = 8;
     /** How far it floats above the pool meanwhile, and how far above that the feet of the Flicker are going to be. */
     public static final double HEIGHT = 1.9, ABOVE = 0.12;
+    private static final Predicate<FluidState> MOLTEN = state -> state.is(Metal.MOLTEN), METAL = state -> Metal.of(state) != null;
     /** Making a weapon: ticks until it has got hold of it, how often it has to pull and how long that takes, until it has shown it to everybody, and until it has settled down. */
     public static final int GRIPPED = 34, HEAVES = 5, HEAVE = 26, GIVEN = 50, SMITH_END = 66;
     /** How far in front of it and above its feet it shows the weapon. */
@@ -76,13 +78,13 @@ public class InvarBlaze extends MetalBlaze implements Lifter {
     private final Map<PathfinderMob, Boolean> helpers = new LinkedHashMap<>();
     @Nullable
     private Forgeling newborn, apprentice;
-    @Nullable
-    private BlockPos pool;
+    /** It hides and makes Flickers in anything molten, but weapons only come out of molten metal. */
+    private final Pool pool = new Pool(MOLTEN), crucible = new Pool(METAL);
     private Vec3 anchor = Vec3.ZERO;
     /** For whom the weapon is. */
     @Nullable
     private NickelBlaze customer;
-    private int broodRest = 60, forgeRest = 60, smithRest = 100, musterRest, calm, poolCheck, wheezed;
+    private int broodRest = 60, forgeRest = 60, smithRest = 100, musterRest, calm, wheezed;
 
     public InvarBlaze(EntityType<? extends InvarBlaze> type, Level level) {
         super(type, level, Metal.INVAR);
@@ -196,35 +198,62 @@ public class InvarBlaze extends MetalBlaze implements Lifter {
 
     // Places
 
-    /** Something molten around here, if there is any. It does not look all the time. */
-    @Nullable
-    BlockPos pool() {
-        if (this.pool != null && !isPool(this.level(), this.pool)) {
-            this.pool = null;
-            this.poolCheck = 0;
+    /** A place with something in it that is good for some kind of work. It does not look for one all the time. */
+    private final class Pool {
+        private final Predicate<FluidState> fits;
+        @Nullable
+        private BlockPos at;
+        private int check;
+
+        private Pool(Predicate<FluidState> fits) {
+            this.fits = fits;
         }
-        if (this.pool == null && this.tickCount >= this.poolCheck && this.level() instanceof ServerLevel level) {
-            this.poolCheck = this.tickCount + 80;
-            BlockPos found = LavaPools.nearest(level, this.blockPosition(), state -> state.is(Metal.MOLTEN));
-            if (found != null) this.pool = middle(level, found);
+
+        @Nullable
+        private BlockPos find() {
+            InvarBlaze blaze = InvarBlaze.this;
+            if (this.at != null && !isPool(blaze.level(), this.at, this.fits)) {
+                this.at = null;
+                this.check = 0;
+            }
+            if (this.at == null && blaze.tickCount >= this.check && blaze.level() instanceof ServerLevel level) {
+                this.check = blaze.tickCount + 80;
+                BlockPos found = LavaPools.nearest(level, blaze.blockPosition(), this.fits);
+                if (found != null) this.at = middle(level, found, this.fits);
+            }
+            if (this.at != null && this.at.distToCenterSqr(blaze.position()) > 20 * 20) this.at = null;
+            return this.at;
         }
-        if (this.pool != null && this.pool.distToCenterSqr(this.position()) > 20 * 20) this.pool = null;
-        return this.pool;
+
+        /** Whether there is one, and it may go there. */
+        private boolean isWithinReach() {
+            InvarBlaze blaze = InvarBlaze.this;
+            if (this.find() == null) return false;
+            Bond bond = Bond.of(blaze);
+            double distance = Math.sqrt(this.at.distToCenterSqr(blaze.position()));
+            return bond == null ? distance < 18 : bond.order() == Bond.Order.STAY ? distance < 3 : blaze.isWithinRestriction(this.at) && distance < 9;
+        }
     }
 
-    private static boolean isPool(Level level, BlockPos pos) {
-        return level.getFluidState(pos).is(Metal.MOLTEN) && level.getBlockState(pos.above()).isAir();
+    /** Something molten around here, if there is any. */
+    @Nullable
+    BlockPos pool() {
+        return this.pool.find();
+    }
+
+    private static boolean isPool(Level level, BlockPos pos, Predicate<FluidState> fits) {
+        return fits.test(level.getFluidState(pos)) && level.getBlockState(pos.above()).isAir();
     }
 
     /** Not right at the shore, if there is any choice. */
-    private static BlockPos middle(Level level, BlockPos shore) {
+    private static BlockPos middle(Level level, BlockPos shore, Predicate<FluidState> fits) {
         BlockPos best = shore;
         int most = -1;
         for (BlockPos pos : BlockPos.betweenClosed(shore.offset(-3, 0, -3), shore.offset(3, 0, 3))) {
-            if (!isPool(level, pos) || !level.getFluidState(pos).isSource() || !level.getBlockState(pos.above(2)).isAir() || !level.getBlockState(pos.above(3)).isAir()) continue;
+            if (!isPool(level, pos, fits) || !level.getFluidState(pos).isSource() || !level.getBlockState(pos.above(2)).isAir() || !level.getBlockState(pos.above(3)).isAir()) continue;
             int around = 0;
-            for (BlockPos next : BlockPos.betweenClosed(pos.offset(-1, 0, -1), pos.offset(1, 0, 1))) if (isPool(level, next)) around++;
-            if (level.getFluidState(pos.below()).is(Metal.MOLTEN)) around += 2;
+            for (BlockPos next : BlockPos.betweenClosed(pos.offset(-1, 0, -1), pos.offset(1, 0, 1))) if (isPool(level, next, fits)) around++;
+            if (fits.test(level.getFluidState(pos.below()))) around += 2;
             if (around <= most) continue;
             most = around;
             best = pos.immutable();
@@ -238,7 +267,7 @@ public class InvarBlaze extends MetalBlaze implements Lifter {
 
     /** Whether there are enough Flickers here already. */
     boolean isCrowded() {
-        return this.pool != null && this.level().getEntitiesOfClass(Flicker.class, new AABB(this.pool).inflate(AROUND)).size() >= CROWD;
+        return this.pool.at != null && this.level().getEntitiesOfClass(Flicker.class, new AABB(this.pool.at).inflate(AROUND)).size() >= CROWD;
     }
 
     /** Where it makes a Flicker. */
@@ -267,33 +296,27 @@ public class InvarBlaze extends MetalBlaze implements Lifter {
         if (!this.isReady() || !this.isAtLeisure() || !this.isSettled()) return null;
         int count = this.forgelings().size();
         if (count < MOST && this.isEager()) return Move.BROOD;
-        if (this.smithRest <= 0 && this.pool() != null && this.canReachPool()) {
+        if (this.smithRest <= 0 && this.crucible.isWithinReach()) {
             this.customer = this.findCustomer();
             if (this.customer != null) return Move.SMITH;
             this.smithRest = 40;
         }
-        boolean smelts = this.pool() != null && !this.isCrowded() && this.canReachPool();
+        boolean smelts = this.pool.isWithinReach() && !this.isCrowded();
         if (smelts && this.forgeRest <= 0) return count == 0 ? Move.BROOD : this.apprentices().isEmpty() ? null : Move.FORGE;
         return !smelts && this.broodRest <= 0 && count < MOST ? Move.BROOD : null;
-    }
-
-    private boolean canReachPool() {
-        Bond bond = Bond.of(this);
-        double distance = Math.sqrt(this.pool.distToCenterSqr(this.position()));
-        return bond == null ? distance < 18 : bond.order() == Bond.Order.STAY ? distance < 3 : this.isWithinRestriction(this.pool) && distance < 9;
     }
 
     void begin(Move work) {
         if (work == Move.BROOD) this.brood(this.position());
         else if (work == Move.SMITH) {
-            this.entityData.set(SPOT, this.pool);
+            this.entityData.set(SPOT, this.crucible.at);
             this.setWorkpiece(ItemStack.EMPTY);
             this.moves.start(Move.SMITH);
         } else {
-            this.entityData.set(SPOT, this.pool);
-            this.apprentice = this.apprentices().stream().min(Comparator.comparingDouble(one -> one.distanceToSqr(this.pool.getCenter()))).orElse(null);
+            this.entityData.set(SPOT, this.pool.at);
+            this.apprentice = this.apprentices().stream().min(Comparator.comparingDouble(one -> one.distanceToSqr(this.pool.at.getCenter()))).orElse(null);
             if (this.apprentice == null) return;
-            this.apprentice.summon(this.pool);
+            this.apprentice.summon(this.pool.at);
             this.moves.start(Move.FORGE);
         }
     }
@@ -368,7 +391,7 @@ public class InvarBlaze extends MetalBlaze implements Lifter {
         int phase = this.moves.phase();
         BlockPos spot = this.spot();
         Forgeling apprentice = this.apprentice;
-        if (phase < 3 && (apprentice == null || !apprentice.isAlive() || !isPool(level, spot))) {
+        if (phase < 3 && (apprentice == null || !apprentice.isAlive() || !isPool(level, spot, MOLTEN))) {
             this.interrupt(null);
             return;
         }
@@ -473,7 +496,9 @@ public class InvarBlaze extends MetalBlaze implements Lifter {
     private void smith(ServerLevel level, int ticks) {
         int phase = this.moves.phase();
         BlockPos spot = this.spot();
-        if (phase < 3 && !isPool(level, spot)) {
+        // Only molten metal will do, and it has to stay the same one until the weapon is out.
+        Metal metal = Metal.of(level.getFluidState(spot));
+        if (phase < 3 && (!isPool(level, spot, METAL) || phase == 2 && metal != ForgedArms.metal(this.workpiece()))) {
             this.dropWork();
             return;
         }
@@ -489,7 +514,7 @@ public class InvarBlaze extends MetalBlaze implements Lifter {
                 if (ticks == 9) this.playSound(Content.INVAR_DIP.get(), 1, 0.75F);
                 if (ticks == 24) this.playSound(Content.INVAR_CAGE.get(), 0.8F, 1.2F);
                 if (ticks < GRIPPED) return;
-                this.setWorkpiece(ForgedArms.random(Metal.of(level.getFluidState(spot)), this.random));
+                this.setWorkpiece(ForgedArms.random(metal, this.random));
                 this.moves.nextPhase();
             }
             case 2 -> {
@@ -497,14 +522,13 @@ public class InvarBlaze extends MetalBlaze implements Lifter {
                 if (into == 8 && heave < HEAVES) {
                     this.playSound(Content.INVAR_DRAW.get(), 1, 0.62F + heave * 0.07F);
                     this.playSound(SoundEvents.LAVA_POP, 0.9F, 0.7F + heave * 0.08F);
-                    level.sendParticles(ParticleTypes.LAVA, pool.x, pool.y, pool.z, 3, 0.2, 0, 0.2, 0);
+                    level.sendParticles(Glint.spark(metal, 1), pool.x, pool.y + 0.1, pool.z, 7, 0.2, 0.05, 0.2, 0.09);
                 }
                 if (ticks < HEAVES * HEAVE) return;
-                this.playSound(Content.INVAR_RISE.get(), 0.8F, 1.25F);
+                this.playSound(Content.INVAR_WEAPON.get(), 1.2F, 1);
                 this.moves.nextPhase();
             }
             default -> {
-                if (ticks == 24) this.playSound(Content.INVAR_OPEN.get(), 1, 1.5F);
                 if (ticks == GIVEN) this.give(level);
                 if (ticks < SMITH_END) return;
                 this.smithRest = 300 + this.random.nextInt(300);
@@ -547,7 +571,8 @@ public class InvarBlaze extends MetalBlaze implements Lifter {
         int ticks = this.moves.ticks();
         if (this.moves.phase() == 1 && ticks > 8 || this.moves.phase() == 2) {
             // It boils around it.
-            if (this.random.nextInt(3) == 0) this.level().addParticle(ParticleTypes.LAVA, x + this.random.nextGaussian() * 0.2, y + 0.05, z + this.random.nextGaussian() * 0.2, 0, 0, 0);
+            Metal molten = Metal.of(this.level().getFluidState(spot));
+            if (molten != null && this.random.nextInt(2) == 0) this.level().addParticle(Glint.spark(molten, 0.9F), x + this.random.nextGaussian() * 0.2, y + 0.05, z + this.random.nextGaussian() * 0.2, this.random.nextGaussian() * 0.04, 0.12 + this.random.nextDouble() * 0.1, this.random.nextGaussian() * 0.04);
         }
         if (metal == null) return;
         if (this.moves.phase() == 2) {
@@ -585,7 +610,7 @@ public class InvarBlaze extends MetalBlaze implements Lifter {
         if (this.moves.is(Move.BROOD)) return;
         List<Forgeling> all = this.forgelings();
         long orbiting = all.stream().filter(one -> one.lifter() == this).count(), waiting = all.stream().filter(one -> one.state() == Forgeling.State.ROLLING && this.distanceTo(one) < GATHER).count();
-        if (this.isReady() && orbiting < CIRCLE && waiting > 0 && this.musterRest <= 0 && distance < 18 && (this.pool == null || !this.isInMolten() || all.size() >= CIRCLE)) {
+        if (this.isReady() && orbiting < CIRCLE && waiting > 0 && this.musterRest <= 0 && distance < 18 && (this.pool.at == null || !this.isInMolten() || all.size() >= CIRCLE)) {
             this.moves.start(Move.MUSTER);
             return;
         }

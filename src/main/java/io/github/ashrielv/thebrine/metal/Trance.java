@@ -76,7 +76,7 @@ public final class Trance {
         this.mob.setTarget(null);
         this.tin.moves().start(Move.TRANCE);
         this.set(master.getId() << MASTER | place << 1 | ON);
-        this.mob.playSound(Content.BRONZE_LIGHT.get(), 1, 0.7F);
+        this.mob.playSound(Content.TIN_TRANCE.get(), 1, 1);
     }
 
     /** How much there is under its head while it still has its rods. */

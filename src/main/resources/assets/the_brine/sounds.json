@@ -600,6 +600,12 @@
       "the_brine:entity/tin_shriek"
     ]
   },
+  "entity.metal_flicker.tin_trance": {
+    "subtitle": "subtitles.the_brine.metal_flicker.tin_trance",
+    "sounds": [
+      "the_brine:entity/tin_trance"
+    ]
+  },
   "entity.metal_flicker.tin_pick": {
     "subtitle": "subtitles.the_brine.metal_flicker.tin_pick",
     "sounds": [
@@ -1703,6 +1709,12 @@
       }
     ]
   },
+  "entity.metal_flicker.invar_weapon": {
+    "subtitle": "subtitles.the_brine.metal_flicker.invar_weapon",
+    "sounds": [
+      "the_brine:entity/invar_weapon"
+    ]
+  },
   "entity.metal_flicker.invar_drop": {
     "subtitle": "subtitles.the_brine.metal_flicker.invar_drop",
     "sounds": [
@@ -1806,6 +1818,12 @@
     "subtitle": "subtitles.the_brine.metal_flicker.uranium_beam",
     "sounds": [
       "the_brine:entity/uranium_beam"
+    ]
+  },
+  "entity.metal_flicker.uranium_whine": {
+    "subtitle": "subtitles.the_brine.metal_flicker.uranium_whine",
+    "sounds": [
+      "the_brine:entity/uranium_whine"
     ]
   },
   "entity.metal_flicker.uranium_vaporize": {

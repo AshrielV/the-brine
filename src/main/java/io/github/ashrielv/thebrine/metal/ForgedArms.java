@@ -56,9 +56,8 @@ public final class ForgedArms {
         return stack.is(Content.FORGED_ARMS);
     }
 
-    /** One or the other. There is a bit of every metal in lava. */
-    static ItemStack random(@Nullable Metal metal, RandomSource random) {
-        Metal[] all = Metal.values();
-        return of(metal == null ? all[random.nextInt(all.length)] : metal).get(random.nextInt(2)).getDefaultInstance();
+    /** One or the other. */
+    static ItemStack random(Metal metal, RandomSource random) {
+        return of(metal).get(random.nextInt(2)).getDefaultInstance();
     }
 }

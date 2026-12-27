@@ -43,8 +43,11 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -88,7 +91,10 @@ public final class AlloymoreTests {
         for (int i = 0; i < 4; i++) tins.add(tough(blaze(sea, Metal.TIN, 8, -4.5 + i * 3), 900));
         int[] full = {-1}, over = {-1}, most = {0};
         double[] high = {-9}, low = {9}, wide = {0};
+        // What was thrown over the edge lies in the sea, and only grows back after a while.
+        Map<Integer, Mob> sunk = new HashMap<>();
         sea.run(1450, tick -> {
+            for (TinRod rod : all(sea, TinRod.class)) if (sea.offset(rod).y < YARD - 3 && rod.master() != null) sunk.put(rod.getId(), rod.master());
             if (over[0] < 0) blaze.setTarget(golem);
             List<Mob> heads = blaze.heads();
             helper.assertTrue(heads.size() <= 3, "too many heads");
@@ -125,7 +131,7 @@ public final class AlloymoreTests {
             blaze.ranks().forEach(mob -> mob.setTarget(null));
             if (tick < over[0] + 460) return false;
             helper.assertTrue(blaze.heads().isEmpty() && all(sea, Skeleton.class).isEmpty(), "it never ends");
-            for (TinBlaze tin : tins) if (tin.isAlive()) helper.assertTrue(!tin.trance().isOn() && tin.rods().left() == 12 && tin.getBbHeight() > 1 && !tin.isApart(), "not whole again: " + tin.rods().left() + ", " + tin.moves().current());
+            for (TinBlaze tin : tins) if (tin.isAlive()) helper.assertTrue(!tin.trance().isOn() && tin.rods().left() >= 12 - Collections.frequency(sunk.values(), tin) && tin.getBbHeight() > 1 && !tin.isApart(), "not whole again: " + tin.rods().left() + ", " + tin.moves().current());
             return true;
         });
     }
@@ -272,6 +278,8 @@ public final class AlloymoreTests {
             }
             if (tick > 200 && tick < 400) {
                 for (CopperBlaze guard : blazes) {
+                    // The blaze may have strolled up to the golem.
+                    if (guard.getTarget() != null) continue;
                     counted[0]++;
                     if (guard.distanceTo(blaze) < 7.5) near[0]++;
                 }
@@ -279,7 +287,7 @@ public final class AlloymoreTests {
             if (tick < 400) return false;
             // Somebody comes to destroy it.
             blaze.setTarget(golem);
-            if (tick == 400) helper.assertTrue(near[0] > counted[0] * 0.9, "strays: " + near[0] + " of " + counted[0]);
+            if (tick == 400) helper.assertTrue(counted[0] > 60 && near[0] > counted[0] * 0.9, "strays: " + near[0] + " of " + counted[0]);
             if (tick == 520) {
                 golem.setPos(blaze.position().add(4, 0, 0));
                 blaze.hurt(sea.level.damageSources().mobAttack(golem), 1);
@@ -413,8 +421,11 @@ public final class AlloymoreTests {
         sea.run(1250, tick -> {
             brass.setTarget(golem);
             friend.setTarget(golem);
-            // Close enough to be whistled at.
-            if (brass.distanceTo(golem) > 9 && brass.moves().idle()) golem.setPos(brass.position().add(-8, 0, 0));
+            // Close enough to be whistled at, and to be heard by those of copper.
+            if (brass.moves().idle() && (brass.distanceTo(golem) > 9 || sea.offset(brass).horizontalDistance() > 6)) {
+                brass.setPos(sea.origin.add(0, YARD, 0));
+                golem.setPos(sea.origin.add(-8, YARD, 0));
+            }
             long playing = copper.stream().filter(mob -> ((CopperMob) mob).horn().isPlaying()).count();
             most[0] = Math.max(most[0], (int) playing);
             helper.assertTrue(playing <= 2, "three at once");

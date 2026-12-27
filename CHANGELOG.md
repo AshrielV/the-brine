@@ -12,7 +12,7 @@
 - Copper ones guard bronze blazes, surround the targets of bronze Flickers, and are deaf to the bell.
 - Copper ones play along with those of brass and make every effect stronger, with up to two of them.
 - What brass ones play for zinc ones lasts for 90 seconds. A zinc Flicker shares its effects with whom it sits on, and lets those of brass dash.
-- Invar Blazes forge swords and axes for nickel blazes, one of each for all 18 metals.
+- Invar Blazes forge swords and axes for nickel blazes, one of each for all 18 metals. They pull each of them out of a pool of that very metal.
 - Metal Flickers can turn up in trial spawners, and blazes with a bad omen. That is off by default.
 - Constantan Flickers move along straight lines like the bullet of a shulker, fly up over steps and walls, and press you into the ground from above.
 - Nuggets, ingots and buckets of their own metal heal Flickers and blazes.

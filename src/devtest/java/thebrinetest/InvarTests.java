@@ -56,6 +56,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static thebrinetest.MetalTests.blaze;
 import static thebrinetest.MetalTests.flicker;
@@ -587,11 +588,62 @@ public final class InvarTests {
         });
     }
 
-    /** Pulls a sword or an axe out of the lava for a nickel blaze, slowly. That one keeps it, throws it at somebody, and takes it back afterwards. */
+    /** Turns everything molten in the yard into something else. */
+    private static void pour(Sea sea, BlockState state) {
+        BlockPos center = BlockPos.containing(sea.origin).above(YARD - 1);
+        for (BlockPos pos : BlockPos.betweenClosed(center.offset(3, -1, -2), center.offset(7, 0, 2))) if (!sea.level.getFluidState(pos).isEmpty()) sea.level.setBlock(pos, state, 2 | 16);
+    }
+
+    private static List<ItemStack> arms(Sea sea) {
+        return Stream.concat(sea.level.getEntitiesOfClass(Scrap.class, MetalTests.around(sea)).stream().map(Scrap::item), sea.level.getEntitiesOfClass(ItemEntity.class, MetalTests.around(sea)).stream().map(ItemEntity::getItem))
+                .filter(stack -> ForgedArms.metal(stack) != null).toList();
+    }
+
+    /** Lava has no weapons in it. They only come out of molten metal, and only as long as it is there. */
+    @GameTest(template = "pad", timeoutTicks = 900)
+    public static void noArmsFromLava(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 18);
+        sea.yard(SIZE, 5, 0, 2, 2);
+        InvarBlaze smith = blaze(sea, Metal.INVAR, 0, 0);
+        NickelBlaze nickel = blaze(sea, Metal.NICKEL, -3, 4);
+        for (Mob mob : List.of(smith, nickel)) mob.targetSelector.removeAllGoals(goal -> true);
+        int[] step = {0, 0};
+        sea.run(880, tick -> {
+            set(smith, "smithRest", 0);
+            set(smith, "broodRest", 99);
+            set(smith, "forgeRest", 99);
+            helper.assertTrue(arms(sea).isEmpty(), "got " + arms(sea));
+            switch (step[0]) {
+                case 0 -> {
+                    helper.assertTrue(!smith.moves().is(Move.SMITH), "makes a weapon out of lava");
+                    if (tick < 260) return false;
+                    pour(sea, DevTest.COPPER_BLOCK.get().defaultBlockState());
+                }
+                case 1 -> {
+                    // Now it works, until somebody pours lava in again.
+                    if (!smith.moves().is(Move.SMITH) || smith.moves().phase() < 2 || smith.moves().ticks() < 40) return false;
+                    helper.assertTrue(ForgedArms.metal(smith.workpiece()) == Metal.COPPER, "pulls out " + smith.workpiece());
+                    DevTest.LOG.info("Molten copper after {} ticks, {} after {}", 260, smith.workpiece(), tick);
+                    pour(sea, Blocks.LAVA.defaultBlockState());
+                }
+                default -> {
+                    if (tick < step[1] + 3) return false;
+                    helper.assertTrue(!smith.moves().is(Move.SMITH) && smith.workpiece().isEmpty(), "goes on without the metal");
+                    return tick > step[1] + 200;
+                }
+            }
+            step[0]++;
+            step[1] = tick;
+            return false;
+        });
+    }
+
+    /** Pulls a sword or an axe out of molten metal for a nickel blaze, slowly. That one keeps it, throws it at somebody, and takes it back afterwards. */
     @GameTest(template = "pad", timeoutTicks = 1200)
     public static void armsNickelBlazes(GameTestHelper helper) {
         Sea sea = new Sea(helper, 17);
         sea.yard(SIZE, 5, 0, 2, 2);
+        pour(sea, DevTest.COPPER_BLOCK.get().defaultBlockState());
         InvarBlaze smith = blaze(sea, Metal.INVAR, 0, 0);
         NickelBlaze nickel = blaze(sea, Metal.NICKEL, -3, 4);
         for (Mob mob : List.of(smith, nickel)) mob.targetSelector.removeAllGoals(goal -> true);
@@ -607,7 +659,7 @@ public final class InvarTests {
                 if (!smith.workpiece().isEmpty()) weapon[0] = smith.workpiece().copy();
                 if (held.isEmpty()) return false;
                 given[0] = tick;
-                helper.assertTrue(held.size() == 1 && ItemStack.matches(held.getFirst().item(), weapon[0]) && ForgedArms.metal(weapon[0]) != null, "got " + held.stream().map(Scrap::item).toList() + " instead of " + weapon[0]);
+                helper.assertTrue(held.size() == 1 && ItemStack.matches(held.getFirst().item(), weapon[0]) && ForgedArms.metal(weapon[0]) == Metal.COPPER, "got " + held.stream().map(Scrap::item).toList() + " instead of " + weapon[0]);
                 DevTest.LOG.info("Forged {} in {} ticks", weapon[0], tick - begun[0]);
                 helper.assertTrue(begun[0] > 0 && tick - begun[0] > 180, "done after " + (tick - begun[0]));
             }

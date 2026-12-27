@@ -7,7 +7,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.network.protocol.game.ClientboundSoundEntityPacket;
 import net.minecraft.resources.ResourceKey;
@@ -304,7 +303,7 @@ final class RunePower {
             if (other instanceof ServerPlayer player) {
                 boolean looks = other == this.victim || way.normalize().dot(player.getLookAngle()) > 0.1;
                 Dazzled.dazzle(player, looks ? DAZZLED : DAZZLED / 3);
-                player.connection.send(new ClientboundSoundEntityPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.BELL_RESONATE), SoundSource.PLAYERS, player, 0.35F, 2, this.random.nextLong()));
+                player.connection.send(new ClientboundSoundEntityPacket(Content.URANIUM_WHINE, SoundSource.PLAYERS, player, looks ? 1 : 0.4F, 1, this.random.nextLong()));
             } else if (!other.getType().is(Content.CANNOT_BE_COMMANDED)) {
                 other.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, DAZZLED), this.rune);
                 other.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, DAZZLED, 1), this.rune);

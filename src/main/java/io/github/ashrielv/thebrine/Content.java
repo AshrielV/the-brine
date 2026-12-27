@@ -349,6 +349,7 @@ public final class Content {
     public static final DeferredHolder<SoundEvent, SoundEvent> TIN_REFORM = sound("entity.metal_flicker.tin_reform");
     public static final DeferredHolder<SoundEvent, SoundEvent> TIN_INHALE = sound("entity.metal_flicker.tin_inhale");
     public static final DeferredHolder<SoundEvent, SoundEvent> TIN_SHRIEK = sound("entity.metal_flicker.tin_shriek");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIN_TRANCE = sound("entity.metal_flicker.tin_trance");
     public static final DeferredHolder<SoundEvent, SoundEvent> TIN_PICK = sound("entity.metal_flicker.tin_pick");
     public static final DeferredHolder<SoundEvent, SoundEvent> ZINC_ZIP = sound("entity.metal_flicker.zinc_zip");
     public static final DeferredHolder<SoundEvent, SoundEvent> ZINC_MOUNT = sound("entity.metal_flicker.zinc_mount");
@@ -464,6 +465,7 @@ public final class Content {
     public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_SINK = sound("entity.metal_flicker.invar_sink");
     public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_RISE = sound("entity.metal_flicker.invar_rise");
     public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_FORGED = sound("entity.metal_flicker.invar_forged");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_WEAPON = sound("entity.metal_flicker.invar_weapon");
     public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_DROP = sound("entity.metal_flicker.invar_drop");
     public static final DeferredHolder<SoundEvent, SoundEvent> MITHRIL_PARRY = sound("entity.metal_flicker.mithril_parry");
     public static final DeferredHolder<SoundEvent, SoundEvent> MITHRIL_STAB = sound("entity.metal_flicker.mithril_stab");
@@ -484,6 +486,7 @@ public final class Content {
     public static final DeferredHolder<SoundEvent, SoundEvent> URANIUM_DRAG = sound("entity.metal_flicker.uranium_drag");
     public static final DeferredHolder<SoundEvent, SoundEvent> URANIUM_MELTDOWN = sound("entity.metal_flicker.uranium_meltdown");
     public static final DeferredHolder<SoundEvent, SoundEvent> URANIUM_BLAST = sound("entity.metal_flicker.uranium_blast");
+    public static final DeferredHolder<SoundEvent, SoundEvent> URANIUM_WHINE = sound("entity.metal_flicker.uranium_whine");
     public static final DeferredHolder<SoundEvent, SoundEvent> BONE_RASP = sound("entity.bone_blaze.rasp");
     public static final DeferredHolder<SoundEvent, SoundEvent> BONE_HURT = sound("entity.bone_blaze.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> BONE_CRUMBLE = sound("entity.bone_blaze.crumble");

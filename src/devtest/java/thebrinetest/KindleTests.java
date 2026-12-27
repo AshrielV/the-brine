@@ -142,6 +142,8 @@ public final class KindleTests {
                 helper.assertTrue(close[0] < 3.5, "it does not even try: " + close[0]);
                 fill(sea, Blocks.STONE_SLAB.defaultBlockState(), 3, 3, 0, -4, 4);
             }
+            // Right behind the wall it cannot see them, and would forget them after a while.
+            if (sparkling.isAlive()) sparkling.setTarget(player);
             if (sparkling.isAlive()) return false;
             DevTest.LOG.info("came as close as {}, and took {} ticks over the slabs", close[0], tick - 300);
             helper.assertTrue(player.isOnFire() || sea.level.getBlockState(player.blockPosition()).is(Blocks.FIRE), "gone without a fire");
