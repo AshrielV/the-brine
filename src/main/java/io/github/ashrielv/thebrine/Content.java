@@ -87,7 +87,11 @@ import io.github.ashrielv.thebrine.metal.UraniumBlaze;
 import io.github.ashrielv.thebrine.metal.UraniumFlicker;
 import io.github.ashrielv.thebrine.metal.ZincBlaze;
 import io.github.ashrielv.thebrine.metal.ZincFlicker;
+import io.github.ashrielv.thebrine.pet.BlazePylon;
 import io.github.ashrielv.thebrine.pet.Bond;
+import io.github.ashrielv.thebrine.pet.BrisingrHeart;
+import io.github.ashrielv.thebrine.pet.PylonItem;
+import io.github.ashrielv.thebrine.pet.Soul;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponentType;
@@ -106,6 +110,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
@@ -263,6 +268,18 @@ public final class Content {
     /** All that is left of somebody whom a uranium blaze has hit. There is no item for it, it is only good for a piece of coal. */
     public static final DeferredBlock<Stain> STAIN = BLOCKS.registerBlock("stain", Stain::new, BlockBehaviour.Properties.of()
             .mapColor(MapColor.NONE).noCollission().instabreak().replaceable().noOcclusion().sound(SoundType.SCULK_VEIN).pushReaction(PushReaction.DESTROY));
+    /** Holds a blaze, and lets it out again. */
+    public static final DeferredBlock<BlazePylon> BLAZE_PYLON = BLOCKS.registerBlock("blaze_pylon", BlazePylon::new, BlockBehaviour.Properties.of()
+            .mapColor(MapColor.TERRACOTTA_YELLOW).strength(3, 12).sound(SoundType.NETHERITE_BLOCK).noOcclusion().lightLevel(state -> state.getValue(BlazePylon.OCCUPIED) ? BlazePylon.LIGHT : 0));
+    public static final DeferredItem<PylonItem> BLAZE_PYLON_ITEM = ITEMS.register("blaze_pylon", () -> new PylonItem(BLAZE_PYLON.get(), new Item.Properties().fireResistant()));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BlazePylon.Cell>> PYLON_ENTITY = BLOCK_ENTITIES.register("blaze_pylon", () ->
+            BlockEntityType.Builder.of(BlazePylon.Cell::new, BLAZE_PYLON.get()).build(null));
+    /** All that is left of a blaze with a totem. */
+    public static final DeferredItem<BrisingrHeart> BRISINGR_HEART = ITEMS.register("brisingr_heart", () -> new BrisingrHeart(new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.UNCOMMON)));
+    /** On both of these: which blaze is in there. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Soul>> SOUL = COMPONENTS.registerComponentType("soul", builder ->
+            builder.persistent(Soul.CODEC).networkSynchronized(Soul.STREAM_CODEC).cacheEncoding());
+
     /** On the item of such a pile: who it was. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> REMAINS = COMPONENTS.registerComponentType("remains", builder ->
             builder.persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).cacheEncoding());
@@ -577,6 +594,13 @@ public final class Content {
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> COOLING = ATTACHMENTS.register("cooling", () ->
             AttachmentType.builder(() -> 0).serialize(Codec.INT).build());
 
+    /** On tame blazes that carry a totem. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> BLESSED = ATTACHMENTS.register("blessed", () ->
+            AttachmentType.builder(() -> false).serialize(Codec.BOOL).build());
+    /** On the heart of a blaze that lies in its molten metal: for how many ticks. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> REVIVAL = ATTACHMENTS.register("revival", () ->
+            AttachmentType.builder(() -> 0).build());
+
     /** The rod of a metal, from any mod that has one. */
     public static final DeferredHolder<LootPoolEntryType, LootPoolEntryType> FIRST_OF_TAG = LOOT_ENTRIES.register("first_of_tag", () -> new LootPoolEntryType(FirstOfTag.CODEC));
 
@@ -630,6 +654,9 @@ public final class Content {
     public static final TagKey<Item> FORGED_ARMS = TagKey.create(Registries.ITEM, TheBrine.id("forged_arms"));
     /** What wins over any Flicker and any blaze at once, but only for players in creative mode. */
     public static final TagKey<Item> TAMES_AT_ONCE = TagKey.create(Registries.ITEM, TheBrine.id("tames_at_once"));
+    /** What tame blazes put on their heads besides helmets, and which of all that keeps them warm. */
+    public static final TagKey<Item> HATS = TagKey.create(Registries.ITEM, TheBrine.id("blaze_hats"));
+    public static final TagKey<Item> KEEPS_WARM = TagKey.create(Registries.ITEM, TheBrine.id("keeps_blazes_warm"));
     /** What a nickel blaze can pick up and tear out: the lists of Alex's Caves, and whatever anybody adds to those or to these. */
     public static final TagKey<Item> MAGNETIC_ITEMS = TagKey.create(Registries.ITEM, TheBrine.id("magnetic_items"));
     public static final TagKey<Block> MAGNETIC_BLOCKS = TagKey.create(Registries.BLOCK, TheBrine.id("magnetic_blocks"));

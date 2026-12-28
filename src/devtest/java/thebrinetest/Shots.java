@@ -254,6 +254,7 @@ public final class Shots {
         this.planMithril(has);
         this.planUranium(has);
         this.planKindles(has);
+        this.planPets(has);
         this.planBlood(has);
         if (has.test("dawnstone_comet")) {
             this.wipe();
@@ -270,6 +271,77 @@ public final class Shots {
                 }
                 blaze.setTarget(golem(level));
             });
+        }
+    }
+
+    /** Blazes in pylons, with things on their heads, and what is left of those with a totem. */
+    private void planPets(java.util.function.Predicate<String> has) {
+        Runnable clean = () -> {
+            this.wipe();
+            this.add(null, 4, "fill -16 63 -16 16 70 16 air", "fill -16 62 -16 16 62 16 smooth_stone", "effect clear @s", "time set 5000", "gamemode spectator");
+        };
+        String still = "{NoAI:1b,Silent:1b,Rotation:[%sf,0f]%s}", hat = ",ArmorItems:[{},{},{},{id:\"%s\",count:1}]";
+        java.util.function.BiFunction<String, String, String> soul = (id, more) -> "Soul:{id:\"%s\"%s}".formatted(id, more);
+        List<String> all = new ArrayList<>(List.of("minecraft:blaze"));
+        for (var metal : io.github.ashrielv.thebrine.metal.Metal.values()) all.add("the_brine:" + metal.getSerializedName() + "_blaze");
+        if (has.test("pylon_row")) {
+            clean.run();
+            List<String> blocks = new ArrayList<>(List.of("tp @s 0.5 65.2 -5.4 0 24"));
+            for (int i = 0; i < all.size(); i++) blocks.add("setblock %d %d %d the_brine:blaze_pylon[occupied=true]{%s}".formatted(6 - i % 7 * 2, 63 + i / 7, i / 7 * 3, soul.apply(all.get(i), "")));
+            for (int row = 1; row < 3; row++) blocks.add(1, "fill -8 63 %d 8 %d %d smooth_stone".formatted(row * 3 - 1, 62 + row, row * 3 + 1));
+            this.add("pylon_row", 40, blocks.toArray(String[]::new));
+        }
+        if (has.test("pylon_close")) {
+            clean.run();
+            this.add("pylon_close_front", 40, "setblock 0 63 0 the_brine:blaze_pylon[occupied=true]{%s}".formatted(soul.apply("the_brine:platinum_blaze", "")), "tp @s 0.5 62.9 -1.6 0 14");
+            this.add("pylon_close_side", 15, "tp @s -1.6 63.6 -1.3 -48 25");
+            this.add("pylon_close_back", 15, "tp @s 1.8 63.9 2.2 142 30");
+            this.add("pylon_close_top", 15, "tp @s 0.5 64.6 -1.2 0 55");
+            this.add("pylon_empty_front", 15, "setblock 0 63 0 air", "setblock 0 63 0 the_brine:blaze_pylon", "tp @s 0.5 62.9 -1.6 0 14");
+            this.add("pylon_empty_side", 15, "tp @s -1.6 63.6 -1.3 -48 25");
+            this.add("pylon_night", 40, "time set 18000", "setblock 0 63 0 the_brine:blaze_pylon[occupied=true]{%s}".formatted(soul.apply("the_brine:uranium_blaze", "")), "tp @s -1.6 63.6 -1.3 -48 25");
+        }
+        if (has.test("pylon_open")) {
+            clean.run();
+            this.add(null, 40, "setblock 0 63 0 the_brine:blaze_pylon[occupied=true]{%s}".formatted(soul.apply("the_brine:copper_blaze", "")), "tp @s 0.2 63.1 -1.9 -4 14");
+            this.series("pylon_open", 16, 1, level -> level.blockEvent(new net.minecraft.core.BlockPos(0, 63, 0), Content.BLAZE_PYLON.get(), 0, 0));
+        }
+        if (has.test("pylon_hats")) {
+            clean.run();
+            List<String> hats = List.of("diamond_helmet", "leather_helmet", "carved_pumpkin", "turtle_helmet", "golden_helmet", "dragon_head", "iron_helmet"), who = List.of("the_brine:platinum_blaze", "the_brine:iron_blaze", "minecraft:blaze", "the_brine:zinc_blaze", "the_brine:lead_blaze", "the_brine:mithril_blaze", "the_brine:copper_blaze");
+            List<String> blocks = new ArrayList<>(List.of("tp @s 0.5 64.3 -4.4 0 17"));
+            for (int i = 0; i < 7; i++) blocks.add("setblock %d 63 0 the_brine:blaze_pylon[occupied=true]{%s}".formatted(6 - i * 2, soul.apply(who.get(i), hat.formatted(hats.get(i)))));
+            this.add("pylon_hats", 40, blocks.toArray(String[]::new));
+        }
+        if (has.test("blaze_hats")) {
+            clean.run();
+            List<String> hats = List.of("diamond_helmet", "leather_helmet", "carved_pumpkin", "turtle_helmet", "golden_helmet", "skeleton_skull", "netherite_helmet"), who = List.of("the_brine:platinum_blaze", "the_brine:iron_blaze", "minecraft:blaze", "the_brine:zinc_blaze", "the_brine:lead_blaze", "the_brine:silver_blaze", "the_brine:copper_blaze");
+            List<String> summons = new ArrayList<>(List.of("tp @s 0.5 64.4 -5.5 0 10"));
+            for (int i = 0; i < 7; i++) summons.add("summon %s %s 63 0.5 %s".formatted(who.get(i), 6.5 - i * 2, still.formatted(180, hat.formatted(hats.get(i)))));
+            this.add("blaze_hats", 40, summons.toArray(String[]::new));
+            this.add("blaze_hats_near", 10, "tp @s 4.5 64.4 -2.6 0 5");
+            this.add("blaze_hats_moving", 60, level -> level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, new net.minecraft.world.phys.AABB(-16, 58, -16, 16, 70, 16)).forEach(mob -> mob.setNoAi(false)), "tp @s 0.5 65.4 -7.5 0 10");
+        }
+        if (has.test("pylon_hand")) {
+            clean.run();
+            this.add("pylon_hand_empty", 40, "gamemode survival", "clear @s", "tp @s 0.5 63 -2.2 0 0", "item replace entity @s weapon.mainhand with the_brine:blaze_pylon", "summon the_brine:gold_blaze 0.5 63 0.5 " + still.formatted(180, hat.formatted("iron_helmet")));
+            this.series("pylon_hand_catch", 14, 1, level -> level.players().get(0).interactOn(level.getEntities(Content.blaze(io.github.ashrielv.thebrine.metal.Metal.GOLD), mob -> true).get(0), net.minecraft.world.InteractionHand.MAIN_HAND));
+            this.add("pylon_hand_full", 20);
+            this.add("third_person_pylon", 20);
+            this.add(null, 5, "clear @s", "gamemode spectator");
+        }
+        if (has.test("pet_items")) {
+            clean.run();
+            List<String> gives = new ArrayList<>(List.of("gamemode creative", "clear @s", "tp @s 0.5 63 -3 0 10", "item replace entity @s hotbar.0 with the_brine:blaze_pylon"));
+            for (int i = 0; i < 4; i++) gives.add("item replace entity @s hotbar.%d with the_brine:blaze_pylon[the_brine:soul={id:\"%s\"}]".formatted(i + 1, all.get(i * 5)));
+            for (int i = 0; i < 4; i++) gives.add("item replace entity @s hotbar.%d with the_brine:brisingr_heart[the_brine:soul={id:\"%s\"}]".formatted(i + 5, all.get(i * 5)));
+            for (int i = 0; i < 19; i++) gives.add("item replace entity @s inventory.%d with the_brine:brisingr_heart[the_brine:soul={id:\"%s\"}]".formatted(i, all.get(i)));
+            this.add(null, 60, gives.toArray(String[]::new));
+            this.series("pet_items_bar", 32, 1, level -> {
+            }, "summon item 1.5 63 -0.5 {Age:-32768,PickupDelay:32767,Item:{id:\"the_brine:blaze_pylon\",count:1,components:{\"the_brine:soul\":{id:\"the_brine:gold_blaze\"}}}}", "summon item -0.5 63 -0.5 {Age:-32768,PickupDelay:32767,Item:{id:\"the_brine:brisingr_heart\",count:1,components:{\"the_brine:soul\":{id:\"the_brine:uranium_blaze\"}}}}");
+            this.add("pet_items_heart", 10, level -> net.minecraft.client.Minecraft.getInstance().execute(() -> net.minecraft.client.Minecraft.getInstance().player.getInventory().selected = 6));
+            this.add("pet_items_open", 15, level -> net.minecraft.client.Minecraft.getInstance().execute(() -> net.minecraft.client.Minecraft.getInstance().setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(net.minecraft.client.Minecraft.getInstance().player))), "gamemode survival");
+            this.add(null, 5, level -> net.minecraft.client.Minecraft.getInstance().execute(() -> net.minecraft.client.Minecraft.getInstance().setScreen(null)), "clear @s", "gamemode spectator");
         }
     }
 
@@ -2020,7 +2092,7 @@ String shown = "summon item_display %s 64.6 0.5 {item:{id:\"the_brine:%s\",count
         }
         Scene scene = this.scenes.get(this.next++);
         MC.options.setCameraType(scene.name != null && scene.name.startsWith("third_person") ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
-        MC.options.hideGui = scene.name == null || !scene.name.startsWith("zinc_first") && !scene.name.startsWith("blood_sword") && !scene.name.startsWith("mithril_victim") && !Set.of("egg", "flicker_egg", "eggs_flicker", "eggs_blaze", "bubbled_all", "inside").contains(scene.name);
+        MC.options.hideGui = scene.name == null || !scene.name.startsWith("zinc_first") && !scene.name.startsWith("blood_sword") && !scene.name.startsWith("pylon_hand") && !scene.name.startsWith("pet_items") && !scene.name.startsWith("mithril_victim") && !Set.of("egg", "flicker_egg", "eggs_flicker", "eggs_blaze", "bubbled_all", "inside").contains(scene.name);
         for (String command : scene.commands) MC.player.connection.sendCommand(command);
         var server = MC.getSingleplayerServer();
         server.execute(() -> scene.action.accept(server.overworld()));

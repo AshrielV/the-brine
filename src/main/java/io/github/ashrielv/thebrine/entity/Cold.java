@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine.entity;
 
 import io.github.ashrielv.thebrine.metal.Metal;
+import io.github.ashrielv.thebrine.pet.Outfit;
 import io.github.ashrielv.thebrine.compat.Climate;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.entity.LivingEntity;
@@ -23,7 +24,9 @@ final class Cold {
     }
 
     static void tick(Mob mob) {
-        if (mob.tickCount % CHECK_INTERVAL != 0 || !mob.isAlive() || mob.isInPowderSnow || isWarm(mob) || !mob.canFreeze()) return;
+        // A warm hat ends it at once, wherever it is.
+        if (mob.getTicksFrozen() > 0 && Outfit.isWarm(mob)) mob.setTicksFrozen(0);
+        if (mob.tickCount % CHECK_INTERVAL != 0 || !mob.isAlive() || mob.isInPowderSnow || isWarm(mob) || !mob.canFreeze() || Outfit.isWarm(mob)) return;
         Climate climate = Climate.at(mob.level(), mob.blockPosition());
         int frost = mob.getTicksFrozen();
         if (climate == Climate.COLD) mob.setTicksFrozen(Math.max(frost, SHIVERS));

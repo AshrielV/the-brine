@@ -10,6 +10,7 @@ import io.github.ashrielv.thebrine.metal.MetalBlaze;
 import io.github.ashrielv.thebrine.metal.MetalFlicker;
 import io.github.ashrielv.thebrine.metal.Move;
 import io.github.ashrielv.thebrine.pet.Bond;
+import io.github.ashrielv.thebrine.pet.Soul;
 import it.crystalnest.prometheus.api.FireManager;
 import it.crystalnest.prometheus.api.type.FireTyped;
 import net.minecraft.core.BlockPos;
@@ -32,6 +33,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -456,5 +458,117 @@ public final class EmbersTests {
             }
         }
         sea.run(5, tick -> true);
+    }
+
+    /** With Create it is made of its brass plates, and of an anchor if Better Respawn is there. */
+    @GameTest(template = "pad", timeoutTicks = 100)
+    public static void pylonRecipe(GameTestHelper helper) {
+        Item anchor = item("better_respawn:broken_anchor");
+        DevTest.LOG.info("EMBERS the anchor is {}", anchor);
+        PylonTests.crafts(helper, item("create:brass_sheet"), anchor == Items.AIR ? Items.NETHERITE_INGOT : anchor);
+        helper.succeed();
+    }
+
+    /** A mechanical bearing lifts the pylon off, turns it, and puts it back. */
+    @GameTest(template = "pad", timeoutTicks = 500)
+    public static void pylonTravels(GameTestHelper helper) {
+        travel(helper, 66, false);
+    }
+
+    /** Something unbreakable is in the way when it comes back, so it has to drop, with the blaze in it. */
+    @GameTest(template = "pad", timeoutTicks = 500)
+    public static void pylonHasNoRoom(GameTestHelper helper) {
+        travel(helper, 67, true);
+    }
+
+    /** Sable moves it to a sub-level, whose blocks are far away from where it shows them. Only with Sable in the folder. */
+    @GameTest(template = "pad", timeoutTicks = 300)
+    public static void pylonOnSubLevel(GameTestHelper helper) {
+        if (!net.neoforged.fml.ModList.get().isLoaded("sable")) {
+            helper.succeed();
+            return;
+        }
+        Sea sea = new Sea(helper, 68);
+        sea.yard(12, 60, 60, 0, 0);
+        ServerPlayer player = sea.player(4, YARD, 0);
+        MetalBlaze blaze = PylonTests.give(player, MetalTests.blaze(sea, Metal.BRASS, 0, 0));
+        blaze.setCustomName(net.minecraft.network.chat.Component.literal("Chime"));
+        MetalTests.use(player, blaze, Items.IRON_HELMET);
+        net.minecraft.world.item.ItemStack full = MetalTests.use(player, blaze, Content.BLAZE_PYLON_ITEM.get());
+        Soul soul = full.get(Content.SOUL.get());
+        BlockPos floor = BlockPos.containing(sea.origin.add(0, YARD, 0)), pylon = floor.above();
+        sea.level.setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState());
+        PylonTests.place(player, full, floor);
+        helper.assertTrue(soul.equals(PylonTests.cell(sea, pylon).soul()), "not placed");
+        BlockPos[] there = {null};
+        sea.run(200, tick -> {
+            if (tick == 5) try {
+                Class<?> box = Class.forName("dev.ryanhcode.sable.companion.math.BoundingBox3i"), bounds = Class.forName("dev.ryanhcode.sable.companion.math.BoundingBox3ic");
+                Object sub = Class.forName("dev.ryanhcode.sable.api.SubLevelAssemblyHelper").getMethod("assembleBlocks", net.minecraft.server.level.ServerLevel.class, BlockPos.class, Iterable.class, bounds)
+                        .invoke(null, sea.level, floor, List.of(floor, pylon), box.getConstructor(BlockPos.class, BlockPos.class).newInstance(floor, pylon));
+                Object plot = sub.getClass().getMethod("getPlot").invoke(sub);
+                there[0] = ((BlockPos) plot.getClass().getMethod("getCenterBlock").invoke(plot)).above();
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+            if (tick == 15) {
+                helper.assertTrue(sea.level.getBlockState(pylon).isAir(), "it is still here");
+                helper.assertTrue(soul.equals(PylonTests.cell(sea, there[0]).soul()), "lost who was in there");
+                helper.assertTrue(sea.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, MetalTests.around(sea)).isEmpty(), "dropped something");
+                PylonTests.click(player, there[0]);
+            }
+            if (tick < 20) return false;
+            List<MetalBlaze> out = sea.level.getEntitiesOfClass(MetalBlaze.class, MetalTests.around(sea));
+            DevTest.LOG.info("EMBERS on a sub-level at {}, still in there: {}, came out: {}, far away: {}", there[0], PylonTests.cell(sea, there[0]).soul() != null, out,
+                    sea.level.getEntitiesOfClass(MetalBlaze.class, new net.minecraft.world.phys.AABB(there[0]).inflate(16)));
+            helper.assertTrue(out.size() == 1 && out.get(0).getCustomName().getString().equals("Chime") && Bond.owner(out.get(0)) == player && out.get(0).getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(Items.IRON_HELMET), "came out as " + out);
+            helper.assertTrue(out.get(0).distanceToSqr(Vec3.atCenterOf(pylon)) < 64, "came out far away, at " + out.get(0).position());
+            return true;
+        });
+    }
+
+    private static void travel(GameTestHelper helper, int place, boolean blocked) {
+        Sea sea = new Sea(helper, place);
+        sea.yard(12, 60, 60, 0, 0);
+        ServerPlayer player = sea.player(5, YARD, 0);
+        MetalBlaze blaze = PylonTests.give(player, MetalTests.blaze(sea, Metal.BRASS, 0, 0));
+        blaze.setCustomName(net.minecraft.network.chat.Component.literal("Chime"));
+        MetalTests.use(player, blaze, Items.IRON_HELMET);
+        net.minecraft.world.item.ItemStack full = MetalTests.use(player, blaze, Content.BLAZE_PYLON_ITEM.get());
+        Soul soul = full.get(Content.SOUL.get());
+        BlockPos motor = BlockPos.containing(sea.origin.add(0, YARD, 0)), bearing = motor.above(), pylon = bearing.above();
+        sea.level.setBlockAndUpdate(bearing, up("create:mechanical_bearing"));
+        PylonTests.place(player, full, bearing);
+        helper.assertTrue(soul.equals(PylonTests.cell(sea, pylon).soul()), "not placed");
+        int[] away = {0};
+        sea.run(400, tick -> {
+            if (tick == 5) sea.level.setBlockAndUpdate(motor, up("create:creative_motor"));
+            boolean there = sea.level.getBlockState(pylon).is(Content.BLAZE_PYLON.get());
+            var items = sea.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, MetalTests.around(sea), item -> item.getItem().is(Content.BLAZE_PYLON_ITEM.get()));
+            if (away[0] == 0) {
+                helper.assertTrue(items.isEmpty(), "dropped as it left");
+                if (there) return false;
+                away[0] = tick;
+            }
+            if (tick == away[0] + 30) {
+                helper.assertTrue(!there, "came back on its own");
+                if (blocked) sea.level.setBlockAndUpdate(pylon, Blocks.BEDROCK.defaultBlockState());
+                sea.level.setBlockAndUpdate(motor, Blocks.AIR.defaultBlockState());
+            }
+            if (tick < away[0] + 32 || (blocked ? items.isEmpty() : !there)) return false;
+            DevTest.LOG.info("EMBERS the pylon left on tick {} and was back on {}, items {}", away[0], tick, items.size());
+            if (blocked) helper.assertTrue(items.size() == 1 && soul.equals(items.get(0).getItem().get(Content.SOUL.get())), "dropped " + items.stream().map(net.minecraft.world.entity.item.ItemEntity::getItem).toList());
+            else {
+                helper.assertTrue(items.isEmpty() && soul.equals(PylonTests.cell(sea, pylon).soul()), "lost who was in there");
+                PylonTests.click(player, pylon);
+                List<MetalBlaze> out = sea.level.getEntitiesOfClass(MetalBlaze.class, MetalTests.around(sea));
+                helper.assertTrue(out.size() == 1 && out.get(0).getCustomName().getString().equals("Chime") && Bond.owner(out.get(0)) == player && out.get(0).getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(Items.IRON_HELMET), "came out as " + out);
+            }
+            return true;
+        });
+    }
+
+    private static BlockState up(String id) {
+        return BuiltInRegistries.BLOCK.get(ResourceLocation.parse(id)).defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, net.minecraft.core.Direction.UP);
     }
 }

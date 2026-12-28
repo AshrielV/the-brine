@@ -79,7 +79,10 @@ public final class TheBrine {
                 for (Metal metal : Metal.values()) Content.eggs(metal).forEach(event::accept);
             }
             if (event.getTabKey() == CreativeModeTabs.COMBAT) for (Metal metal : Metal.values()) ForgedArms.of(metal).forEach(event::accept);
-            if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) event.accept(Content.OXIDIZED_PILE_ITEM.get());
+            if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
+                event.accept(Content.OXIDIZED_PILE_ITEM.get());
+                event.accept(Content.BLAZE_PYLON_ITEM.get());
+            }
             if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
                 event.accept(Content.BRINE_ROD.get());
                 event.accept(Content.FLICKERING_ROD.get());

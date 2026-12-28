@@ -1,0 +1,39 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:tag_empty",
+      "tag": "c:plates/brass"
+    },
+    {
+      "type": "neoforge:tag_empty",
+      "tag": "c:plates/dawnstone"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "better_respawn:broken_anchor"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "blaze_pylon",
+  "pattern": [
+    "aba",
+    "bcb",
+    "aba"
+  ],
+  "key": {
+    "a": {
+      "item": "the_brine:flickering_rod"
+    },
+    "b": {
+      "tag": "c:ingots/gold"
+    },
+    "c": {
+      "item": "better_respawn:broken_anchor"
+    }
+  },
+  "result": {
+    "id": "the_brine:blaze_pylon",
+    "count": 1
+  }
+}

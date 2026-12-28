@@ -2,13 +2,13 @@ package io.github.ashrielv.thebrine.client.metal;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ashrielv.thebrine.Content;
-import io.github.ashrielv.thebrine.metal.InvarFlicker;
 import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.entity.Flicker;
 import io.github.ashrielv.thebrine.metal.BoneBlaze;
 import io.github.ashrielv.thebrine.metal.ConstantanFlicker;
 import io.github.ashrielv.thebrine.metal.CopperMob;
 import io.github.ashrielv.thebrine.metal.ElectrumFlicker;
+import io.github.ashrielv.thebrine.metal.InvarFlicker;
 import io.github.ashrielv.thebrine.metal.IronFlicker;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.MetalBlaze;
@@ -19,8 +19,11 @@ import io.github.ashrielv.thebrine.metal.Move;
 import io.github.ashrielv.thebrine.metal.TinMob;
 import io.github.ashrielv.thebrine.metal.UraniumBlaze;
 import io.github.ashrielv.thebrine.metal.Veiled;
+import io.github.ashrielv.thebrine.pet.Soul;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.BlazeModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -36,7 +39,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Blaze;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumMap;
@@ -51,6 +60,8 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
 
     private final ResourceLocation texture;
     private final boolean flicker, embers;
+    /** The light where a pylon is that somebody is in, or -1 if this one is free. */
+    private int caged = -1;
 
     private MetalRenderer(EntityRendererProvider.Context context, Metal metal, boolean flicker, int rods, BiConsumer<T, Moment> animation) {
         this(context, MetalModel.LAYER, metal.getSerializedName() + (flicker ? "_flicker" : "_blaze"), flicker, flicker, rods, animation);
@@ -62,6 +73,7 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
         if (metal == Metal.TIN) this.addLayer(new Staring<>(this));
         if (metal == Metal.BRONZE && flicker) SpareCrosses.bake(context.bakeLayer(MetalModel.LAYER));
         if (metal == Metal.ZINC && flicker) RidingBars.bake(context.bakeLayer(MetalModel.LAYER));
+        if (!flicker) this.addLayer(new Headgear.Metallic<>(this, headgear(context)));
     }
 
     /** @param embers whether it glows only here and there, and not all over */
@@ -102,9 +114,30 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
         event.registerEntityRenderer(Content.FORGELING.get(), ForgelingRenderer::new);
         event.registerEntityRenderer(Content.RUNE_BURST.get(), RuneBurstRenderer::new);
         event.registerBlockEntityRenderer(Content.INVAR_RUNE_ENTITY.get(), RuneRenderer::new);
+        event.registerBlockEntityRenderer(Content.PYLON_ENTITY.get(), context -> new PylonRenderer(context.getModelSet(), new Headgear(context.getModelSet(), Minecraft.getInstance().getModelManager(), context.getEntityRenderer().getItemInHandRenderer())));
         event.registerEntityRenderer(Content.AFTERIMAGE.get(), AfterimageRenderer::new);
         event.registerEntityRenderer(Content.RADIATION_WAVE.get(), RadiationWaveRenderer::new);
         event.registerEntityRenderer(Content.NUCLEAR_BLAST.get(), NuclearBlastRenderer::new);
+    }
+
+    /** The item of a pylon draws itself, and the heart of a blaze has the colors of its fire. */
+    public static void registerItems(IEventBus modBus) {
+        modBus.addListener(PylonRenderer::registerModels);
+        modBus.addListener((RegisterClientExtensionsEvent event) -> event.registerItem(new IClientItemExtensions() {
+            private PylonRenderer.Carried renderer;
+
+            @Override
+            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                if (this.renderer == null) this.renderer = new PylonRenderer.Carried();
+                return this.renderer;
+            }
+        }, Content.BLAZE_PYLON_ITEM.get()));
+        modBus.addListener((RegisterColorHandlersEvent.Item event) -> event.register((stack, layer) -> {
+            Soul soul = stack.get(Content.SOUL.get());
+            int color = soul == null ? 0xB0A8A0 : layer == 0 ? soul.dark() : layer == 1 ? soul.flame() : soul.core();
+            return FastColor.ARGB32.opaque(color);
+        }, Content.BRISINGR_HEART.get()));
+        NeoForge.EVENT_BUS.addListener(PylonRenderer.Carried::tick);
     }
 
     public static void registerModel(EntityRenderersEvent.RegisterLayerDefinitions event) {
@@ -113,10 +146,20 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
         event.registerLayerDefinition(ForgelingRenderer.LAYER, ForgelingRenderer::createLayer);
     }
 
+    private static Headgear headgear(EntityRendererProvider.Context context) {
+        return new Headgear(context.getModelSet(), context.getModelManager(), context.getItemInHandRenderer());
+    }
+
+    /** The blazes of the game wear the same hats. */
+    public static <T extends Blaze> void dress(LivingEntityRenderer<T, BlazeModel<T>> renderer, EntityRendererProvider.Context context) {
+        renderer.addLayer(new Headgear.Plain<>(renderer, headgear(context)));
+    }
+
     /** To be called when the player leaves a world. */
     public static void forgetAll() {
         Motion.forgetAll();
         AfterimageRenderer.forgetAll();
+        PylonRenderer.forgetAll();
     }
 
     @Override
@@ -155,6 +198,17 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
         super.render(mob, yaw, partialTick, poseStack, buffers, light);
         mob.hurtTime = hurt;
         if (mob.isAlive()) Extras.render(mob, partialTick, poseStack, buffers);
+    }
+
+    /** Draws one in a pylon, which does nothing but float there. The origin is in the middle of the ground. */
+    void caged(T mob, Pose pose, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light) {
+        this.model.take(pose);
+        this.caged = light;
+        int lit = PylonRenderer.lit(light);
+        this.model.draw(poseStack, buffers.getBuffer(RenderType.entityCutoutNoCull(this.texture)), lit, OverlayTexture.NO_OVERLAY, -1, MetalModel.Pass.NORMAL);
+        // What others have added does not know what to do with somebody who is not in the world.
+        for (RenderLayer<T, MetalModel<T>> layer : this.layers) if (layer.getClass().getPackage() == MetalRenderer.class.getPackage()) layer.render(poseStack, buffers, lit, mob, 0, 0, partialTick, age, 0, 0);
+        this.caged = -1;
     }
 
     /** The ones that fade do that on their own terms, whether the game thinks that they are invisible or not. */
@@ -196,11 +250,13 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
     /** The green on copper, which spreads until nothing else is left. It does not glow. */
     private static class Patina<T extends Mob & MetalMob> extends RenderLayer<T, MetalModel<T>> {
         private static final int STAGES = 8;
+        private final MetalRenderer<T> renderer;
         private final RenderType[] stages = new RenderType[STAGES];
         private final RenderType blank;
 
         Patina(MetalRenderer<T> renderer, String name) {
             super(renderer);
+            this.renderer = renderer;
             for (int i = 0; i < STAGES; i++) this.stages[i] = RenderType.entityTranslucent(TheBrine.id(name + "_patina_" + (i + 1) + ".png"));
             this.blank = RenderType.entityCutoutNoCull(TheBrine.id(name + "_blank.png"));
         }
@@ -209,7 +265,7 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
         public void render(PoseStack poseStack, MultiBufferSource buffers, int light, T mob, float limbSwing, float limbSwingAmount, float partialTick, float age, float headYaw, float headPitch) {
             float stage = oxidation(mob) * STAGES;
             if (stage <= 0 || mob.isInvisible()) return;
-            int real = LevelRenderer.getLightColor(mob.level(), BlockPos.containing(mob.getEyePosition(partialTick))), overlay = LivingEntityRenderer.getOverlayCoords(mob, 0), full = (int) stage;
+            int real = this.renderer.caged >= 0 ? this.renderer.caged : LevelRenderer.getLightColor(mob.level(), BlockPos.containing(mob.getEyePosition(partialTick))), overlay = LivingEntityRenderer.getOverlayCoords(mob, 0), full = (int) stage;
             if (full > 0) this.getParentModel().draw(poseStack, buffers.getBuffer(this.stages[full - 1]), real, overlay, -1, MetalModel.Pass.NORMAL);
             // The next spots fade in.
             if (full < STAGES) this.getParentModel().draw(poseStack, buffers.getBuffer(this.stages[full]), real, overlay, FastColor.ARGB32.color((int) (255 * (stage - full)), -1), MetalModel.Pass.NORMAL);

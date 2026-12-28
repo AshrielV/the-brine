@@ -63,6 +63,22 @@ versionRange = "[0,)"
 ordering = "AFTER"
 side = "BOTH"
 
+# Blazes wear its hats.
+[[dependencies.${mod_id}]]
+modId = "curios"
+type = "optional"
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+# Its broken anchor is in the recipe of the Blaze Pylon.
+[[dependencies.${mod_id}]]
+modId = "better_respawn"
+type = "optional"
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"
+
 # Everybody here bleeds in their own color with it, and it glows.
 [[dependencies.${mod_id}]]
 modId = "cruor"

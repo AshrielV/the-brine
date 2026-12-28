@@ -90,10 +90,32 @@ Killed by a player, it drops up to one Flickering Rod, more with Looting. The ro
 | Right-click | Switches between staying and following. |
 | Sneak and right-click | It wanders around that spot. |
 | Bucket of water | Turns a blaze back into a Flicker, and puts a Flicker out. It stays yours. |
+| Helmet or hat | Your blaze [wears it](#hats-and-hearts). Shears take it off again. |
+| Totem of Undying | If your blaze dies, it leaves its [heart](#hats-and-hearts). |
+| Blaze Pylon | Your blaze is [in there](#blaze-pylon) now. |
 
 In creative mode there is a shortcut: a creative blaze cake from [Create](https://www.curseforge.com/minecraft/mc-mods/create) tames any wild Flicker or blaze at once.
 
 It does not follow you into water, which hurts it. Rain does not. Its fire does not hurt you or your other pets.
+
+### Hats and hearts
+
+These are for your own blazes, of any [metal](#metal-flickers-and-blazes) or of none. Flickers are too small.
+
+- **Hats:** give it any helmet, and it has its armor and enchantments. Pumpkins and heads fit as well, and with [Curios](https://www.curseforge.com/minecraft/mc-mods/curios) everything that goes into its head slot. Those hats are only for show, except that warm ones keep it [warm](#cold). Another hat swaps the two. It drops what it wears when it dies, turns back into a Flicker, or becomes a pile of [copper](#copper).
+- **Hearts:** give it a Totem of Undying. The totem does not save it, but when it is killed, it leaves a **Brisingr Heart** in the colors of its fire. That is your blaze, with its name, its hat and everything else about it. Throw it into its own molten metal, or into lava if it was an ordinary blaze, and after 3 seconds it is back in full health. It needs a new totem then. Nothing destroys the heart as long as it lies around, except the void.
+
+### Blaze Pylon
+
+A brazier with a cage that carries one blaze. Click on a grown blaze with it, wild or your own, and the cage snaps shut around it. Put it down, and the cage opens and shows who is in there, with its hat on. A click on the block lets it out. If you break the block instead, it comes along in the item. Nothing about it changes in there. That is also true on contraptions of Create and on the sub-levels of Sable.
+
+| | | |
+|:-:|:-:|:-:|
+| Flickering Rod | Brass Plate | Flickering Rod |
+| Brass Plate | Broken Anchor | Brass Plate |
+| Flickering Rod | Brass Plate | Flickering Rod |
+
+The plates are those of Create. Without any brass plates, it takes dawnstone plates from Embers Re-Ignited, and without those, gold ingots. The anchor is from [Better Respawn (The Death of Mindthemoods)](https://www.curseforge.com/minecraft/mc-mods/better-respawn-the-death-of-mindthemoods). Without that mod, it takes a netherite ingot.
 
 ### Blazes
 
@@ -104,6 +126,8 @@ A bucket of water turns any blaze into a Flicker. Wild blazes also turn into Fli
 Flickers and blazes shiver where it is freezing, and take damage after about 20 seconds. That is anywhere under the open sky where it can snow.
 
 With [Legendary Survival Overhaul](https://www.curseforge.com/minecraft/mc-mods/legendary-survival-overhaul), its temperature decides instead. They shiver where it is cold for you, such as in a snowy plain by day, and take damage where you would get frostbite, such as in the same place at night. Fires and lava nearby keep them warm.
+
+A blaze with something warm on its head, such as a leather cap, does not mind the cold at all. With Legendary Survival Overhaul, that is everything that gives you resistance to cold or warms you.
 
 ## Sparklings, scorchlings and kindles
 
@@ -515,6 +539,8 @@ With a data pack you can change these tags:
 - `#the_brine:ocean_monuments` (structures): where a Brine keeps helping you. Monuments from YUNG's Better Ocean Monuments are included.
 - `#the_brine:magnetic_items` and `#the_brine:magnetic_blocks`: what nickel blazes pull to themselves. These are the lists of Alex's Caves, and whatever is added to the ones of that mod, `#alexscaves:ferromagnetic_items` and `#alexscaves:ferromagnetic_blocks`, counts as well.
 - `#the_brine:tames_at_once` (items): what tames any wild Flicker or blaze at once, in creative mode only. The creative blaze cake of Create is in it.
+- `#the_brine:blaze_hats` (items): what your blazes put on besides helmets. The head slot of Curios is in it.
+- `#the_brine:keeps_blazes_warm` (items): what keeps the cold away from whoever wears it, which is all leather armor.
 - `#the_brine:trial_flickers` and `#the_brine:trial_blazes` (entity types): who turns up in trial spawners.
 - `#the_brine:cannot_be_commanded` (entity types): who does not listen to bronze and brass blazes. Bosses are in it, and Wardens and Elder Guardians.
 - `#the_brine:not_afraid_of_radiation` and `#the_brine:immune_to_radiation` (entity types): who does not run from uranium ones, and whom their waves do not hurt. The mobs in `#alexscaves:resists_radiation` are in both.
@@ -525,7 +551,7 @@ To change what they drop, override the files in `data/the_brine/loot_table/entit
 
 ## Building
 
-`./gradlew build` writes the jar to `build/libs`. `./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests runMetalmoreTests runFluidsTests runPetsTests runCopperTests runTinTests runZincTests runAluminumTests runElectrumTests runNickelTests runBronzeTests runBrassTests runConstantanTests runInvarTests runMithrilTests runUraniumTests` checks behavior, world generation and spawning on test servers. `./gradlew runAlexscavesTests` checks the game with Alex's Caves, once that mod and Citadel are in `run/alexscaves-tests/mods`, and `./gradlew runSurvivalTests` the one with Legendary Survival Overhaul in `run/survival-tests/mods`. `./gradlew runEmbersTests` needs Embers Re-Ignited, Create, Create Vintage, Create Crafts & Additions, and Soul Fire'd with Prometheus and Cobweb in `run/embers-tests/mods`, and `./gradlew runBeyondTests` The Beyond in `run/beyond-tests/mods`. `./gradlew runShots`, `runFlickerShots` and `runMetalShots` take screenshots in a real client. `art` has the scripts that made the animations, the textures and sounds of the Flicker, the textures of the metal ones, the pile and the bonk of the copper ones, and the sounds of the other metal ones.
+`./gradlew build` writes the jar to `build/libs`. `./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests runMetalmoreTests runFluidsTests runPetsTests runCopperTests runTinTests runZincTests runAluminumTests runElectrumTests runNickelTests runBronzeTests runBrassTests runConstantanTests runInvarTests runMithrilTests runUraniumTests runPylonsTests` checks behavior, world generation and spawning on test servers. `./gradlew runAlexscavesTests` checks the game with Alex's Caves, once that mod and Citadel are in `run/alexscaves-tests/mods`, and `./gradlew runSurvivalTests` the one with Legendary Survival Overhaul in `run/survival-tests/mods`. `./gradlew runEmbersTests` needs Embers Re-Ignited, Create, Create Vintage, Create Crafts & Additions, and Soul Fire'd with Prometheus and Cobweb in `run/embers-tests/mods`, and `./gradlew runBeyondTests` The Beyond in `run/beyond-tests/mods`. `./gradlew runShots`, `runFlickerShots` and `runMetalShots` take screenshots in a real client. `art` has the scripts that made the animations, the textures and sounds of the Flicker, the textures of the metal ones, the pile and the bonk of the copper ones, and the sounds of the other metal ones.
 
 ## Credits and license
 

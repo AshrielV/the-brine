@@ -5,6 +5,11 @@
 - A Flicker that is out burns again after 3 seconds in lava or molten metal. It keeps its metal if it has one, and a wild one stays wild.
 - With Cruor, the Flickers, blazes and other creatures of this mod bleed in their own colors: molten metal, lava, or the blue water of the Brine. It glows in the dark. Scorchlings and bone blazes do not bleed.
 - In creative mode, a creative blaze cake from Create tames any wild Flicker or blaze at once.
+- Your blazes wear helmets, with all their armor, and hats: pumpkins, heads, and whatever goes into the head slot of Curios. Shears take them off.
+- Something warm on its head, such as a leather cap, keeps the cold away from a blaze.
+- Give your blaze a Totem of Undying, and it leaves a Brisingr Heart when it is killed. In its own molten metal, or in lava for an ordinary one, the heart becomes that blaze again, with everything it had.
+- Blaze Pylon: carries a blaze, and shows it when you put it down. Name, owner, health and hat stay the same, also on contraptions of Create and sub-levels of Sable.
+- New textures for all 36 Blaze-Forged weapons: plain swords and axes with proper shading, and a small touch for each metal.
 
 ## 1.6.1
 

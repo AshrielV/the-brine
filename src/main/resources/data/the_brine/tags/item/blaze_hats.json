@@ -1,0 +1,16 @@
+{
+  "values": [
+    {
+      "id": "#curios:head",
+      "required": false
+    },
+    {
+      "id": "#curios:hat",
+      "required": false
+    },
+    {
+      "id": "#accessories:hat",
+      "required": false
+    }
+  ]
+}

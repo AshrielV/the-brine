@@ -2,6 +2,7 @@ package io.github.ashrielv.thebrine.metal;
 
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.compat.AlexsCaves;
+import io.github.ashrielv.thebrine.pet.Outfit;
 import java.util.function.Consumer;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -124,7 +125,7 @@ public class UraniumBlaze extends MetalBlaze {
 
     // Fighting
 
-    private boolean isMelting() {
+    public boolean isMelting() {
         return this.moves.is(Move.MELTDOWN);
     }
 
@@ -238,6 +239,7 @@ public class UraniumBlaze extends MetalBlaze {
         double ground = this.hover().ground();
         Vec3 at = this.getY() - ground > CEILING + 2 ? this.position().add(0, 1.5, 0) : new Vec3(this.getX(), Math.min(ground + BURST, this.getY() + 1.5), this.getZ());
         boolean griefing = EventHooks.canEntityGrief(level, this);
+        Outfit.perish(level, this);
         this.discard();
         if (!AlexsCaves.explode(level, at, griefing)) level.addFreshEntity(new NuclearBlast(this, at, griefing));
     }

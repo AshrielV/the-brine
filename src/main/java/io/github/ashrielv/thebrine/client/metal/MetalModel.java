@@ -9,6 +9,7 @@ import io.github.ashrielv.thebrine.metal.BronzeBlaze;
 import io.github.ashrielv.thebrine.metal.BronzeFlicker;
 import io.github.ashrielv.thebrine.metal.CopperMob;
 import io.github.ashrielv.thebrine.metal.ElectrumBlaze;
+import io.github.ashrielv.thebrine.metal.MetalBlaze;
 import io.github.ashrielv.thebrine.metal.MetalMob;
 import io.github.ashrielv.thebrine.metal.NickelMob;
 import io.github.ashrielv.thebrine.metal.TinMob;
@@ -57,6 +58,26 @@ class MetalModel<T extends LivingEntity & MetalMob> extends EntityModel<T> {
         for (int i = 0; i < DESIGNS; i++) this.rods[i] = root.getChild("rod" + i);
         this.pose = new Pose(rods, hot);
         this.animation = animation;
+    }
+
+    /** For the texture of an ordinary blaze, where all rods are the same. It does not move on its own. */
+    static MetalModel<?> plain(ModelPart root, int rods) {
+        MetalModel<?> model = new MetalModel<MetalBlaze>(root, rods, -1, (blaze, now) -> {
+        });
+        for (int i = 1; i < DESIGNS; i++) model.rods[i] = model.rods[0];
+        return model;
+    }
+
+    /** Puts everything where it is in there. Rods that are not in it are not drawn. */
+    void take(Pose other) {
+        this.pose.reset();
+        for (int i = 0; i < this.pose.rods; i++) {
+            if (i < other.rods) this.pose.rod(i).set(other.rod(i));
+            else this.pose.rod(i).size = 0;
+        }
+        this.pose.head().set(other.head());
+        this.presence = 1;
+        this.mask = -1;
     }
 
     static LayerDefinition createBones() {

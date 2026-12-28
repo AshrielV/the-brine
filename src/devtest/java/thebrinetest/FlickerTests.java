@@ -268,6 +268,9 @@ public final class FlickerTests {
         });
     }
 
+    /** It sets off once its owner is 6 blocks away, so it can be a little farther than that for a moment. */
+    private static final double FOLLOWS = 8;
+
     /** Water puts it out, lava wins it over, clicks give orders, ten buckets make a blaze, and water undoes that. */
     @GameTest(template = "pad", timeoutTicks = 3000)
     public static void tamesAndMatures(GameTestHelper helper) {
@@ -296,7 +299,7 @@ public final class FlickerTests {
                     sea.put(player, -12, YARD, 0);
                 }
                 case 460 -> {
-                    helper.assertTrue(flicker.distanceTo(player) < 6, "did not follow, is " + flicker.distanceTo(player) + " away");
+                    helper.assertTrue(flicker.distanceTo(player) < FOLLOWS, "did not follow, is " + flicker.distanceTo(player) + " away");
                     helper.assertTrue(use(stranger, flicker, Items.WATER_BUCKET).is(Items.WATER_BUCKET), "a stranger put it out");
                     use(player, flicker, Items.AIR);
                     helper.assertTrue(Bond.of(flicker).order() == Order.STAY, "does not stay");
@@ -309,7 +312,7 @@ public final class FlickerTests {
                     helper.assertTrue(Bond.of(flicker).order() == Order.FOLLOW, "does not follow again");
                 }
                 case 760 -> {
-                    helper.assertTrue(flicker.distanceTo(player) < 6, "did not follow again");
+                    helper.assertTrue(flicker.distanceTo(player) < FOLLOWS, "did not follow again");
                     player.setShiftKeyDown(true);
                     use(player, flicker, Items.AIR);
                     player.setShiftKeyDown(false);

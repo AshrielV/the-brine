@@ -7,13 +7,21 @@ import io.github.ashrielv.thebrine.entity.Flicker;
 import io.github.ashrielv.thebrine.metal.CopperBlaze;
 import io.github.ashrielv.thebrine.metal.Metal;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.commands.FillBiomeCommand;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.monster.Blaze;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluids;
@@ -22,6 +30,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import sfiomn.legendarysurvivaloverhaul.api.temperature.TemperatureUtil;
 import sfiomn.legendarysurvivaloverhaul.api.wetness.WetnessUtil;
+import sfiomn.legendarysurvivaloverhaul.registry.AttributeRegistry;
 import sfiomn.legendarysurvivaloverhaul.util.AttachmentUtil;
 
 import static thebrinetest.Sea.YARD;
@@ -96,6 +105,33 @@ public final class SurvivalTests {
             DevTest.LOG.info("SURVIVAL health {} and {} in the cold, {} by the lava, {} where it is mild", cold.getHealth(), blaze.getHealth(), warmed.getHealth(), mild.getHealth());
             helper.assertTrue(cold.getHealth() < cold.getMaxHealth() && blaze.getHealth() < blaze.getMaxHealth(), "not hurt");
             helper.assertTrue(mild.getHealth() == mild.getMaxHealth() && warmed.getHealth() == warmed.getMaxHealth(), "hurt where it is warm");
+            return true;
+        });
+    }
+
+    /** What it tells players about their clothes counts for blazes as well: a leather cap is warm, an iron helmet is not. */
+    @GameTest(template = "pad", timeoutTicks = 1500)
+    public static void warmHats(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 2);
+        sea.yard(16, 60, 60, 0, 0);
+        BlockPos center = BlockPos.containing(sea.origin).above(YARD);
+        FillBiomeCommand.fill(sea.level, center.offset(-16, -8, -16), center.offset(16, 8, 16), sea.level.registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(Biomes.FROZEN_PEAKS));
+        ServerPlayer owner = sea.player(8, YARD, 0);
+        Blaze capped = sea.still(EntityType.BLAZE, 0, YARD, 0), helmet = sea.still(EntityType.BLAZE, 0, YARD, 4), warmed = sea.still(EntityType.BLAZE, 0, YARD, -4);
+        for (Blaze blaze : new Blaze[]{capped, helmet, warmed}) PylonTests.give(owner, blaze);
+        MetalTests.use(owner, capped, Items.LEATHER_HELMET);
+        MetalTests.use(owner, helmet, Items.IRON_HELMET);
+        // Only its attribute tells that this one is warm.
+        ItemStack lined = new ItemStack(Items.GOLDEN_HELMET);
+        lined.set(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.builder().add(AttributeRegistry.COLD_RESISTANCE, new AttributeModifier(ResourceLocation.parse("the_brine:test"), 2, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.HEAD).build());
+        warmed.setItemSlot(EquipmentSlot.HEAD, lined);
+        helper.assertTrue(Climate.warms(new ItemStack(Items.LEATHER_HELMET), capped) && !Climate.warms(new ItemStack(Items.IRON_HELMET), capped), "leather is not warm, or iron is");
+        sea.run(1300, tick -> {
+            owner.setHealth(20);
+            helper.assertTrue(capped.getTicksFrozen() == 0 && warmed.getTicksFrozen() == 0, "cold with a warm hat");
+            if (tick < 900 && helmet.getHealth() == helmet.getMaxHealth()) return false;
+            DevTest.LOG.info("SURVIVAL hats after {}: {} with leather, {} with iron, {} with a lining", tick, capped.getHealth(), helmet.getHealth(), warmed.getHealth());
+            helper.assertTrue(helmet.getHealth() < helmet.getMaxHealth() && capped.getHealth() == capped.getMaxHealth() && warmed.getHealth() == warmed.getMaxHealth(), "the wrong one is cold");
             return true;
         });
     }

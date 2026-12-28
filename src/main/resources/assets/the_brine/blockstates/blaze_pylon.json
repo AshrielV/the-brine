@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "the_brine:block/blaze_pylon"
+    },
+    "facing=east": {
+      "model": "the_brine:block/blaze_pylon",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "the_brine:block/blaze_pylon",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "the_brine:block/blaze_pylon",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,92 @@
+package io.github.ashrielv.thebrine.pet;
+
+import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.entity.Flicker;
+import io.github.ashrielv.thebrine.metal.BoneBlaze;
+import io.github.ashrielv.thebrine.metal.CopperMob;
+import io.github.ashrielv.thebrine.metal.Glint;
+import io.github.ashrielv.thebrine.metal.MetalBlaze;
+import io.github.ashrielv.thebrine.metal.UraniumBlaze;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Blaze;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+
+import java.util.List;
+
+/** A pylon in somebody's hand. Whoever clicks on a blaze with an empty one has it in there. */
+public class PylonItem extends BlockItem {
+    public PylonItem(Block block, Properties properties) {
+        super(block, properties);
+    }
+
+    /** Runs on both sides. Returns whether the click was for the pylon. */
+    static boolean capture(Player player, Mob mob, InteractionHand hand, ItemStack stack) {
+        if (!(stack.getItem() instanceof PylonItem) || stack.has(Content.SOUL.get()) || mob instanceof BoneBlaze) return false;
+        Bond bond = Bond.of(mob);
+        if (bond != null && !bond.owner().equals(player.getUUID())) return false;
+        if (mob instanceof Flicker) {
+            if (!mob.level().isClientSide) player.displayClientMessage(Component.translatable("the_brine.pylon.small", mob.getDisplayName()), true);
+            return true;
+        }
+        if (!(mob instanceof Blaze blaze)) return false;
+        // Nothing stops the one of uranium any more, and the one of copper is about to be a pile.
+        if (blaze instanceof UraniumBlaze uranium && uranium.isMelting() || blaze instanceof CopperMob copper && copper.isStiff()) return true;
+        if (blaze.level() instanceof ServerLevel level) capture(level, player, blaze, hand, stack);
+        return true;
+    }
+
+    private static void capture(ServerLevel level, Player player, Blaze blaze, InteractionHand hand, ItemStack stack) {
+        blaze.stopRiding();
+        blaze.ejectPassengers();
+        blaze.dropLeash(true, true);
+        ItemStack full = stack.copyWithCount(1);
+        full.set(Content.SOUL.get(), Soul.of(blaze));
+        level.sendParticles(blaze instanceof MetalBlaze own ? Glint.flame(own.metal(), 1) : ParticleTypes.FLAME, blaze.getX(), blaze.getY(0.5), blaze.getZ(), 36, 0.3, 0.6, 0.3, 0.04);
+        level.sendParticles(ParticleTypes.LARGE_SMOKE, blaze.getX(), blaze.getY(0.4), blaze.getZ(), 10, 0.25, 0.4, 0.25, 0.01);
+        level.playSound(null, blaze, SoundEvents.BLAZE_SHOOT, SoundSource.NEUTRAL, 0.6F, 1.5F);
+        level.playSound(null, player, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.PLAYERS, 0.9F, 0.75F);
+        level.playSound(null, player, SoundEvents.CHAIN_PLACE, SoundSource.PLAYERS, 0.8F, 0.9F);
+        blaze.discard();
+        // There is only one of it, also in creative mode.
+        if (stack.getCount() == 1) {
+            player.setItemInHand(hand, full);
+        } else {
+            stack.consume(1, player);
+            if (!player.getInventory().add(full)) player.drop(full, false);
+        }
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
+        SoulItem.describe(stack, context, lines);
+    }
+
+    @Override
+    public boolean canBeHurtBy(ItemStack stack, DamageSource source) {
+        return SoulItem.isVulnerable(stack, source) && super.canBeHurtBy(stack, source);
+    }
+
+    @Override
+    public int getEntityLifespan(ItemStack stack, Level level) {
+        return stack.has(Content.SOUL.get()) ? Integer.MAX_VALUE : super.getEntityLifespan(stack, level);
+    }
+
+    /** So that whoever holds it sees the cage close. */
+    @Override
+    public boolean shouldCauseReequipAnimation(ItemStack before, ItemStack after, boolean moved) {
+        return moved || !after.is(before.getItem());
+    }
+}

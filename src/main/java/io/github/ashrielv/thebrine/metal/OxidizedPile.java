@@ -3,6 +3,7 @@ package io.github.ashrielv.thebrine.metal;
 import com.mojang.serialization.MapCodec;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.pet.Bond;
+import io.github.ashrielv.thebrine.pet.Outfit;
 import net.minecraft.ChatFormatting;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
@@ -74,7 +75,9 @@ public class OxidizedPile extends BaseEntityBlock implements SimpleWaterloggedBl
      *
      * @return whether there was room for it. An item drops otherwise
      */
-    static boolean leave(ServerLevel level, Mob mob) {
+    public static boolean leave(ServerLevel level, Mob mob) {
+        // A pile wears nothing, and neither does the Flicker that comes out of it.
+        Outfit.shed(mob);
         Component name = mob.getDisplayName();
         CompoundTag remains = Remains.of(level, mob);
         BlockPos pos = room(level, mob.blockPosition());

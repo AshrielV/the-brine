@@ -1,0 +1,20 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:item_layers",
+  "gui_light": "front",
+  "textures": {
+    "particle": "the_brine:item/brisingr_heart_shell",
+    "layer0": "the_brine:item/brisingr_heart_shell",
+    "layer1": "the_brine:item/brisingr_heart_flesh",
+    "layer2": "the_brine:item/brisingr_heart_fire"
+  },
+  "neoforge_data": {
+    "layers": {
+      "2": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      }
+    }
+  }
+}

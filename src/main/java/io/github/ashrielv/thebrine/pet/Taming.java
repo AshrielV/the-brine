@@ -54,6 +54,7 @@ public final class Taming {
     }
 
     public static void listen(IEventBus bus) {
+        Outfit.listen(bus);
         bus.addListener((PlayerInteractEvent.EntityInteract event) -> {
             if (!(event.getTarget() instanceof Mob mob) || !(mob instanceof Flicker || mob instanceof Blaze || mob instanceof Kindle) || !mob.isAlive() || event.getEntity().isSpectator()) return;
             if (!interact(event.getEntity(), mob, event.getHand())) return;
@@ -92,11 +93,13 @@ public final class Taming {
             if (mob.level() instanceof ServerLevel level) tame(level, mob, player, stack);
             return true;
         }
+        if (PylonItem.capture(player, mob, hand, stack)) return true;
         // Nobody tells these what to do.
         if (mob instanceof BoneBlaze) return false;
         boolean owned = bond != null && bond.owner().equals(player.getUUID());
         boolean doused = mob instanceof Flicker flicker && flicker.isDoused();
         if (owned && nourish(player, mob, stack, hand)) return true;
+        if (owned && mob instanceof Blaze blaze && Outfit.interact(player, blaze, hand, stack)) return true;
         // Water turns a blaze into a Flicker. The owner of one that would drink it has to sneak for that.
         boolean drinks = mob instanceof CopperBlaze && (owned ? !stack.is(Items.WATER_BUCKET) || !player.isSecondaryUseActive() : bond == null && !stack.is(Items.WATER_BUCKET));
         if (drinks && ((CopperBlaze) mob).pour(player, hand)) return true;
@@ -260,6 +263,7 @@ public final class Taming {
         if (!EventHooks.canLivingConvert(blaze, type, timer -> {
         })) return null;
         LivingEntity target = blaze.getTarget();
+        Outfit.shed(blaze);
         Flicker flicker = blaze.convertTo(type, false);
         if (flicker == null) return null;
         if (bond != null) Bond.set(flicker, bond);

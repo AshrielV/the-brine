@@ -62,6 +62,7 @@ public final class TheBrineClient {
         modBus.addListener(TheBrineClient::addBubbles);
         modBus.addListener(TheBrineClient::registerParticles);
         modBus.addListener(TheBrineClient::registerShaders);
+        MetalRenderer.registerItems(modBus);
         modBus.addListener((RegisterGuiLayersEvent event) -> {
             event.registerBelowAll(TheBrine.id("inside_bubble"), BubbleOverlay::render);
             event.registerAboveAll(TheBrine.id("flash"), Shock::render);
@@ -129,7 +130,9 @@ public final class TheBrineClient {
         for (EntityType<?> type : event.getEntityTypes()) {
             EntityRenderer<?> entityRenderer = event.getRenderer(type);
             if (entityRenderer instanceof LivingEntityRenderer renderer) renderer.addLayer(new BubbledLayer(renderer));
-            if (entityRenderer instanceof BlazeRenderer blaze) blaze.addLayer(new Rainbow.Layer<>(blaze));
+            if (!(entityRenderer instanceof BlazeRenderer blaze)) continue;
+            blaze.addLayer(new Rainbow.Layer<>(blaze));
+            MetalRenderer.dress(blaze, event.getContext());
         }
     }
 

@@ -1,0 +1,362 @@
+package thebrinetest;
+
+import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.entity.Flicker;
+import io.github.ashrielv.thebrine.metal.CopperBlaze;
+import io.github.ashrielv.thebrine.metal.Metal;
+import io.github.ashrielv.thebrine.metal.MetalBlaze;
+import io.github.ashrielv.thebrine.metal.OxidizedPile;
+import io.github.ashrielv.thebrine.metal.UraniumBlaze;
+import io.github.ashrielv.thebrine.pet.BlazePylon;
+import io.github.ashrielv.thebrine.pet.Bond;
+import io.github.ashrielv.thebrine.pet.BrisingrHeart;
+import io.github.ashrielv.thebrine.pet.Outfit;
+import io.github.ashrielv.thebrine.pet.Soul;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.NonNullList;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Blaze;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+import static thebrinetest.MetalTests.around;
+import static thebrinetest.MetalTests.blaze;
+import static thebrinetest.MetalTests.use;
+import static thebrinetest.Sea.YARD;
+
+/** What tame blazes wear, the hearts of those with a totem, and the pylons that carry them. */
+@GameTestHolder("the_brine_pylons")
+@PrefixGameTestTemplate(false)
+public final class PylonTests {
+    private static final int SIZE = 12;
+
+    private PylonTests() {
+    }
+
+    static <T extends Mob> T give(ServerPlayer owner, T pet) {
+        pet.setData(Content.BOND, new Bond(owner.getUUID(), Bond.Order.STAY, pet.blockPosition(), 0, Optional.empty()));
+        return pet;
+    }
+
+    private static Sea sea(GameTestHelper helper, int index, int pool) {
+        Sea sea = new Sea(helper, index);
+        sea.yard(SIZE, 0, 0, pool, pool == 0 ? 0 : 2);
+        return sea;
+    }
+
+    private static List<ItemEntity> items(Sea sea, Item item) {
+        return sea.level.getEntitiesOfClass(ItemEntity.class, around(sea), entity -> entity.isAlive() && entity.getItem().is(item));
+    }
+
+    private static <T extends Blaze> List<T> blazes(Sea sea, Class<T> type) {
+        return sea.level.getEntitiesOfClass(type, around(sea), Blaze::isAlive);
+    }
+
+    /** Anything for the head goes on, protects, and comes off again, but only for the owner. */
+    @GameTest(template = "pad", timeoutTicks = 100)
+    public static void hats(GameTestHelper helper) {
+        Sea sea = sea(helper, 0, 0);
+        ServerPlayer owner = sea.player(3, YARD, 0), other = sea.player(3, YARD, 1);
+        Map<Blaze, Integer> armor = new HashMap<>();
+        for (Blaze blaze : List.of(blaze(sea, Metal.IRON, 0, 0), sea.add(EntityType.BLAZE, 0, YARD, 2), blaze(sea, Metal.SILVER, 0, -2))) {
+            blaze.setNoAi(true);
+            use(owner, blaze, Items.DIAMOND_HELMET);
+            helper.assertTrue(blaze.getItemBySlot(EquipmentSlot.HEAD).isEmpty(), "a wild one wears it");
+            give(owner, blaze);
+            use(other, blaze, Items.DIAMOND_HELMET);
+            helper.assertTrue(blaze.getItemBySlot(EquipmentSlot.HEAD).isEmpty(), "took it from somebody else");
+            int bare = blaze.getArmorValue();
+            helper.assertTrue(use(owner, blaze, Items.DIAMOND_HELMET).isEmpty(), "the helmet is still in the hand");
+            helper.assertTrue(blaze.getItemBySlot(EquipmentSlot.HEAD).is(Items.DIAMOND_HELMET), "does not wear it");
+            helper.assertTrue(use(owner, blaze, Items.CARVED_PUMPKIN).is(Items.DIAMOND_HELMET), "did not give it back");
+            helper.assertTrue(use(owner, blaze, Items.SKELETON_SKULL).is(Items.CARVED_PUMPKIN), "did not give the pumpkin back");
+            helper.assertTrue(use(owner, blaze, Items.DIAMOND_CHESTPLATE).is(Items.DIAMOND_CHESTPLATE) && use(owner, blaze, Items.STICK).is(Items.STICK), "took something else");
+            helper.assertTrue(blaze.getItemBySlot(EquipmentSlot.HEAD).is(Items.SKELETON_SKULL), "lost the skull");
+            Bond.Order order = Bond.of(blaze).order();
+            helper.assertTrue(use(owner, blaze, Items.SHEARS).getDamageValue() == 1, "the shears are as new");
+            helper.assertTrue(blaze.getItemBySlot(EquipmentSlot.HEAD).isEmpty() && Bond.of(blaze).order() == order, "still has it on, or changed its mind");
+            use(owner, blaze, Items.DIAMOND_HELMET);
+            armor.put(blaze, bare);
+        }
+        sea.run(60, tick -> {
+            if (tick < 5) return false;
+            armor.forEach((blaze, bare) -> helper.assertTrue(blaze.getArmorValue() == bare + 3, blaze.getType() + " has armor " + blaze.getArmorValue() + " instead of 3 more than " + bare));
+            helper.assertTrue(items(sea, Items.SKELETON_SKULL).size() == 3, "skulls " + items(sea, Items.SKELETON_SKULL).size());
+            return true;
+        });
+    }
+
+    /** A leather cap keeps the frost away, an iron one does not. */
+    @GameTest(template = "pad", timeoutTicks = 400)
+    public static void capsKeepWarm(GameTestHelper helper) {
+        Sea sea = sea(helper, 1, 0);
+        ServerPlayer owner = sea.player(6, YARD, 6);
+        for (int i = 0; i < 3; i++) {
+            Blaze blaze = give(owner, blaze(sea, Metal.LEAD, i * 3 - 3, 0));
+            blaze.setNoAi(true);
+            if (i > 0) use(owner, blaze, i == 1 ? Items.IRON_HELMET : Items.LEATHER_HELMET);
+            blaze.setTicksFrozen(300);
+        }
+        sea.run(200, tick -> {
+            for (Blaze blaze : blazes(sea, Blaze.class)) {
+                ItemStack hat = blaze.getItemBySlot(EquipmentSlot.HEAD);
+                if (hat.is(Items.LEATHER_HELMET)) helper.assertTrue(tick < 2 || blaze.getTicksFrozen() == 0, "frozen with a cap, " + blaze.getTicksFrozen());
+                else if (tick == 3) helper.assertTrue(blaze.getTicksFrozen() > 100, "thawed at once with " + hat);
+            }
+            return tick > 60;
+        });
+    }
+
+    /** A heart holds everything, and neither fire nor explosions harm it. Only its own metal brings it back, with all it had. */
+    @GameTest(template = "pad", timeoutTicks = 700)
+    public static void heartComesBack(GameTestHelper helper) {
+        Sea sea = sea(helper, 2, 3);
+        ServerPlayer owner = sea.player(8, YARD, 8);
+        MetalBlaze blaze = give(owner, blaze(sea, Metal.COPPER, 7, 0));
+        blaze.setCustomName(Component.literal("Ember"));
+        use(owner, blaze, Items.GOLDEN_HELMET);
+        helper.assertTrue(use(owner, blaze, Items.TOTEM_OF_UNDYING).isEmpty() && Outfit.isBlessed(blaze), "no totem");
+        helper.assertTrue(use(owner, blaze, Items.TOTEM_OF_UNDYING).is(Items.TOTEM_OF_UNDYING), "took a second one");
+        UUID id = blaze.getUUID();
+        blaze.hurt(sea.level.damageSources().playerAttack(owner), 10000);
+        helper.assertTrue(!blaze.isAlive(), "the totem saved it");
+        List<ItemEntity> hearts = items(sea, Content.BRISINGR_HEART.get());
+        helper.assertTrue(hearts.size() == 1 && items(sea, Items.GOLDEN_HELMET).isEmpty(), "hearts " + hearts.size() + " helmets " + items(sea, Items.GOLDEN_HELMET).size());
+        ItemEntity heart = hearts.get(0);
+        List<Component> lines = heart.getItem().getTooltipLines(Item.TooltipContext.of(sea.level), null, net.minecraft.world.item.TooltipFlag.NORMAL);
+        helper.assertTrue(lines.size() > 1 && lines.get(1).getString().equals("Ember"), "tooltip " + lines);
+        heart.hurt(sea.level.damageSources().explosion(null, null), 1000);
+        heart.hurt(sea.level.damageSources().lava(), 1000);
+        helper.assertTrue(heart.isAlive(), "the heart is gone");
+        Runnable toPool = () -> {
+            heart.setPos(sea.origin.add(0, YARD - 0.5, 0));
+            heart.setDeltaMovement(Vec3.ZERO);
+        };
+        toPool.run();
+        int[] back = {0};
+        sea.run(500, tick -> {
+            if (tick == 100) {
+                helper.assertTrue(heart.isAlive() && blazes(sea, Blaze.class).isEmpty(), "came back out of the wrong fluid");
+                fill(sea);
+                toPool.run();
+            }
+            if (tick < 100 || blazes(sea, MetalBlaze.class).isEmpty()) return false;
+            if (back[0] == 0) back[0] = tick;
+            if (tick < back[0] + 10) return false;
+            MetalBlaze again = blazes(sea, MetalBlaze.class).get(0);
+            DevTest.LOG.info("PYLONS the heart took {} ticks", back[0] - 100);
+            helper.assertTrue(back[0] - 100 >= BrisingrHeart.REVIVAL - 2, "too fast");
+            helper.assertTrue(blazes(sea, Blaze.class).size() == 1 && !heart.isAlive(), "more than one, or the heart is still there");
+            helper.assertTrue(again.metal() == Metal.COPPER && again.getUUID().equals(id) && again.getCustomName().getString().equals("Ember") && Bond.owner(again) == owner, "somebody else: " + again + " " + Bond.of(again));
+            helper.assertTrue(again.getItemBySlot(EquipmentSlot.HEAD).is(Items.GOLDEN_HELMET) && again.getHealth() == again.getMaxHealth() && !Outfit.isBlessed(again), "helmet " + again.getItemBySlot(EquipmentSlot.HEAD) + " health " + again.getHealth());
+            helper.assertTrue(items(sea, Content.BRISINGR_HEART.get()).isEmpty(), "still a heart");
+            return true;
+        });
+    }
+
+    /** Molten copper instead of the lava in there. */
+    private static void fill(Sea sea) {
+        BlockPos middle = BlockPos.containing(sea.origin.add(0, YARD - 1, 0));
+        for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-3, -1, -3), middle.offset(3, 0, 3))) if (sea.level.getBlockState(pos).is(Blocks.LAVA)) sea.level.setBlock(pos, DevTest.COPPER_BLOCK.get().defaultBlockState(), 2);
+    }
+
+    /** An ordinary one comes back out of lava. Without a totem there is no heart, but the helmet drops. A Flicker or a pile has no use for either. */
+    @GameTest(template = "pad", timeoutTicks = 500)
+    public static void ordinaryHeart(GameTestHelper helper) {
+        Sea sea = sea(helper, 3, 3);
+        ServerPlayer owner = sea.player(8, YARD, 8);
+        Blaze blaze = give(owner, sea.add(EntityType.BLAZE, 7, YARD, 0));
+        use(owner, blaze, Items.TOTEM_OF_UNDYING);
+        blaze.hurt(sea.level.damageSources().generic(), 10000);
+        ItemEntity heart = items(sea, Content.BRISINGR_HEART.get()).get(0);
+        heart.setPos(sea.origin.add(0, YARD - 0.5, 0));
+        heart.setDeltaMovement(Vec3.ZERO);
+        Blaze plain = give(owner, blaze(sea, Metal.TIN, 7, 4));
+        use(owner, plain, Items.IRON_HELMET);
+        plain.hurt(sea.level.damageSources().generic(), 10000);
+        helper.assertTrue(items(sea, Content.BRISINGR_HEART.get()).size() == 1 && items(sea, Items.IRON_HELMET).size() == 1, "one without a totem left " + items(sea, Items.IRON_HELMET).size() + " helmets");
+        // Back to a Flicker.
+        Blaze shrinking = give(owner, blaze(sea, Metal.ZINC, 7, -4));
+        shrinking.setNoAi(true);
+        use(owner, shrinking, Items.TURTLE_HELMET);
+        use(owner, shrinking, Items.TOTEM_OF_UNDYING);
+        for (int i = 0; i < 8 && shrinking.isAlive(); i++) use(owner, shrinking, Items.WATER_BUCKET);
+        helper.assertTrue(!shrinking.isAlive() && !sea.level.getEntitiesOfClass(Flicker.class, around(sea)).isEmpty(), "did not shrink");
+        helper.assertTrue(items(sea, Items.TURTLE_HELMET).size() == 1 && items(sea, Items.TOTEM_OF_UNDYING).size() == 1, "lost its things as it shrank");
+        // A pile of copper.
+        CopperBlaze copper = give(owner, blaze(sea, Metal.COPPER, -7, 0));
+        use(owner, copper, Items.CHAINMAIL_HELMET);
+        helper.assertTrue(OxidizedPile.leave(sea.level, copper), "no pile");
+        copper.discard();
+        helper.assertTrue(items(sea, Items.CHAINMAIL_HELMET).size() == 1, "the pile took the helmet along");
+        // One that blows itself up.
+        UraniumBlaze uranium = give(owner, blaze(sea, Metal.URANIUM, -7, 6));
+        use(owner, uranium, Items.TOTEM_OF_UNDYING);
+        Outfit.perish(sea.level, uranium);
+        uranium.discard();
+        helper.assertTrue(items(sea, Content.BRISINGR_HEART.get()).size() == 2, "no heart of uranium");
+        sea.run(300, tick -> {
+            List<Blaze> all = blazes(sea, Blaze.class);
+            if (all.isEmpty()) return false;
+            helper.assertTrue(all.get(0).getType() == EntityType.BLAZE && Bond.owner(all.get(0)) == owner, "somebody else: " + all);
+            return true;
+        });
+    }
+
+    /** Into a pylon and out of it, by hand, as a block, as an item, and in creative mode, and nothing is missing at the end. */
+    @GameTest(template = "pad", timeoutTicks = 400)
+    public static void pylonKeepsAll(GameTestHelper helper) {
+        Sea sea = sea(helper, 4, 0);
+        ServerPlayer owner = sea.player(4, YARD, 0), other = sea.player(4, YARD, 3);
+        CopperBlaze blaze = give(owner, blaze(sea, Metal.COPPER, 0, 0));
+        blaze.setNoAi(false);
+        blaze.setCustomName(Component.literal("Penny"));
+        use(owner, blaze, Items.LEATHER_HELMET);
+        use(owner, blaze, Items.TOTEM_OF_UNDYING);
+        blaze.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 5000));
+        blaze.setHealth(11);
+        UUID id = blaze.getUUID();
+        Item pylon = Content.BLAZE_PYLON_ITEM.get();
+        helper.assertTrue(!use(other, blaze, pylon).has(Content.SOUL.get()) && blaze.isAlive(), "somebody else took it");
+        ItemStack full = use(owner, blaze, pylon);
+        helper.assertTrue(full.has(Content.SOUL.get()) && blaze.isRemoved(), "not in there");
+        helper.assertTrue(full.get(Content.SOUL.get()).name(sea.level.registryAccess()).getString().equals("Penny") && full.get(Content.SOUL.get()).metal() == Metal.COPPER, "the name is wrong");
+        helper.assertTrue(items(sea, Items.LEATHER_HELMET).isEmpty(), "dropped its cap");
+        Soul soul = full.get(Content.SOUL.get());
+        // A second blaze does not fit.
+        Blaze second = give(owner, sea.add(EntityType.BLAZE, 0, YARD, 4));
+        owner.setItemInHand(InteractionHand.MAIN_HAND, full);
+        owner.interactOn(second, InteractionHand.MAIN_HAND);
+        helper.assertTrue(second.isAlive() && owner.getMainHandItem().get(Content.SOUL.get()).equals(soul), "swallowed another one");
+        second.discard();
+        // There may be more of them in the hand.
+        Blaze third = give(owner, sea.add(EntityType.BLAZE, 0, YARD, 4));
+        owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(pylon, 3));
+        owner.interactOn(third, InteractionHand.MAIN_HAND);
+        helper.assertTrue(owner.getMainHandItem().getCount() == 2 && !owner.getMainHandItem().has(Content.SOUL.get()) && owner.getInventory().items.stream().anyMatch(stack -> stack.has(Content.SOUL.get())), "wrong with a stack");
+        owner.getInventory().clearContent();
+        // Neither Flickers nor bones.
+        for (Mob mob : List.of(give(owner, sea.add(Content.FLICKER.get(), 0, YARD, -4)), sea.add(Content.BONE_BLAZE.get(), 0, YARD, -6))) {
+            helper.assertTrue(!use(owner, mob, pylon).has(Content.SOUL.get()) && mob.isAlive(), mob + " is in there");
+            mob.discard();
+        }
+        BlockPos floor = BlockPos.containing(sea.origin.add(0, YARD - 1, 0)), pos = floor.above();
+        place(owner, full.copy(), floor);
+        helper.assertTrue(cell(sea, pos).soul().equals(soul) && sea.level.getBlockState(pos).getValue(BlazePylon.OCCUPIED), "not in the block: " + sea.level.getBlockState(pos));
+        helper.assertTrue(sea.level.getBlockState(pos).getLightEmission(sea.level, pos) == BlazePylon.LIGHT, "dark");
+        // Broken, blown up, and in creative mode: it always comes along.
+        for (int way = 0; way < 3; way++) {
+            if (way == 2) owner.setGameMode(GameType.CREATIVE);
+            owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_PICKAXE));
+            if (way == 1) sea.level.destroyBlock(pos, true);
+            else helper.assertTrue(owner.gameMode.destroyBlock(pos), "cannot break it");
+            owner.setGameMode(GameType.SURVIVAL);
+            List<ItemEntity> dropped = items(sea, pylon);
+            helper.assertTrue(dropped.size() == 1 && dropped.get(0).getItem().getCount() == 1 && soul.equals(dropped.get(0).getItem().get(Content.SOUL.get())), "way " + way + " dropped " + dropped.stream().map(ItemEntity::getItem).toList());
+            dropped.get(0).hurt(sea.level.damageSources().explosion(null, null), 100);
+            helper.assertTrue(dropped.get(0).isAlive(), "gone in an explosion");
+            ItemStack again = dropped.get(0).getItem().copy();
+            dropped.get(0).discard();
+            place(owner, again, floor);
+            helper.assertTrue(cell(sea, pos).soul().equals(soul), "lost on way " + way);
+        }
+        click(owner, pos);
+        List<CopperBlaze> out = blazes(sea, CopperBlaze.class);
+        helper.assertTrue(out.size() == 1 && cell(sea, pos).soul() == null && !sea.level.getBlockState(pos).getValue(BlazePylon.OCCUPIED), "not out");
+        CopperBlaze free = out.get(0);
+        helper.assertTrue(free.getUUID().equals(id) && free.getHealth() == 11 && free.getCustomName().getString().equals("Penny") && Bond.owner(free) == owner && Outfit.isBlessed(free) && free.hasEffect(MobEffects.DAMAGE_RESISTANCE)
+                && free.getItemBySlot(EquipmentSlot.HEAD).is(Items.LEATHER_HELMET), "lost something: " + free + " health " + free.getHealth() + " " + Bond.of(free) + " " + free.getItemBySlot(EquipmentSlot.HEAD));
+        helper.assertTrue(Bond.of(free).post().distManhattan(free.blockPosition()) < 2, "wants to stay at " + Bond.of(free).post());
+        // An empty one drops as such, and stacks with new ones.
+        owner.gameMode.destroyBlock(pos);
+        helper.assertTrue(items(sea, pylon).size() == 1 && ItemStack.isSameItemSameComponents(items(sea, pylon).get(0).getItem(), new ItemStack(pylon)), "an empty one is different: " + items(sea, pylon).get(0).getItem().getComponentsPatch());
+        // Two of the same, as in creative mode, do not share their id.
+        for (int i = 0; i < 2; i++) {
+            BlockPos there = pos.offset(6, 0, i * 3 - 3);
+            place(owner, full.copy(), there.below());
+            click(owner, there);
+        }
+        sea.run(60, tick -> {
+            if (tick < 5) return false;
+            List<CopperBlaze> all = blazes(sea, CopperBlaze.class);
+            helper.assertTrue(all.size() == 3 && all.stream().map(Mob::getUUID).distinct().count() == 3, "there are " + all);
+            return true;
+        });
+    }
+
+    /** Wild ones can be caught as well. Released in a cramped place, they leave to the side. */
+    @GameTest(template = "pad", timeoutTicks = 200)
+    public static void wildAndCramped(GameTestHelper helper) {
+        Sea sea = sea(helper, 5, 0);
+        ServerPlayer player = sea.player(4, YARD, 0);
+        BlockPos floor = BlockPos.containing(sea.origin.add(0, YARD - 1, 0)), pos = floor.above();
+        ItemStack full = use(player, blaze(sea, Metal.LEAD, 0, 0), Content.BLAZE_PYLON_ITEM.get());
+        helper.assertTrue(full.has(Content.SOUL.get()), "a wild one does not fit");
+        place(player, full, floor);
+        Direction front = sea.level.getBlockState(pos).getValue(BlazePylon.FACING);
+        sea.level.setBlockAndUpdate(pos.above(), Blocks.STONE.defaultBlockState());
+        click(player, pos);
+        Blaze blaze = blazes(sea, Blaze.class).get(0);
+        helper.assertTrue(sea.level.noCollision(blaze) && blaze.blockPosition().equals(pos.relative(front)), "in a wall at " + blaze.position() + " instead of in front of " + pos);
+        // A state that does not match who is in there is put right.
+        sea.level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+        sea.level.setBlockAndUpdate(pos, Content.BLAZE_PYLON.get().defaultBlockState().setValue(BlazePylon.OCCUPIED, true));
+        sea.run(100, tick -> tick > 5 && !sea.level.getBlockState(pos).getValue(BlazePylon.OCCUPIED));
+    }
+
+    /** Without Create, Embers and Better Respawn it is made of gold and netherite. */
+    @GameTest(template = "pad", timeoutTicks = 100)
+    public static void recipe(GameTestHelper helper) {
+        crafts(helper, Items.GOLD_INGOT, Items.NETHERITE_INGOT);
+        helper.succeed();
+    }
+
+    static void crafts(GameTestHelper helper, Item plate, Item core) {
+        ItemStack rod = new ItemStack(Content.FLICKERING_ROD.get()), b = new ItemStack(plate), c = new ItemStack(core);
+        CraftingInput grid = CraftingInput.of(3, 3, NonNullList.of(ItemStack.EMPTY, rod, b, rod, b, c, b, rod, b, rod));
+        var found = helper.getLevel().getRecipeManager().getRecipesFor(RecipeType.CRAFTING, grid, helper.getLevel());
+        helper.assertTrue(found.size() == 1 && found.get(0).value().assemble(grid, helper.getLevel().registryAccess()).is(Content.BLAZE_PYLON_ITEM.get()), "recipes: " + found);
+        long all = helper.getLevel().getRecipeManager().getRecipes().stream().filter(recipe -> recipe.value().getResultItem(helper.getLevel().registryAccess()).is(Content.BLAZE_PYLON_ITEM.get())).count();
+        helper.assertTrue(all == 1, "there are " + all + " recipes");
+    }
+
+    static BlazePylon.Cell cell(Sea sea, BlockPos pos) {
+        return (BlazePylon.Cell) sea.level.getBlockEntity(pos);
+    }
+
+    static void place(ServerPlayer player, ItemStack stack, BlockPos floor) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        player.gameMode.useItemOn(player, player.level(), stack, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(floor).add(0, 0.5, 0), Direction.UP, floor, false));
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+    }
+
+    static void click(ServerPlayer player, BlockPos pos) {
+        player.gameMode.useItemOn(player, player.level(), ItemStack.EMPTY, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+    }
+}
