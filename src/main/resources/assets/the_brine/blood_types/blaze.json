@@ -1,0 +1,8 @@
+{
+  "name": "lava",
+  "priority": 1,
+  "color": "#FF8A1F",
+  "dried": "#5E2E0E",
+  "emissive": true,
+  "entities": ["minecraft:blaze"]
+}

@@ -1,0 +1,7 @@
+{
+  "name": "molten_zinc",
+  "color": "#A6CB9C",
+  "dried": "#3F4738",
+  "emissive": true,
+  "entities": ["the_brine:zinc_flicker", "the_brine:zinc_blaze"]
+}

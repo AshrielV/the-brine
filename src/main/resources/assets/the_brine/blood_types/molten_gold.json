@@ -1,0 +1,7 @@
+{
+  "name": "molten_gold",
+  "color": "#FFC22A",
+  "dried": "#7A4A14",
+  "emissive": true,
+  "entities": ["the_brine:gold_flicker", "the_brine:gold_blaze"]
+}

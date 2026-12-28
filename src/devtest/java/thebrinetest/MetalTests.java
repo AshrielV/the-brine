@@ -1,7 +1,12 @@
 package thebrinetest;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.entity.Flicker;
+import io.github.ashrielv.thebrine.TheBrine;
+import io.github.ashrielv.thebrine.compat.GlowingBlood;
 import io.github.ashrielv.thebrine.metal.DawnstoneBlaze;
 import io.github.ashrielv.thebrine.metal.GoldBlaze;
 import io.github.ashrielv.thebrine.metal.GoldFlicker;
@@ -20,8 +25,10 @@ import io.github.ashrielv.thebrine.metal.SilverBlaze;
 import io.github.ashrielv.thebrine.metal.SilverSpike;
 import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.CombatRules;
@@ -33,6 +40,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -46,13 +54,20 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import static thebrinetest.Sea.YARD;
 
@@ -796,5 +811,69 @@ public final class MetalTests {
             helper.assertTrue(player.getHealth() == 20 && !player.isOnFire(), "the owner got hurt");
             return tick > 600;
         });
+    }
+
+    /** With Cruor every living thing of the mod bleeds what it should, and its blood glows at any brightness, but nobody else's does. */
+    @GameTest(template = "pad", timeoutTicks = 100)
+    public static void bloodOfAll(GameTestHelper helper) throws IOException {
+        Map<String, JsonObject> bleeds = new HashMap<>();
+        List<Path> files;
+        try (Stream<Path> all = Files.list(ModList.get().getModFileById(TheBrine.MODID).getFile().findResource("assets", TheBrine.MODID, "blood_types"))) {
+            files = all.toList();
+        }
+        GlowingBlood.forget();
+        for (Path file : files) {
+            JsonObject blood = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+            for (JsonElement entity : blood.getAsJsonArray("entities")) {
+                helper.assertTrue(BuiltInRegistries.ENTITY_TYPE.containsKey(ResourceLocation.parse(entity.getAsString())), file + ": who is " + entity);
+                helper.assertTrue(bleeds.put(entity.getAsString(), blood) == null, entity + " bleeds twice");
+            }
+            if (blood.has("emissive")) GlowingBlood.add(color(blood, "color"), color(blood, "dried"));
+        }
+        for (EntityType<?> type : BuiltInRegistries.ENTITY_TYPE) {
+            String id = EntityType.getKey(type).toString();
+            if (id.startsWith(TheBrine.MODID + ":") && DefaultAttributes.hasSupplier(type)) helper.assertTrue(bleeds.containsKey(id), id + " bleeds red");
+        }
+        for (Metal metal : Metal.values()) for (EntityType<?> type : List.of(Content.flicker(metal), Content.blaze(metal))) {
+            JsonObject blood = bleeds.get(EntityType.getKey(type).toString());
+            helper.assertTrue(color(blood, "color") == metal.flame && blood.get("emissive").getAsBoolean(), type + " bleeds " + blood);
+        }
+        for (JsonObject blood : bleeds.values()) {
+            if (!blood.has("color")) continue;
+            int fresh = color(blood, "color"), dried = color(blood, "dried");
+            // As Cruor does it: the drop has its own shade, and so has the stain it leaves.
+            for (float drop = 0.85F; drop <= 1.15F; drop += 0.05F) {
+                helper.assertTrue(GlowingBlood.glows(shade(fresh, drop)), "%s is dark at %s".formatted(blood.get("name"), drop));
+                for (float stain = 0.86F; stain <= 1.1F; stain += 0.03F) for (float dry = 0; dry < 1; dry += 0.25F) {
+                    // Drops also fall from what is half dry, and leave a stain once more.
+                    int now = shade(shade(blend(fresh, dried, dry), drop), stain), then = shade(shade(dried, stain), stain);
+                    helper.assertTrue(GlowingBlood.glows(now, then), "%s is dark at %s, %s, %s".formatted(blood.get("name"), drop, stain, dry));
+                }
+            }
+        }
+        // What the others bleed: people, zombies, creepers, endermen, spiders, golems, magma cubes, phantoms, wardens, slimes and squids, and what one can choose instead of red.
+        int[][] others = {{0x8E1111, 0x4E140E}, {0x64201A, 0x3D1710}, {0x3E7A2A, 0x1C3313}, {0x5A1A7A, 0x220A30}, {0x7A8A1E, 0x3A3F12}, {0x4E4B47, 0x6A6560}, {0xEEF4F7, 0xC9D4DA}, {0xD2500E, 0x3A1405},
+                {0x4A5A6E, 0x1E242C}, {0x0F3B40, 0x06171A}, {0x5FB04F, 0x2E5A25}, {0x2B4FA8, 0x14224A}, {0x7A0A0A, 0x390805}};
+        for (int[] other : others) for (float drop = 0.85F; drop <= 1.15F; drop += 0.05F) for (float stain = 0.86F; stain <= 1.1F; stain += 0.03F) {
+            helper.assertFalse(GlowingBlood.glows(shade(shade(other[0], drop), stain), shade(other[1], stain)), "%06X glows".formatted(other[0]));
+        }
+        GlowingBlood.forget();
+        helper.succeed();
+    }
+
+    private static int color(JsonObject blood, String name) {
+        return Integer.parseInt(blood.get(name).getAsString().substring(1), 16);
+    }
+
+    private static int blend(int fresh, int dried, float dry) {
+        int blend = 0;
+        for (int shift = 0; shift <= 16; shift += 8) blend |= (int) ((fresh >> shift & 255) * (1 - dry) + (dried >> shift & 255) * dry) << shift;
+        return blend;
+    }
+
+    private static int shade(int color, float shade) {
+        int shaded = 0;
+        for (int shift = 0; shift <= 16; shift += 8) shaded |= Math.min(255, (int) ((color >> shift & 255) * shade)) << shift;
+        return shaded;
     }
 }

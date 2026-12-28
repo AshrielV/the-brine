@@ -1,0 +1,7 @@
+{
+  "name": "molten_uranium",
+  "color": "#74F03E",
+  "dried": "#1F321E",
+  "emissive": true,
+  "entities": ["the_brine:uranium_flicker", "the_brine:uranium_blaze"]
+}

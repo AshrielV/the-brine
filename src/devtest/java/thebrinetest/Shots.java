@@ -254,6 +254,7 @@ public final class Shots {
         this.planMithril(has);
         this.planUranium(has);
         this.planKindles(has);
+        this.planBlood(has);
         if (has.test("dawnstone_comet")) {
             this.wipe();
             this.add(null, 5, "tp @s -2.4 63.8 -5 0 -4");
@@ -270,6 +271,65 @@ public final class Shots {
                 blaze.setTarget(golem(level));
             });
         }
+    }
+
+    /** With Cruor in the mods folder: what they bleed, at night. */
+    private void planBlood(java.util.function.Predicate<String> has) {
+        // A new floor has no stains.
+        Runnable clean = () -> {
+            this.wipe();
+            this.add(null, 4, "fill -16 62 -16 16 62 16 air");
+            this.add(null, 4, "fill -16 62 -16 16 62 16 smooth_stone", "effect clear @s", "time set 18000");
+        };
+        String still = "{NoAI:1b,Silent:1b,Rotation:[180f,0f]}";
+        // A cow and a zombie on the right, for comparison.
+        java.util.Map<String, List<String>> rows = new java.util.LinkedHashMap<>();
+        rows.put("blood_flickers", List.of("the_brine:copper_flicker", "the_brine:uranium_flicker", "the_brine:gold_flicker", "the_brine:platinum_flicker", "the_brine:flicker", "cow", "zombie"));
+        rows.put("blood_blazes", List.of("the_brine:iron_blaze", "the_brine:lead_blaze", "the_brine:mithril_blaze", "the_brine:silver_blaze", "blaze", "the_brine:bone_blaze", "zombie"));
+        rows.put("blood_small", List.of("the_brine:brine", "the_brine:kindle", "the_brine:scorchling", "the_brine:sparkling", "the_brine:zinc_flicker", "the_brine:brass_blaze", "cow"));
+        rows.forEach((name, mobs) -> {
+            if (!has.test(name)) return;
+            clean.run();
+            List<String> summons = new ArrayList<>(List.of("tp @s 0.5 64.4 -6.5 0 14"));
+            for (int i = 0; i < mobs.size(); i++) summons.add("summon %s %s 63 0.5 ".formatted(mobs.get(i), 6.5 - i * 2) + still);
+            this.add(null, 40, summons.toArray(String[]::new));
+            for (int blow = 0; blow < 3; blow++) {
+                this.add(null, 3, Shots::hitAll);
+                this.series(name + "_hit%d".formatted(blow), 4, 2, level -> {
+                });
+                this.add(null, 8);
+            }
+            this.add(name + "_after", 40);
+            this.add(name + "_close", 5, "tp @s 0.5 64.4 -4.6 0 14");
+            this.add(name + "_near", 5, "tp @s 4.5 64 -2.4 0 30");
+            this.add(name + "_stains", 20, level -> level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, new net.minecraft.world.phys.AABB(-16, 58, -16, 16, 70, 16)).forEach(net.minecraft.world.entity.Entity::discard), "tp @s 0.5 65.5 -5 0 35");
+        });
+        if (has.test("blood_sword")) {
+            clean.run();
+            this.add(null, 30, "gamemode survival", "item replace entity @s weapon.mainhand with iron_sword", "tp @s 0.5 63 -2 0 10", "summon the_brine:copper_blaze 0.5 63 0.5 " + still);
+            for (int blow = 0; blow < 3; blow++) this.add("blood_sword_%d".formatted(blow), 14, level -> level.players().get(0).attack(level.getEntities(Content.blaze(io.github.ashrielv.thebrine.metal.Metal.COPPER), mob -> true).get(0)));
+            this.add("blood_sword_after", 30, "kill @e[type=!player]");
+            this.add(null, 2, "clear @s", "gamemode spectator");
+        }
+        if (has.test("blood_water")) {
+            clean.run();
+            // The camera is in there too.
+            this.add(null, 40, "fill -7 63 -7 8 68 7 glass", "fill -6 63 -6 7 67 6 water", "tp @s 0.5 64 -4.5 0 6", "summon the_brine:brine 2 64 0.5 " + still, "summon cow -1 64 0.5 " + still);
+            for (int blow = 0; blow < 3; blow++) {
+                this.add(null, 6, Shots::hitAll);
+                this.series("blood_water_%d".formatted(blow), 3, 6, level -> {
+                });
+            }
+            this.add(null, 2, "fill -7 63 -7 8 68 7 air");
+        }
+    }
+
+    private static void hitAll(ServerLevel level) {
+        level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, new net.minecraft.world.phys.AABB(-16, 58, -16, 16, 70, 16)).forEach(mob -> {
+            mob.invulnerableTime = 0;
+            mob.setHealth(mob.getMaxHealth());
+            mob.hurt(level.damageSources().playerAttack(level.players().get(0)), 6);
+        });
     }
 
     /** What only those of tin do. */
@@ -1960,7 +2020,7 @@ String shown = "summon item_display %s 64.6 0.5 {item:{id:\"the_brine:%s\",count
         }
         Scene scene = this.scenes.get(this.next++);
         MC.options.setCameraType(scene.name != null && scene.name.startsWith("third_person") ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
-        MC.options.hideGui = scene.name == null || !scene.name.startsWith("zinc_first") && !scene.name.startsWith("mithril_victim") && !Set.of("egg", "flicker_egg", "eggs_flicker", "eggs_blaze", "bubbled_all", "inside").contains(scene.name);
+        MC.options.hideGui = scene.name == null || !scene.name.startsWith("zinc_first") && !scene.name.startsWith("blood_sword") && !scene.name.startsWith("mithril_victim") && !Set.of("egg", "flicker_egg", "eggs_flicker", "eggs_blaze", "bubbled_all", "inside").contains(scene.name);
         for (String command : scene.commands) MC.player.connection.sendCommand(command);
         var server = MC.getSingleplayerServer();
         server.execute(() -> scene.action.accept(server.overworld()));

@@ -1,0 +1,7 @@
+{
+  "name": "molten_dawnstone",
+  "color": "#FF9C36",
+  "dried": "#7E3A10",
+  "emissive": true,
+  "entities": ["the_brine:dawnstone_flicker", "the_brine:dawnstone_blaze"]
+}

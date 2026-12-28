@@ -1,0 +1,7 @@
+{
+  "name": "molten_bronze",
+  "color": "#D9973A",
+  "dried": "#4E3218",
+  "emissive": true,
+  "entities": ["the_brine:bronze_flicker", "the_brine:bronze_blaze"]
+}

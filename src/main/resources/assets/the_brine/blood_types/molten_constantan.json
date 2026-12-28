@@ -1,0 +1,7 @@
+{
+  "name": "molten_constantan",
+  "color": "#E88A68",
+  "dried": "#5A2C20",
+  "emissive": true,
+  "entities": ["the_brine:constantan_flicker", "the_brine:constantan_blaze"]
+}

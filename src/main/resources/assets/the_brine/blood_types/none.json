@@ -1,0 +1,5 @@
+{
+  "name": "none",
+  "bleeds": false,
+  "entities": ["the_brine:bone_blaze", "the_brine:scorchling"]
+}

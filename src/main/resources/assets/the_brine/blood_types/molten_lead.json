@@ -1,0 +1,7 @@
+{
+  "name": "molten_lead",
+  "color": "#8A76A6",
+  "dried": "#453B50",
+  "emissive": true,
+  "entities": ["the_brine:lead_flicker", "the_brine:lead_blaze"]
+}

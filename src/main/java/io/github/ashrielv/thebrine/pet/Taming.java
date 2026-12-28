@@ -55,7 +55,7 @@ public final class Taming {
 
     public static void listen(IEventBus bus) {
         bus.addListener((PlayerInteractEvent.EntityInteract event) -> {
-            if (!(event.getTarget() instanceof Mob mob) || !(mob instanceof Flicker || mob instanceof Blaze || mob instanceof Kindle) || mob instanceof BoneBlaze || !mob.isAlive() || event.getEntity().isSpectator()) return;
+            if (!(event.getTarget() instanceof Mob mob) || !(mob instanceof Flicker || mob instanceof Blaze || mob instanceof Kindle) || !mob.isAlive() || event.getEntity().isSpectator()) return;
             if (!interact(event.getEntity(), mob, event.getHand())) return;
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide));
@@ -88,6 +88,12 @@ public final class Taming {
     private static boolean interact(Player player, Mob mob, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         Bond bond = Bond.of(mob);
+        if (bond == null && player.isCreative() && stack.is(Content.TAMES_AT_ONCE) && !(mob instanceof Kindle)) {
+            if (mob.level() instanceof ServerLevel level) tame(level, mob, player, stack);
+            return true;
+        }
+        // Nobody tells these what to do.
+        if (mob instanceof BoneBlaze) return false;
         boolean owned = bond != null && bond.owner().equals(player.getUUID());
         boolean doused = mob instanceof Flicker flicker && flicker.isDoused();
         if (owned && nourish(player, mob, stack, hand)) return true;
@@ -116,6 +122,18 @@ public final class Taming {
             return true;
         }
         return owned && command(player, mob, bond, hand, stack);
+    }
+
+    /** Skips the water and the lava. */
+    private static void tame(ServerLevel level, Mob mob, Player player, ItemStack treat) {
+        Bond.set(mob, new Bond(player.getUUID(), Order.FOLLOW, mob.blockPosition(), 0, Optional.empty()));
+        if (mob instanceof Blaze blaze) domesticate(blaze);
+        if (mob instanceof Flicker flicker) flicker.setDoused(false);
+        mob.setTarget(null);
+        mob.playSound(SoundEvents.GENERIC_EAT, 0.6F, 1.3F);
+        burst(level, mob, new ItemParticleOption(ParticleTypes.ITEM, treat.copyWithCount(1)), 6);
+        burst(level, mob, ParticleTypes.HEART, 7);
+        player.displayClientMessage(Component.translatable("the_brine.tamed.at_once", mob.getDisplayName()), true);
     }
 
     /** Heals one with its own metal, bit by bit or all at once. Flickers grow from buckets, so those are not only medicine to them. */

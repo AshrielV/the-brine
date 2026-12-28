@@ -1,0 +1,7 @@
+{
+  "name": "molten_electrum",
+  "color": "#F2E65A",
+  "dried": "#55533A",
+  "emissive": true,
+  "entities": ["the_brine:electrum_flicker", "the_brine:electrum_blaze"]
+}

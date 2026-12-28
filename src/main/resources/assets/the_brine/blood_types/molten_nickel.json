@@ -1,0 +1,7 @@
+{
+  "name": "molten_nickel",
+  "color": "#D8CF9C",
+  "dried": "#48463A",
+  "emissive": true,
+  "entities": ["the_brine:nickel_flicker", "the_brine:nickel_blaze"]
+}

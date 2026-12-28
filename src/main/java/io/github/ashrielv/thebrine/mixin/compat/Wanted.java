@@ -1,15 +1,24 @@
 package io.github.ashrielv.thebrine.mixin.compat;
 
+import net.neoforged.fml.loading.FMLLoader;
 import net.neoforged.fml.loading.LoadingModList;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
 /** Leaves out the mixins for mods that are not there, so that nothing in the log complains about missing classes. */
 public final class Wanted implements IMixinConfigPlugin {
+    /** For the blood of Cruor, which is all on the client. */
+    private static final List<String> CRUOR = List.of("BloodTypes", "StainMesher", "Droplets", "Bit", "Ripple", "Clouds", "PlantBlood", "WoundLayer", "LayerWounds", "Coat", "GearBlood");
+
+    private static boolean isLoaded(String mod) {
+        return LoadingModList.get().getModFileById(mod) != null;
+    }
+
     @Override
     public boolean shouldApplyMixin(String target, String mixin) {
         return true;
@@ -17,7 +26,10 @@ public final class Wanted implements IMixinConfigPlugin {
 
     @Override
     public List<String> getMixins() {
-        return LoadingModList.get().getModFileById("legendarysurvivaloverhaul") != null ? List.of("WetnessMixin") : List.of();
+        List<String> wanted = new ArrayList<>();
+        if (isLoaded("legendarysurvivaloverhaul")) wanted.add("WetnessMixin");
+        if (isLoaded("cruor") && FMLLoader.getDist().isClient()) for (String name : CRUOR) wanted.add("cruor." + name + "Mixin");
+        return wanted;
     }
 
     @Override

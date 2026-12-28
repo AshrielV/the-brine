@@ -1,0 +1,7 @@
+{
+  "name": "lava",
+  "color": "#FF8A1F",
+  "dried": "#5E2E0E",
+  "emissive": true,
+  "entities": ["the_brine:flicker", "the_brine:sparkling", "the_brine:kindle"]
+}

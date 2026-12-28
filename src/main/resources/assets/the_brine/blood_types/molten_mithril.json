@@ -1,0 +1,7 @@
+{
+  "name": "molten_mithril",
+  "color": "#C6EE94",
+  "dried": "#454D3C",
+  "emissive": true,
+  "entities": ["the_brine:mithril_flicker", "the_brine:mithril_blaze"]
+}

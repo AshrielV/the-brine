@@ -1,0 +1,7 @@
+{
+  "name": "molten_iron",
+  "color": "#D63A1E",
+  "dried": "#5C2010",
+  "emissive": true,
+  "entities": ["the_brine:iron_flicker", "the_brine:iron_blaze"]
+}

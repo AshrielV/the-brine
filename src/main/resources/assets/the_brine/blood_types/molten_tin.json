@@ -1,0 +1,7 @@
+{
+  "name": "molten_tin",
+  "color": "#C2CFCB",
+  "dried": "#3E4A48",
+  "emissive": true,
+  "entities": ["the_brine:tin_flicker", "the_brine:tin_blaze", "the_brine:tin_rod"]
+}

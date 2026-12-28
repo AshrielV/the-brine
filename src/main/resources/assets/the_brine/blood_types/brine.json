@@ -1,0 +1,7 @@
+{
+  "name": "brine",
+  "color": "#10B8F0",
+  "dried": "#0A4A6B",
+  "emissive": true,
+  "entities": ["the_brine:brine"]
+}

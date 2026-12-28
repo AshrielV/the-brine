@@ -1,0 +1,7 @@
+{
+  "name": "molten_silver",
+  "color": "#A6C6DA",
+  "dried": "#4C6470",
+  "emissive": true,
+  "entities": ["the_brine:silver_flicker", "the_brine:silver_blaze"]
+}

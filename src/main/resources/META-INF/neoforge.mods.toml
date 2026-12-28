@@ -62,3 +62,11 @@ type = "optional"
 versionRange = "[0,)"
 ordering = "AFTER"
 side = "BOTH"
+
+# Everybody here bleeds in their own color with it, and it glows.
+[[dependencies.${mod_id}]]
+modId = "cruor"
+type = "optional"
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "CLIENT"

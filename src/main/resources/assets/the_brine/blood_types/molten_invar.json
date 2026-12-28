@@ -1,0 +1,7 @@
+{
+  "name": "molten_invar",
+  "color": "#9CC8C2",
+  "dried": "#34484A",
+  "emissive": true,
+  "entities": ["the_brine:invar_flicker", "the_brine:invar_blaze", "the_brine:forgeling"]
+}

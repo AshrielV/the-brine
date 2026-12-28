@@ -626,9 +626,11 @@ public final class Content {
     /** Who does not care what a bronze blaze wants, and is not afraid of it either. */
     public static final TagKey<EntityType<?>> CANNOT_BE_COMMANDED = TagKey.create(Registries.ENTITY_TYPE, TheBrine.id("cannot_be_commanded"));
 
-    /** What a nickel blaze can pick up and tear out: the lists of Alex's Caves, and whatever anybody adds to those or to these. */
     /** What invar blazes forge. Nickel blazes hold on to these also when there is nobody to throw them at. */
     public static final TagKey<Item> FORGED_ARMS = TagKey.create(Registries.ITEM, TheBrine.id("forged_arms"));
+    /** What wins over any Flicker and any blaze at once, but only for players in creative mode. */
+    public static final TagKey<Item> TAMES_AT_ONCE = TagKey.create(Registries.ITEM, TheBrine.id("tames_at_once"));
+    /** What a nickel blaze can pick up and tear out: the lists of Alex's Caves, and whatever anybody adds to those or to these. */
     public static final TagKey<Item> MAGNETIC_ITEMS = TagKey.create(Registries.ITEM, TheBrine.id("magnetic_items"));
     public static final TagKey<Block> MAGNETIC_BLOCKS = TagKey.create(Registries.BLOCK, TheBrine.id("magnetic_blocks"));
 

@@ -1,0 +1,7 @@
+{
+  "name": "molten_platinum",
+  "color": "#9BD8E1",
+  "dried": "#3F6A70",
+  "emissive": true,
+  "entities": ["the_brine:platinum_flicker", "the_brine:platinum_blaze"]
+}

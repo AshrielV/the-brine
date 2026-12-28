@@ -1,0 +1,7 @@
+{
+  "name": "molten_brass",
+  "color": "#EBC64B",
+  "dried": "#5C4A1C",
+  "emissive": true,
+  "entities": ["the_brine:brass_flicker", "the_brine:brass_blaze"]
+}

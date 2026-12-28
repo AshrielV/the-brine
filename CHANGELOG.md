@@ -3,6 +3,8 @@
 ## 1.6.2
 
 - A Flicker that is out burns again after 3 seconds in lava or molten metal. It keeps its metal if it has one, and a wild one stays wild.
+- With Cruor, the Flickers, blazes and other creatures of this mod bleed in their own colors: molten metal, lava, or the blue water of the Brine. It glows in the dark. Scorchlings and bone blazes do not bleed.
+- In creative mode, a creative blaze cake from Create tames any wild Flicker or blaze at once.
 
 ## 1.6.1
 

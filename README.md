@@ -48,6 +48,18 @@ When you kill one, there is a 40% chance that it drops one or two Brine Rods. Th
 
 If Alex's Caves is installed too, the water bolt gives you the Bubbled effect of that mod instead of the Brine's own copy.
 
+## With Cruor
+
+[Cruor](https://www.curseforge.com/minecraft/mc-mods/cruor) adds blood. With it, those in this mod bleed in their own colors, and all of it glows in the dark: drops, stains, wounds, and what sticks to your sword.
+
+![A copper, uranium, gold and platinum Flicker and an ordinary one next to a cow and a zombie at night. Only the blood of the Flickers glows](docs/blood.png)
+
+- Flickers and blazes of a [metal](#metal-flickers-and-blazes) bleed that metal, molten. It gets darker as it dries.
+- Ordinary Flickers, sparklings and kindles bleed lava, and so do ordinary blazes, which do not bleed in Cruor alone.
+- The Brine bleeds bright blue water. Scorchlings and bone blazes do not bleed.
+
+A resource pack can change the colors in `assets/the_brine/blood_types`. It can also make any other blood glow, with `"emissive": true` in its file. If you give some blood another color in the config of Cruor, it does not glow.
+
 ## Flickers
 
 ![A Flicker next to a blaze, one in its lava, and one that is out](docs/flicker.png)
@@ -78,6 +90,8 @@ Killed by a player, it drops up to one Flickering Rod, more with Looting. The ro
 | Right-click | Switches between staying and following. |
 | Sneak and right-click | It wanders around that spot. |
 | Bucket of water | Turns a blaze back into a Flicker, and puts a Flicker out. It stays yours. |
+
+In creative mode there is a shortcut: a creative blaze cake from [Create](https://www.curseforge.com/minecraft/mc-mods/create) tames any wild Flicker or blaze at once.
 
 It does not follow you into water, which hurts it. Rain does not. Its fire does not hurt you or your other pets.
 
@@ -500,6 +514,7 @@ With a data pack you can change these tags:
 - `#the_brine:guarded_ruins` (structures): what Brines guard.
 - `#the_brine:ocean_monuments` (structures): where a Brine keeps helping you. Monuments from YUNG's Better Ocean Monuments are included.
 - `#the_brine:magnetic_items` and `#the_brine:magnetic_blocks`: what nickel blazes pull to themselves. These are the lists of Alex's Caves, and whatever is added to the ones of that mod, `#alexscaves:ferromagnetic_items` and `#alexscaves:ferromagnetic_blocks`, counts as well.
+- `#the_brine:tames_at_once` (items): what tames any wild Flicker or blaze at once, in creative mode only. The creative blaze cake of Create is in it.
 - `#the_brine:trial_flickers` and `#the_brine:trial_blazes` (entity types): who turns up in trial spawners.
 - `#the_brine:cannot_be_commanded` (entity types): who does not listen to bronze and brass blazes. Bosses are in it, and Wardens and Elder Guardians.
 - `#the_brine:not_afraid_of_radiation` and `#the_brine:immune_to_radiation` (entity types): who does not run from uranium ones, and whom their waves do not hurt. The mobs in `#alexscaves:resists_radiation` are in both.
@@ -520,6 +535,7 @@ To change what they drop, override the files in `data/the_brine/loot_table/entit
 - Embers: from [Dry Twigs](https://github.com/AshrielV/dry-twigs) by AshrielV, with their sounds.
 - The molten metals, and the shots, rays and fireballs of the dawnstone ones: from Embers Re-Ignited (MIT). The mod uses them if it is installed and does not contain any of it.
 - The soul fire of the bone blazes: from Soul Fire'd by Crystal Nest. The mod uses it if it is installed and does not contain any of it.
+- The blood: from Cruor by raiiiden. The mod only adds its own colors and the glow if it is installed, and does not contain any of it.
 - How the lightning of the electrum ones wanders: from [Kismet Lite](https://github.com/AshrielV/kismet-lite), and before that from Kismet by Scouter456 and Crydigo ([MIT](licenses/kismet.txt)).
 - Sounds of the Flicker: made from two CC0 recordings, [Fire Staff Sound Effects](https://opengameart.org/content/fire-staff-sound-effects) by LEGIT Audio and [Torch 3](https://freesound.org/s/848457) by lfyaudio.
 - Bonk of the copper rods: made from a CC0 [recording](https://freesound.org/s/466202) by Harrisando.

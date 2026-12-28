@@ -442,10 +442,12 @@
   "death.attack.the_brine.meltdown": "%1$s did not get away from the meltdown of %2$s",
   "death.attack.the_brine.meltdown.player": "%1$s was blown to atoms",
   "the_brine.tamed.lava": "%s is lit again and follows you. It only grows with %s",
+  "the_brine.tamed.at_once": "%s follows you",
   "the_brine.fed.lava": "%s glows brighter, but it only grows with %s",
   "the_brine.matured.metal": "%s has grown into a blaze of %s",
   "the_brine.caged": "You are caged! Only hurting %s helps",
   "the_brine.impaled": "You are impaled! Only hurting %s helps",
   "tag.item.the_brine.magnetic_items": "Magnetic Items for Nickel Blazes",
+  "tag.item.the_brine.tames_at_once": "Tames Flickers and Blazes at Once",
   "tag.block.the_brine.magnetic_blocks": "Magnetic Blocks for Nickel Blazes"
 }

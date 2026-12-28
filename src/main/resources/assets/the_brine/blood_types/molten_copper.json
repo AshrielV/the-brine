@@ -1,0 +1,7 @@
+{
+  "name": "molten_copper",
+  "color": "#E9773F",
+  "dried": "#5A2A12",
+  "emissive": true,
+  "entities": ["the_brine:copper_flicker", "the_brine:copper_blaze"]
+}

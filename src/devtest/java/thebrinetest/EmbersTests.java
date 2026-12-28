@@ -29,6 +29,7 @@ import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.monster.Blaze;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -239,6 +240,42 @@ public final class EmbersTests {
         MetalTests.use(player, flicker, bucket("tin"));
         all = sea.level.getEntitiesOfClass(Flicker.class, MetalTests.around(sea));
         helper.assertTrue(all.size() == 1 && all.get(0).metal() == Metal.TIN && !all.get(0).isDoused() && Bond.owner(all.get(0)) == player, "tin made " + all);
+        sea.run(5, tick -> true);
+    }
+
+    /** A creative blaze cake from Create wins over anybody at once, but only in creative mode, and nobody who already belongs to somebody. */
+    @GameTest(template = "pad", timeoutTicks = 400)
+    public static void cakeTames(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 65);
+        sea.yard(20, 60, 60, 0, 0);
+        ServerPlayer player = sea.player(0, YARD, 0), other = sea.player(0, YARD, 1);
+        Item cake = item("create:creative_blaze_cake");
+        helper.assertTrue(cake != Items.AIR, "no cake");
+        List<EntityType<? extends Mob>> types = new ArrayList<>(List.of(Content.FLICKER.get(), EntityType.BLAZE, Content.BONE_BLAZE.get()));
+        for (Metal metal : Metal.values()) types.addAll(List.of(Content.flicker(metal), Content.blaze(metal)));
+        for (EntityType<? extends Mob> type : types) {
+            Mob mob = sea.add(type, 2, YARD, 0);
+            if (mob instanceof Flicker flicker) flicker.setDoused(true);
+            else mob.setTarget(player);
+            player.setGameMode(GameType.SURVIVAL);
+            MetalTests.use(player, mob, cake);
+            helper.assertTrue(Bond.of(mob) == null, "tamed " + type + " in survival");
+            player.setGameMode(GameType.CREATIVE);
+            helper.assertTrue(MetalTests.use(player, mob, cake).is(cake), "ate the whole cake");
+            helper.assertTrue(mob.isAlive() && Bond.owner(mob) == player && Bond.of(mob).order() == Bond.Order.FOLLOW && mob.getTarget() == null, type + ": " + Bond.of(mob));
+            helper.assertTrue(!(mob instanceof Flicker flicker) || !flicker.isDoused(), type + " is still out");
+            player.setGameMode(GameType.SURVIVAL);
+            mob.setTarget(player);
+            helper.assertTrue(mob.getTarget() == null, type + " still attacks its owner");
+            other.setGameMode(GameType.CREATIVE);
+            MetalTests.use(other, mob, cake);
+            helper.assertTrue(Bond.owner(mob) == player, type + " changed sides");
+            mob.discard();
+        }
+        // A kindle is neither of the two.
+        Mob kindle = sea.add(Content.KINDLE.get(), 2, YARD, 0);
+        MetalTests.use(other, kindle, cake);
+        helper.assertTrue(Bond.of(kindle) == null, "tamed a kindle");
         sea.run(5, tick -> true);
     }
 

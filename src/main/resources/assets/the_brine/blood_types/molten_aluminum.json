@@ -1,0 +1,7 @@
+{
+  "name": "molten_aluminum",
+  "color": "#F0A48C",
+  "dried": "#46495C",
+  "emissive": true,
+  "entities": ["the_brine:aluminum_flicker", "the_brine:aluminum_blaze"]
+}
