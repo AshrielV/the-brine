@@ -98,6 +98,8 @@ public final class PylonTests {
             helper.assertTrue(use(owner, blaze, Items.SKELETON_SKULL).is(Items.CARVED_PUMPKIN), "did not give the pumpkin back");
             helper.assertTrue(use(owner, blaze, Items.DIAMOND_CHESTPLATE).is(Items.DIAMOND_CHESTPLATE) && use(owner, blaze, Items.STICK).is(Items.STICK), "took something else");
             helper.assertTrue(blaze.getItemBySlot(EquipmentSlot.HEAD).is(Items.SKELETON_SKULL), "lost the skull");
+            // The tests put feathers into the hat slot of Curios.
+            helper.assertTrue(use(owner, blaze, Items.FEATHER).is(Items.SKELETON_SKULL) && blaze.getItemBySlot(EquipmentSlot.HEAD).is(Items.FEATHER) && use(owner, blaze, Items.SKELETON_SKULL).is(Items.FEATHER), "does not wear what Curios would");
             Bond.Order order = Bond.of(blaze).order();
             helper.assertTrue(use(owner, blaze, Items.SHEARS).getDamageValue() == 1, "the shears are as new");
             helper.assertTrue(blaze.getItemBySlot(EquipmentSlot.HEAD).isEmpty() && Bond.of(blaze).order() == order, "still has it on, or changed its mind");

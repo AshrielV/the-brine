@@ -481,6 +481,17 @@ public final class EmbersTests {
         travel(helper, 67, true);
     }
 
+    /** The goggles of Create go into the hat slot of Curios. */
+    @GameTest(template = "pad", timeoutTicks = 100)
+    public static void goggles(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 69);
+        sea.yard(12, 20, 20, 0, 0);
+        ServerPlayer player = sea.player(3, YARD, 0);
+        MetalBlaze blaze = PylonTests.give(player, MetalTests.blaze(sea, Metal.BRASS, 0, 0));
+        helper.assertTrue(MetalTests.use(player, blaze, item("create:goggles")).isEmpty() && blaze.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(item("create:goggles")), "does not wear the goggles");
+        sea.run(5, tick -> true);
+    }
+
     /** Sable moves it to a sub-level, whose blocks are far away from where it shows them. Only with Sable in the folder. */
     @GameTest(template = "pad", timeoutTicks = 300)
     public static void pylonOnSubLevel(GameTestHelper helper) {

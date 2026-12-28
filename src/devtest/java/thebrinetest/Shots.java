@@ -313,6 +313,15 @@ public final class Shots {
             for (int i = 0; i < 7; i++) blocks.add("setblock %d 63 0 the_brine:blaze_pylon[occupied=true]{%s}".formatted(6 - i * 2, soul.apply(who.get(i), hat.formatted(hats.get(i)))));
             this.add("pylon_hats", 40, blocks.toArray(String[]::new));
         }
+        // Needs Create, and Curios for the way it draws them.
+        if (has.test("curio_hats")) {
+            clean.run();
+            List<String> who = List.of("the_brine:brass_blaze", "minecraft:blaze", "the_brine:lead_blaze", "the_brine:tin_blaze");
+            List<String> summons = new ArrayList<>(List.of("tp @s 0.5 64.0 -4.2 0 8"));
+            for (int i = 0; i < 4; i++) summons.add("summon %s %s 63 0.5 %s".formatted(who.get(i), 3.5 - i * 2, still.formatted(180, hat.replace("minecraft:", "").formatted("create:goggles"))));
+            this.add("curio_hats", 40, summons.toArray(String[]::new));
+            this.add("curio_hats_near", 10, "tp @s 2.5 64.3 -2.0 0 5");
+        }
         if (has.test("blaze_hats")) {
             clean.run();
             List<String> hats = List.of("diamond_helmet", "leather_helmet", "carved_pumpkin", "turtle_helmet", "golden_helmet", "skeleton_skull", "netherite_helmet"), who = List.of("the_brine:platinum_blaze", "the_brine:iron_blaze", "minecraft:blaze", "the_brine:zinc_blaze", "the_brine:lead_blaze", "the_brine:silver_blaze", "the_brine:copper_blaze");
