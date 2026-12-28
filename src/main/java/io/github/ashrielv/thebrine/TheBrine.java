@@ -27,6 +27,7 @@ import io.github.ashrielv.thebrine.metal.Truce;
 import io.github.ashrielv.thebrine.metal.Turret;
 import io.github.ashrielv.thebrine.metal.ZincBlaze;
 import io.github.ashrielv.thebrine.metal.ZincFlicker;
+import io.github.ashrielv.thebrine.pet.BlazePylon;
 import io.github.ashrielv.thebrine.pet.PylonNews;
 import io.github.ashrielv.thebrine.pet.Taming;
 import io.github.ashrielv.thebrine.ruin.RuinGuards;
@@ -114,6 +115,7 @@ public final class TheBrine {
         Forged.listen(NeoForge.EVENT_BUS);
         Lookout.listen(NeoForge.EVENT_BUS);
         Turret.listen(NeoForge.EVENT_BUS);
+        BlazePylon.listen(NeoForge.EVENT_BUS);
     }
 
     public static ResourceLocation id(String path) {

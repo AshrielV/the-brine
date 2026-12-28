@@ -7,7 +7,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
@@ -50,7 +49,7 @@ public final class PlatinumTurret extends Turret {
         PlatinumBlaze self = this.self(level, PlatinumBlaze.class, head);
         if (self == null) return false;
         this.look(level, head, RANGE);
-        Mob target = this.target();
+        LivingEntity target = this.target();
         this.unseen = target != null ? 0 : this.unseen + 1;
         boolean up = target != null || this.ticks >= 0 || this.up && this.unseen < LINGER;
         if (up != this.up) {
@@ -75,7 +74,7 @@ public final class PlatinumTurret extends Turret {
     }
 
     /** What a Flicker does. */
-    private void flash(ServerLevel level, PlatinumBlaze self, Vec3 head, @Nullable Mob target) {
+    private void flash(ServerLevel level, PlatinumBlaze self, Vec3 head, @Nullable LivingEntity target) {
         if (this.ticks <= PlatinumFlicker.AIMED && target != null) this.direction = Combat.center(target).subtract(head).normalize();
         if (this.ticks == PlatinumFlicker.SLAM) play(level, head, Content.PLATINUM_SLAM.get(), 1.2F, 1);
         if (this.ticks == PlatinumFlicker.FIRE) {
@@ -86,7 +85,7 @@ public final class PlatinumTurret extends Turret {
     }
 
     /** What it does when it is free. */
-    private void shine(ServerLevel level, PlatinumBlaze self, Vec3 head, @Nullable Mob target) {
+    private void shine(ServerLevel level, PlatinumBlaze self, Vec3 head, @Nullable LivingEntity target) {
         Vec3 wanted = target == null ? this.direction : Combat.center(target).subtract(head).normalize();
         if (this.ticks == 2) play(level, head, Content.PLATINUM_UNFOLD.get(), 1.3F, 1);
         if (this.ticks == PlatinumBlaze.SNAP) play(level, head, Content.PLATINUM_SLAM.get(), 1.5F, 0.8F);

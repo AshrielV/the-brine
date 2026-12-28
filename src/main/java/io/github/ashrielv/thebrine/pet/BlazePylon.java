@@ -3,12 +3,10 @@ package io.github.ashrielv.thebrine.pet;
 import com.mojang.serialization.MapCodec;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.compat.CreateMod;
-import io.github.ashrielv.thebrine.metal.Glint;
-import io.github.ashrielv.thebrine.metal.Metal;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -16,7 +14,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.monster.Blaze;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -35,16 +32,18 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
-import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.pathfinder.PathComputationType;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.Tags;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import org.jetbrains.annotations.Nullable;
 
-/** A brazier with a cage that opens like a mouth, for one blaze. A click with an empty hand lets it out, and whoever breaks the block takes it along. */
+/** A brazier with a cage that opens like a mouth, for one blaze. Whoever breaks the block or takes it down with a wrench has the blaze in the item, and only from there it gets out, see {@link PylonItem}. */
 public class BlazePylon extends BaseEntityBlock {
     public static final MapCodec<BlazePylon> CODEC = simpleCodec(BlazePylon::new);
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
@@ -53,7 +52,8 @@ public class BlazePylon extends BaseEntityBlock {
     public static final int LIGHT = 13;
     /** Whether its cage is open. With Create that depends on what the blaze is doing. */
     public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
-    private static final int LEFT = 0;
+    /** Of Create, so it is only there with it. */
+    private static final ResourceLocation WRENCH_SOUND = ResourceLocation.fromNamespaceAndPath("create", "wrench_remove");
     private static final VoxelShape SHAPE = Shapes.or(Block.box(0, 0, 0, 16, 3, 16), Block.box(2, 3, 2, 14, 13, 14));
     /** With the plaques in the front and in the back, which stand out a little. */
     private static final VoxelShape NORTH_SOUTH = Shapes.or(SHAPE, Block.box(4, 0, -1, 12, 6, 1), Block.box(4, 0, 15, 12, 6, 17)), EAST_WEST = Shapes.or(SHAPE, Block.box(-1, 0, 4, 1, 6, 12), Block.box(15, 0, 4, 17, 6, 12));
@@ -61,41 +61,6 @@ public class BlazePylon extends BaseEntityBlock {
     public BlazePylon(Properties properties) {
         super(properties);
         this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(OCCUPIED, false).setValue(OPEN, true));
-    }
-
-    // Letting it out
-
-    @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        // Whoever puts a pipe next to it, or misses the plaque with a wrench, does not mean that.
-        Pylon pylon = player.getMainHandItem().isEmpty() ? Pylon.at(level, pos) : null;
-        if (pylon == null || pylon.soul() == null || !player.mayBuild()) return InteractionResult.PASS;
-        if (level instanceof ServerLevel server) release(server, pos, state, pylon, player);
-        return InteractionResult.sidedSuccess(level.isClientSide);
-    }
-
-    private static void release(ServerLevel level, BlockPos pos, BlockState state, Pylon pylon, Player player) {
-        Soul soul = pylon.soul();
-        Direction front = state.getValue(FACING);
-        Vec3 above = Vec3.atBottomCenterOf(pos).add(0, 13 / 16.0, 0);
-        // Under a low ceiling it leaves through the front, or to one of the other sides.
-        Vec3 at = soul.kind().map(type -> Soul.room(level, type, above, beside(pos, front), beside(pos, front.getClockWise()), beside(pos, front.getCounterClockWise()), beside(pos, front.getOpposite()))).orElse(above);
-        Blaze blaze = soul.release(level, at, front.toYRot());
-        if (blaze == null) return;
-        pylon.set(null);
-        if (at == above) blaze.setDeltaMovement(blaze.getDeltaMovement().add(0, 0.3, 0));
-        Metal metal = soul.metal();
-        ParticleOptions flame = metal == null ? ParticleTypes.FLAME : Glint.flame(metal, 1);
-        level.sendParticles(flame, blaze.getX(), blaze.getY(0.4), blaze.getZ(), 36, 0.3, 0.5, 0.3, 0.05);
-        level.playSound(null, pos, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.6F, 1.2F);
-        level.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.BLOCKS, 0.9F, 0.8F);
-        blaze.playSound(SoundEvents.BLAZE_AMBIENT, 0.8F, blaze.getVoicePitch());
-        level.blockEvent(pos, state.getBlock(), LEFT, 0);
-        level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
-    }
-
-    private static Vec3 beside(BlockPos pos, Direction side) {
-        return Vec3.atBottomCenterOf(pos.relative(side));
     }
 
     // Putting it down and picking it up
@@ -158,6 +123,29 @@ public class BlazePylon extends BaseEntityBlock {
         return super.playerWillDestroy(level, pos, state, player);
     }
 
+    /** Any wrench takes it down while its owner sneaks, like a machine of Create, and nobody gets lost on the way. */
+    public static void listen(IEventBus bus) {
+        bus.addListener((PlayerInteractEvent.RightClickBlock event) -> {
+            Player player = event.getEntity();
+            BlockState state = event.getLevel().getBlockState(event.getPos());
+            if (!(state.getBlock() instanceof BlazePylon) || !event.getItemStack().is(Tags.Items.TOOLS_WRENCH) || !player.isShiftKeyDown() || !player.mayBuild()) return;
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide));
+            if (event.getLevel() instanceof ServerLevel level) takeDown(level, event.getPos(), state, player, event.getItemStack());
+        });
+    }
+
+    private static void takeDown(ServerLevel level, BlockPos pos, BlockState state, Player player, ItemStack wrench) {
+        if (NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, player)).isCanceled()) return;
+        Pylon pylon = Pylon.at(level, pos);
+        // As with other machines there is nothing for players in creative mode, unless there is somebody in it.
+        if (!player.isCreative() || pylon != null && pylon.soul() != null) {
+            for (ItemStack drop : getDrops(state, level, pos, level.getBlockEntity(pos), player, wrench)) player.getInventory().placeItemBackInInventory(drop);
+        }
+        level.destroyBlock(pos, false, player);
+        BuiltInRegistries.SOUND_EVENT.getOptional(WRENCH_SOUND).ifPresent(sound -> level.playSound(null, pos, sound, SoundSource.BLOCKS, 1, 0.5F + level.random.nextFloat() * 0.5F));
+    }
+
     // The block
 
     @Override
@@ -180,13 +168,6 @@ public class BlazePylon extends BaseEntityBlock {
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         // Without Create there is nothing to do for servers.
         return level.isClientSide || CreateMod.isLoaded() ? createTickerHelper(type, Content.PYLON_ENTITY.get(), (at, pos, now, entity) -> ((Pylon.Holder) entity).tick()) : null;
-    }
-
-    @Override
-    protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int event, int value) {
-        Pylon pylon = level.isClientSide && event == LEFT ? Pylon.at(level, pos) : null;
-        if (pylon != null) pylon.wobble();
-        return true;
     }
 
     @Override

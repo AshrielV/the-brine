@@ -8,7 +8,9 @@ import io.github.ashrielv.thebrine.metal.CopperMob;
 import io.github.ashrielv.thebrine.metal.Glint;
 import io.github.ashrielv.thebrine.metal.MetalBlaze;
 import io.github.ashrielv.thebrine.metal.UraniumBlaze;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -28,11 +30,13 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-/** A pylon in somebody's hand. Whoever clicks on a blaze with an empty one has it in there. */
+/** A pylon in somebody's hand. Whoever clicks on a blaze with an empty one has it in there, and lets it out by clicking on the ground. To put it down with the blaze in it, they sneak. */
 public class PylonItem extends BlockItem {
     public PylonItem(Block block, Properties properties) {
         super(block, properties);
@@ -79,7 +83,40 @@ public class PylonItem extends BlockItem {
     @Override
     public InteractionResult useOn(UseOnContext context) {
         if (CreateMod.isChoosing(context.getItemInHand(), context.getLevel(), context.getClickedPos())) return InteractionResult.SUCCESS;
-        return super.useOn(context);
+        Player player = context.getPlayer();
+        Soul soul = context.getItemInHand().get(Content.SOUL.get());
+        if (soul == null || player == null || player.isSecondaryUseActive()) return super.useOn(context);
+        if (context.getLevel() instanceof ServerLevel level) release(level, player, soul, context);
+        return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
+    }
+
+    private static void release(ServerLevel level, Player player, Soul soul, UseOnContext context) {
+        BlockPos clicked = context.getClickedPos();
+        // Grass is no ground.
+        BlockPos pos = level.getBlockState(clicked).getCollisionShape(level, clicked).isEmpty() ? clicked : clicked.relative(context.getClickedFace());
+        Direction front = context.getHorizontalDirection().getOpposite();
+        // Under a low ceiling it gets out further down, or to one of the sides.
+        Vec3 there = Vec3.atBottomCenterOf(pos), at = soul.kind().map(type -> Soul.room(level, type, there, there.subtract(0, 1, 0), beside(pos, front), beside(pos, front.getClockWise()), beside(pos, front.getCounterClockWise()), beside(pos, front.getOpposite()))).orElse(there);
+        Blaze blaze = soul.release(level, at, front.toYRot());
+        if (blaze == null) return;
+        ItemStack stack = context.getItemInHand(), empty = stack.copyWithCount(1);
+        empty.remove(Content.SOUL.get());
+        // There is only one of it, also in creative mode.
+        if (stack.getCount() == 1) {
+            player.setItemInHand(context.getHand(), empty);
+        } else {
+            stack.shrink(1);
+            player.getInventory().placeItemBackInInventory(empty);
+        }
+        level.sendParticles(soul.metal() == null ? ParticleTypes.FLAME : Glint.flame(soul.metal(), 1), blaze.getX(), blaze.getY(0.4), blaze.getZ(), 36, 0.3, 0.5, 0.3, 0.05);
+        level.playSound(null, blaze, SoundEvents.FIRECHARGE_USE, SoundSource.NEUTRAL, 0.6F, 1.2F);
+        level.playSound(null, player, SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.PLAYERS, 0.9F, 0.8F);
+        blaze.playSound(SoundEvents.BLAZE_AMBIENT, 0.8F, blaze.getVoicePitch());
+        level.gameEvent(player, GameEvent.ENTITY_PLACE, blaze.position());
+    }
+
+    private static Vec3 beside(BlockPos pos, Direction side) {
+        return Vec3.atBottomCenterOf(pos.relative(side));
     }
 
     @Override
@@ -96,6 +133,8 @@ public class PylonItem extends BlockItem {
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
         SoulItem.describe(stack, context, lines);
+        if (!stack.has(Content.SOUL.get())) return;
+        for (String what : List.of("let_out", "put_down")) lines.add(Component.translatable("the_brine.pylon." + what).withStyle(ChatFormatting.DARK_GRAY));
     }
 
     @Override

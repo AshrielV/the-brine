@@ -526,7 +526,7 @@ public final class EmbersTests {
                 helper.assertTrue(sea.level.getBlockState(pylon).isAir(), "it is still here");
                 helper.assertTrue(soul.equals(PylonTests.cell(sea, there[0]).soul()), "lost who was in there");
                 helper.assertTrue(sea.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, MetalTests.around(sea)).isEmpty(), "dropped something");
-                PylonTests.click(player, there[0]);
+                PylonTests.letOut(player, there[0]);
             }
             if (tick < 20) return false;
             List<MetalBlaze> out = sea.level.getEntitiesOfClass(MetalBlaze.class, MetalTests.around(sea));
@@ -571,7 +571,7 @@ public final class EmbersTests {
             if (blocked) helper.assertTrue(items.size() == 1 && soul.equals(items.get(0).getItem().get(Content.SOUL.get())), "dropped " + items.stream().map(net.minecraft.world.entity.item.ItemEntity::getItem).toList());
             else {
                 helper.assertTrue(items.isEmpty() && soul.equals(PylonTests.cell(sea, pylon).soul()), "lost who was in there");
-                PylonTests.click(player, pylon);
+                PylonTests.letOut(player, pylon);
                 List<MetalBlaze> out = sea.level.getEntitiesOfClass(MetalBlaze.class, MetalTests.around(sea));
                 helper.assertTrue(out.size() == 1 && out.get(0).getCustomName().getString().equals("Chime") && Bond.owner(out.get(0)) == player && out.get(0).getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(Items.IRON_HELMET), "came out as " + out);
             }

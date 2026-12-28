@@ -418,7 +418,9 @@ public final class Shots {
             for (int x : new int[]{-3, -1, 2, 9, 16}) blocks.add("setblock %d 63 2 create:depot".formatted(x));
             this.add(null, 40, blocks.toArray(String[]::new));
             this.add("work_notes_choice", 8, level -> MC.execute(() -> Work.choose(new int[]{-3, -1, 2, 9, 16}, 2)));
+            this.add(null, 5, level -> MC.execute(() -> MC.options.keyShift.setDown(true)));
             this.add("work_notes_placed", 12, level -> MC.execute(() -> Work.click(new net.minecraft.core.BlockPos(0, 62, 0))));
+            this.add(null, 5, level -> MC.execute(() -> MC.options.keyShift.setDown(false)));
             this.add(null, 5, "clear @s");
             this.add("work_notes_wrench", 20, "item replace entity @s weapon.mainhand with create:wrench", "tp @s 0.5 63 -2.4 0 30");
         }

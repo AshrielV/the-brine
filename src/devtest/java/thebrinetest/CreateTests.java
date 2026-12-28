@@ -1,5 +1,6 @@
 package thebrinetest;
 
+import com.simibubi.create.AllItems;
 import com.simibubi.create.content.kinetics.mechanicalArm.ArmBlockEntity.SelectionMode;
 import com.simibubi.create.content.kinetics.mechanicalArm.ArmInteractionPoint;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
@@ -76,6 +77,12 @@ public final class CreateTests {
     @GameTest(template = "pad", timeoutTicks = 1500)
     public static void platinum(GameTestHelper helper) {
         Inside.platinum(helper);
+    }
+
+    /** "All" are also players, but not the one who has put it there, their team, and their pets. */
+    @GameTest(template = "pad", timeoutTicks = 1600)
+    public static void players(GameTestHelper helper) {
+        Inside.players(helper);
     }
 
     /** The whirl around it, and what is left of those who die in it. */
@@ -214,12 +221,14 @@ public final class CreateTests {
                     helper.assertTrue(isOpen(sea, gold), "redstone does not open it");
                     helper.assertTrue(working(sea, roofed).pylon().isFueled(), "does not go on without a roof");
                     sea.level.removeBlock(gold.north(), false);
-                    // Whoever leaves takes the fuel along.
-                    PylonTests.click(player, plain);
-                    helper.assertTrue(working(sea, plain).pylon().soul() == null && working(sea, plain).fuel().isEmpty(), "somebody or something is still in there");
+                    // The wrench of Create takes it along.
+                    player.setShiftKeyDown(true);
+                    PylonTests.click(player, plain, new ItemStack(AllItems.WRENCH.get()));
+                    player.setShiftKeyDown(false);
+                    helper.assertTrue(sea.level.getBlockState(plain).isAir() && player.getInventory().items.stream().filter(stack -> stack.has(Content.SOUL.get())).count() == 1, "the wrench does nothing");
                 }
                 if (tick < 350) return false;
-                helper.assertTrue(!isOpen(sea, gold) && isOpen(sea, plain), "wrong at the end");
+                helper.assertTrue(!isOpen(sea, gold), "wrong at the end");
                 return true;
             });
         }
@@ -271,6 +280,59 @@ public final class CreateTests {
                 if (tick > 700 && first[0] == 0 && cow.getHealth() < cow.getMaxHealth()) first[0] = tick;
                 helper.assertTrue(player.getHealth() == 20 && sea.level.getEntitiesOfClass(Blaze.class, around(sea)).isEmpty(), "hurts players, or its stand-in is in the world");
                 return first[0] > 0;
+            });
+        }
+
+        /** "All" are also players, but not the one who has put it there, their team, and their pets. Whose blaze it is does not matter. */
+        static void players(GameTestHelper helper) {
+            Sea sea = sea(helper, 10, 40);
+            ServerPlayer placer = sea.player(3, YARD, 3), mate = sea.player(-3, YARD, 3), stranger = sea.player(4, YARD, -4), creative = sea.player(-4, YARD, -4);
+            var board = sea.level.getScoreboard();
+            for (String name : List.of("pylon_ours", "pylon_theirs")) if (board.getPlayerTeam(name) != null) board.removePlayerTeam(board.getPlayerTeam(name));
+            var ours = board.addPlayerTeam("pylon_ours");
+            for (ServerPlayer one : List.of(placer, mate)) board.addPlayerToTeam(one.getScoreboardName(), ours);
+            Blaze theirs = PylonTests.give(stranger, MetalTests.blaze(sea, Metal.PLATINUM, 0, 0));
+            ItemStack platinum = MetalTests.use(stranger, theirs, Content.BLAZE_PYLON_ITEM.get());
+            BlockPos head = at(sea, 0, 0), whirl = pylon(sea, placer, Metal.LEAD, 10, -4);
+            PylonTests.place(placer, platinum, head.below());
+            var wolf = sea.still(EntityType.WOLF, 0, YARD, 5);
+            wolf.tame(placer);
+            // One after the other, since nobody can be hurt again right after a hit.
+            int[] stage = {0};
+            sea.run(1500, tick -> {
+                creative.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+                for (ServerPlayer friend : List.of(placer, mate, creative)) helper.assertTrue(friend.getHealth() == 20, "hurts " + friend.getScoreboardName() + " on tick " + tick);
+                helper.assertTrue(wolf.getHealth() == wolf.getMaxHealth(), "hurts a pet of its owner");
+                boolean hurt = stranger.getHealth() < 20;
+                var server = sea.level.getServer();
+                if (tick == 1) server.setPvpAllowed(true);
+                if (tick < 200) helper.assertTrue(!hurt, "a player is hostile");
+                if (tick == 200) {
+                    server.setPvpAllowed(false);
+                    for (BlockPos pos : List.of(head, whirl)) set(sea, pos, TargetMode.ALL);
+                }
+                if (tick < 400) helper.assertTrue(!hurt, "hurts players where they must not fight");
+                if (tick == 400) server.setPvpAllowed(true);
+                if (tick <= 400) return false;
+                var by = hurt && stranger.getLastDamageSource() != null ? stranger.getLastDamageSource().getEntity() : null;
+                stranger.setHealth(20);
+                boolean lead = by instanceof io.github.ashrielv.thebrine.metal.LeadBlaze;
+                if (stage[0] == 0) {
+                    helper.assertTrue(!lead, "the whirl hits somebody too far away");
+                    if (!(by instanceof io.github.ashrielv.thebrine.metal.PlatinumBlaze)) return false;
+                    sea.put(stranger, 10, YARD, -2.4);
+                } else if (!lead) {
+                    return false;
+                } else if (stage[0] == 1) {
+                    // Nothing else reaches as far as the rod.
+                    sea.put(stranger, 10, YARD, 32);
+                    fill(sea, whirl, molten("lead"), 1000);
+                }
+                DevTest.LOG.info("CREATE players: hit by {} on tick {}", by, tick);
+                if (stage[0]++ < 2) return false;
+                board.removePlayerTeam(ours);
+                server.setPvpAllowed(false);
+                return true;
             });
         }
 

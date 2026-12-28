@@ -55,6 +55,9 @@ import static thebrinetest.Sea.YARD;
 @GameTestHolder("the_brine_pylons")
 @PrefixGameTestTemplate(false)
 public final class PylonTests {
+    /** The tests have it in the tag of wrenches. */
+    private static final Item WRENCH = Items.BREEZE_ROD;
+
     private static final int SIZE = 12;
 
     private PylonTests() {
@@ -289,21 +292,38 @@ public final class PylonTests {
             place(owner, again, floor);
             helper.assertTrue(cell(sea, pos).soul().equals(soul), "lost on way " + way);
         }
-        click(owner, pos);
+        // Clicks on the block do not let it out, neither with an empty hand nor with something in it.
+        for (ItemStack stack : List.of(ItemStack.EMPTY, new ItemStack(Items.STICK), new ItemStack(WRENCH))) click(owner, pos, stack);
+        helper.assertTrue(soul.equals(cell(sea, pos).soul()) && blazes(sea, CopperBlaze.class).isEmpty(), "a click lets it out");
+        // In creative mode as well, a wrench takes it along.
+        for (GameType mode : List.of(GameType.CREATIVE, GameType.SURVIVAL)) {
+            owner.setGameMode(mode);
+            ItemStack taken = unscrew(owner, pos);
+            helper.assertTrue(soul.equals(taken.get(Content.SOUL.get())) && items(sea, pylon).isEmpty(), "the wrench has got " + taken + " in " + mode);
+            owner.setGameMode(GameType.SURVIVAL);
+            place(owner, taken, floor);
+        }
+        ItemStack left = letOut(owner, pos);
         List<CopperBlaze> out = blazes(sea, CopperBlaze.class);
-        helper.assertTrue(out.size() == 1 && cell(sea, pos).soul() == null && !sea.level.getBlockState(pos).getValue(BlazePylon.OCCUPIED), "not out");
+        helper.assertTrue(out.size() == 1 && out.get(0).blockPosition().equals(pos) && ItemStack.isSameItemSameComponents(left, new ItemStack(pylon)) && left.getCount() == 1, "not out, and left " + left + " " + left.getComponentsPatch());
         CopperBlaze free = out.get(0);
         helper.assertTrue(free.getUUID().equals(id) && free.getHealth() == 11 && free.getCustomName().getString().equals("Penny") && Bond.owner(free) == owner && Outfit.isBlessed(free) && free.hasEffect(MobEffects.DAMAGE_RESISTANCE)
                 && free.getItemBySlot(EquipmentSlot.HEAD).is(Items.LEATHER_HELMET), "lost something: " + free + " health " + free.getHealth() + " " + Bond.of(free) + " " + free.getItemBySlot(EquipmentSlot.HEAD));
         helper.assertTrue(Bond.of(free).post().distManhattan(free.blockPosition()) < 2, "wants to stay at " + Bond.of(free).post());
-        // An empty one drops as such, and stacks with new ones.
+        // An empty one drops as such, and stacks with new ones. In creative mode a wrench only takes it away.
+        free.moveTo(free.getX(), free.getY(), free.getZ() - 5);
+        place(owner, left, floor);
+        helper.assertTrue(cell(sea, pos).soul() == null && ItemStack.isSameItemSameComponents(unscrew(owner, pos), new ItemStack(pylon)), "the wrench does not take an empty one");
+        place(owner, new ItemStack(pylon), floor);
+        owner.setGameMode(GameType.CREATIVE);
+        helper.assertTrue(unscrew(owner, pos).isEmpty(), "got one in creative mode");
+        owner.setGameMode(GameType.SURVIVAL);
+        place(owner, new ItemStack(pylon), floor);
         owner.gameMode.destroyBlock(pos);
         helper.assertTrue(items(sea, pylon).size() == 1 && ItemStack.isSameItemSameComponents(items(sea, pylon).get(0).getItem(), new ItemStack(pylon)), "an empty one is different: " + items(sea, pylon).get(0).getItem().getComponentsPatch());
         // Two of the same, as in creative mode, do not share their id.
         for (int i = 0; i < 2; i++) {
-            BlockPos there = pos.offset(6, 0, i * 3 - 3);
-            place(owner, full.copy(), there.below());
-            click(owner, there);
+            release(owner, full.copy(), pos.offset(6, -1, i * 3 - 3), Direction.UP);
         }
         sea.run(60, tick -> {
             if (tick < 5) return false;
@@ -313,7 +333,7 @@ public final class PylonTests {
         });
     }
 
-    /** Wild ones can be caught as well. Released in a cramped place, they leave to the side. */
+    /** Wild ones can be caught as well, and get out where there is room for them. */
     @GameTest(template = "pad", timeoutTicks = 200)
     public static void wildAndCramped(GameTestHelper helper) {
         Sea sea = sea(helper, 5, 0);
@@ -321,12 +341,13 @@ public final class PylonTests {
         BlockPos floor = BlockPos.containing(sea.origin.add(0, YARD - 1, 0)), pos = floor.above();
         ItemStack full = use(player, blaze(sea, Metal.LEAD, 0, 0), Content.BLAZE_PYLON_ITEM.get());
         helper.assertTrue(full.has(Content.SOUL.get()), "a wild one does not fit");
-        place(player, full, floor);
-        Direction front = sea.level.getBlockState(pos).getValue(BlazePylon.FACING);
-        sea.level.setBlockAndUpdate(pos.above(), Blocks.STONE.defaultBlockState());
-        click(player, pos);
+        // Clicking on a wall puts it in front of that. With a ceiling above it leaves further down.
+        BlockPos wall = pos.offset(0, 0, -2);
+        for (int y = 0; y < 3; y++) sea.level.setBlockAndUpdate(wall.above(y), Blocks.STONE.defaultBlockState());
+        sea.level.setBlockAndUpdate(wall.south().above(2), Blocks.STONE.defaultBlockState());
+        release(player, full, wall.above(), Direction.SOUTH);
         Blaze blaze = blazes(sea, Blaze.class).get(0);
-        helper.assertTrue(sea.level.noCollision(blaze) && blaze.blockPosition().equals(pos.relative(front)), "in a wall at " + blaze.position() + " instead of in front of " + pos);
+        helper.assertTrue(sea.level.noCollision(blaze) && blaze.blockPosition().equals(wall.south()), "in a wall at " + blaze.position() + " instead of in front of " + wall);
         // A state that does not match who is in there is put right.
         sea.level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
         sea.level.setBlockAndUpdate(pos, Content.BLAZE_PYLON.get().defaultBlockState().setValue(BlazePylon.OCCUPIED, true));
@@ -377,13 +398,46 @@ public final class PylonTests {
         return Pylon.at(sea.level, pos);
     }
 
+    /** While sneaking, because otherwise that would let somebody out who is in it. */
     static void place(ServerPlayer player, ItemStack stack, BlockPos floor) {
-        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
-        player.gameMode.useItemOn(player, player.level(), stack, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(floor).add(0, 0.5, 0), Direction.UP, floor, false));
+        player.setShiftKeyDown(true);
+        useOn(player, stack, floor, Direction.UP);
+        player.setShiftKeyDown(false);
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
     }
 
-    static void click(ServerPlayer player, BlockPos pos) {
-        player.gameMode.useItemOn(player, player.level(), ItemStack.EMPTY, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+    /** Returns what is in their hand after that. */
+    static ItemStack release(ServerPlayer player, ItemStack full, BlockPos floor, Direction side) {
+        useOn(player, full, floor, side);
+        ItemStack left = player.getMainHandItem();
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        return left;
+    }
+
+    /** Takes a pylon down, and lets out whoever is in there right where it was. */
+    static ItemStack letOut(ServerPlayer player, BlockPos pos) {
+        return release(player, unscrew(player, pos), pos.below(), Direction.UP);
+    }
+
+    /** Takes a pylon down with a wrench. Returns the item. */
+    static ItemStack unscrew(ServerPlayer player, BlockPos pos) {
+        player.getInventory().clearContent();
+        player.setShiftKeyDown(true);
+        useOn(player, new ItemStack(WRENCH), pos, Direction.UP);
+        player.setShiftKeyDown(false);
+        if (!player.level().getBlockState(pos).isAir()) throw new IllegalStateException("The wrench does not take it down");
+        ItemStack taken = player.getInventory().items.stream().filter(stack -> stack.is(Content.BLAZE_PYLON_ITEM.get())).findFirst().orElse(ItemStack.EMPTY).copy();
+        player.getInventory().clearContent();
+        return taken;
+    }
+
+    static void click(ServerPlayer player, BlockPos pos, ItemStack stack) {
+        useOn(player, stack, pos, Direction.UP);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+    }
+
+    private static void useOn(ServerPlayer player, ItemStack stack, BlockPos pos, Direction side) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        player.gameMode.useItemOn(player, player.level(), stack, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos).relative(side, 0.5), side, pos, false));
     }
 }

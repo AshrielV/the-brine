@@ -107,7 +107,7 @@ These are for your own blazes, of any [metal](#metal-flickers-and-blazes) or of 
 
 ### Blaze Pylon
 
-A brazier with a cage that carries one blaze. Click on a grown blaze with it, wild or your own, and the cage snaps shut around it. Put it down, and the cage opens and shows who is in there, with its hat on. A click on the block with an empty hand lets it out. If you break the block instead, it comes along in the item. Nothing about it changes in there. That is also true on contraptions of Create and on the sub-levels of Sable.
+A brazier with a cage that carries one blaze. Click on a grown blaze with it, wild or your own, and the cage snaps shut around it. Click on the ground with the full pylon, and the blaze is free again. To put the pylon down with the blaze inside, sneak while you click: the cage opens and shows who is in there, with its hat on. The block never lets it out. Break it, or sneak and click on it with a wrench, and the blaze comes along in the item. Nothing about it changes in there. That is also true on contraptions of Create and on the sub-levels of Sable.
 
 | | | |
 |:-:|:-:|:-:|
@@ -131,13 +131,13 @@ The brass plaques in the front and in the back show how the pylon is set. Hold r
 
 | Blaze | Without fuel | With fuel |
 |---|---|---|
-| Nickel | Works like a mechanical arm: click on inputs and outputs with the pylon in your hand, then put it down. Three of its rods carry things at the same time, and nothing is in their way. It reaches as far as a mechanical arm, which is 5 blocks. The plaque has the settings of the arm. | It reaches 15 blocks. |
+| Nickel | Works like a mechanical arm: click on inputs and outputs with the pylon in your hand, then sneak and put it down. Three of its rods carry things at the same time, and nothing is in their way. It reaches as far as a mechanical arm, which is 5 blocks. The plaque has the settings of the arm. | It reaches 15 blocks. |
 | Platinum | Its head comes up as soon as there is somebody to shoot at within 15 blocks. It flashes at them like a Platinum Flicker until they are all dead. | All four rods circle around its head, and it burns them with the beam of the free blaze. |
 | Lead | When somebody comes within 5 blocks, its rods whirl around the pylon and hit as hard as those of the free blaze. Whoever dies of it drops the same as if a player had done it. | It raises a rod above the pylon until it glows, and hurls it at somebody up to 72 blocks away. The rod pins them like that of the free blaze. |
 
 ![A nickel pylon carries three things at once, a platinum one burns a husk with its beam, and lead ones whirl their rods and heat one of them up](docs/pylon_work.png)
 
-The plaque of platinum and lead says whom they go for: hostile mobs only, or all mobs. They never harm players, nor the pets, Flickers and blazes of their owner. A wild blaze sides with whoever has put its pylon down. Both also fight from the sub-levels of Sable, and hit those who stand on one.
+The plaque of platinum and lead says whom they go for: hostile mobs only, or everybody. That includes players, except for the owner and their team. It never includes the pets, Flickers and blazes of the owner. The owner is whoever has put the pylon down, no matter whose blaze is in it. If the server does not allow PvP, players are safe. Both also fight from the sub-levels of Sable, and hit those who stand on one.
 
 The other blazes have no work yet, but take fuel all the same.
 

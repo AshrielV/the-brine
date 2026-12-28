@@ -39,7 +39,7 @@ public final class LeadTurret extends Turret {
     private int unseen = LINGER, rest, waiting;
     private Vec3 pace = Vec3.ZERO, before = Vec3.ZERO;
     @Nullable
-    private Mob followed;
+    private LivingEntity followed;
 
     public LeadTurret(Pylon pylon) {
         super(pylon);
@@ -56,7 +56,7 @@ public final class LeadTurret extends Turret {
             this.hurl(level, self, from, fueled);
         } else {
             // The brazier is in the way of its eyes, so it does not look, but feels who is there.
-            if (level.getGameTime() % 4 == 0) this.unseen = level.getEntitiesOfClass(Mob.class, new AABB(from, from).inflate(NEAR, 2.5, NEAR), this::isAfter).stream().anyMatch(mob -> mob.distanceToSqr(from) < NEAR * NEAR && this.reaches(level, mob)) ? 0 : this.unseen + 4;
+            if (level.getGameTime() % 4 == 0) this.unseen = level.getEntitiesOfClass(LivingEntity.class, new AABB(from, from).inflate(NEAR, 2.5, NEAR), this::isAfter).stream().anyMatch(one -> one.distanceToSqr(from) < NEAR * NEAR && this.reaches(level, one)) ? 0 : this.unseen + 4;
             this.spin(this.unseen < LINGER && (this.unseen == 0 || this.spinning));
         }
         this.spinner.tick(this.spinning);
@@ -106,10 +106,11 @@ public final class LeadTurret extends Turret {
 
     private void smack(ServerLevel level, LeadBlaze self, LivingEntity entity, Vec3 middle, float damage) {
         Vec3 movement = entity.getDeltaMovement(), away = entity.position().subtract(middle).multiply(1, 0, 1).normalize();
-        // Whoever dies of it leaves the same as if a player had done it.
-        LivingEntityAccessor memory = (LivingEntityAccessor) entity;
-        entity.setLastHurtByPlayer(FakePlayerFactory.getMinecraft(level));
-        memory.theBrine$setLastHurtByPlayerTime(100);
+        // Mobs that die of it leave the same as if a player had done it.
+        if (entity instanceof Mob) {
+            entity.setLastHurtByPlayer(FakePlayerFactory.getMinecraft(level));
+            ((LivingEntityAccessor) entity).theBrine$setLastHurtByPlayerTime(100);
+        }
         if (!entity.hurt(self.damageSources().mobAttack(self), damage)) return;
         entity.setDeltaMovement(movement.multiply(0.5, 1, 0.5).add(-away.z * 0.16, 0.04, away.x * 0.16));
         entity.hurtMarked = true;
@@ -118,7 +119,7 @@ public final class LeadTurret extends Turret {
 
     /** Raises a rod as soon as there is somebody to throw it at. If they are gone when it is hot, it waits for the next one. */
     private void hurl(ServerLevel level, LeadBlaze self, Vec3 from, boolean fueled) {
-        Mob target = this.target();
+        LivingEntity target = this.target();
         this.follow(target);
         if (this.rest > 0) this.rest--;
         if (this.ticks < 0) {
@@ -149,7 +150,7 @@ public final class LeadTurret extends Turret {
     }
 
     /** Remembers how fast its target has been moving lately. */
-    private void follow(@Nullable Mob target) {
+    private void follow(@Nullable LivingEntity target) {
         if (target != null) {
             this.pace = target == this.followed ? this.pace.lerp(target.position().subtract(this.before), 0.25) : Vec3.ZERO;
             this.before = target.position();
@@ -158,7 +159,7 @@ public final class LeadTurret extends Turret {
     }
 
     /** Where its target will be when the rod gets there, or where it is now if there is a wall in the way. */
-    private Vec3 ahead(ServerLevel level, Vec3 from, Mob target) {
+    private Vec3 ahead(ServerLevel level, Vec3 from, LivingEntity target) {
         Vec3 center = Combat.center(target);
         double time = center.distanceTo(from) / HurledRod.SPEED + 1;
         Vec3 later = center.add(this.pace.multiply(time, target.onGround() ? 0 : time, time));

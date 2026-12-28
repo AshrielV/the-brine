@@ -98,7 +98,7 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
         PylonJob job = pylon.job();
         BlockPos pos = entity.getBlockPos();
         float front = (180 - entity.getBlockState().getValue(BlazePylon.FACING).toYRot()) * Mth.DEG_TO_RAD, moved = pylon.sinceMoved(partialTick);
-        float open = (pylon.isOpen() ? swing(moved) : clap(moved)) + wobble(pylon.sinceLeft(partialTick)), age = age(partialTick) + (pos.hashCode() & 255);
+        float open = pylon.isOpen() ? swing(moved) : clap(moved), age = age(partialTick) + (pos.hashCode() & 255);
         poseStack.pushPose();
         poseStack.translate(0.5F, 0, 0.5F);
         poseStack.mulPose(Axis.YP.rotation(front));
@@ -124,11 +124,6 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
     /** From 0 for shut to 1 for open. It snaps open, too far at first, and swings until it has come to rest. */
     private static float swing(float ticks) {
         return ticks >= Pylon.SWING ? 1 : 1 - (float) Math.exp(-ticks * 0.24F) * Mth.cos(ticks * 0.62F);
-    }
-
-    /** Somebody has pushed past it. */
-    private static float wobble(float ticks) {
-        return ticks >= Pylon.SWING ? 0 : (float) Math.exp(-ticks * 0.2F) * Mth.sin(ticks * 0.8F) * 0.32F;
     }
 
     /** From 1 to 0. Both halves clap together, bounce off each other, and stay shut. */

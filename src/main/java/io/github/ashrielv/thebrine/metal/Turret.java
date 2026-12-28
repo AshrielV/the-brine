@@ -12,10 +12,12 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.monster.Blaze;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -32,7 +34,7 @@ import java.util.Optional;
  * It aims at where things really are, also if one of both is on a sub-level of Sable.
  */
 public abstract class Turret implements PylonJob {
-    /** From here on it is cheaper to go through all the mobs that there are than to ask for those in such a large box. */
+    /** From here on it is cheaper to go through everybody there is than to ask for those in such a large box. */
     private static final double FAR = 32;
     /** How many of them it looks at in a tick, and how long it waits until it starts over. */
     private static final int LOOKS = 2, AGAIN = 10;
@@ -42,9 +44,9 @@ public abstract class Turret implements PylonJob {
     private Blaze self;
     private boolean everyone;
     @Nullable
-    private Mob target;
+    private LivingEntity target;
     /** Those that it still has to look at, the nearest one first. */
-    private List<Mob> queue = List.of();
+    private List<LivingEntity> queue = List.of();
     private int next, blind;
     private long again;
     private boolean news;
@@ -65,7 +67,7 @@ public abstract class Turret implements PylonJob {
         return standIn instanceof Blaze ? standIn.getExistingDataOrNull(Content.TURRET) : null;
     }
 
-    /** @param everyone whether it goes for all mobs and not only for the hostile ones */
+    /** @param everyone whether it goes for all mobs and players, and not only for hostile mobs */
     public void setEveryone(boolean everyone) {
         if (this.everyone == everyone) return;
         this.everyone = everyone;
@@ -75,14 +77,16 @@ public abstract class Turret implements PylonJob {
 
     // Whom it goes for
 
-    /** Never players, nor the friends of its owner. Tamed monsters are not hostile. */
+    /** Never its owner, their team, and their pets. Other players are among all, but not hostile, and neither are tamed monsters. */
     boolean isAfter(Entity entity) {
-        if (!(entity instanceof Mob mob) || !mob.isAlive() || mob.isInvulnerable() || this.self != null && Bond.protects(this.self, mob)) return false;
-        return this.everyone || mob instanceof Enemy && Bond.of(mob) == null && !(mob instanceof OwnableEntity own && own.getOwnerUUID() != null);
+        if (this.self == null || !(entity instanceof LivingEntity living) || !living.isAlive() || living.isInvulnerable() || Bond.protects(this.self, living)) return false;
+        // Like any other blaze it leaves players alone who are in creative mode, or if it is peaceful.
+        if (living instanceof Player) return this.everyone && this.self.canAttack(living);
+        return living instanceof Mob && (this.everyone || living instanceof Enemy && Bond.of(living) == null && !(living instanceof OwnableEntity own && own.getOwnerUUID() != null));
     }
 
     @Nullable
-    protected Mob target() {
+    protected LivingEntity target() {
         return this.target;
     }
 
@@ -107,22 +111,22 @@ public abstract class Turret implements PylonJob {
 
     /** Seeing somebody costs the most, so it only checks that for a few of them per tick. */
     @Nullable
-    private Mob seek(ServerLevel level, Vec3 from, double range) {
+    private LivingEntity seek(ServerLevel level, Vec3 from, double range) {
         if (this.next >= this.queue.size()) {
             long now = level.getGameTime();
             // Not all of them at the same time.
             if (now < this.again && this.again - now <= 2 * AGAIN) return null;
             this.again = now + AGAIN + (this.pylon.pos().hashCode() & 3);
-            List<Mob> all = range > FAR ? Lookout.mobs(level) : level.getEntitiesOfClass(Mob.class, new AABB(from, from).inflate(range));
+            List<LivingEntity> all = range > FAR ? Lookout.everybody(level) : level.getEntitiesOfClass(LivingEntity.class, new AABB(from, from).inflate(range));
             this.next = 0;
-            this.queue = all.stream().filter(mob -> mob.distanceToSqr(from) <= range * range && mob.level() == level && this.isAfter(mob) && level.isPositionEntityTicking(mob.blockPosition()))
-                    .sorted(Comparator.comparingDouble(mob -> mob.distanceToSqr(from))).toList();
+            this.queue = all.stream().filter(one -> one.distanceToSqr(from) <= range * range && one.level() == level && this.isAfter(one) && level.isPositionEntityTicking(one.blockPosition()))
+                    .sorted(Comparator.comparingDouble(one -> one.distanceToSqr(from))).toList();
         }
         for (int looks = 0; looks < LOOKS && this.next < this.queue.size(); looks++) {
-            Mob mob = this.queue.get(this.next++);
-            if (!this.isAfter(mob) || mob.distanceToSqr(from) > range * range || !this.sees(level, from, Combat.center(mob))) continue;
+            LivingEntity one = this.queue.get(this.next++);
+            if (!this.isAfter(one) || one.distanceToSqr(from) > range * range || !this.sees(level, from, Combat.center(one))) continue;
             this.queue = List.of();
-            return mob;
+            return one;
         }
         return null;
     }
@@ -145,8 +149,8 @@ public abstract class Turret implements PylonJob {
             if (this.self == null) return null;
             this.self.setInvulnerable(true);
             this.self.setData(Content.TURRET, this);
-            // A wild one sides with whoever has put it there.
-            if (Bond.of(this.self) == null && this.pylon.placer() != null) this.self.setData(Content.BOND, new Bond(this.pylon.placer(), Bond.Order.STAY, this.pos(), 0, Optional.empty()));
+            // It sides with whoever has put it there, no matter whose it is.
+            if (this.pylon.placer() != null) this.self.setData(Content.BOND, new Bond(this.pylon.placer(), Bond.Order.STAY, this.pos(), 0, Optional.empty()));
         }
         this.self.setPos(eyes.x, eyes.y - this.self.getEyeHeight(), eyes.z);
         return type.isInstance(this.self) ? type.cast(this.self) : null;

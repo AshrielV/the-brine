@@ -22,7 +22,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -70,7 +69,7 @@ public final class Pylon {
     private boolean fueled;
     // Only clients keep track of these. Whoever draws it without any ticks, such as Create on its contraptions, gets a cage at rest.
     private boolean open;
-    private int sinceMoved = SWING, sinceLeft = SWING;
+    private int sinceMoved = SWING;
     private float yaw, yawO, pitch, pitchO, fire, fireO;
 
     public <T extends BlockEntity & Holder> Pylon(T entity) {
@@ -120,19 +119,6 @@ public final class Pylon {
 
     public boolean isFueled() {
         return this.fueled;
-    }
-
-    /** Somebody moves in or out. */
-    void set(@Nullable Soul soul) {
-        this.change(soul);
-        this.entity.setChanged();
-        Level level = this.level();
-        if (level == null) return;
-        BlockState state = this.entity.getBlockState().setValue(BlazePylon.OCCUPIED, soul != null);
-        // An empty one waits with its mouth open.
-        if (soul == null) state = state.setValue(BlazePylon.OPEN, true);
-        level.setBlock(this.pos(), state, Block.UPDATE_ALL);
-        level.sendBlockUpdated(this.pos(), state, state, Block.UPDATE_ALL);
     }
 
     private void change(@Nullable Soul soul) {
@@ -216,11 +202,6 @@ public final class Pylon {
 
     // Looks
 
-    /** Somebody has pushed past the cage. */
-    void wobble() {
-        this.sinceLeft = 0;
-    }
-
     /** Every tick on clients. */
     public void watch() {
         Level level = this.level();
@@ -229,7 +210,6 @@ public final class Pylon {
         BlockState state = this.entity.getBlockState();
         boolean open = state.getValue(BlazePylon.OPEN);
         if (this.sinceMoved < SWING) this.sinceMoved++;
-        if (this.sinceLeft < SWING) this.sinceLeft++;
         if (open != this.open) {
             this.open = open;
             this.sinceMoved = 0;
@@ -261,13 +241,9 @@ public final class Pylon {
         return this.open;
     }
 
-    /** Ticks since the cage has begun to open or to close, or since somebody has left, but no more than {@link #SWING}. */
+    /** Ticks since the cage has begun to open or to close, but no more than {@link #SWING}. */
     public float sinceMoved(float partialTick) {
         return Math.min(this.sinceMoved + partialTick, SWING);
-    }
-
-    public float sinceLeft(float partialTick) {
-        return Math.min(this.sinceLeft + partialTick, SWING);
     }
 
     /** Where it looks, in degrees away from the front. */

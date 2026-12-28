@@ -13,6 +13,8 @@
   "block.the_brine.blaze_pylon": "Blaze Pylon",
   "the_brine.pylon.small": "%s is too small for that",
   "the_brine.pylon.empty": "Empty",
+  "the_brine.pylon.let_out": "Right-click the ground to let it out",
+  "the_brine.pylon.put_down": "Sneak and right-click to put it down",
   "the_brine.pylon.targets": "Targets",
   "the_brine.pylon.targets.hostile": "Hostile only",
   "the_brine.pylon.targets.all": "All",

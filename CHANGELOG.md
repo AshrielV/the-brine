@@ -8,8 +8,8 @@
 - Your blazes wear helmets, with all their armor, and hats: pumpkins, heads, and whatever goes into the head slot of Curios. Shears take them off.
 - Something warm on its head, such as a leather cap, keeps the cold away from a blaze.
 - Give your blaze a Totem of Undying, and it leaves a Brisingr Heart when it is killed. In its own molten metal, or in lava for an ordinary one, the heart becomes that blaze again, with everything it had.
-- Blaze Pylon: carries a blaze, and shows it when you put it down. Name, owner, health and hat stay the same, also on contraptions of Create and sub-levels of Sable.
-- With Create, blazes work in their pylons. Lava or their own molten metal from below makes them stronger. For now that is three of them: nickel ones do the work of a mechanical arm with three rods at a time, platinum ones shoot at monsters, and lead ones whirl their rods around the pylon or hurl them over 72 blocks.
+- Blaze Pylon: carries a blaze, and shows it when you sneak and put it down. A click on the ground lets the blaze out, and a wrench takes the pylon away. Name, owner, health and hat stay the same, also on contraptions of Create and sub-levels of Sable.
+- With Create, blazes work in their pylons. Lava or their own molten metal from below makes them stronger. For now that is three of them: nickel ones do the work of a mechanical arm with three rods at a time, platinum ones shoot at monsters, or at everybody who is not on your team, and lead ones whirl their rods around the pylon or hurl them over 72 blocks.
 - Jade shows who is in a pylon, and how much fuel it has.
 - New textures for all 36 Blaze-Forged weapons: plain swords and axes with proper shading, and a small touch for each metal.
 
