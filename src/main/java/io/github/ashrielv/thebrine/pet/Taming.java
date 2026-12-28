@@ -253,11 +253,22 @@ public final class Taming {
         return flicker;
     }
 
-    /** An ordinary Flicker sits in a metal. It takes on the color bit by bit, and then it is a Flicker of that metal. */
-    public static void soak(ServerLevel level, Flicker flicker, Metal metal, boolean done) {
-        burst(level, flicker, fire(metal), 2);
+    /**
+     * An ordinary Flicker sits in a metal. It takes on the color bit by bit, and then it is a Flicker of that metal. One that is out burns again
+     * after that, in lava as well, but that does not make it anybody's pet.
+     *
+     * @param metal what it takes on, or null if it stays what it is
+     */
+    public static void soak(ServerLevel level, Flicker flicker, @Nullable Metal metal, boolean done) {
+        burst(level, flicker, fire(metal == null ? flicker.metal() : metal), 2);
         if (flicker.tickCount % 12 == 0) flicker.playSound(SoundEvents.LAVA_POP, 0.6F, 0.8F + flicker.getRandom().nextFloat() * 0.5F);
-        if (done) turn(level, flicker, metal);
+        if (!done) return;
+        Flicker now = metal == null ? flicker : turn(level, flicker, metal);
+        if (!now.isDoused()) return;
+        now.setDoused(false);
+        burst(level, now, fire(now.metal()), 14);
+        burst(level, now, ParticleTypes.LAVA, 4);
+        if (now == flicker) now.playSound(Content.FLICKER_SHOOT.get(), 0.8F, 1.3F);
     }
 
     private static void burst(ServerLevel level, Mob mob, ParticleOptions particle, int count) {

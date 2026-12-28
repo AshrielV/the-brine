@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.2
+
+- A Flicker that is out burns again after 3 seconds in lava or molten metal. It keeps its metal if it has one, and a wild one stays wild.
+
 ## 1.6.1
 
 - Invar Flickers no longer stop at ten runes in one place. Given time, they cover every floor and wall that they can get to, up to 12 blocks high.

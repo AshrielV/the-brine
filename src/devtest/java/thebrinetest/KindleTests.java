@@ -251,7 +251,7 @@ public final class KindleTests {
     // Kindles
 
     /** Flint and steel makes a friend, who listens, does not run from anybody, and stays one as a Flicker. */
-    @GameTest(template = "pad", timeoutTicks = 3500)
+    @GameTest(template = "pad", timeoutTicks = 5600)
     public static void lightingMakesAFriend(GameTestHelper helper) {
         Sea sea = new Sea(helper, 6);
         sea.yard(SIZE, 60, 60, 0, 0);
@@ -260,7 +260,8 @@ public final class KindleTests {
         Kindle[] kindle = {null};
         Husk[] husk = {null};
         int[] killed = {0}, tumbles = {0}, butts = {0};
-        sea.run(3400, tick -> {
+        // It can take it two minutes to get the better of the husk, and then it bathes for one.
+        sea.run(5500, tick -> {
             if (tick == 5) {
                 hold(player, new ItemStack(Items.FLINT_AND_STEEL));
                 player.interactOn(scorchling, InteractionHand.MAIN_HAND);

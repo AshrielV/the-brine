@@ -81,7 +81,7 @@ public class Flicker extends Monster {
     private static final float FRIGHTENED_AT = 0.35F, CALM_AT = 0.7F;
     /** How deep it sits in lava: only the head looks out. */
     private static final double SOAK_DEPTH = 0.8;
-    /** Ticks in a molten metal until it burns with the fire of that. */
+    /** Ticks in a molten metal until it burns with the fire of that, and in anything hot until one that is out burns again. */
     private static final int BATH = 60;
     /** Two of them never spawn this close to each other. */
     private static final int SPACING = 40;
@@ -392,7 +392,7 @@ public class Flicker extends Monster {
         Cold.tick(this);
         // Once it burns with the fire of a metal, no other one gets into it that way.
         Metal bath = this.metal() == null ? Metal.of(level.getFluidState(this.blockPosition())) : null;
-        this.bathTicks = bath == null || !this.isBathing() ? 0 : this.bathTicks + 1;
+        this.bathTicks = this.isBathing() && (bath != null || this.isDoused()) ? this.bathTicks + 1 : 0;
         if (this.bathTicks > 0) Taming.soak(level, this, bath, this.bathTicks >= BATH);
     }
 

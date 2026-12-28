@@ -69,7 +69,7 @@ Killed by a player, it drops up to one Flickering Rod, more with Looting. The ro
 
 ### Taming one
 
-1. **Put it out** with a bucket of water. It turns to charred wood, shivers, barely moves and cannot attack.
+1. **Put it out** with a bucket of water. It turns to charred wood, shivers, barely moves and cannot attack. Three seconds in lava or molten metal light it again, and a wild one stays wild then, so lure it out of its pool first, or be quick.
 2. **Light it** with a bucket of lava. Now it is yours, follows you and fights at your side. If it is of some [metal](#metal-flickers-and-blazes), it stays that way.
 3. **Raise it.** With the tenth bucket of lava, counting the first, it becomes a full blaze that is still yours. Each bucket also heals it.
 
@@ -117,7 +117,7 @@ As soon as a kindle sees lava or molten metal within 16 blocks, it drops everyth
 
 These need a mod with molten metals. [Embers Re-Ignited](https://www.curseforge.com/minecraft/mc-mods/embers-re-ignited) has all of them, but any other mod does as well if its fluids have the usual tags, such as `#c:molten_copper`. Without molten metal, they only come from spawn eggs.
 
-- **Flicker:** let an ordinary Flicker bathe in a molten metal for 3 seconds. It takes on that metal and stays yours if you had tamed it. One that has a metal already does not change in there.
+- **Flicker:** let an ordinary Flicker bathe in a molten metal for 3 seconds. It takes on that metal and stays yours if you had tamed it. One that has a metal already does not change in there. If it was out, it burns again after that.
 - **Another metal:** put a Flicker out with water and light it with a bucket of the other molten metal. A bucket of lava lights it as well, but it keeps the metal that it has.
 - **Blaze:** feed your Flicker 10 buckets of the same molten metal. It does not matter whether it has bathed before. A bucket of another metal, or of lava, starts the count anew.
 - **Food:** a nugget of their own metal heals them by 1, an ingot by 9, and a bucket of it completely.
