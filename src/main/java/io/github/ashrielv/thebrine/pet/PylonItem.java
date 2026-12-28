@@ -36,7 +36,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-/** A pylon in somebody's hand. Whoever clicks on a blaze with an empty one has it in there, and lets it out by clicking on the ground. To put it down with the blaze in it, they sneak. */
+/** A pylon in somebody's hand. Whoever clicks on a blaze with an empty one has it in there. A click on the ground puts the pylon down with the blaze in it, and lets the blaze out if they sneak. */
 public class PylonItem extends BlockItem {
     public PylonItem(Block block, Properties properties) {
         super(block, properties);
@@ -79,13 +79,13 @@ public class PylonItem extends BlockItem {
         }
     }
 
-    /** Clicks on machines choose what a nickel blaze reaches for, see ArmPlacement. */
+    /** Clicks on machines choose what a nickel or copper blaze reaches for, see ArmPlacement. */
     @Override
     public InteractionResult useOn(UseOnContext context) {
         if (CreateMod.isChoosing(context.getItemInHand(), context.getLevel(), context.getClickedPos())) return InteractionResult.SUCCESS;
         Player player = context.getPlayer();
         Soul soul = context.getItemInHand().get(Content.SOUL.get());
-        if (soul == null || player == null || player.isSecondaryUseActive()) return super.useOn(context);
+        if (soul == null || player == null || !player.isSecondaryUseActive()) return super.useOn(context);
         if (context.getLevel() instanceof ServerLevel level) release(level, player, soul, context);
         return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
     }
@@ -133,8 +133,7 @@ public class PylonItem extends BlockItem {
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
         SoulItem.describe(stack, context, lines);
-        if (!stack.has(Content.SOUL.get())) return;
-        for (String what : List.of("let_out", "put_down")) lines.add(Component.translatable("the_brine.pylon." + what).withStyle(ChatFormatting.DARK_GRAY));
+        if (stack.has(Content.SOUL.get())) lines.add(Component.translatable("the_brine.pylon.let_out").withStyle(ChatFormatting.DARK_GRAY));
     }
 
     @Override

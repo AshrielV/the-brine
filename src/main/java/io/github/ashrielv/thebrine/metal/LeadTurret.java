@@ -30,8 +30,6 @@ public final class LeadTurret extends Turret {
 
     private final Spinner spinner = new Spinner(0.0045F, 0.34F);
     private boolean spinning;
-    /** Since when it has been raising a rod, or -1. */
-    private int ticks = -1;
     private Vec3 aim = new Vec3(0, 0, -1), aimO = this.aim, told = this.aim;
     private int sinceThrown = REGROW;
     private float out, outO;
@@ -174,12 +172,13 @@ public final class LeadTurret extends Turret {
     }
 
     @Override
-    public void pause(ServerLevel level) {
+    public boolean pause(ServerLevel level, boolean free) {
         this.lookAway();
         this.unseen = LINGER;
         this.spin(false);
         this.spinner.tick(false);
         if (this.ticks >= 0) this.stop();
+        return this.spinner.pace() > 0;
     }
 
     // What clients see
@@ -187,7 +186,7 @@ public final class LeadTurret extends Turret {
     @Override
     public void write(RegistryFriendlyByteBuf buffer) {
         buffer.writeBoolean(this.spinning);
-        buffer.writeVarInt(this.ticks + 1);
+        this.writeTicks(buffer);
         buffer.writeVector3f(this.aim.toVector3f());
     }
 
@@ -195,7 +194,7 @@ public final class LeadTurret extends Turret {
     public void read(RegistryFriendlyByteBuf buffer) {
         this.spinning = buffer.readBoolean();
         int before = this.ticks;
-        this.ticks = buffer.readVarInt() - 1;
+        this.readTicks(buffer);
         this.told = new Vec3(buffer.readVector3f());
         if (this.ticks >= LeadBlaze.HURL && before < LeadBlaze.HURL) this.sinceThrown = 0;
         if (this.ticks >= 0 && before < 0) this.aim = this.aimO = this.told;
@@ -203,6 +202,7 @@ public final class LeadTurret extends Turret {
 
     @Override
     public void watch(boolean fueled) {
+        super.watch(fueled);
         this.spinner.tick(this.spinning);
         this.outO = this.out;
         this.out = Mth.approach(this.out, this.spinning ? 1 : 0, 0.07F);
@@ -222,9 +222,10 @@ public final class LeadTurret extends Turret {
         return this.spinner;
     }
 
-    /** Since it has begun to raise a rod, or -1 if it does not. */
+    /** While it waits for somebody to throw it at, it goes no further. */
+    @Override
     public float ticks(float partialTick) {
-        return this.ticks < 0 ? -1 : this.ticks == LeadBlaze.HURL - 1 ? this.ticks : this.ticks + partialTick;
+        return this.ticks == LeadBlaze.HURL - 1 ? this.ticks : super.ticks(partialTick);
     }
 
     /** How much there is of the rod that it throws, from 0 to 1. */

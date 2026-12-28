@@ -6,6 +6,7 @@ import io.github.ashrielv.thebrine.compat.CreateMod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -33,6 +34,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.pathfinder.PathComputationType;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -84,14 +86,14 @@ public class BlazePylon extends BaseEntityBlock {
 
     /**
      * Whoever has put it there may have forgotten one of the two, like a schematic without what is in the blocks.
-     * The cage of an item with somebody in it is shut, and without Create it opens now for good.
+     * The cage of an item with somebody in it is shut, and without Create it opens now, and stays like that until somebody shuts it.
      */
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         Pylon pylon = Pylon.at(level, pos);
         if (pylon == null) return;
         BlockState right = state.setValue(OCCUPIED, pylon.soul() != null);
-        if (pylon.soul() == null || !CreateMod.isLoaded()) right = right.setValue(OPEN, true);
+        if (pylon.soul() == null || !CreateMod.isLoaded()) right = right.setValue(OPEN, pylon.soul() == null || pylon.isKeptOpen());
         if (right != state) move(level, pos, state, right);
     }
 
@@ -121,6 +123,20 @@ public class BlazePylon extends BaseEntityBlock {
             level.addFreshEntity(item);
         }
         return super.playerWillDestroy(level, pos, state, player);
+    }
+
+    /** An empty hand decides whether the cage stays open while the blaze is idle. */
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (!player.getMainHandItem().isEmpty() || !state.getValue(OCCUPIED)) return InteractionResult.PASS;
+        if (level instanceof ServerLevel server && Pylon.at(level, pos) instanceof Pylon pylon) {
+            boolean open = !pylon.isKeptOpen();
+            pylon.setKeptOpen(open);
+            // With Create it depends on what the blaze is doing.
+            if (!CreateMod.isLoaded()) this.tick(state, server, pos, server.random);
+            player.displayClientMessage(Component.translatable(open ? "the_brine.pylon.stays_open" : "the_brine.pylon.closes"), true);
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     /** Any wrench takes it down while its owner sneaks, like a machine of Create, and nobody gets lost on the way. */

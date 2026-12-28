@@ -30,8 +30,6 @@ public final class PlatinumTurret extends Turret {
     private static final int DONE = PlatinumBlaze.FIRE + PlatinumBlaze.SHINE, FOLDED = DONE + PlatinumBlaze.FOLD;
 
     private boolean up, strong;
-    /** Since when it has been attacking, or -1. */
-    private int ticks = -1;
     private int height, heightO;
     /** Where it looks or where its light ends, seen from its head. */
     private Vec3 aim = new Vec3(0, 0, -1), aimO = this.aim, told = this.aim;
@@ -128,12 +126,14 @@ public final class PlatinumTurret extends Turret {
     }
 
     @Override
-    public void pause(ServerLevel level) {
-        if (!this.up && this.height == 0) return;
-        this.lookAway();
-        this.up = false;
-        this.height = 0;
-        this.stop(REST);
+    public boolean pause(ServerLevel level, boolean free) {
+        if (this.up || this.ticks >= 0) {
+            this.lookAway();
+            this.up = false;
+            this.stop(REST);
+        }
+        this.height = free ? Math.max(this.height - 1, 0) : 0;
+        return this.height > 0;
     }
 
     // What clients see
@@ -142,7 +142,7 @@ public final class PlatinumTurret extends Turret {
     public void write(RegistryFriendlyByteBuf buffer) {
         buffer.writeBoolean(this.up);
         buffer.writeBoolean(this.strong);
-        buffer.writeVarInt(this.ticks + 1);
+        this.writeTicks(buffer);
         buffer.writeVector3f(this.aim.toVector3f());
     }
 
@@ -151,7 +151,7 @@ public final class PlatinumTurret extends Turret {
         this.up = buffer.readBoolean();
         this.strong = buffer.readBoolean();
         boolean shone = this.isShining();
-        this.ticks = buffer.readVarInt() - 1;
+        this.readTicks(buffer);
         this.told = new Vec3(buffer.readVector3f());
         // Light does not have to travel there first.
         if (this.isShining() && !shone) this.aim = this.aimO = this.told;
@@ -159,6 +159,7 @@ public final class PlatinumTurret extends Turret {
 
     @Override
     public void watch(boolean fueled) {
+        super.watch(fueled);
         this.heightO = this.height;
         this.height = Mth.clamp(this.height + (this.up ? 1 : -1), 0, RISE);
         if (this.ticks >= 0) this.ticks++;
@@ -175,14 +176,9 @@ public final class PlatinumTurret extends Turret {
         return Mth.lerp(partialTick, this.heightO, this.height) / RISE;
     }
 
-    /** Whether it uses all of its rods up there. */
+    /** Whether its attack is the one with all of its rods up there. */
     public boolean isStrong() {
-        return this.strong && this.ticks >= 0;
-    }
-
-    /** Since it has begun to attack, or -1 if it does not. */
-    public float ticks(float partialTick) {
-        return this.ticks < 0 ? -1 : this.ticks + partialTick;
+        return this.strong;
     }
 
     /** Where it looks or where its light ends, seen from its head. */

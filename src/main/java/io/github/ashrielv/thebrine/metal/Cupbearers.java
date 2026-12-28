@@ -1,0 +1,785 @@
+package io.github.ashrielv.thebrine.metal;
+
+import io.github.ashrielv.thebrine.pet.Pylon;
+import io.github.ashrielv.thebrine.pet.PylonJob;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.neoforge.common.SoundAction;
+import net.neoforged.neoforge.common.SoundActions;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.UnaryOperator;
+import java.util.stream.IntStream;
+
+/**
+ * The rods of a copper blaze that carry fluids for its pylon, a bucket at a time. Each of them stands upright, stirs a cube of the fluid out of its input,
+ * and tips it into one of the outputs. What does not fit in there goes back, and if that does not work either, the rod waits with it.
+ * All places are seen from the pylon.
+ */
+public final class Cupbearers implements PylonJob {
+    public static final int RODS = 3, BUCKET = 1000;
+    /** How far it reaches, without fuel and with it. */
+    public static final int NEAR = 16, FAR = 32;
+    /** How long it takes to draw something and to pour it out, and at which tick of that the fluid changes hands. */
+    public static final int SCOOP = 26, SCOOPED = 9, POUR = 24, POURED = 11, SPILL = 12;
+    /** Where they belong, seen from the corner of the block. */
+    public static final Vec3 HOME = new Vec3(0.5, 0.8, 0.5);
+    /** From the middle of a rod to its end, and to the middle of what it carries. */
+    public static final double HALF = 0.25, TIP = 0.4;
+    /** How far away from a block they float, and how far they keep away from each other. */
+    private static final double GAP = 0.6, BESIDE = 0.45, APART = 0.2;
+    /** Ticks between two looks around, between two rods that leave, and until one without work goes home. */
+    private static final int PAUSE = 4, STAGGER = 5, BORED = 8;
+    private static final String PIPES = "Pipes", LOADS = "Loads", FLUID = "Fluid", ROUTE = "Route", REACH = "Far", HABITS = "Habits", PLACE = "Place", SIDE = "Side";
+
+    /** Which output is next, in the same order as the one of Create. */
+    public enum Mode {
+        ROUND_ROBIN, FORCED_ROUND_ROBIN, PREFER_FIRST
+    }
+
+    public enum Stage {
+        HOME, FLY, SCOOP, POUR,
+        /** Floats somewhere, next to a full output or above the pylon. */
+        HOLD,
+        /** Loses what it has. */
+        SPILL
+    }
+
+    private enum Aim {
+        NOTHING, FETCH, DELIVER, RETURN
+    }
+
+    /** One of the rods. Everything about how it moves is the same on both sides. */
+    public static final class Rod {
+        private final int index;
+        private Stage stage = Stage.HOME;
+        private Vec3 from = HOME, to = HOME;
+        /** On which side of a block it is when it has arrived. */
+        private Direction face = Direction.UP;
+        /** Since when it has been at this stage, and how long a flight takes. */
+        private int ticks, length;
+        /** What it carries, and what it has just poured out. */
+        private FluidStack load = FluidStack.EMPTY, poured = FluidStack.EMPTY;
+        // Only on servers.
+        private Aim aim = Aim.NOTHING;
+        /** Where it is heading, and to which output it is going to bring what it fetches. */
+        @Nullable
+        private BlockPos place, goal;
+        private int route, bored;
+        private FluidStack plan = FluidStack.EMPTY;
+        /** Whether it has gone further than it could without fuel, and whether its input has not taken back what it has. */
+        private boolean far, stuck;
+
+        private Rod(int index) {
+            this.index = index;
+        }
+
+        public Stage stage() {
+            return this.stage;
+        }
+
+        public FluidStack load() {
+            return this.load;
+        }
+
+        public FluidStack poured() {
+            return this.poured;
+        }
+
+        public Direction face() {
+            return this.face;
+        }
+
+        public boolean isHome() {
+            return this.stage == Stage.HOME;
+        }
+
+        public float ticks(float partialTick) {
+            return this.ticks + partialTick;
+        }
+
+        private void begin(Stage stage) {
+            this.stage = stage;
+            this.ticks = 0;
+        }
+
+        private boolean hasArrived() {
+            return this.ticks >= this.length;
+        }
+
+        /** It starts and ends gently. */
+        private float share(float partialTick) {
+            float share = this.length == 0 ? 1 : Math.min((this.ticks + partialTick) / this.length, 1);
+            return share * share * (3 - 2 * share);
+        }
+
+        private Vec3 base(float partialTick) {
+            if (this.stage != Stage.FLY) return this.to;
+            float share = this.share(partialTick);
+            // Over a hill rather than along a string.
+            return this.from.lerp(this.to, share).add(0, Mth.sin(share * Mth.PI) * Math.min(0.7, this.from.distanceTo(this.to) * 0.09), 0);
+        }
+
+        /** How much it is stirring, from 0 to 1. */
+        private float stir(float partialTick) {
+            if (this.stage != Stage.SCOOP) return 0;
+            float t = this.ticks + partialTick;
+            return smooth(t / 5) * (1 - smooth((t - SCOOP + 7) / 7));
+        }
+
+        /** Away from the middle of the circle that it stirs in, by one block. */
+        private Vec3 swing(float partialTick) {
+            float around = (this.ticks + partialTick) * 0.6F + this.index * 2.1F;
+            Vec3 ahead = Vec3.atLowerCornerOf(this.face.getNormal()), side = this.face.getAxis().isVertical() ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
+            return side.scale(Mth.cos(around)).add(ahead.cross(side).scale(Mth.sin(around)));
+        }
+
+        /** Where the middle of it is. */
+        public Vec3 at(float partialTick) {
+            Vec3 at = this.base(partialTick);
+            float stir = this.stir(partialTick);
+            if (stir > 0) at = at.add(this.swing(partialTick).scale(0.16 * stir)).subtract(Vec3.atLowerCornerOf(this.face.getNormal()).scale(0.24 * stir));
+            if (this.stage == Stage.HOLD) at = at.add(0, Mth.sin((this.ticks + partialTick) * 0.09F) * 0.05, 0);
+            return at;
+        }
+
+        /** Which way its upper end points, where the fluid is. */
+        public Vec3 axis(float partialTick) {
+            Vec3 up = new Vec3(0, 1, 0);
+            float t = this.ticks + partialTick, stir = this.stir(partialTick);
+            if (stir > 0) return up.subtract(this.swing(partialTick).scale(0.45 * stir)).normalize();
+            if (this.stage == Stage.FLY) {
+                Vec3 way = this.to.subtract(this.from).multiply(1, 0, 1);
+                return way.lengthSqr() < 0.01 ? up : up.add(way.normalize().scale(0.4 * Mth.sin(Mth.clamp(t / Math.max(this.length, 1), 0, 1) * Mth.PI))).normalize();
+            }
+            if (this.stage != Stage.POUR && this.stage != Stage.SPILL || this.face == Direction.DOWN) return up;
+            float tip = this.stage == Stage.SPILL ? 1.2F * smooth(t / 5) * (1 - smooth((t - 7) / 5)) : (this.face == Direction.UP ? 2.2F : 1.9F) * smooth(t / (POURED - 1)) * (1 - smooth((t - POURED - 6) / (POUR - POURED - 6)));
+            return up.scale(Mth.cos(tip)).add(this.inwards().scale(Mth.sin(tip)));
+        }
+
+        /** Which way it tips. */
+        private Vec3 inwards() {
+            return this.face == Direction.UP ? apart(this.index, this.face).normalize().scale(-1) : Vec3.atLowerCornerOf(this.face.getNormal()).scale(-1);
+        }
+
+        /** The middle of what it carries. */
+        public Vec3 tip(float partialTick) {
+            return this.at(partialTick).add(this.axis(partialTick).scale(TIP));
+        }
+
+        /** Where the fluid comes from and goes to. */
+        public Vec3 mouth() {
+            return this.to.subtract(apart(this.index, this.face)).subtract(Vec3.atLowerCornerOf(this.face.getNormal()).scale(this.face == Direction.UP ? GAP : BESIDE));
+        }
+
+        /** From 0 if it is where it belongs to 1 if it is anywhere else. */
+        public float out(float partialTick) {
+            return Mth.clamp((float) this.at(partialTick).distanceTo(HOME) / 0.6F, 0, 1);
+        }
+
+        private static float smooth(float t) {
+            t = Mth.clamp(t, 0, 1);
+            return t * t * (3 - 2 * t);
+        }
+
+        private void write(RegistryFriendlyByteBuf buffer) {
+            buffer.writeEnum(this.stage);
+            buffer.writeVector3f(this.from.toVector3f());
+            buffer.writeVector3f(this.to.toVector3f());
+            buffer.writeEnum(this.face);
+            buffer.writeVarInt(this.ticks);
+            buffer.writeVarInt(this.length);
+            FluidStack.OPTIONAL_STREAM_CODEC.encode(buffer, this.load);
+            FluidStack.OPTIONAL_STREAM_CODEC.encode(buffer, this.poured);
+        }
+
+        private void read(RegistryFriendlyByteBuf buffer) {
+            this.stage = buffer.readEnum(Stage.class);
+            this.from = new Vec3(buffer.readVector3f());
+            this.to = new Vec3(buffer.readVector3f());
+            this.face = buffer.readEnum(Direction.class);
+            this.ticks = buffer.readVarInt();
+            this.length = buffer.readVarInt();
+            this.load = FluidStack.OPTIONAL_STREAM_CODEC.decode(buffer);
+            this.poured = FluidStack.OPTIONAL_STREAM_CODEC.decode(buffer);
+        }
+    }
+
+    /** Through which side of an output one of the fluids goes in there. */
+    private record Habit(BlockPos output, FluidStack fluid, Direction side) {
+    }
+
+    private final Pylon pylon;
+    private final Rod[] rods = new Rod[RODS];
+    private Pipework pipes = new Pipework();
+    private Mode mode = Mode.ROUND_ROBIN;
+    private final List<Habit> habits = new ArrayList<>();
+    /** Which output of an input was the last one. */
+    private final Map<BlockPos, Integer> last = new HashMap<>();
+    private int pause, turn;
+    private boolean fueled, news;
+
+    public Cupbearers(Pylon pylon) {
+        this.pylon = pylon;
+        for (int i = 0; i < RODS; i++) this.rods[i] = new Rod(i);
+    }
+
+    public Rod rod(int i) {
+        return this.rods[i];
+    }
+
+    public Pipework pipes() {
+        return this.pipes;
+    }
+
+    /** Leaves out what is too far away in any case. */
+    public void setPipes(Pipework pipes) {
+        pipes.removeIf(place -> !isWithin(place, FAR));
+        pipes.tidy();
+        this.pipes = pipes;
+        this.last.clear();
+        this.habits.clear();
+        this.pylon.setChanged();
+    }
+
+    public void setMode(Mode mode) {
+        this.mode = mode;
+    }
+
+    /** @param place seen from the pylon */
+    public static boolean isWithin(BlockPos place, int reach) {
+        return place.distSqr(BlockPos.ZERO) <= reach * reach;
+    }
+
+    // Working
+
+    @Override
+    public boolean work(ServerLevel level, boolean fueled) {
+        this.fueled = fueled;
+        if (this.pause > 0) this.pause--;
+        boolean busy = false, bored = false;
+        List<Rod> ready = new ArrayList<>(RODS);
+        for (Rod rod : this.rods) if (this.proceed(level, rod, true)) ready.add(rod);
+        // Those that have something already go first, so that nobody fetches what is there.
+        for (Rod rod : ready) if (!rod.load.isEmpty()) this.carryOn(level, rod);
+        for (Rod rod : ready) if (rod.load.isEmpty()) bored |= !this.fetch(level, rod);
+        if (bored && this.pause == 0) this.pause = PAUSE;
+        for (Rod rod : this.rods) busy |= !rod.isHome();
+        return busy;
+    }
+
+    /**
+     * Goes on with whatever it is doing. Returns whether it needs something new to do.
+     *
+     * @param on whether it may still draw something, and wait
+     */
+    private boolean proceed(ServerLevel level, Rod rod, boolean on) {
+        rod.ticks++;
+        switch (rod.stage) {
+            case FLY -> {
+                // On its way back it can turn around at any time.
+                if (!rod.hasArrived()) return rod.place == null && (rod.load.isEmpty() || rod.ticks % PAUSE == 0);
+                if (rod.place == null) {
+                    this.begin(rod, rod.to.equals(HOME) ? Stage.HOME : Stage.HOLD);
+                    return true;
+                }
+                if (rod.aim != Aim.FETCH) return this.arrive(level, rod, on);
+                this.begin(rod, Stage.SCOOP);
+                return false;
+            }
+            case SCOOP -> {
+                if (rod.ticks == SCOOPED && on) this.draw(level, rod);
+                if (rod.ticks < SCOOP && (rod.ticks < SCOOPED || !rod.load.isEmpty())) return false;
+            }
+            case POUR -> {
+                if (rod.ticks == POURED) this.pour(level, rod);
+                if (rod.ticks < POUR) return false;
+                rod.poured = FluidStack.EMPTY;
+            }
+            case SPILL -> {
+                if (rod.ticks < SPILL) return false;
+                rod.poured = FluidStack.EMPTY;
+            }
+            case HOLD -> {
+                if (rod.place != null) return rod.ticks % PAUSE == 0 && this.arrive(level, rod, on);
+                return rod.load.isEmpty() || rod.ticks % PAUSE == 0 || !on;
+            }
+            case HOME -> {
+                return true;
+            }
+        }
+        rod.aim = Aim.NOTHING;
+        rod.place = null;
+        return true;
+    }
+
+    private void begin(Rod rod, Stage stage) {
+        rod.begin(stage);
+        this.news = true;
+    }
+
+    /** Next to somewhere that is supposed to take what it has. Returns whether that is not the case. */
+    private boolean arrive(ServerLevel level, Rod rod, boolean on) {
+        Vessel.Inlet inlet = this.inlet(level, rod.place, rod.load, List.of());
+        if (inlet != null && inlet.room() > 0) {
+            this.begin(rod, Stage.POUR);
+            return false;
+        }
+        if (on && this.mode == Mode.FORCED_ROUND_ROBIN && rod.aim == Aim.DELIVER && inlet != null) {
+            if (rod.stage != Stage.HOLD) this.begin(rod, Stage.HOLD);
+            return false;
+        }
+        rod.aim = Aim.NOTHING;
+        rod.place = null;
+        return true;
+    }
+
+    /** With a load, and nothing to do. */
+    private void carryOn(ServerLevel level, Rod rod) {
+        if (this.deliver(level, rod)) return;
+        if (!rod.stuck && this.giveBack(level, rod)) return;
+        // Until one of the outputs needs it.
+        rod.stuck = true;
+        Vec3 perch = new Vec3(0.5, 1.35, 0.5).add(apart(rod.index, Direction.UP).scale(1.7));
+        if (!rod.to.equals(perch)) this.send(rod, null, perch, Direction.UP);
+    }
+
+    private void send(Rod rod, @Nullable BlockPos place, Vec3 to, Direction face) {
+        rod.from = rod.base(0);
+        rod.to = to;
+        rod.face = face;
+        rod.place = place;
+        if (place == null) rod.aim = Aim.NOTHING;
+        rod.length = 6 + (int) (rod.from.distanceTo(to) * 1.1);
+        rod.bored = 0;
+        this.begin(rod, Stage.FLY);
+    }
+
+    private void goHome(Rod rod) {
+        if (!rod.to.equals(HOME)) this.send(rod, null, HOME, Direction.UP);
+    }
+
+    // Where to go
+
+    private BlockPos outside(BlockPos place) {
+        return this.pylon.pos().offset(place);
+    }
+
+    /** So that they do not get into each other when they are at the same place. */
+    private static Vec3 apart(int rod, Direction face) {
+        if (face.getAxis().isVertical()) return new Vec3(Mth.cos(rod * Mth.TWO_PI / RODS), 0, Mth.sin(rod * Mth.TWO_PI / RODS)).scale(APART);
+        return Vec3.atLowerCornerOf(face.getClockWise().getNormal()).scale((rod - 1) * 1.4 * APART);
+    }
+
+    /** Above it if there is nothing but air, and otherwise next to it, on the nearest side that is not walled up. If it has another tank on each side, that is the right one. */
+    private void send(ServerLevel level, Rod rod, BlockPos place, @Nullable Vessel.Tap tap) {
+        BlockPos pos = this.outside(place);
+        Direction face = Direction.UP;
+        if (!level.getBlockState(pos.above()).isAir()) {
+            face = tap != null && tap.alone() ? tap.side() : null;
+            for (boolean open : new boolean[]{true, false}) {
+                if (face != null) break;
+                double nearest = Double.MAX_VALUE;
+                for (Direction side : Direction.values()) {
+                    double distance = Vec3.atLowerCornerOf(place).add(Vec3.atLowerCornerOf(side.getNormal()).scale(0.5)).lengthSqr();
+                    if (distance >= nearest || open && level.getBlockState(pos.relative(side)).isSolidRender(level, pos.relative(side))) continue;
+                    nearest = distance;
+                    face = side;
+                }
+            }
+        }
+        BlockState state = level.getBlockState(pos);
+        VoxelShape shape = state.getShape(level, pos);
+        AABB box = shape.isEmpty() ? new AABB(0, 0, 0, 1, 1, 1) : shape.bounds();
+        Vec3 middle = box.getCenter(), out = Vec3.atLowerCornerOf(face.getNormal());
+        double surface = face.getAxisDirection() == Direction.AxisDirection.POSITIVE ? box.max(face.getAxis()) : box.min(face.getAxis());
+        Vec3 on = middle.with(face.getAxis(), surface);
+        this.send(rod, place, Vec3.atLowerCornerOf(place).add(on).add(out.scale(face == Direction.UP ? GAP : BESIDE)).add(apart(rod.index, face)), face);
+    }
+
+    /** @param source where the fluid comes from: whatever is connected to that is no output for it */
+    @Nullable
+    private Vessel.Inlet inlet(ServerLevel level, BlockPos place, FluidStack fluid, List<Vessel.Tap> source) {
+        List<Vessel.Tap> taps = Vessel.taps(level, this.outside(place));
+        if (!source.isEmpty()) taps = taps.stream().filter(tap -> source.stream().noneMatch(other -> other.tank() == tap.tank())).toList();
+        Direction usual = null;
+        for (Habit habit : this.habits) if (habit.output.equals(place) && FluidStack.isSameFluidSameComponents(habit.fluid, fluid)) usual = habit.side;
+        return Vessel.inlet(taps, fluid, usual, side -> this.habits.stream().anyMatch(habit -> habit.output.equals(place) && habit.side == side && !FluidStack.isSameFluidSameComponents(habit.fluid, fluid)));
+    }
+
+    /** How much of this fluid the others are about to bring there. */
+    private int coming(Rod asking, BlockPos output, FluidStack fluid) {
+        int coming = 0;
+        for (Rod other : this.rods) {
+            if (other == asking) continue;
+            FluidStack theirs = other.load.isEmpty() ? other.plan : other.load;
+            if (output.equals(other.aim == Aim.FETCH ? other.goal : other.aim == Aim.DELIVER ? other.place : null) && FluidStack.isSameFluidSameComponents(theirs, fluid)) coming += theirs.getAmount();
+        }
+        return coming;
+    }
+
+    /** How much of it there is room for in this output on top of that, or -1 if it does not go in there at all. */
+    private int room(ServerLevel level, Rod rod, BlockPos output, FluidStack fluid, List<Vessel.Tap> source) {
+        int coming = this.coming(rod, output, fluid);
+        Vessel.Inlet inlet = this.inlet(level, output, fluid.copyWithAmount(fluid.getAmount() + coming), source);
+        return inlet == null ? -1 : Math.max(0, inlet.room() - coming);
+    }
+
+    /** Which output is next. If it has to take turns it waits for a full one, but not for those that do not take this fluid at all. */
+    @Nullable
+    private BlockPos choose(ServerLevel level, Rod rod, Pipework.Route route, FluidStack fluid, int reach) {
+        List<BlockPos> outputs = route.outputs().stream().filter(place -> isWithin(place, reach)).toList();
+        List<Vessel.Tap> source = Vessel.taps(level, this.outside(route.input()));
+        int count = outputs.size(), start = this.mode == Mode.PREFER_FIRST ? 0 : this.last.getOrDefault(route.input(), -1) + 1, next = -1;
+        boolean any = !rod.load.isEmpty();
+        for (int i = 0; i < count; i++) {
+            int index = (start + i) % count, room = this.room(level, rod, outputs.get(index), fluid, source);
+            if (room < 0) continue;
+            any |= room > 0;
+            if (next < 0 && (room > 0 || this.mode == Mode.FORCED_ROUND_ROBIN)) next = index;
+        }
+        if (next < 0 || !any) return null;
+        this.last.put(route.input(), next);
+        return outputs.get(next);
+    }
+
+    @Nullable
+    private Pipework.Route route(Rod rod) {
+        return rod.route < this.pipes.routes().size() ? this.pipes.routes().get(rod.route) : null;
+    }
+
+    // Drawing
+
+    private boolean fetch(ServerLevel level, Rod rod) {
+        if (this.pause == 0) {
+            List<Pipework.Route> routes = this.pipes.routes();
+            int[] at = new int[routes.size()];
+            for (Rod other : this.rods) if (other != rod && (other.aim != Aim.NOTHING || !other.load.isEmpty()) && other.route < at.length) at[other.route]++;
+            // Where the fewest of them are, and then one after the other.
+            List<Integer> order = IntStream.range(0, this.fueled ? routes.size() : Math.min(1, routes.size())).boxed().sorted(Comparator.comparingInt(i -> at[i] * 16 + Math.floorMod(i - this.turn, 16))).toList();
+            for (int i : order) {
+                if (!this.fetch(level, rod, routes.get(i))) continue;
+                rod.route = i;
+                rod.far = this.fueled;
+                rod.stuck = false;
+                this.turn = i + 1;
+                this.pause = STAGGER;
+                return true;
+            }
+        }
+        if (rod.stage == Stage.HOLD && ++rod.bored > BORED) this.goHome(rod);
+        else if (rod.stage == Stage.SCOOP || rod.stage == Stage.POUR || rod.stage == Stage.SPILL) this.begin(rod, Stage.HOLD);
+        return false;
+    }
+
+    private boolean fetch(ServerLevel level, Rod rod, Pipework.Route route) {
+        int reach = this.fueled ? FAR : NEAR;
+        if (!isWithin(route.input(), reach)) return false;
+        List<Vessel.Tap> taps = Vessel.taps(level, this.outside(route.input()));
+        List<FluidStack> offers = new ArrayList<>();
+        for (Vessel.Tap tap : taps) {
+            for (int i = 0; i < tap.tank().getTanks(); i++) {
+                FluidStack held = tap.tank().getFluidInTank(i);
+                if (held.isEmpty() || offers.stream().anyMatch(offer -> FluidStack.isSameFluidSameComponents(offer, held))) continue;
+                // The others take some of it as well.
+                int taken = 0;
+                for (Rod other : this.rods) if (other != rod && other.aim == Aim.FETCH && other.load.isEmpty() && route.input().equals(other.place) && FluidStack.isSameFluidSameComponents(other.plan, held)) taken += other.plan.getAmount();
+                FluidStack some = tap.tank().drain(held.copyWithAmount(BUCKET + taken), IFluidHandler.FluidAction.SIMULATE);
+                if (some.getAmount() > taken) offers.add(some.copyWithAmount(Math.min(BUCKET, some.getAmount() - taken)));
+            }
+        }
+        if (offers.size() > 1) Collections.rotate(offers, this.turn + rod.index);
+        for (FluidStack offer : offers) {
+            BlockPos goal = this.choose(level, rod, route, offer, reach);
+            if (goal == null) continue;
+            rod.plan = offer;
+            rod.goal = goal;
+            rod.aim = Aim.FETCH;
+            this.send(level, rod, route.input(), taps.stream().filter(tap -> !tap.tank().drain(offer, IFluidHandler.FluidAction.SIMULATE).isEmpty()).findFirst().orElse(null));
+            return true;
+        }
+        return false;
+    }
+
+    /** A whole bucket, unless the input would not take back what the outputs do not need. Some, like cauldrons, do not give any less. */
+    private void draw(ServerLevel level, Rod rod) {
+        Pipework.Route route = this.route(rod);
+        if (route == null || rod.place == null) return;
+        List<Vessel.Tap> source = Vessel.taps(level, this.outside(rod.place));
+        FluidStack plan = rod.plan.copyWithAmount(BUCKET);
+        // If they have to take turns it waits for its output anyway.
+        int needed = this.mode == Mode.FORCED_ROUND_ROBIN ? BUCKET : 0;
+        for (BlockPos output : route.outputs()) if (needed < BUCKET && isWithin(output, rod.far ? FAR : NEAR)) needed += Math.max(0, this.room(level, rod, output, plan, source));
+        if (needed <= 0) return;
+        for (Vessel.Tap tap : source) {
+            FluidStack drawn = tap.tank().drain(plan.copyWithAmount(Math.min(needed, BUCKET)), IFluidHandler.FluidAction.EXECUTE);
+            if (drawn.isEmpty()) drawn = tap.tank().drain(plan, IFluidHandler.FluidAction.EXECUTE);
+            if (drawn.isEmpty()) continue;
+            if (needed < BUCKET && tap.tank().fill(drawn, IFluidHandler.FluidAction.SIMULATE) > 0) {
+                FluidStack more = tap.tank().drain(plan.copyWithAmount(BUCKET - drawn.getAmount()), IFluidHandler.FluidAction.EXECUTE);
+                drawn = drawn.copyWithAmount(drawn.getAmount() + more.getAmount());
+            }
+            rod.load = drawn;
+            this.changed(level, rod, SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL, drawn);
+            return;
+        }
+    }
+
+    private void changed(ServerLevel level, Rod rod, SoundAction action, SoundEvent usual, FluidStack fluid) {
+        SoundEvent sound = fluid.getFluidType().getSound(fluid, action);
+        Vec3 at = Vec3.atLowerCornerOf(this.pylon.pos()).add(rod.mouth());
+        level.playSound(null, at.x, at.y, at.z, sound == null ? usual : sound, SoundSource.BLOCKS, 0.35F, 1.1F + level.random.nextFloat() * 0.2F);
+        this.pylon.setChanged();
+        this.news = true;
+    }
+
+    // Pouring
+
+    private boolean deliver(ServerLevel level, Rod rod) {
+        Pipework.Route route = this.route(rod);
+        if (route == null) return false;
+        BlockPos goal = rod.goal;
+        rod.goal = null;
+        rod.plan = FluidStack.EMPTY;
+        if (goal != null) {
+            int room = this.room(level, rod, goal, rod.load, List.of());
+            if (room < 0 || room == 0 && this.mode != Mode.FORCED_ROUND_ROBIN) goal = null;
+        }
+        if (goal == null) goal = this.choose(level, rod, route, rod.load, this.fueled || rod.far ? FAR : NEAR);
+        if (goal == null) return false;
+        rod.stuck = false;
+        this.bring(level, rod, goal, Aim.DELIVER);
+        return true;
+    }
+
+    private void bring(ServerLevel level, Rod rod, BlockPos place, Aim aim) {
+        Vessel.Inlet inlet = this.inlet(level, place, rod.load, List.of());
+        rod.aim = aim;
+        this.send(level, rod, place, inlet == null ? null : inlet.tap());
+    }
+
+    private boolean giveBack(ServerLevel level, Rod rod) {
+        Pipework.Route route = this.route(rod);
+        Vessel.Inlet inlet = route == null ? null : this.inlet(level, route.input(), rod.load, List.of());
+        if (inlet == null || inlet.room() <= 0) return false;
+        this.bring(level, rod, route.input(), Aim.RETURN);
+        return true;
+    }
+
+    /** Whatever does not fit in stays where it is. */
+    private void pour(ServerLevel level, Rod rod) {
+        if (rod.place == null) return;
+        FluidStack poured = this.fill(level, rod, rod.place);
+        if (poured.isEmpty()) return;
+        rod.poured = poured;
+        this.changed(level, rod, SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY, poured);
+    }
+
+    private FluidStack fill(ServerLevel level, Rod rod, BlockPos place) {
+        Vessel.Inlet inlet = this.inlet(level, place, rod.load, List.of());
+        int filled = inlet == null ? 0 : inlet.fill(rod.load);
+        if (filled <= 0) return FluidStack.EMPTY;
+        FluidStack poured = rod.load.copyWithAmount(filled);
+        rod.load = filled >= rod.load.getAmount() ? FluidStack.EMPTY : rod.load.copyWithAmount(rod.load.getAmount() - filled);
+        if (inlet.tap().side() != null) {
+            this.habits.removeIf(habit -> habit.output.equals(place) && FluidStack.isSameFluidSameComponents(habit.fluid, poured));
+            this.habits.add(new Habit(place, poured.copyWithAmount(1), inlet.tap().side()));
+        }
+        return poured;
+    }
+
+    // Coming to an end
+
+    /** They bring back what they have, or to an output if that is full. Without a redstone signal it is lost if neither of them takes it. */
+    @Override
+    public boolean pause(ServerLevel level, boolean free) {
+        boolean busy = false;
+        for (Rod rod : this.rods) {
+            boolean over = rod.stage == Stage.FLY && rod.aim == Aim.FETCH || rod.aim == Aim.DELIVER && (rod.stage == Stage.FLY || rod.stage == Stage.HOLD);
+            if (over) {
+                rod.aim = Aim.NOTHING;
+                rod.place = rod.goal = null;
+            }
+            if (over || this.proceed(level, rod, false)) this.settle(level, rod, free);
+            busy |= !rod.isHome();
+        }
+        return busy;
+    }
+
+    private void settle(ServerLevel level, Rod rod, boolean free) {
+        // In there they can keep it.
+        if (rod.load.isEmpty() || !free && rod.isHome()) {
+            this.goHome(rod);
+            return;
+        }
+        if (this.giveBack(level, rod)) return;
+        Pipework.Route route = this.route(rod);
+        if (route != null) {
+            for (BlockPos output : route.outputs()) {
+                if (this.room(level, rod, output, rod.load, List.of()) <= 0) continue;
+                this.bring(level, rod, output, Aim.RETURN);
+                return;
+            }
+        }
+        // Nobody knows about those that are not there right now.
+        if (!free || route != null && !(level.isLoaded(this.outside(route.input())) && route.outputs().stream().allMatch(output -> level.isLoaded(this.outside(output))))) {
+            this.goHome(rod);
+            return;
+        }
+        rod.poured = rod.load;
+        rod.load = FluidStack.EMPTY;
+        rod.place = null;
+        this.changed(level, rod, SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY, rod.poured);
+        if (rod.isHome()) {
+            rod.poured = FluidStack.EMPTY;
+            return;
+        }
+        rod.from = rod.to = rod.base(0);
+        this.begin(rod, Stage.SPILL);
+    }
+
+    /** There is no time to bring it anywhere. */
+    @Override
+    public void end(ServerLevel level) {
+        for (Rod rod : this.rods) {
+            Pipework.Route route = this.route(rod);
+            if (route == null) continue;
+            if (!rod.load.isEmpty()) this.fill(level, rod, route.input());
+            for (BlockPos output : route.outputs()) if (!rod.load.isEmpty()) this.fill(level, rod, output);
+        }
+        this.forgetLoads();
+    }
+
+    @Override
+    public void forgetLoads() {
+        for (Rod rod : this.rods) rod.load = FluidStack.EMPTY;
+    }
+
+    @Override
+    public void turn(UnaryOperator<BlockPos> turned) {
+        this.pipes = this.pipes.map(turned);
+        this.last.clear();
+        this.habits.clear();
+        this.pylon.setChanged();
+    }
+
+    // What clients see
+
+    @Override
+    public boolean takeNews() {
+        boolean news = this.news;
+        this.news = false;
+        return news;
+    }
+
+    @Override
+    public void write(RegistryFriendlyByteBuf buffer) {
+        for (Rod rod : this.rods) rod.write(buffer);
+    }
+
+    @Override
+    public void read(RegistryFriendlyByteBuf buffer) {
+        for (Rod rod : this.rods) rod.read(buffer);
+    }
+
+    @Override
+    public void watch(boolean fueled) {
+        Level level = this.pylon.level();
+        for (Rod rod : this.rods) {
+            if (rod.stage != Stage.FLY || !rod.hasArrived()) rod.ticks++;
+            if (level != null) this.drip(level, rod);
+        }
+    }
+
+    private void drip(Level level, Rod rod) {
+        boolean drawn = rod.stage == Stage.SCOOP && rod.ticks > SCOOPED && rod.ticks < SCOOP - 6, falls = rod.stage == Stage.POUR && rod.ticks > POURED + 4 && rod.ticks < POURED + 9, spills = rod.stage == Stage.SPILL && rod.ticks < 9;
+        FluidStack fluid = drawn ? rod.load : rod.poured;
+        if (!(drawn || falls || spills) || fluid.isEmpty() || level.random.nextInt(3) == 0) return;
+        Vec3 out = Vec3.atLowerCornerOf(rod.face.getNormal()), at = Vec3.atLowerCornerOf(this.pylon.pos()).add(spills ? rod.tip(0) : rod.mouth().add(out.scale(0.05)));
+        level.addParticle(new Droplet(fluid.getFluid()), at.x + (level.random.nextDouble() - 0.5) * 0.3, at.y, at.z + (level.random.nextDouble() - 0.5) * 0.3,
+                out.x * 0.06 + (level.random.nextDouble() - 0.5) * 0.08, spills ? 0 : 0.08 + level.random.nextDouble() * 0.06, out.z * 0.06 + (level.random.nextDouble() - 0.5) * 0.08);
+    }
+
+    @Override
+    public AABB extent() {
+        AABB box = new AABB(0, 0, 0, 1, 1, 1);
+        for (Rod rod : this.rods) box = box.minmax(new AABB(rod.from, rod.from)).minmax(new AABB(rod.to, rod.to));
+        return box.inflate(1.5);
+    }
+
+    // Saving
+
+    @Override
+    public void save(CompoundTag tag, HolderLookup.Provider registries) {
+        tag.put(PIPES, this.pipes.save());
+        ListTag loads = new ListTag(), habits = new ListTag();
+        for (Rod rod : this.rods) {
+            if (rod.load.isEmpty()) continue;
+            CompoundTag load = new CompoundTag();
+            load.put(FLUID, rod.load.save(registries));
+            load.putInt(ROUTE, rod.route);
+            load.putBoolean(REACH, rod.far);
+            loads.add(load);
+        }
+        for (Habit habit : this.habits) {
+            CompoundTag one = new CompoundTag();
+            one.put(PLACE, Pipework.save(habit.output));
+            one.put(FLUID, habit.fluid.save(registries));
+            one.putInt(SIDE, habit.side.get3DDataValue());
+            habits.add(one);
+        }
+        tag.put(LOADS, loads);
+        tag.put(HABITS, habits);
+    }
+
+    @Override
+    public void load(CompoundTag tag, HolderLookup.Provider registries) {
+        this.pipes = Pipework.load(tag.getList(PIPES, Tag.TAG_COMPOUND));
+        Level level = this.pylon.level();
+        // Clients see what the rods hold in another way.
+        if (level != null && level.isClientSide) return;
+        ListTag loads = tag.getList(LOADS, Tag.TAG_COMPOUND), habits = tag.getList(HABITS, Tag.TAG_COMPOUND);
+        for (int i = 0; i < RODS; i++) {
+            CompoundTag load = loads.getCompound(i);
+            this.rods[i].load = FluidStack.parseOptional(registries, load.getCompound(FLUID));
+            this.rods[i].route = load.getInt(ROUTE);
+            this.rods[i].far = load.getBoolean(REACH);
+        }
+        this.habits.clear();
+        for (int i = 0; i < habits.size(); i++) {
+            CompoundTag one = habits.getCompound(i);
+            BlockPos place = Pipework.load(one.getIntArray(PLACE));
+            FluidStack fluid = FluidStack.parseOptional(registries, one.getCompound(FLUID));
+            if (place != null && !fluid.isEmpty()) this.habits.add(new Habit(place, fluid, Direction.from3DDataValue(one.getInt(SIDE))));
+        }
+    }
+
+    @Override
+    public String toString() {
+        return "Cupbearers" + Arrays.stream(this.rods).map(rod -> rod.stage + " " + rod.aim + " " + rod.place + " " + rod.load).toList();
+    }
+}

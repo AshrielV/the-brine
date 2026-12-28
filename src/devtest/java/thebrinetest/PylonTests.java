@@ -6,6 +6,7 @@ import io.github.ashrielv.thebrine.metal.CopperBlaze;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.MetalBlaze;
 import io.github.ashrielv.thebrine.metal.OxidizedPile;
+import io.github.ashrielv.thebrine.metal.Pipework;
 import io.github.ashrielv.thebrine.metal.UraniumBlaze;
 import io.github.ashrielv.thebrine.pet.BlazePylon;
 import io.github.ashrielv.thebrine.pet.Bond;
@@ -374,8 +375,73 @@ public final class PylonTests {
                 helper.assertTrue(sea.level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, pos, Direction.DOWN) == null, "has a tank");
             }
             helper.assertTrue(husk.getHealth() == 100, "hurt somebody");
+            if (tick == 60) {
+                // An empty hand shuts it and opens it again, and it remembers that.
+                BlockPos pos = all.get(0);
+                click(player, pos, ItemStack.EMPTY);
+                helper.assertTrue(!sea.level.getBlockState(pos).getValue(BlazePylon.OPEN) && !cell(sea, pos).isKeptOpen(), "does not shut");
+                var entity = sea.level.getBlockEntity(pos);
+                entity.loadWithComponents(entity.saveWithFullMetadata(sea.level.registryAccess()), sea.level.registryAccess());
+                click(player, pos, new ItemStack(Items.STICK));
+                helper.assertTrue(!cell(sea, pos).isKeptOpen(), "forgot that, or a stick opens it");
+                click(player, pos, ItemStack.EMPTY);
+            }
             return tick > 120;
         });
+    }
+
+    /** What the clicks with a copper pylon in the hand come to. */
+    @GameTest(template = "pad", timeoutTicks = 100)
+    public static void pipework(GameTestHelper helper) {
+        BlockPos[] at = new BlockPos[9];
+        for (int i = 0; i < at.length; i++) at[i] = new BlockPos(i, 0, 0);
+        // The digits are clicks on containers, and what comes of them is input>outputs for each input.
+        Map<String, String> all = new java.util.LinkedHashMap<>();
+        all.put("0", "0>");
+        all.put("0123", "0>123");
+        // Twice in a row: an input. All that comes after that belongs to it.
+        all.put("0122", "0>1 2>");
+        all.put("0122345", "0>1 2>345");
+        // Also with a click elsewhere in between, as long as it is the output of the last input.
+        all.put("01213", "0>2 1>3");
+        // The outputs of another input get another source, and twice in a row that is a new input as well.
+        all.put("012231", "0>1 2>31");
+        all.put("0122311", "2>3 1>");
+        all.put("01233411", "0>2 3>4 1>");
+        // One output becomes an input, and right after it the next one: the first of them is dropped.
+        all.put("0123233", "0>1 3>");
+        all.put("0122334", "0>1 3>4");
+        // Once more turns it back, with all that it was before.
+        all.put("01211", "0>12");
+        all.put("01222", "0>12");
+        // The very first one can move on.
+        all.put("011", "1>");
+        all.put("0112", "1>2");
+        // No more than three.
+        all.put("011223344556", "5>6");
+        all.put("0122344566", "0>1 2>3 4>56");
+        // Back to an earlier input.
+        all.put("01223404", "0>14 2>34");
+        all.put("0122303", "0>13 2>3");
+        all.forEach((clicks, wanted) -> {
+            Pipework pipes = new Pipework();
+            for (char digit : clicks.toCharArray()) pipes.click(at[digit - '0']);
+            helper.assertTrue(text(pipes).equals(wanted), clicks + " makes " + text(pipes) + " instead of " + wanted);
+            helper.assertTrue(text(Pipework.load(pipes.save())).equals(wanted), clicks + " is saved as " + text(Pipework.load(pipes.save())));
+        });
+        Pipework full = new Pipework();
+        for (int i : new int[]{0, 1, 2, 2, 3, 4, 4, 5, 6}) full.click(at[i]);
+        helper.assertTrue(full.click(at[6]) == Pipework.Click.FULL && text(full).equals("0>1 2>3 4>56"), "a fourth input: " + text(full));
+        helper.assertTrue(full.click(at[1]) == Pipework.Click.SHARED && full.remove(at[2]) && text(full).equals("0>1 4>561") && !full.remove(at[8]), "removed the wrong ones: " + text(full));
+        full.click(at[7]);
+        full.click(at[7]);
+        full.tidy();
+        helper.assertTrue(text(full).equals("0>1 4>561"), "keeps an input that goes nowhere: " + text(full));
+        helper.succeed();
+    }
+
+    private static String text(Pipework pipes) {
+        return String.join(" ", pipes.routes().stream().map(route -> route.input().getX() + ">" + String.join("", route.outputs().stream().map(pos -> "" + pos.getX()).toList())).toList());
     }
 
     /** Without Create, Embers and Better Respawn it is made of gold and netherite. */
@@ -398,17 +464,16 @@ public final class PylonTests {
         return Pylon.at(sea.level, pos);
     }
 
-    /** While sneaking, because otherwise that would let somebody out who is in it. */
     static void place(ServerPlayer player, ItemStack stack, BlockPos floor) {
-        player.setShiftKeyDown(true);
         useOn(player, stack, floor, Direction.UP);
-        player.setShiftKeyDown(false);
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
     }
 
-    /** Returns what is in their hand after that. */
+    /** While sneaking, because otherwise that would put it down. Returns what is in their hand after that. */
     static ItemStack release(ServerPlayer player, ItemStack full, BlockPos floor, Direction side) {
+        player.setShiftKeyDown(true);
         useOn(player, full, floor, side);
+        player.setShiftKeyDown(false);
         ItemStack left = player.getMainHandItem();
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         return left;

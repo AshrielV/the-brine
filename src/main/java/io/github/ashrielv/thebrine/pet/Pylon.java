@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine.pet;
 
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.compat.CreateMod;
 import io.github.ashrielv.thebrine.metal.Glint;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.netty.buffer.Unpooled;
@@ -50,7 +51,7 @@ public final class Pylon {
         }
     }
 
-    private static final String SOUL = "Soul", PLACER = "Placer", FUELED = "Fueled", LOOK = "Look";
+    private static final String SOUL = "Soul", PLACER = "Placer", OPEN = "KeepOpen", FUELED = "Fueled", LOOK = "Look";
     /** Ticks that the cage takes to come to rest. */
     public static final int SWING = 24;
     private static final int SIGHT = 7;
@@ -65,6 +66,9 @@ public final class Pylon {
     private UUID placer;
     @Nullable
     private PylonJob job;
+    /** Whether its cage stays open while the blaze has nothing to do, or null if nobody has decided that. */
+    @Nullable
+    private Boolean keptOpen;
     /** Whether it burns molten metal, or lava, right now. */
     private boolean fueled;
     // Only clients keep track of these. Whoever draws it without any ticks, such as Create on its contraptions, gets a cage at rest.
@@ -96,6 +100,21 @@ public final class Pylon {
 
     void setPlacer(UUID placer) {
         this.placer = placer;
+        this.setChanged();
+    }
+
+    /** Whether its cage stays open while the blaze is idle. Without Create they never do anything else, so it does unless somebody has shut it. */
+    public boolean isKeptOpen() {
+        return this.keptOpen != null ? this.keptOpen : !CreateMod.isLoaded();
+    }
+
+    void setKeptOpen(boolean open) {
+        this.keptOpen = open;
+        this.setChanged();
+    }
+
+    /** There is something new to save. */
+    public void setChanged() {
         this.entity.setChanged();
     }
 
@@ -168,10 +187,12 @@ public final class Pylon {
     public void save(CompoundTag tag) {
         if (this.soul != null) Soul.CODEC.encodeStart(NbtOps.INSTANCE, this.soul).ifSuccess(soul -> tag.put(SOUL, soul));
         if (this.placer != null) tag.putUUID(PLACER, this.placer);
+        if (this.keptOpen != null) tag.putBoolean(OPEN, this.keptOpen);
     }
 
     public void load(CompoundTag tag) {
         this.placer = tag.hasUUID(PLACER) ? tag.getUUID(PLACER) : null;
+        this.keptOpen = tag.contains(OPEN) ? tag.getBoolean(OPEN) : null;
         this.change(tag.contains(SOUL, Tag.TAG_COMPOUND) ? Soul.CODEC.parse(NbtOps.INSTANCE, tag.getCompound(SOUL)).result().orElse(null) : null);
     }
 
@@ -197,7 +218,7 @@ public final class Pylon {
 
     /** What is on the item does not have to be in the rest of it as well. */
     public static void forget(CompoundTag tag) {
-        for (String key : new String[]{SOUL, PLACER, FUELED, LOOK}) tag.remove(key);
+        for (String key : new String[]{SOUL, PLACER, OPEN, FUELED, LOOK}) tag.remove(key);
     }
 
     // Looks

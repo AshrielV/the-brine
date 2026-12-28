@@ -105,6 +105,13 @@ public record Bond(UUID owner, Order order, BlockPos post, int lava, Optional<Me
         return bond == null ? null : mob.level().getPlayerByUUID(bond.owner);
     }
 
+    /** Whose pet this is, no matter of what kind, or null if it is nobody's. */
+    @Nullable
+    public static UUID master(Entity entity) {
+        Bond bond = of(entity);
+        return bond != null ? bond.owner : entity instanceof OwnableEntity own ? own.getOwnerUUID() : null;
+    }
+
     /** What a pet shoots remembers whose it is, as the pet may be gone before it hits something. */
     public static void lend(Mob pet, Projectile shot) {
         Bond bond = of(pet);
@@ -131,6 +138,13 @@ public record Bond(UUID owner, Order order, BlockPos post, int lava, Optional<Me
     public static boolean protects(Entity pet, Entity other) {
         Bond bond = of(pet);
         return bond != null && (befriends(pet, other) || other instanceof Player player && !bond.canFight(pet, player));
+    }
+
+    /** Whether this one is on another team than the owner of the pet. Those without any team are on nobody's side. */
+    public static boolean opposes(Entity pet, Entity other) {
+        Bond bond = of(pet);
+        Team ours = bond == null ? null : bond.team(pet), theirs = other.getTeam();
+        return ours != null && theirs != null && !ours.isAlliedTo(theirs);
     }
 
     private boolean canFight(Entity pet, Player player) {

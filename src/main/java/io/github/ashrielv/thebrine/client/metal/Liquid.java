@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.ashrielv.thebrine.metal.CopperBlaze;
 import io.github.ashrielv.thebrine.metal.CopperFlicker;
 import io.github.ashrielv.thebrine.metal.CopperMob;
+import io.github.ashrielv.thebrine.metal.Cupbearers;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.Move;
 import net.minecraft.client.Minecraft;
@@ -21,11 +22,14 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
+import net.neoforged.neoforge.fluids.FluidStack;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -56,13 +60,23 @@ final class Liquid {
     /** @param glow how bright it is there in any case */
     static Look look(BlockAndTintGetter level, BlockPos pos, Fluid fluid, boolean flowing, int glow) {
         IClientFluidTypeExtensions looks = IClientFluidTypeExtensions.of(fluid);
+        return look(level, pos, fluid, flowing ? looks.getFlowingTexture() : looks.getStillTexture(), looks.getTintColor(fluid.defaultFluidState(), level, pos), flowing, glow);
+    }
+
+    /** Some have more to them than what kind of fluid they are, such as potions. */
+    private static Look look(BlockAndTintGetter level, BlockPos pos, FluidStack stack, int glow) {
+        if (stack.isComponentsPatchEmpty()) return look(level, pos, stack.getFluid(), false, glow);
+        IClientFluidTypeExtensions looks = IClientFluidTypeExtensions.of(stack.getFluid());
+        return look(level, pos, stack.getFluid(), looks.getStillTexture(stack), looks.getTintColor(stack), false, glow);
+    }
+
+    private static Look look(BlockAndTintGetter level, BlockPos pos, Fluid fluid, @Nullable ResourceLocation name, int tint, boolean flowing, int glow) {
         BlockState block = fluid.defaultFluidState().createLegacyBlock();
-        ResourceLocation name = flowing ? looks.getFlowingTexture() : looks.getStillTexture();
         TextureAtlasSprite sprite = name == null ? null : Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(name);
         boolean known = sprite != null && !sprite.contents().name().equals(MissingTextureAtlasSprite.getLocation());
         // Some fluids are drawn like ordinary blocks.
         if (!known) sprite = Minecraft.getInstance().getBlockRenderer().getBlockModelShaper().getParticleIcon(block);
-        int tint = looks.getTintColor(fluid.defaultFluidState(), level, pos), light = LevelRenderer.getLightColor(level, pos);
+        int light = LevelRenderer.getLightColor(level, pos);
         glow = Math.max(Math.max(LightTexture.block(light), glow), Math.max(block.getLightEmission(), fluid.getFluidType().getLightLevel()));
         return new Look(sprite, tint >>> 24 == 0 ? tint | 0xFF000000 : tint, LightTexture.pack(glow, LightTexture.sky(light)), known && flowing);
     }
@@ -106,6 +120,20 @@ final class Liquid {
         float gulp = blaze.moves().is(Move.DRINK) ? Ease.hit(blaze.moves().ticks(partialTick), CopperBlaze.DRUNK - 4, 8) : 0, wobble = Mth.sin(age * 0.31F) * 0.05F + Mth.sin(age * 2.1F) * 0.1F * power;
         box(look, new Vec3(0, CopperBlaze.HEART + Mth.sin(age * 0.11F) * 0.02F, 0), size * (1 + gulp * 0.4F), 1 + wobble,
                 new Quaternionf().rotationY(age * (0.07F + power * 0.25F)).rotateX(age * 0.043F).rotateZ(0.6F), poseStack, buffers);
+    }
+
+    /**
+     * What a rod of the one in a pylon carries. The origin is the corner of the block.
+     *
+     * @param size how much of its usual size it has right now, which is up to how much it is
+     * @param tall how much it is stretched
+     */
+    static void drop(FluidStack fluid, Vec3 at, float size, float tall, float spin, BlockPos pylon, PoseStack poseStack, MultiBufferSource buffers) {
+        Level level = Minecraft.getInstance().level;
+        BlockPos pos = pylon.offset(BlockPos.containing(at));
+        if (level == null || size <= 0.02F) return;
+        float full = Mth.lerp(Mth.sqrt(Math.min(fluid.getAmount() / (float) Cupbearers.BUCKET, 1)), 0.1F, 0.27F);
+        box(look(level, level.isLoaded(pos) ? pos : pylon, fluid, 7), at, full * size, tall, new Quaternionf().rotationY(spin).rotateX(spin * 0.15F).rotateZ(0.6F), poseStack, buffers);
     }
 
     /** @param tall how much it is stretched, and made thinner for that */

@@ -16,6 +16,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -79,7 +80,7 @@ public final class NickelArm extends Couriers {
         this.inputs = this.outputs = null;
         this.lastInput = this.lastOutput = -1;
         for (Errand errand : this.errands) errand.forget();
-        this.pylon.notifyUpdate();
+        this.pylon.setChanged();
     }
 
     void transform(StructureTransform transform) {
@@ -276,24 +277,41 @@ public final class NickelArm extends Couriers {
         this.spread();
     }
 
-    /** They come home and wait, with whatever they have. */
+    /** They come home and put down what they have on top of the pylon, unless there is something in the way. */
     @Override
-    public void pause(ServerLevel level) {
+    public boolean pause(ServerLevel level, boolean free) {
+        boolean busy = false;
         for (int i = 0; i < RODS; i++) {
+            Rod rod = this.rod(i);
             this.errands[i].forget();
-            this.rod(i).tick();
-            if (!this.rod(i).isGoingHome()) this.send(this.rod(i), HOME);
+            rod.tick();
+            if (!rod.isGoingHome()) this.send(rod, HOME);
+            if (free && rod.isHome() && !rod.load().isEmpty()) this.putDown(level, rod);
+            busy |= !rod.isHome();
         }
+        return busy;
     }
 
-    void dropNothing() {
+    private void putDown(ServerLevel level, Rod rod) {
+        Vec3 at = Vec3.atLowerCornerOf(this.pylon.getBlockPos()).add(0.5, 0.85, 0.5);
+        ItemEntity item = new ItemEntity(level, at.x, at.y, at.z, rod.load(), 0, 0, 0);
+        item.setDefaultPickUpDelay();
+        level.addFreshEntity(item);
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 0.125F, 0.4F + level.random.nextFloat() * 0.2F);
+        rod.setLoad(ItemStack.EMPTY);
+        this.pylon.setChanged();
+        this.spread();
+    }
+
+    @Override
+    public void forgetLoads() {
         for (int i = 0; i < RODS; i++) this.rod(i).setLoad(ItemStack.EMPTY);
     }
 
     @Override
     public void end(ServerLevel level) {
         for (int i = 0; i < RODS; i++) if (!this.rod(i).load().isEmpty()) Block.popResource(level, this.pylon.getBlockPos(), this.rod(i).load());
-        this.dropNothing();
+        this.forgetLoads();
         // So that the points forget about it.
         if (this.arm != null) this.arm.setRemoved();
         this.arm = null;

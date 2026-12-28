@@ -36,13 +36,13 @@ public final class CreateMod {
         return WorkingPylon.create(pos, state);
     }
 
-    /** Whether a click with this is about choosing where the nickel blaze in it should reach. */
+    /** Whether a click with this is about choosing where the nickel or copper blaze in it should reach. */
     public static boolean isChoosing(ItemStack stack, Level level, BlockPos pos) {
-        return LOADED && ArmPlacement.isArm(stack) && ArmPlacement.isInteractable(level, pos);
+        return LOADED && ArmPlacement.isChoosing(stack, level, pos);
     }
 
     /** On servers, after somebody has put this down. */
     public static void askForPoints(ItemStack stack, Player player, BlockPos pos) {
-        if (LOADED && ArmPlacement.isArm(stack)) ArmPlacement.ask(player, pos);
+        if (LOADED) ArmPlacement.ask(stack, player, pos);
     }
 }

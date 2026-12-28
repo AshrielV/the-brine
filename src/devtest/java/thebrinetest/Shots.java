@@ -360,7 +360,7 @@ public final class Shots {
     private void planWork(java.util.function.Predicate<String> has) {
         Runnable clean = () -> {
             this.wipe();
-            this.add(null, 4, "fill -16 63 -16 16 70 16 air", "fill -16 62 -16 16 62 16 smooth_stone", "effect clear @s", "clear @s", "time set 5000", "gamemode spectator");
+            this.add(null, 4, "fill -16 63 -16 16 70 16 air", "fill -16 62 -16 16 62 16 smooth_stone", "setblock 0 62 0 redstone_block", "effect clear @s", "clear @s", "time set 5000", "gamemode spectator");
         };
         java.util.function.BiFunction<String, Integer, String> pylon = (metal, fuel) -> "the_brine:blaze_pylon[occupied=true,open=false]{Soul:{id:\"%s\"},Tank:{Fluid:{id:\"%s\",amount:%d}}}"
                 .formatted(metal.isEmpty() ? "minecraft:blaze" : "the_brine:" + metal + "_blaze", metal.isEmpty() ? "minecraft:lava" : "embers:molten_" + metal, Math.max(fuel, 1)).replace(fuel == 0 ? ",Tank:{Fluid:{id:\"" + (metal.isEmpty() ? "minecraft:lava" : "embers:molten_" + metal) + "\",amount:1}}" : "none", "");
@@ -369,10 +369,10 @@ public final class Shots {
         };
         if (has.test("work_row")) {
             clean.run();
-            List<String> who = List.of("nickel", "platinum", "lead", "copper", ""), blocks = new ArrayList<>(List.of("tp @s 0.5 63.6 -3.6 0 12"));
+            List<String> who = List.of("nickel", "platinum", "lead", "copper", ""), blocks = new ArrayList<>(List.of("tp @s 0.5 63.6 -3.6 0 12", "fill -4 62 0 4 62 0 redstone_block"));
             for (int i = 0; i < 5; i++) blocks.add("setblock %d 63 0 ".formatted(4 - i * 2) + pylon.apply(who.get(i), 0));
             this.add("work_row_shut", 40, blocks.toArray(String[]::new));
-            for (int i = 0; i < 5; i++) blocks.set(i + 1, "setblock %d 63 0 ".formatted(4 - i * 2) + pylon.apply(who.get(i), 1000));
+            for (int i = 0; i < 5; i++) blocks.set(i + 2, "setblock %d 63 0 ".formatted(4 - i * 2) + pylon.apply(who.get(i), 1000));
             blocks.add(1, "fill -6 63 0 6 63 0 air");
             this.add("work_row_fueled", 50, blocks.toArray(String[]::new));
             this.add("work_row_near", 5, "tp @s 3 62.9 -2 0 12");
@@ -418,11 +418,60 @@ public final class Shots {
             for (int x : new int[]{-3, -1, 2, 9, 16}) blocks.add("setblock %d 63 2 create:depot".formatted(x));
             this.add(null, 40, blocks.toArray(String[]::new));
             this.add("work_notes_choice", 8, level -> MC.execute(() -> Work.choose(new int[]{-3, -1, 2, 9, 16}, 2)));
-            this.add(null, 5, level -> MC.execute(() -> MC.options.keyShift.setDown(true)));
             this.add("work_notes_placed", 12, level -> MC.execute(() -> Work.click(new net.minecraft.core.BlockPos(0, 62, 0))));
-            this.add(null, 5, level -> MC.execute(() -> MC.options.keyShift.setDown(false)));
             this.add(null, 5, "clear @s");
             this.add("work_notes_wrench", 20, "item replace entity @s weapon.mainhand with create:wrench", "tp @s 0.5 63 -2.4 0 30");
+        }
+        if (has.test("work_spark") || has.test("work_tethers")) {
+            String friend = "summon villager %s 63 %s {NoAI:1b,Silent:1b,Rotation:[%sf,0f],Health:%sf}";
+            for (String scene : List.of("work_spark", "work_tethers")) {
+                if (!has.test(scene)) continue;
+                clean.run();
+                boolean strong = scene.equals("work_tethers");
+                this.add(null, 20, "tp @s -3.4 64.6 -4.6 -28 14", "setblock 0 62 0 stone", "setblock 0 63 0 " + pylon.apply("gold", strong ? 1000 : 0), friend.formatted("5.5", "1.5", "90", "9"), friend.formatted("-3.5", "4.5", "215", "12"), friend.formatted("4.5", "-3.5", "50", "15"));
+                // It only knows friends if it has an owner.
+                this.series(scene, strong ? 60 : 110, 1, level -> {
+                    var pos = new net.minecraft.core.BlockPos(0, 63, 0);
+                    level.getBlockState(pos).getBlock().setPlacedBy(level, pos, level.getBlockState(pos), level.players().get(0), net.minecraft.world.item.ItemStack.EMPTY);
+                }, "setblock 0 62 0 redstone_block");
+                if (!strong) continue;
+                this.series(scene + "_near", 30, 1, nothing, "tp @s -1.5 64 -2 -28 6");
+                this.series(scene + "_end", 40, 1, nothing, "setblock 0 62 0 stone");
+            }
+        }
+        if (has.test("work_copper")) {
+            clean.run();
+            this.add(null, 30, "tp @s 0.5 65.4 -6.2 0 24", "setblock 0 63 0 " + pylon.apply("copper", 1000), "setblock 5 63 1 create:fluid_tank", "setblock 4 63 4 create:fluid_tank", "setblock 5 63 -2 embers:fluid_vessel", "setblock -4 63 -2 create:spout", "setblock -5 63 1 create:spout", "setblock -3 63 4 create:fluid_tank");
+            this.series("work_copper", 120, 1, level -> Work.pour(level, new int[][]{{5, 1}, {4, 4}, {5, -2}}, new int[][]{{-4, -2}, {-5, 1}, {-3, 4}}, "minecraft:water", "minecraft:lava", "embers:molten_copper"));
+            this.series("work_copper_stop", 60, 1, nothing, "setblock 0 62 0 stone");
+        }
+        for (String[] close : new String[][]{{"work_scoop", "tp @s 1.2 64.6 -1.6 -46 6"}, {"work_pour", "tp @s -0.2 64.6 -1.6 46 6"}, {"work_side", "tp @s 1.2 64.2 -2 -40 14"}}) {
+            if (!has.test(close[0])) continue;
+            clean.run();
+            boolean side = close[0].equals("work_side");
+            this.add(null, 30, close[1], "setblock 0 63 0 " + pylon.apply("copper", 1), "setblock 3 63 1 create:fluid_tank", "setblock -3 63 1 create:spout", side ? "setblock 3 64 1 stone" : "setblock 8 63 8 stone", side ? "setblock -3 64 1 stone" : "setblock 8 63 8 stone");
+            this.series(close[0], 110, 1, level -> Work.pour(level, new int[][]{{3, 1}}, new int[][]{{-3, 1}}, "embers:molten_copper"));
+        }
+        if (has.test("work_perch")) {
+            clean.run();
+            this.add(null, 30, "tp @s -2.6 64.6 -3.4 -30 8", "setblock 0 63 0 " + pylon.apply("copper", 1), "setblock 3 63 1 lava_cauldron", "setblock -3 63 1 create:spout");
+            this.add(null, 80, level -> Work.pour(level, new int[][]{{3, 1}}, new int[][]{{-3, 1}}, ""));
+            this.series("work_perch", 40, 2, nothing);
+        }
+        if (has.test("work_pipes")) {
+            clean.run();
+            List<String> blocks = new ArrayList<>(List.of("gamemode creative", "tp @s 0.5 63 -3 0 24", "item replace entity @s weapon.mainhand with the_brine:blaze_pylon[the_brine:soul={id:\"the_brine:copper_blaze\"}]"));
+            for (int x : new int[]{-3, -1, 1, 3, -20, 40}) blocks.add("setblock %d 63 2 create:fluid_tank".formatted(x));
+            this.add(null, 40, blocks.toArray(String[]::new));
+            this.add("work_pipes_one", 8, level -> MC.execute(() -> Work.click(-3, -1)));
+            this.add("work_pipes_two", 8, level -> MC.execute(() -> Work.click(3, 3, 1, -20, 40)));
+            this.add("work_pipes_shared", 8, level -> MC.execute(() -> Work.click(-1)));
+            this.add("work_pipes_placed", 12, level -> MC.execute(() -> Work.click(new net.minecraft.core.BlockPos(0, 62, 0))));
+            this.add(null, 5, "clear @s");
+            this.add("work_pipes_wrench", 20, "item replace entity @s weapon.mainhand with create:wrench", "tp @s 0.5 63 -2.4 0 30");
+            this.add(null, 5, "clear @s", "setblock 0 63 0 air", "setblock 0 63 0 " + pylon.apply("gold", 0), "tp @s 0.5 63 -1.6 0 43");
+            this.add("work_pipes_gold", 24, level -> MC.execute(() -> Work.hold(true)));
+            this.add(null, 10, level -> MC.execute(() -> Work.hold(false)));
         }
         if (has.test("work_jade")) {
             clean.run();
@@ -453,6 +502,26 @@ public final class Shots {
         static void click(net.minecraft.core.BlockPos pos) {
             var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos).add(0, 0.4, 0), net.minecraft.core.Direction.UP, pos, false);
             DevTest.LOG.info("CLICKED {}: {}", pos, MC.gameMode.useItemOn(MC.player, net.minecraft.world.InteractionHand.MAIN_HAND, hit));
+        }
+
+        /** The first ones are inputs and are full of these fluids, and all of them go to all the others. */
+        static void pour(ServerLevel level, int[][] in, int[][] out, String... fluids) {
+            var pipes = new io.github.ashrielv.thebrine.metal.Pipework();
+            for (int i = 0; i < in.length; i++) {
+                var pos = new net.minecraft.core.BlockPos(in[i][0], 63, in[i][1]);
+                if (!fluids[i].isEmpty()) level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, pos, net.minecraft.core.Direction.NORTH)
+                        .fill(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.core.registries.BuiltInRegistries.FLUID.get(net.minecraft.resources.ResourceLocation.parse(fluids[i])), 8000), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+                if (i > 0) pipes.click(pos);
+                pipes.click(pos);
+                pipes.click(new net.minecraft.core.BlockPos(out[i][0], 63, out[i][1]));
+            }
+            if (fluids[0].isEmpty()) level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, new net.minecraft.core.BlockPos(out[0][0], 63, out[0][1]), net.minecraft.core.Direction.NORTH)
+                    .fill(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.LAVA, 500), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+            io.github.ashrielv.thebrine.compat.create.ArmPlacement.assign(level, new net.minecraft.core.BlockPos(0, 63, 0), pipes);
+        }
+
+        static void click(int... places) {
+            for (int x : places) click(new net.minecraft.core.BlockPos(x, 63, 2));
         }
 
         /** The first two are inputs, the others outputs. */
@@ -2214,7 +2283,7 @@ String shown = "summon item_display %s 64.6 0.5 {item:{id:\"the_brine:%s\",count
         }
         Scene scene = this.scenes.get(this.next++);
         MC.options.setCameraType(scene.name != null && scene.name.startsWith("third_person") ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
-        MC.options.hideGui = scene.name == null || java.util.stream.Stream.of("work_panel", "work_notes", "work_jade").noneMatch(scene.name::startsWith) && !scene.name.startsWith("zinc_first") && !scene.name.startsWith("blood_sword") && !scene.name.startsWith("pylon_hand") && !scene.name.startsWith("pet_items") && !scene.name.startsWith("mithril_victim") && !Set.of("egg", "flicker_egg", "eggs_flicker", "eggs_blaze", "bubbled_all", "inside").contains(scene.name);
+        MC.options.hideGui = scene.name == null || java.util.stream.Stream.of("work_panel", "work_notes", "work_pipes", "work_jade").noneMatch(scene.name::startsWith) && !scene.name.startsWith("zinc_first") && !scene.name.startsWith("blood_sword") && !scene.name.startsWith("pylon_hand") && !scene.name.startsWith("pet_items") && !scene.name.startsWith("mithril_victim") && !Set.of("egg", "flicker_egg", "eggs_flicker", "eggs_blaze", "bubbled_all", "inside").contains(scene.name);
         // Nobody wants to read what the commands have to say.
         if (scene.name != null && scene.name.startsWith("work_")) MC.gui.getChat().clearMessages(false);
         for (String command : scene.commands) MC.player.connection.sendCommand(command);

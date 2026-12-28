@@ -10,6 +10,8 @@ import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollVa
 import com.simibubi.create.foundation.utility.CreateLang;
 import io.github.ashrielv.thebrine.Config;
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.metal.Cupbearers;
+import io.github.ashrielv.thebrine.metal.GoldTender;
 import io.github.ashrielv.thebrine.metal.LeadTurret;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.PlatinumTurret;
@@ -39,7 +41,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-/** A pylon whose blaze works, and gets more done if there is molten metal of its kind, or lava, coming in from below. */
+/** A pylon whose blaze works while there is a redstone signal, and gets more done if there is molten metal of its kind, or lava, coming in from below. */
 public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, TransformableBlockEntity, Clearable {
     private static final String TANK = "Tank", BURNING = "Burning", JOB = "Job";
     private static final int CAPACITY = 1000;
@@ -102,6 +104,8 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
             case NICKEL -> new NickelArm(this);
             case PLATINUM -> new PlatinumTurret(this.pylon);
             case LEAD -> new LeadTurret(this.pylon);
+            case GOLD -> new GoldTender(this.pylon);
+            case COPPER -> new Cupbearers(this.pylon);
             default -> null;
         };
         this.pylon.setJob(job);
@@ -109,8 +113,9 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         this.burning = 0;
         this.removeBehaviour(ScrollValueBehaviour.TYPE);
         ScrollValueBehaviour panel = null;
-        if (job instanceof NickelArm) panel = new ScrollOptionBehaviour<>(SelectionMode.class, CreateLang.translateDirect("logistics.when_multiple_outputs_available"), this, new Plaque());
+        if (job instanceof NickelArm || job instanceof Cupbearers) panel = new ScrollOptionBehaviour<>(SelectionMode.class, CreateLang.translateDirect("logistics.when_multiple_outputs_available"), this, new Plaque());
         if (job instanceof Turret) panel = new ScrollOptionBehaviour<>(TargetMode.class, Component.translatable("the_brine.pylon.targets"), this, new Plaque());
+        if (job instanceof GoldTender) panel = new ScrollOptionBehaviour<>(AidMode.class, Component.translatable("the_brine.pylon.helps"), this, new Plaque());
         if (panel != null) this.attachBehaviourLate(panel);
     }
 
@@ -138,16 +143,16 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
     private void work(ServerLevel level) {
         if (this.pylon.soul() == null) return;
         PylonJob job = this.pylon.job();
-        boolean free = level.getBlockState(this.worldPosition.above()).isAir(), fueled = free && this.burn(), busy = false;
+        // It needs some room to work, and a redstone signal. While it is idle it burns nothing.
+        boolean free = level.getBlockState(this.worldPosition.above()).isAir(), active = free && level.hasNeighborSignal(this.worldPosition), fueled = active && this.burn(), busy = active;
         if (job instanceof Turret turret) turret.setEveryone(this.setting(TargetMode.class) == TargetMode.ALL);
-        if (job != null) {
-            if (free) busy = job.work(level, fueled);
-            else job.pause(level);
-        }
+        if (job instanceof GoldTender tender) tender.setEveryone(this.setting(AidMode.class) == AidMode.EVERYONE);
+        if (job instanceof Cupbearers bearers) bearers.setMode(Cupbearers.Mode.values()[this.setting(SelectionMode.class).ordinal()]);
+        if (job != null) busy = active ? job.work(level, fueled) : job.pause(level, free) && free;
         if (fueled && !this.pylon.isFueled()) level.playSound(null, this.worldPosition, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.7F, 0.7F);
         this.pylon.announce(fueled);
         this.idle = fueled || busy ? 0 : this.idle + 1;
-        boolean open = free && this.idle < LINGER && (fueled || busy || this.getBlockState().getValue(BlazePylon.OPEN)) || level.hasNeighborSignal(this.worldPosition);
+        boolean open = this.pylon.isKeptOpen() || free && this.idle < LINGER && (fueled || busy || this.getBlockState().getValue(BlazePylon.OPEN));
         BlockState state = this.getBlockState();
         if (state.getValue(BlazePylon.OPEN) != open) BlazePylon.move(level, this.worldPosition, state, state.setValue(BlazePylon.OPEN, open));
     }
@@ -173,13 +178,14 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
     /** Whoever moves it, such as Sable, has a copy of everything already, and there should not be two of what the rods carry. */
     @Override
     public void clearContent() {
-        if (this.pylon.job() instanceof NickelArm arm) arm.dropNothing();
+        if (this.pylon.job() != null) this.pylon.job().forgetLoads();
     }
 
     /** Create turns and moves it, and with it all the places that it reaches for. */
     @Override
     public void transform(BlockEntity entity, StructureTransform transform) {
         if (this.pylon.job() instanceof NickelArm arm) arm.transform(transform);
+        else if (this.pylon.job() != null) this.pylon.job().turn(transform::applyWithoutOffset);
     }
 
     // Saving

@@ -61,7 +61,7 @@ public final class CreateTests {
     private CreateTests() {
     }
 
-    /** Only its own metal goes in, only from below, and never out again. A sip every five seconds keeps it going, and the cage opens for as long. */
+    /** Only its own metal goes in, only from below, and never out again. A sip every five seconds keeps it going, and the cage opens for as long. Without a redstone signal it burns nothing. */
     @GameTest(template = "pad", timeoutTicks = 700)
     public static void tank(GameTestHelper helper) {
         Inside.tank(helper);
@@ -121,6 +121,18 @@ public final class CreateTests {
         Inside.nickelClicks(helper);
     }
 
+    /** Without a redstone signal its rods come home, and what they had lies on top of the pylon. With one they go on. */
+    @GameTest(template = "pad", timeoutTicks = 700)
+    public static void nickelStops(GameTestHelper helper) {
+        Inside.nickelStops(helper);
+    }
+
+    /** Sparks without fuel, and up to three tethers with it. Never for monsters, and not for those who fight with its owner. */
+    @GameTest(template = "pad", timeoutTicks = 1500)
+    public static void gold(GameTestHelper helper) {
+        Inside.gold(helper);
+    }
+
     /** Pylons on a sub-level hit those in the world, and one in the world hits somebody on a sub-level. */
     @GameTest(template = "pad", timeoutTicks = 1500)
     public static void subLevels(GameTestHelper helper) {
@@ -128,52 +140,58 @@ public final class CreateTests {
     }
 
     /** The game goes through all classes with tests in them, also without Create, so nothing above may mention it. */
-    private static final class Inside {
-        private static Sea sea(GameTestHelper helper, int index, int size) {
+    static final class Inside {
+        static Sea sea(GameTestHelper helper, int index, int size) {
             Sea sea = new Sea(helper, index);
             sea.yard(size, 60, 60, 0, 0);
             return sea;
         }
 
         /** The block on the floor there. */
-        private static BlockPos at(Sea sea, int x, int z) {
+        static BlockPos at(Sea sea, int x, int z) {
             return BlockPos.containing(sea.origin.add(x, YARD, z));
         }
 
-        private static BlockPos pylon(Sea sea, ServerPlayer player, Blaze blaze, int x, int z) {
+        static BlockPos pylon(Sea sea, ServerPlayer player, Blaze blaze, int x, int z) {
             ItemStack full = MetalTests.use(player, blaze, Content.BLAZE_PYLON_ITEM.get());
             sea.helper.assertTrue(full.has(Content.SOUL.get()), blaze + " did not go in");
             BlockPos pos = at(sea, x, z);
+            signal(sea, pos, true);
             PylonTests.place(player, full, pos.below());
             sea.helper.assertTrue(working(sea, pos).pylon().soul() != null, "not placed");
             return pos;
         }
 
-        private static BlockPos pylon(Sea sea, ServerPlayer player, Metal metal, int x, int z) {
+        static BlockPos pylon(Sea sea, ServerPlayer player, Metal metal, int x, int z) {
             return pylon(sea, player, PylonTests.give(player, MetalTests.blaze(sea, metal, x, z)), x, z);
         }
 
-        private static WorkingPylon working(Sea sea, BlockPos pos) {
+        /** From below, so that there is room around it. */
+        static void signal(Sea sea, BlockPos pos, boolean on) {
+            sea.level.setBlockAndUpdate(pos.below(), (on ? Blocks.REDSTONE_BLOCK : Blocks.STONE).defaultBlockState());
+        }
+
+        static WorkingPylon working(Sea sea, BlockPos pos) {
             return (WorkingPylon) sea.level.getBlockEntity(pos);
         }
 
-        private static Fluid molten(String metal) {
+        static Fluid molten(String metal) {
             return BuiltInRegistries.FLUID.getOrCreateTag(TagKey.create(Registries.FLUID, ResourceLocation.fromNamespaceAndPath("c", "molten_" + metal))).stream().map(net.minecraft.core.Holder::value).filter(fluid -> fluid.isSource(fluid.defaultFluidState())).findFirst().orElseThrow();
         }
 
-        private static int fill(Sea sea, BlockPos pos, Fluid fluid, int amount) {
+        static int fill(Sea sea, BlockPos pos, Fluid fluid, int amount) {
             return sea.level.getCapability(Capabilities.FluidHandler.BLOCK, pos, Direction.DOWN).fill(new FluidStack(fluid, amount), IFluidHandler.FluidAction.EXECUTE);
         }
 
-        private static void set(Sea sea, BlockPos pos, Enum<?> option) {
+        static void set(Sea sea, BlockPos pos, Enum<?> option) {
             ((SmartBlockEntity) sea.level.getBlockEntity(pos)).getBehaviour(ScrollValueBehaviour.TYPE).setValue(option.ordinal());
         }
 
-        private static boolean isOpen(Sea sea, BlockPos pos) {
+        static boolean isOpen(Sea sea, BlockPos pos) {
             return sea.level.getBlockState(pos).getValue(BlazePylon.OPEN);
         }
 
-        private static void command(Sea sea, String command) {
+        static void command(Sea sea, String command) {
             CommandSourceStack source = sea.level.getServer().createCommandSourceStack().withLevel(sea.level).withPosition(sea.origin.add(0, YARD, 0)).withSuppressedOutput();
             sea.level.getServer().getCommands().performPrefixedCommand(source, command);
         }
@@ -210,7 +228,9 @@ public final class CreateTests {
                     helper.assertTrue(!isOpen(sea, gold) && working(sea, gold).fuel().isEmpty(), "still open");
                     helper.assertTrue(working(sea, roofed).fuel().getAmount() == 12 && !isOpen(sea, roofed), "used up under a roof");
                     helper.assertTrue(working(sea, plain).fuel().getAmount() == 1000 - 15, "lava left " + working(sea, plain).fuel().getAmount());
-                    sea.level.setBlockAndUpdate(gold.north(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+                    signal(sea, gold, false);
+                    helper.assertTrue(fill(sea, gold, molten("gold"), 50) == 50, "does not take any more");
+                    PylonTests.click(player, gold, ItemStack.EMPTY);
                     sea.level.removeBlock(roofed.above(), false);
                     // Saved and loaded again.
                     CompoundTag tag = working(sea, plain).saveWithFullMetadata(sea.level.registryAccess());
@@ -218,9 +238,10 @@ public final class CreateTests {
                     helper.assertTrue(working(sea, plain).fuel().getAmount() == 985, "forgot its lava");
                 }
                 if (tick == 320) {
-                    helper.assertTrue(isOpen(sea, gold), "redstone does not open it");
+                    helper.assertTrue(isOpen(sea, gold) && working(sea, gold).pylon().isKeptOpen(), "an empty hand does not keep it open");
+                    helper.assertTrue(working(sea, gold).pylon().soul() != null, "an empty hand lets it out");
+                    PylonTests.click(player, gold, ItemStack.EMPTY);
                     helper.assertTrue(working(sea, roofed).pylon().isFueled(), "does not go on without a roof");
-                    sea.level.removeBlock(gold.north(), false);
                     // The wrench of Create takes it along.
                     player.setShiftKeyDown(true);
                     PylonTests.click(player, plain, new ItemStack(AllItems.WRENCH.get()));
@@ -228,7 +249,7 @@ public final class CreateTests {
                     helper.assertTrue(sea.level.getBlockState(plain).isAir() && player.getInventory().items.stream().filter(stack -> stack.has(Content.SOUL.get())).count() == 1, "the wrench does nothing");
                 }
                 if (tick < 350) return false;
-                helper.assertTrue(!isOpen(sea, gold), "wrong at the end");
+                helper.assertTrue(!isOpen(sea, gold) && working(sea, gold).fuel().getAmount() == 50 && !working(sea, gold).pylon().isFueled(), "burns without a signal, or is still open");
                 return true;
             });
         }
@@ -243,6 +264,7 @@ public final class CreateTests {
             command(sea, "setblock %d %d %d create:cogwheel[axis=y]".formatted(pump.getX() + 1, pump.getY(), pump.getZ()));
             command(sea, "setblock %d %d %d create:creative_motor[facing=up]".formatted(tank.getX() + 1, tank.getY(), tank.getZ()));
             PylonTests.place(player, full, pump);
+            sea.level.setBlockAndUpdate(pylon.west(), Blocks.REDSTONE_BLOCK.defaultBlockState());
             sea.run(300, tick -> {
                 int fuel = working(sea, pylon).fuel().getAmount();
                 if (fuel < 300) return false;
@@ -294,6 +316,7 @@ public final class CreateTests {
             Blaze theirs = PylonTests.give(stranger, MetalTests.blaze(sea, Metal.PLATINUM, 0, 0));
             ItemStack platinum = MetalTests.use(stranger, theirs, Content.BLAZE_PYLON_ITEM.get());
             BlockPos head = at(sea, 0, 0), whirl = pylon(sea, placer, Metal.LEAD, 10, -4);
+            signal(sea, head, true);
             PylonTests.place(placer, platinum, head.below());
             var wolf = sea.still(EntityType.WOLF, 0, YARD, 5);
             wolf.tame(placer);
@@ -559,8 +582,103 @@ public final class CreateTests {
             ItemStack nickel = MetalTests.use(player, PylonTests.give(player, MetalTests.blaze(sea, Metal.NICKEL, 0, 4)), Content.BLAZE_PYLON_ITEM.get()), lead = MetalTests.use(player, PylonTests.give(player, MetalTests.blaze(sea, Metal.LEAD, 0, 4)), Content.BLAZE_PYLON_ITEM.get());
             PylonTests.place(player, nickel, depot);
             helper.assertTrue(sea.level.getBlockState(depot.above()).isAir() && count(sea, depot, Items.APPLE) == 5 && nickel.getCount() == 1, "placed it, or took the apples: " + sea.level.getBlockState(depot.above()));
-            helper.assertTrue(ArmPlacement.isArm(nickel) && !ArmPlacement.isArm(lead) && !ArmPlacement.isArm(new ItemStack(Content.BLAZE_PYLON_ITEM.get())), "takes the wrong ones for arms");
+            helper.assertTrue(ArmPlacement.isChoosing(nickel, sea.level, depot) && !ArmPlacement.isChoosing(lead, sea.level, depot) && !ArmPlacement.isChoosing(new ItemStack(Content.BLAZE_PYLON_ITEM.get()), sea.level, depot), "takes the wrong ones for arms");
             sea.run(20, tick -> tick > 3);
+        }
+
+        static void nickelStops(GameTestHelper helper) {
+            Sea sea = sea(helper, 11, 20);
+            ServerPlayer player = sea.player(2, YARD, -8);
+            BlockPos pos = pylon(sea, player, Metal.NICKEL, 0, 0), in = at(sea, 3, 0), out = at(sea, -3, 0);
+            depot(sea, in, new ItemStack(Items.APPLE, 64));
+            sea.level.setBlockAndUpdate(out, BuiltInRegistries.BLOCK.get(ResourceLocation.parse("create:basin")).defaultBlockState());
+            ArmPlacement.assign(sea.level, pos, List.of(point(sea, in, true), point(sea, out, false)));
+            int[] stage = {0, 0};
+            sea.run(600, tick -> {
+                List<ItemEntity> lying = sea.level.getEntitiesOfClass(ItemEntity.class, around(sea), item -> item.getItem().is(Items.APPLE));
+                int there = lying.stream().mapToInt(item -> item.getItem().getCount()).sum(), all = there + carried(sea, pos) + count(sea, in, Items.APPLE) + count(sea, out, Items.APPLE);
+                helper.assertTrue(all == 64, "there are " + all + " apples now");
+                if (stage[0] == 0) {
+                    if (carried(sea, pos) == 0) return false;
+                    stage[1] = carried(sea, pos);
+                    signal(sea, pos, false);
+                    stage[0] = tick;
+                }
+                if (there == 0) {
+                    helper.assertTrue(tick < stage[0] + 60, "still has them");
+                    return false;
+                }
+                if (tick < stage[0] + 80) return false;
+                DevTest.LOG.info("CREATE nickel stops: {} of {} on the pylon at {}", there, stage[1], lying.stream().map(item -> item.position().subtract(Vec3.atLowerCornerOf(pos))).toList());
+                helper.assertTrue(there == stage[1] && carried(sea, pos) == 0 && !isOpen(sea, pos), "not all of it, or still open");
+                for (ItemEntity item : lying) helper.assertTrue(item.blockPosition().equals(pos) && item.getY() > pos.getY() + 0.7, "not on top of it: " + item.position());
+                return true;
+            });
+        }
+
+        // Gold
+
+        static void gold(GameTestHelper helper) {
+            Sea sea = sea(helper, 12, 24);
+            ServerPlayer owner = sea.player(3, YARD, 0), stranger = sea.player(-3, YARD, 0);
+            BlockPos pos = pylon(sea, owner, Metal.GOLD, 0, 0);
+            signal(sea, pos, false);
+            var wolf = sea.still(EntityType.WOLF, 0, YARD, 4);
+            wolf.tame(owner);
+            Mob husk = sea.still(EntityType.HUSK, 0, YARD, -4), cow = sea.still(EntityType.COW, 4, YARD, 4), golem = sea.still(EntityType.IRON_GOLEM, -4, YARD, 4);
+            List<LivingEntity> hurt = List.of(owner, stranger, wolf, husk, cow, golem);
+            var regeneration = net.minecraft.world.effect.MobEffects.REGENERATION;
+            java.util.function.Supplier<String> state = () -> String.join(" ", hurt.stream().map(one -> one.getType().toShortString() + one.getActiveEffects().stream().map(effect -> effect.getEffect().getRegisteredName().substring(10) + effect.getDuration()).toList()).toList());
+            java.util.function.Function<LivingEntity, Boolean> tied = one -> ((io.github.ashrielv.thebrine.metal.GoldTender) working(sea, pos).pylon().job()).isTied(one);
+            java.util.Set<LivingEntity> blessed = new java.util.HashSet<>();
+            int[] stage = {0};
+            sea.run(1400, tick -> {
+                for (LivingEntity one : hurt) if (stage[0] == 0) one.setHealth(one.getMaxHealth() * (blessed.contains(one) ? 1 : 0.5F));
+                for (LivingEntity one : List.of(husk, cow)) helper.assertTrue(one.getActiveEffects().isEmpty() && !tied.apply(one), "helps " + one);
+                if (tick < 100) {
+                    helper.assertTrue(hurt.stream().allMatch(one -> one.getActiveEffects().isEmpty()) && !isOpen(sea, pos), "works without a signal: " + state.get());
+                    return false;
+                }
+                if (tick == 100) signal(sea, pos, true);
+                if (stage[0] == 0) {
+                    for (LivingEntity one : hurt) if (one.hasEffect(regeneration)) blessed.add(one);
+                    helper.assertTrue(hurt.stream().noneMatch(tied::apply), "a tether without fuel");
+                    if (blessed.size() < 4) return false;
+                    DevTest.LOG.info("CREATE gold: sparks for all by tick {}", tick);
+                    for (LivingEntity one : hurt) {
+                        one.removeAllEffects();
+                        one.setHealth(one.getMaxHealth());
+                    }
+                    fill(sea, pos, molten("gold"), 1000);
+                    stage[0] = tick;
+                    return false;
+                }
+                int since = tick - stage[0];
+                if (since == 60) {
+                    DevTest.LOG.info("CREATE gold: tethers {}", state.get());
+                    helper.assertTrue(tied.apply(owner) && tied.apply(stranger) && tied.apply(wolf) && !tied.apply(golem), "the wrong three");
+                    for (LivingEntity one : List.of(owner, stranger, wolf)) for (var effect : List.of(regeneration, net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE, net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE)) helper.assertTrue(one.hasEffect(effect), "no " + effect + " for " + one);
+                    set(sea, pos, io.github.ashrielv.thebrine.compat.create.AidMode.OWN);
+                }
+                if (since == 90) {
+                    helper.assertTrue(tied.apply(owner) && tied.apply(wolf) && !tied.apply(stranger) && !tied.apply(golem), "not only its owner and their pet");
+                    set(sea, pos, io.github.ashrielv.thebrine.compat.create.AidMode.EVERYONE);
+                    // Further away than it reaches.
+                    sea.put(owner, 18, YARD, 0);
+                }
+                if (since == 120) {
+                    helper.assertTrue(!tied.apply(owner) && tied.apply(stranger) && tied.apply(wolf) && tied.apply(golem), "tied to somebody too far away, or not to the next one");
+                    sea.put(stranger, -1, YARD, 4);
+                }
+                if (since == 125) sea.hit(stranger, wolf);
+                if (since == 150) {
+                    helper.assertTrue(!tied.apply(stranger) && tied.apply(wolf), "helps an enemy of its owner");
+                    signal(sea, pos, false);
+                }
+                if (since < 180) return false;
+                helper.assertTrue(hurt.stream().noneMatch(tied::apply) && !isOpen(sea, pos), "goes on without a signal");
+                return true;
+            });
         }
 
         // Sub-levels
@@ -588,7 +706,7 @@ public final class CreateTests {
             BlockPos[] start = {at(sea, -20, 0), at(sea, 0, 0)};
             Metal[] metals = {Metal.PLATINUM, Metal.LEAD};
             for (int i = 0; i < 2; i++) {
-                sea.level.setBlockAndUpdate(start[i], Blocks.STONE.defaultBlockState());
+                sea.level.setBlockAndUpdate(start[i], Blocks.REDSTONE_BLOCK.defaultBlockState());
                 PylonTests.place(player, MetalTests.use(player, PylonTests.give(player, MetalTests.blaze(sea, metals[i], 0, 18)), Content.BLAZE_PYLON_ITEM.get()), start[i]);
             }
             BlockPos fixed = pylon(sea, player, Metal.PLATINUM, 20, 0), raft = at(sea, 20, -8);

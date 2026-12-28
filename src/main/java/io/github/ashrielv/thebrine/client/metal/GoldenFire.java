@@ -2,6 +2,7 @@ package io.github.ashrielv.thebrine.client.metal;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ashrielv.thebrine.metal.GoldBlaze;
+import io.github.ashrielv.thebrine.metal.GoldTender;
 import io.github.ashrielv.thebrine.metal.Metal;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
@@ -14,7 +15,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.function.Function;
 
-/** The tether and the arms of the gold blaze: waves of small golden flames that run along a line. */
+/** The tethers and the arms of the gold blaze: waves of small golden flames that run along a line. */
 final class GoldenFire {
     private static final float PER_BLOCK = 9;
 
@@ -30,30 +31,52 @@ final class GoldenFire {
         List<Lick> licks = new ArrayList<>();
         float tied = Ease.smooth(gold.tether(partialTick));
         if (tied > 0 && other != null) {
-            Vec3 from = new Vec3(0, 0.42, 0), to = Extras.towards(gold, other, partialTick), way = to.subtract(from);
-            Vec3 side = way.cross(new Vec3(0, 1, 0)), across = side.lengthSqr() < 0.001 ? new Vec3(1, 0, 0) : side.normalize(), over = across.cross(way.normalize());
-            float length = (float) way.length();
-            // Two waves in opposite phase whose plane slowly turns, the second one only a shimmer.
-            for (int strand = 0; strand < 2; strand++) {
-                float phase = strand * Mth.PI, plane = age * 0.045F;
-                Vec3 swing = across.scale(Mth.cos(plane)).add(over.scale(Mth.sin(plane)));
-                stream(licks, share -> from.add(way.scale(share)).add(swing.scale(Mth.sin(share * length * 2.1F - age * 0.32F + phase) * 0.34 * Mth.sin(share * Mth.PI))),
-                        length, tied, age, strand == 0 ? 1 : 0.45F);
-            }
-            // Beads of light run down to the friend.
-            for (int i = 0; i < 3; i++) {
-                float share = (age * 0.035F + i / 3F) % 1;
-                if (share > tied) continue;
-                Vec3 swing = across.scale(Mth.cos(age * 0.045F)).add(over.scale(Mth.sin(age * 0.045F)));
-                Vec3 at = from.add(way.scale(share)).add(swing.scale(Mth.sin(share * length * 2.1F - age * 0.32F) * 0.34 * Mth.sin(share * Mth.PI)));
-                Light.flare(poseStack, buffers, at, 0.32F * Mth.sin(share * Mth.PI), Metal.GOLD.flame, 0xFFFFE8, age + i * 9);
-            }
-            Light.glow(poseStack, buffers, to, 1.3F * tied, Metal.GOLD.flame, 0.35F + 0.1F * Mth.sin(age * 0.4F));
+            tie(licks, poseStack, buffers, new Vec3(0, 0.42, 0), Extras.towards(gold, other, partialTick), tied, age);
         }
         for (int arm = 0; arm < GoldBlaze.MAX_ARMS; arm++) {
             float grown = Ease.smooth(gold.arm(arm, partialTick));
             if (grown > 0) arm(gold, other, arm, grown, partialTick, age, poseStack, buffers, licks);
         }
+        burn(licks, poseStack, buffers);
+    }
+
+    /** The tethers of one in a pylon. The origin is the corner of the block. */
+    static void render(GoldTender tender, float partialTick, float age, PoseStack poseStack, MultiBufferSource buffers) {
+        List<Lick> licks = new ArrayList<>();
+        for (int i = 0; i < GoldTender.TETHERS; i++) {
+            float tied = Ease.smooth(tender.tied(i, partialTick));
+            Vec3 end = tied <= 0 ? null : tender.end(i, partialTick);
+            if (end == null) continue;
+            Vec3 hand = PylonActs.hand(i), way = end.subtract(hand).normalize();
+            tie(licks, poseStack, buffers, hand.add(way.scale(0.2)), end, tied, age + i * 31);
+        }
+        burn(licks, poseStack, buffers);
+    }
+
+    /** @param tied how much of the way there is, from 0 to 1 */
+    private static void tie(List<Lick> licks, PoseStack poseStack, MultiBufferSource buffers, Vec3 from, Vec3 to, float tied, float age) {
+        Vec3 way = to.subtract(from);
+        Vec3 side = way.cross(new Vec3(0, 1, 0)), across = side.lengthSqr() < 0.001 ? new Vec3(1, 0, 0) : side.normalize(), over = across.cross(way.normalize());
+        float length = (float) way.length();
+        // Two waves in opposite phase whose plane slowly turns, the second one only a shimmer.
+        for (int strand = 0; strand < 2; strand++) {
+            float phase = strand * Mth.PI, plane = age * 0.045F;
+            Vec3 swing = across.scale(Mth.cos(plane)).add(over.scale(Mth.sin(plane)));
+            stream(licks, share -> from.add(way.scale(share)).add(swing.scale(Mth.sin(share * length * 2.1F - age * 0.32F + phase) * 0.34 * Mth.sin(share * Mth.PI))),
+                    length, tied, age, strand == 0 ? 1 : 0.45F);
+        }
+        // Beads of light run down to the friend.
+        for (int i = 0; i < 3; i++) {
+            float share = (age * 0.035F + i / 3F) % 1;
+            if (share > tied) continue;
+            Vec3 swing = across.scale(Mth.cos(age * 0.045F)).add(over.scale(Mth.sin(age * 0.045F)));
+            Vec3 at = from.add(way.scale(share)).add(swing.scale(Mth.sin(share * length * 2.1F - age * 0.32F) * 0.34 * Mth.sin(share * Mth.PI)));
+            Light.flare(poseStack, buffers, at, 0.32F * Mth.sin(share * Mth.PI), Metal.GOLD.flame, 0xFFFFE8, age + i * 9);
+        }
+        Light.glow(poseStack, buffers, to, 1.3F * tied, Metal.GOLD.flame, 0.35F + 0.1F * Mth.sin(age * 0.4F));
+    }
+
+    private static void burn(List<Lick> licks, PoseStack poseStack, MultiBufferSource buffers) {
         // First all the glows and then the flames by their pictures, so that the graphics card gets them in a few large helpings.
         for (Lick lick : licks) Light.glow(poseStack, buffers, lick.at, lick.size * 1.7F, Metal.GOLD.flame, 0.4F * lick.strength);
         licks.sort(Comparator.comparingInt(Lick::frame));

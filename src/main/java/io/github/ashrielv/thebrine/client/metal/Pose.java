@@ -92,6 +92,25 @@ final class Pose {
         }
     }
 
+    Pose copy() {
+        Pose copy = new Pose(this.rods, 1);
+        copy.set(this);
+        return copy;
+    }
+
+    void set(Pose other) {
+        for (int i = 0; i < this.parts.length; i++) this.parts[i].set(other.parts[i]);
+    }
+
+    /** Goes part of the way to another one, also with how hot everything is. */
+    void mix(Pose other, float share) {
+        for (int i = 0; i < this.parts.length; i++) {
+            Part part = this.parts[i].mix(other.parts[i], share);
+            part.heat = Mth.lerp(share, part.heat, other.parts[i].heat);
+            part.dull = Mth.lerp(share, part.dull, other.parts[i].dull);
+        }
+    }
+
     void heat(float heat) {
         for (Part part : this.parts) part.heat = Math.max(part.heat, heat);
     }

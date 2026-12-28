@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.compat;
 
+import dev.ryanhcode.sable.companion.ClientSubLevelAccess;
 import dev.ryanhcode.sable.companion.SableCompanion;
 import dev.ryanhcode.sable.companion.SubLevelAccess;
 import net.minecraft.core.BlockPos;
@@ -25,6 +26,11 @@ public final class SubLevels {
         return LOADED ? Sable.inside(level, block, at) : at;
     }
 
+    /** The same for clients, where it is drawn in this frame. */
+    public static Vec3 insideShown(Level level, BlockPos block, Vec3 at, float partialTick) {
+        return LOADED ? Sable.insideShown(level, block, at, partialTick) : at;
+    }
+
     /** The same for a direction. */
     public static Vec3 turnInside(Level level, BlockPos block, Vec3 direction) {
         return LOADED ? Sable.turnInside(level, block, direction) : direction;
@@ -45,6 +51,11 @@ public final class SubLevels {
         static Vec3 inside(Level level, BlockPos block, Vec3 at) {
             SubLevelAccess sub = at(level, block);
             return sub == null ? at : sub.logicalPose().transformPositionInverse(at);
+        }
+
+        static Vec3 insideShown(Level level, BlockPos block, Vec3 at, float partialTick) {
+            SubLevelAccess sub = at(level, block);
+            return sub == null ? at : (sub instanceof ClientSubLevelAccess shown ? shown.renderPose(partialTick) : sub.logicalPose()).transformPositionInverse(at);
         }
 
         static Vec3 turnInside(Level level, BlockPos block, Vec3 direction) {

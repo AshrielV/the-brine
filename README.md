@@ -107,7 +107,7 @@ These are for your own blazes, of any [metal](#metal-flickers-and-blazes) or of 
 
 ### Blaze Pylon
 
-A brazier with a cage that carries one blaze. Click on a grown blaze with it, wild or your own, and the cage snaps shut around it. Click on the ground with the full pylon, and the blaze is free again. To put the pylon down with the blaze inside, sneak while you click: the cage opens and shows who is in there, with its hat on. The block never lets it out. Break it, or sneak and click on it with a wrench, and the blaze comes along in the item. Nothing about it changes in there. That is also true on contraptions of Create and on the sub-levels of Sable.
+A brazier with a cage that carries one blaze. Click on a grown blaze with it, wild or your own, and the cage snaps shut around it. Click on the ground to put the pylon down with the blaze inside. Sneak while you click, and the blaze is free again. The block never lets it out. An empty hand makes the cage stay open even when the blaze has nothing to do, so that you see who is in there with its hat on, and another click undoes that. Break it, or sneak and click on it with a wrench, and the blaze comes along in the item. Nothing about it changes in there. That is also true on contraptions of Create and on the sub-levels of Sable.
 
 | | | |
 |:-:|:-:|:-:|
@@ -115,13 +115,13 @@ A brazier with a cage that carries one blaze. Click on a grown blaze with it, wi
 | Brass Plate | Broken Anchor | Brass Plate |
 | Flickering Rod | Brass Plate | Flickering Rod |
 
-With [Create](https://www.curseforge.com/minecraft/mc-mods/create), blazes [work](#working-pylons) in there. Without it, they only sit in their cage and look at you.
+With [Create](https://www.curseforge.com/minecraft/mc-mods/create), blazes [work](#working-pylons) in there. Without it, they only sit in their open cage and look at you.
 
 The plates are those of Create. Without any brass plates, it takes dawnstone plates from Embers Re-Ignited, and without those, gold ingots. The anchor is from [Better Respawn (The Death of Mindthemoods)](https://www.curseforge.com/minecraft/mc-mods/better-respawn-the-death-of-mindthemoods). Without that mod, it takes a netherite ingot.
 
 ### Working pylons
 
-These need Create, and the block above the pylon has to be air. The cage is shut now, and opens while the blaze is at work. A redstone signal keeps it open.
+These need Create, a redstone signal, and air above the pylon. Without a signal the blaze is idle: it does nothing, burns no fuel, and the cage is shut unless you have told it to stay open. When the signal goes out in the middle of something, the rods come home first.
 
 ![A nickel, platinum, lead, copper and ordinary blaze in their pylons, without fuel and with it](docs/pylons.png)
 
@@ -131,13 +131,34 @@ The brass plaques in the front and in the back show how the pylon is set. Hold r
 
 | Blaze | Without fuel | With fuel |
 |---|---|---|
-| Nickel | Works like a mechanical arm: click on inputs and outputs with the pylon in your hand, then sneak and put it down. Three of its rods carry things at the same time, and nothing is in their way. It reaches as far as a mechanical arm, which is 5 blocks. The plaque has the settings of the arm. | It reaches 15 blocks. |
+| Nickel | Works like a mechanical arm: click on inputs and outputs with the pylon in your hand, then put it down. Three of its rods carry things at the same time, and nothing is in their way. It reaches as far as a mechanical arm, which is 5 blocks. The plaque has the settings of the arm. If the signal goes out while they carry something, that ends up on top of the pylon. | It reaches 15 blocks. |
+| Copper | [Carries fluids](#copper-pylons) from one container to any number of others, a bucket at a time, up to 16 blocks away. | Up to three inputs at the same time, and 32 blocks. |
+| Gold | Sends sparks to whoever needs them within 15 blocks, like a Gold Flicker. | Ties itself to up to three friends within 15 blocks. Each of them has regeneration, fire resistance and resistance for as long as the tether holds. |
 | Platinum | Its head comes up as soon as there is somebody to shoot at within 15 blocks. It flashes at them like a Platinum Flicker until they are all dead. | All four rods circle around its head, and it burns them with the beam of the free blaze. |
 | Lead | When somebody comes within 5 blocks, its rods whirl around the pylon and hit as hard as those of the free blaze. Whoever dies of it drops the same as if a player had done it. | It raises a rod above the pylon until it glows, and hurls it at somebody up to 72 blocks away. The rod pins them like that of the free blaze. |
 
 ![A nickel pylon carries three things at once, a platinum one burns a husk with its beam, and lead ones whirl their rods and heat one of them up](docs/pylon_work.png)
 
 The plaque of platinum and lead says whom they go for: hostile mobs only, or everybody. That includes players, except for the owner and their team. It never includes the pets, Flickers and blazes of the owner. The owner is whoever has put the pylon down, no matter whose blaze is in it. If the server does not allow PvP, players are safe. Both also fight from the sub-levels of Sable, and hit those who stand on one.
+
+![A gold pylon has tied itself to three villagers](docs/pylon_gold.png)
+
+The plaque of gold says whom it helps: everyone, or only its owner and their pets. Everyone means all players, villagers, golems and the pets of anybody, but not animals that just happen to be there. It never helps enemies of its owner: monsters, players of another team, whoever goes after the owner or their pets, and whoever has fought with them within the last minute.
+
+### Copper pylons
+
+![A copper pylon draws water, lava and molten copper out of three containers and tips them into others](docs/pylon_copper.png)
+
+Before you put it down, click on containers with the pylon in your hand. The first one is an input, and the ones after that are its outputs. Click on an output a second time to make it another input, and the next outputs belong to that one. There can be three inputs.
+
+- An output of an earlier input takes fluid from both if you click on it once more. Click twice in a row to make it an input.
+- If you turn one output into an input and the next one right after it, the first of them is dropped.
+- A left click takes a container out again.
+- Blue frames are inputs and yellow ones are outputs. Those that have nothing to do with the current input are darker.
+
+It fills tanks, basins and spouts of Create, the containers of Embers, jars of Supplementaries, cauldrons, and everything else that holds fluids. The plaque has the same settings as that of a mechanical arm. A container with several tanks, such as the mixer centrifuge of Embers, gets each fluid in a tank of its own.
+
+What does not fit into the outputs goes back into the input. If the input does not take it, the rod waits above the pylon until there is room for it. The only way to lose fluid is to turn off the redstone signal while neither the input nor any output has room for it.
 
 The other blazes have no work yet, but take fuel all the same.
 

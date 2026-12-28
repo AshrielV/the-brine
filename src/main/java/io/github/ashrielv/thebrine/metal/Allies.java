@@ -10,6 +10,7 @@ import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Comparator;
+import java.util.function.Predicate;
 
 /** Who belongs together, and whom the golden ones help, and how. */
 final class Allies {
@@ -40,7 +41,13 @@ final class Allies {
     /** The friend in sight that can use some help the most, or null if they all have what they need. If its owner is hurt, they come first. */
     @Nullable
     static LivingEntity neediest(Mob mob, double range, @Nullable LivingEntity enemy) {
-        return mob.level().getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(range), other -> isFriend(mob, other) && need(other, enemy) > 0 && mob.hasLineOfSight(other))
+        return neediest(mob, range, enemy, other -> isFriend(mob, other));
+    }
+
+    /** @param friend whom it helps at all */
+    @Nullable
+    static LivingEntity neediest(Mob mob, double range, @Nullable LivingEntity enemy, Predicate<LivingEntity> friend) {
+        return mob.level().getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(range), other -> friend.test(other) && need(other, enemy) > 0 && mob.hasLineOfSight(other))
                 .stream().max(Comparator.comparingDouble(other -> need(other, enemy) + (isHurt(other, enemy) && other == Bond.owner(mob) ? 1 : 0) - mob.distanceTo(other) * 0.01)).orElse(null);
     }
 

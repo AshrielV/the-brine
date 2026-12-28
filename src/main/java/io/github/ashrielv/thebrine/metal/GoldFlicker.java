@@ -19,7 +19,7 @@ public class GoldFlicker extends MetalFlicker {
     public static final int RELEASE = 18, END = 28;
     /** Enough for a friend who fights on the other side of somebody it keeps away from. */
     static final double RANGE = 26;
-    private static final int REST = 50;
+    static final int REST = 50;
     /** How far a tamed one runs from its owner at most. */
     private static final double LEASH = 12;
 

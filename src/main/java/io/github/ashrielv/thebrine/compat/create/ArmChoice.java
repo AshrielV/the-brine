@@ -5,6 +5,8 @@ import com.simibubi.create.content.kinetics.mechanicalArm.ArmInteractionPoint;
 import com.simibubi.create.content.kinetics.mechanicalArm.ArmInteractionPoint.Mode;
 import com.simibubi.create.foundation.utility.CreateLang;
 import io.github.ashrielv.thebrine.TheBrine;
+import io.github.ashrielv.thebrine.compat.create.ArmPlacement.Kind;
+import io.github.ashrielv.thebrine.metal.Cupbearers;
 import io.github.ashrielv.thebrine.pet.Pylon;
 import net.createmod.catnip.outliner.Outliner;
 import net.minecraft.ChatFormatting;
@@ -18,6 +20,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -31,7 +34,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Which inputs and outputs a player has chosen for the nickel blaze in their hand. Clicks, outlines and messages are those of a mechanical arm. */
+/** Which inputs and outputs a player has chosen for the nickel blaze in their hand. Clicks, outlines and messages are those of a mechanical arm. If it is a copper one, {@link PipeChoice} knows about them. */
 public final class ArmChoice {
     private static final List<ArmInteractionPoint> CHOSEN = new ArrayList<>();
     private static ItemStack held = ItemStack.EMPTY;
@@ -56,9 +59,16 @@ public final class ArmChoice {
 
     private static void click(PlayerInteractEvent.RightClickBlock event) {
         Player player = event.getEntity();
-        if (held.isEmpty() || !event.getLevel().isClientSide || player.isSpectator()) return;
+        Kind kind = Kind.of(held);
+        if (kind == null || !event.getLevel().isClientSide || player.isSpectator()) return;
         BlockPos pos = event.getPos();
         BlockState state = event.getLevel().getBlockState(pos);
+        if (kind == Kind.FLUIDS) {
+            if (!PipeChoice.click(player, event.getLevel(), pos)) return;
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            return;
+        }
         ArmInteractionPoint point = at(pos);
         if (point == null) {
             point = ArmInteractionPoint.create(event.getLevel(), pos, state);
@@ -73,11 +83,9 @@ public final class ArmChoice {
     }
 
     private static void drop(PlayerInteractEvent.LeftClickBlock event) {
-        if (held.isEmpty() || !event.getLevel().isClientSide) return;
-        ArmInteractionPoint point = at(event.getPos());
-        if (point == null) return;
-        CHOSEN.remove(point);
-        event.setCanceled(true);
+        Kind kind = Kind.of(held);
+        if (kind == null || !event.getLevel().isClientSide) return;
+        if (kind == Kind.FLUIDS ? PipeChoice.drop(event.getPos()) : CHOSEN.remove(at(event.getPos()))) event.setCanceled(true);
     }
 
     @Nullable
@@ -87,8 +95,22 @@ public final class ArmChoice {
     }
 
     /** The pylon has been put down here. */
-    static void settle(BlockPos pos) {
-        Minecraft minecraft = Minecraft.getInstance();
+    static void settle(BlockPos pos, Kind kind) {
+        List<Component> lines = kind == Kind.FLUIDS ? PipeChoice.settle(pos) : settle(pos);
+        notes = lines;
+        noteTicks = lines.isEmpty() ? 0 : NOTES;
+        // The last click may still be there.
+        if (!lines.isEmpty()) Minecraft.getInstance().gui.setOverlayMessage(Component.empty(), false);
+        clear();
+    }
+
+    private static void clear() {
+        CHOSEN.clear();
+        PipeChoice.clear();
+        held = ItemStack.EMPTY;
+    }
+
+    private static List<Component> settle(BlockPos pos) {
         int all = CHOSEN.size();
         CHOSEN.removeIf(point -> !point.getPos().closerThan(pos, NickelArm.FAR));
         int inputs = 0, outputs = 0, far = 0;
@@ -101,13 +123,8 @@ public final class ArmChoice {
         if (inputs + outputs > 0) lines.add(CreateLang.translateDirect("mechanical_arm.summary", inputs, outputs).withStyle(ChatFormatting.WHITE));
         if (all > CHOSEN.size()) lines.add(CreateLang.translateDirect("mechanical_arm.points_outside_range", all - CHOSEN.size()).withStyle(ChatFormatting.RED));
         if (far > 0) lines.add(Component.translatable("the_brine.pylon.points_need_fuel", far).withStyle(ChatFormatting.GOLD));
-        notes = lines;
-        noteTicks = lines.isEmpty() ? 0 : NOTES;
-        // The last click may still be there.
-        if (!lines.isEmpty()) minecraft.gui.setOverlayMessage(Component.empty(), false);
         PacketDistributor.sendToServer(ArmPlacement.Reply.of(pos, CHOSEN));
-        CHOSEN.clear();
-        held = ItemStack.EMPTY;
+        return lines;
     }
 
     private static void tick() {
@@ -115,17 +132,18 @@ public final class ArmChoice {
         LocalPlayer player = minecraft.player;
         if (noteTicks > 0 && !minecraft.isPaused()) noteTicks--;
         if (player == null || minecraft.level == null) {
-            CHOSEN.clear();
-            held = ItemStack.EMPTY;
+            clear();
             inspected = null;
             noteTicks = 0;
             return;
         }
         ItemStack hand = player.getMainHandItem();
-        if (!ArmPlacement.isArm(hand)) held = ItemStack.EMPTY;
+        Kind kind = Kind.of(hand);
+        if (kind == null) held = ItemStack.EMPTY;
         else {
-            if (!ItemStack.isSameItemSameComponents(hand, held)) CHOSEN.clear();
+            if (!ItemStack.isSameItemSameComponents(hand, held)) clear();
             held = hand;
+            if (kind == Kind.FLUIDS) PipeChoice.show(minecraft.level);
             CHOSEN.removeIf(point -> point.getLevel() != minecraft.level || !point.isValid());
             CHOSEN.forEach(ArmChoice::outline);
         }
@@ -135,6 +153,7 @@ public final class ArmChoice {
     private static void inspect(Minecraft minecraft, ItemStack hand) {
         BlockPos pos = AllItems.WRENCH.isIn(hand) && minecraft.hitResult instanceof BlockHitResult hit ? hit.getBlockPos() : null;
         Pylon pylon = pos == null ? null : Pylon.at(minecraft.level, pos);
+        if (pylon != null && pylon.job() instanceof Cupbearers bearers) PipeChoice.show(minecraft.level, pos, bearers.pipes());
         if (pylon == null || !(pylon.job() instanceof NickelArm arm)) {
             inspected = null;
             return;
@@ -147,9 +166,13 @@ public final class ArmChoice {
     }
 
     private static void outline(ArmInteractionPoint point) {
-        BlockPos pos = point.getPos();
-        VoxelShape shape = point.getLevel().getBlockState(pos).getShape(point.getLevel(), pos);
-        if (!shape.isEmpty()) Outliner.getInstance().showAABB(point, shape.bounds().move(pos)).colored(point.getMode().getColor()).lineWidth(1 / 16F);
+        outline(point, point.getLevel(), point.getPos(), point.getMode().getColor());
+    }
+
+    /** @param key what the frame belongs to, so that there is only one of it */
+    static void outline(Object key, Level level, BlockPos pos, int color) {
+        VoxelShape shape = level.getBlockState(pos).getShape(level, pos);
+        if (!shape.isEmpty()) Outliner.getInstance().showAABB(key, shape.bounds().move(pos)).colored(color).lineWidth(1 / 16F);
     }
 
     /** Where the game puts its own message, but upwards from there. */

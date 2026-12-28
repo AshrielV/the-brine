@@ -2,7 +2,11 @@ package io.github.ashrielv.thebrine.client.metal;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import io.github.ashrielv.thebrine.metal.CagedBlaze;
 import io.github.ashrielv.thebrine.metal.Couriers;
+import io.github.ashrielv.thebrine.metal.Cupbearers;
+import io.github.ashrielv.thebrine.metal.GoldFlicker;
+import io.github.ashrielv.thebrine.metal.GoldTender;
 import io.github.ashrielv.thebrine.metal.LeadBlaze;
 import io.github.ashrielv.thebrine.metal.LeadTurret;
 import io.github.ashrielv.thebrine.metal.Metal;
@@ -21,6 +25,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.fluids.FluidStack;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -61,16 +66,37 @@ final class PylonActs {
     }
 
     static void pose(PylonJob job, Scene now) {
-        if (job instanceof PlatinumTurret turret) platinum(turret, now);
-        else if (job instanceof LeadTurret turret) lead(turret, now);
-        else if (job instanceof Couriers couriers) nickel(couriers, now);
+        if (job instanceof CagedBlaze caged) {
+            float left = Ease.smooth(caged.fading(now.partialTick));
+            if (left <= 0) {
+                act(caged, now, caged.ticks(now.partialTick));
+                return;
+            }
+            // It has had to stop in the middle of something, and goes back from there to what it does now.
+            Pose usual = now.pose.copy();
+            act(caged, now, caged.stopped());
+            Pose stopped = now.pose.copy();
+            now.pose.set(usual);
+            act(caged, now, -1);
+            now.pose.mix(stopped, left);
+        } else if (job instanceof Couriers couriers) nickel(couriers, now);
+        else if (job instanceof Cupbearers bearers) copper(bearers, now);
+    }
+
+    /** @param t since when it has been at it, or -1 */
+    private static void act(CagedBlaze caged, Scene now, float t) {
+        if (caged instanceof PlatinumTurret turret) platinum(turret, now, t);
+        else if (caged instanceof LeadTurret turret) lead(turret, now, t);
+        else if (caged instanceof GoldTender tender) gold(tender, now, t);
     }
 
     /** What glows. The origin is the corner of the block, and nothing is turned. */
     static void light(PylonJob job, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers, BlockPos pos, int light) {
         if (job instanceof PlatinumTurret turret) platinum(turret, age, partialTick, poseStack, buffers);
         else if (job instanceof LeadTurret turret) lead(turret, age, partialTick, poseStack, buffers);
+        else if (job instanceof GoldTender tender) gold(tender, age, partialTick, poseStack, buffers);
         else if (job instanceof Couriers couriers) nickel(couriers, age, partialTick, poseStack, buffers, pos, light);
+        else if (job instanceof Cupbearers bearers) copper(bearers, age, partialTick, poseStack, buffers, pos);
     }
 
     /** Turns a head so that it looks this way. */
@@ -80,15 +106,14 @@ final class PylonActs {
 
     // Platinum
 
-    private static void platinum(PlatinumTurret turret, Scene now) {
+    private static void platinum(PlatinumTurret turret, Scene now, float t) {
         float height = Ease.smooth(turret.height(now.partialTick));
         if (height <= 0) return;
         Pose.Part head = now.pose.head();
         Quaternionf aim = looking(now.way(turret.aim(now.partialTick).normalize()));
         head.at.y = Mth.lerp(height, head.at.y, -24 + Mth.sin(now.age * 0.09F) * 0.5F);
         head.turn.slerp(aim, height);
-        float t = turret.ticks(now.partialTick);
-        if (turret.isStrong()) strong(now, aim, t, height);
+        if (turret.isStrong() && t >= 0) strong(now, aim, t, height);
         else {
             // The rods come along if there is enough heat for that.
             float along = height * Ease.smooth(now.fire);
@@ -179,7 +204,7 @@ final class PylonActs {
 
     // Lead
 
-    private static void lead(LeadTurret turret, Scene now) {
+    private static void lead(LeadTurret turret, Scene now, float t) {
         float pace = turret.spinner().pace(), out = Ease.smooth(turret.out(now.partialTick)), whirl = turret.spinner().angle(now.partialTick);
         if (out > 0) {
             for (int arm = 0; arm < LeadTurret.ARMS; arm++) {
@@ -191,7 +216,7 @@ final class PylonActs {
             }
             now.pose.head().move(0, Mth.sin(now.age * 1.3F) * pace * 0.35F, 0);
         }
-        float grown = turret.grown(now.partialTick), t = turret.ticks(now.partialTick);
+        float grown = turret.grown(now.partialTick);
         now.pose.rod(0).size *= grown;
         if (grown < 1) now.pose.rod(0).heat = Math.max(now.pose.rod(0).heat, (1 - grown) * 0.9F);
         if (t < 0) return;
@@ -222,6 +247,83 @@ final class PylonActs {
         if (t < 0) return;
         if (t < LeadBlaze.HURL) Light.glow(poseStack, buffers, LeadTurret.ROD, hot * (1.5F + 0.15F * Mth.sin(age * 1.7F)), Metal.IRON.flame, hot * 0.8F);
         Light.glow(poseStack, buffers, LeadTurret.ROD, flash * 3, Metal.IRON.core, flash);
+    }
+
+    // Gold
+
+    /** Where the middle of the rod is that holds this tether, seen from the corner of the block. */
+    static Vec3 hand(int tether) {
+        float around = tether * Mth.TWO_PI / GoldTender.TETHERS;
+        return GoldTender.CROWN.add(Mth.cos(around) * 0.3, 0, Mth.sin(around) * 0.3);
+    }
+
+    private static void gold(GoldTender tender, Scene now, float t) {
+        if (t >= 0) {
+            float up = Ease.over(t, 0, 11) * (1 - Ease.smooth(t, 21, GoldFlicker.END)), open = Ease.hit(t, GoldFlicker.RELEASE, 9), gather = Ease.part(t, 6, GoldFlicker.RELEASE);
+            for (int i = 0; i < RODS; i++) {
+                float around = now.around(i) - Ease.in(t, 4, GoldFlicker.RELEASE) * 4, radius = 6.4F - gather * 1.8F + open * 5;
+                Pose.Part crown = part().at(Mth.cos(around) * radius, -20.5F - open * 1.5F, Mth.sin(around) * radius).lean(around, 0.3F - gather * 0.7F + open * 1.4F);
+                crown.size = 0.85F;
+                now.pose.rod(i).mix(crown, up);
+                now.pose.rod(i).heat = Math.max(gather * gather * Mth.clamp(up, 0, 1) * 0.9F, open);
+            }
+            now.pose.head().move(0, gather * Mth.clamp(up, 0, 1) - open * 1.6F, 0);
+        }
+        // Each of those that hold a tether points to whoever is at the other end.
+        for (int i = 0; i < GoldTender.TETHERS; i++) {
+            float tied = tender.tied(i, now.partialTick), out = Ease.smooth(Math.min(tied * 2, 1));
+            Vec3 end = tied <= 0 ? null : tender.end(i, now.partialTick);
+            if (end == null) continue;
+            Vec3 hand = hand(i);
+            Vector3f at = now.place(hand), way = now.way(end.subtract(hand).normalize());
+            Pose.Part rod = now.pose.rod(i).mix(part().at(at.x, at.y + Mth.sin(now.age * 0.11F + i * 2) * 0.4F, at.z).point(way.x, way.y, way.z), out);
+            rod.size = Mth.lerp(out, rod.size, 0.8F);
+            rod.heat = Math.max(rod.heat, out * (0.55F + 0.15F * Mth.sin(now.age * 0.4F + i)));
+        }
+    }
+
+    private static void gold(GoldTender tender, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
+        GoldenFire.render(tender, partialTick, age, poseStack, buffers);
+        float t = tender.ticks(partialTick), gather = Ease.part(t, 4, GoldFlicker.RELEASE), flash = Ease.hit(t, GoldFlicker.RELEASE, 6);
+        if (t < 0) return;
+        if (t < GoldFlicker.RELEASE) Light.flare(poseStack, buffers, GoldTender.CROWN, gather * 0.5F, Metal.GOLD.flame, 0xFFFFE8, age);
+        else Light.glow(poseStack, buffers, GoldTender.CROWN, 1.2F + (1 - flash), Metal.GOLD.core, flash);
+    }
+
+    // Copper
+
+    private static void copper(Cupbearers bearers, Scene now) {
+        for (int i = 0; i < Cupbearers.RODS; i++) {
+            Cupbearers.Rod rod = bearers.rod(i);
+            float out = Ease.smooth(rod.out(now.partialTick));
+            if (out <= 0) continue;
+            Vector3f at = now.place(rod.at(now.partialTick)), way = now.way(rod.axis(now.partialTick));
+            now.pose.rod(i).mix(part().at(at.x, at.y, at.z).point(way.x, way.y, way.z), out);
+            now.pose.rod(i).heat = (rod.stage() == Cupbearers.Stage.SCOOP || rod.stage() == Cupbearers.Stage.POUR ? 0.35F : 0.2F) * out;
+        }
+    }
+
+    /** What the rods carry. It spirals up around the rod until it spins on its tip, and slips off when that tips over. */
+    private static void copper(Cupbearers bearers, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers, BlockPos pos) {
+        for (int i = 0; i < Cupbearers.RODS; i++) {
+            Cupbearers.Rod rod = bearers.rod(i);
+            float t = rod.ticks(partialTick), spin = age * 0.28F + i * 2;
+            Vec3 tip = rod.tip(partialTick), mouth = rod.mouth();
+            FluidStack load = rod.load(), poured = rod.poured();
+            if (!load.isEmpty()) {
+                float drawn = rod.stage() == Cupbearers.Stage.SCOOP ? Ease.smooth(t, Cupbearers.SCOOPED, Cupbearers.SCOOP - 6) : 1, around = t * 0.6F + i * 2.1F;
+                Vec3 at = mouth.lerp(tip, drawn).add(new Vec3(Mth.cos(around), 0, Mth.sin(around)).scale(0.24 * Mth.sin(drawn * Mth.PI)));
+                Liquid.drop(load, at, (0.35F + 0.65F * drawn) * (0.6F + 0.4F * rod.out(partialTick)), 1 + 0.5F * Mth.sin(drawn * Mth.PI), spin, pos, poseStack, buffers);
+            }
+            if (poured.isEmpty()) continue;
+            if (rod.stage() == Cupbearers.Stage.POUR && t < Cupbearers.POURED + 9) {
+                float fallen = Ease.part(t, Cupbearers.POURED, Cupbearers.POURED + 8);
+                Vec3 end = mouth.subtract(Vec3.atLowerCornerOf(rod.face().getNormal()).scale(0.15));
+                Liquid.drop(poured, tip.lerp(end, fallen * fallen), 1 - 0.75F * Ease.smooth(fallen, 0.45F, 1), 1 + 0.7F * Mth.sin(fallen * Mth.PI), spin, pos, poseStack, buffers);
+            } else if (rod.stage() == Cupbearers.Stage.SPILL && t < 10) {
+                Liquid.drop(poured, tip.subtract(0, t * t * 0.012, 0), 1 - t / 10, 1 + t * 0.06F, spin, pos, poseStack, buffers);
+            }
+        }
     }
 
     // Nickel

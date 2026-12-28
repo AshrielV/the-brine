@@ -1,21 +1,36 @@
 package io.github.ashrielv.thebrine.pet;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.AABB;
 
+import java.util.function.UnaryOperator;
+
 /** What the blaze in a pylon does for a living. Servers decide, and clients hear about all of it that can be seen. */
 public interface PylonJob {
     /** Every tick on servers. Returns whether it is busy, which keeps the cage open. */
     boolean work(ServerLevel level, boolean fueled);
 
-    /** Every tick on servers instead of the above while there is something on top of the pylon. */
-    void pause(ServerLevel level);
+    /**
+     * Every tick on servers instead of the above while it must not work. Returns whether it is still busy with coming to an end, which keeps the cage open.
+     *
+     * @param free whether there is only air on top of the pylon, so that all it lacks is a redstone signal
+     */
+    boolean pause(ServerLevel level, boolean free);
 
     /** The pylon is gone, or whoever was in it. */
     default void end(ServerLevel level) {
+    }
+
+    /** Somebody has a copy of all that it carries, such as Sable, which moves the pylon elsewhere. */
+    default void forgetLoads() {
+    }
+
+    /** The pylon has been turned, together with everything around it. Hands over how a place seen from the pylon has moved. */
+    default void turn(UnaryOperator<BlockPos> turned) {
     }
 
     /** Whether there is something new to see since the last time that somebody has asked. */
