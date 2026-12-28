@@ -83,6 +83,7 @@ import io.github.ashrielv.thebrine.metal.TinBlaze;
 import io.github.ashrielv.thebrine.metal.TinFlicker;
 import io.github.ashrielv.thebrine.metal.TinRod;
 import io.github.ashrielv.thebrine.metal.Tune;
+import io.github.ashrielv.thebrine.metal.Turret;
 import io.github.ashrielv.thebrine.metal.UraniumBlaze;
 import io.github.ashrielv.thebrine.metal.UraniumFlicker;
 import io.github.ashrielv.thebrine.metal.ZincBlaze;
@@ -114,6 +115,7 @@ import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -272,8 +274,8 @@ public final class Content {
     public static final DeferredBlock<BlazePylon> BLAZE_PYLON = BLOCKS.registerBlock("blaze_pylon", BlazePylon::new, BlockBehaviour.Properties.of()
             .mapColor(MapColor.TERRACOTTA_YELLOW).strength(3, 12).sound(SoundType.NETHERITE_BLOCK).noOcclusion().lightLevel(state -> state.getValue(BlazePylon.OCCUPIED) ? BlazePylon.LIGHT : 0));
     public static final DeferredItem<PylonItem> BLAZE_PYLON_ITEM = ITEMS.register("blaze_pylon", () -> new PylonItem(BLAZE_PYLON.get(), new Item.Properties().fireResistant()));
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BlazePylon.Cell>> PYLON_ENTITY = BLOCK_ENTITIES.register("blaze_pylon", () ->
-            BlockEntityType.Builder.of(BlazePylon.Cell::new, BLAZE_PYLON.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BlockEntity>> PYLON_ENTITY = BLOCK_ENTITIES.register("blaze_pylon", () ->
+            BlockEntityType.Builder.of((pos, state) -> BLAZE_PYLON.get().newBlockEntity(pos, state), BLAZE_PYLON.get()).build(null));
     /** All that is left of a blaze with a totem. */
     public static final DeferredItem<BrisingrHeart> BRISINGR_HEART = ITEMS.register("brisingr_heart", () -> new BrisingrHeart(new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.UNCOMMON)));
     /** On both of these: which blaze is in there. */
@@ -552,6 +554,11 @@ public final class Content {
             AttachmentType.<Bond>builder(() -> {
                 throw new IllegalStateException("not tamed");
             }).serialize(Bond.CODEC).sync(Bond.STREAM_CODEC).build());
+    /** On the stand-in of a blaze that guards its pylon: whom it goes for. Never ask for it without checking, there is no default. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Turret>> TURRET = ATTACHMENTS.register("turret", () ->
+            AttachmentType.<Turret>builder(() -> {
+                throw new IllegalStateException("not a turret");
+            }).build());
     /** On whoever is being hosed down by a copper blaze. Never ask for it without checking, there is no default. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Drench>> DRENCHED = ATTACHMENTS.register("drenched", () ->
             AttachmentType.<Drench>builder(() -> {

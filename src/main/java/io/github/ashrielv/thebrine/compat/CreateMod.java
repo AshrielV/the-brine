@@ -1,0 +1,48 @@
+package io.github.ashrielv.thebrine.compat;
+
+import io.github.ashrielv.thebrine.compat.create.ArmPlacement;
+import io.github.ashrielv.thebrine.compat.create.WorkingPylon;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+
+/** Blazes only work in their pylons if there is Create. All that needs it is in the package next to this, which nobody touches without asking here first. */
+public final class CreateMod {
+    private static final boolean LOADED = ModList.get().isLoaded("create");
+
+    private CreateMod() {
+    }
+
+    public static boolean isLoaded() {
+        return LOADED;
+    }
+
+    public static void listen(IEventBus modBus, IEventBus bus) {
+        if (!LOADED) return;
+        modBus.addListener(WorkingPylon::registerTank);
+        modBus.addListener((RegisterPayloadHandlersEvent event) -> ArmPlacement.register(event.registrar("1").optional()));
+        ArmPlacement.listen(bus);
+    }
+
+    /** Only if {@link #isLoaded()}. */
+    public static BlockEntity newPylon(BlockPos pos, BlockState state) {
+        // Java looks at what this class returns before anybody calls it, so nothing in here may make one of those itself.
+        return WorkingPylon.create(pos, state);
+    }
+
+    /** Whether a click with this is about choosing where the nickel blaze in it should reach. */
+    public static boolean isChoosing(ItemStack stack, Level level, BlockPos pos) {
+        return LOADED && ArmPlacement.isArm(stack) && ArmPlacement.isInteractable(level, pos);
+    }
+
+    /** On servers, after somebody has put this down. */
+    public static void askForPoints(ItemStack stack, Player player, BlockPos pos) {
+        if (LOADED && ArmPlacement.isArm(stack)) ArmPlacement.ask(player, pos);
+    }
+}

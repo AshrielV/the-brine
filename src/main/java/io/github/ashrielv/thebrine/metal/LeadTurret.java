@@ -1,0 +1,242 @@
+package io.github.ashrielv.thebrine.metal;
+
+import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.mixin.LivingEntityAccessor;
+import io.github.ashrielv.thebrine.pet.Pylon;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import org.jetbrains.annotations.Nullable;
+
+/** Whirls its rods around the pylon as soon as somebody comes close. If it is fueled it does something else: it raises one of them over the pylon until it glows, and hurls it at somebody far away. */
+public final class LeadTurret extends Turret {
+    public static final int ARMS = 4;
+    /** How close they have to come for the whirl, and how far away the rods find them. */
+    private static final double NEAR = 5, RANGE = 72;
+    /** Where the middle of the whirl is, and where the rod that it throws, seen from the corner of the block. */
+    private static final Vec3 MIDDLE = new Vec3(0.5, 0.55, 0.5);
+    public static final Vec3 ROD = new Vec3(0.5, 1.6, 0.5);
+    /** All of the pylon is closer to its middle than this, at the height of the whirl. */
+    private static final double EDGE = 0.8;
+    private static final int LINGER = 30, REST = 60, WAIT = 100;
+    /** Ticks until there is a new rod for the one that it has thrown. */
+    private static final int REGROW = 34;
+
+    private final Spinner spinner = new Spinner(0.0045F, 0.34F);
+    private boolean spinning;
+    /** Since when it has been raising a rod, or -1. */
+    private int ticks = -1;
+    private Vec3 aim = new Vec3(0, 0, -1), aimO = this.aim, told = this.aim;
+    private int sinceThrown = REGROW;
+    private float out, outO;
+    // Only on servers.
+    private int unseen = LINGER, rest, waiting;
+    private Vec3 pace = Vec3.ZERO, before = Vec3.ZERO;
+    @Nullable
+    private Mob followed;
+
+    public LeadTurret(Pylon pylon) {
+        super(pylon);
+    }
+
+    @Override
+    public boolean work(ServerLevel level, boolean fueled) {
+        Vec3 from = this.outside(level, fueled || this.ticks >= 0 ? ROD : MIDDLE);
+        LeadBlaze self = this.self(level, LeadBlaze.class, from);
+        if (self == null) return false;
+        if (fueled || this.ticks >= 0) {
+            this.spin(false);
+            this.look(level, from, RANGE);
+            this.hurl(level, self, from, fueled);
+        } else {
+            // The brazier is in the way of its eyes, so it does not look, but feels who is there.
+            if (level.getGameTime() % 4 == 0) this.unseen = level.getEntitiesOfClass(Mob.class, new AABB(from, from).inflate(NEAR, 2.5, NEAR), this::isAfter).stream().anyMatch(mob -> mob.distanceToSqr(from) < NEAR * NEAR && this.reaches(level, mob)) ? 0 : this.unseen + 4;
+            this.spin(this.unseen < LINGER && (this.unseen == 0 || this.spinning));
+        }
+        this.spinner.tick(this.spinning);
+        if (this.spinner.pace() > 0) this.whirl(level, self);
+        return this.spinning || this.spinner.pace() > 0 || this.ticks >= 0;
+    }
+
+    private void spin(boolean spinning) {
+        if (this.spinning == spinning) return;
+        this.spinning = spinning;
+        this.spread();
+    }
+
+    /** Whether there is no wall between the edge of the pylon and somebody. */
+    private boolean reaches(ServerLevel level, LivingEntity entity) {
+        Vec3 way = this.inside(level, Combat.center(entity)).subtract(MIDDLE).multiply(1, 0, 1);
+        return way.length() < EDGE || this.sees(level, this.outside(level, MIDDLE.add(way.normalize().scale(EDGE))), Combat.center(entity));
+    }
+
+    /** How far from the middle its rods are, in pixels. They have to get past the open cage. */
+    public static float armRadius(float pace) {
+        return Mth.lerp(pace, 19, 27);
+    }
+
+    /** Like the whirl of one that is free, only around a block, which does not have to be upright. */
+    private void whirl(ServerLevel level, LeadBlaze self) {
+        float pace = this.spinner.pace();
+        Vec3 middle = this.outside(level, MIDDLE);
+        if ((int) (this.spinner.angle(1) / Mth.PI) != (int) (this.spinner.angle(0) / Mth.PI)) play(level, middle, Content.LEAD_WHIRL.get(), 0.35F + pace * 0.5F, 0.6F + pace * 0.6F);
+        // The rods have to be out first.
+        if (pace < 0.12F) return;
+        float damage = (float) self.getAttributeValue(Attributes.ATTACK_DAMAGE);
+        double reach = (armRadius(pace) + 4) / 16 + 0.15;
+        for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, new AABB(middle, middle).inflate(reach + 0.5), this::isAfter)) {
+            Vec3 at = this.inside(level, Combat.center(entity)).subtract(MIDDLE);
+            double distance = at.horizontalDistance(), radius = entity.getBbWidth() / 2;
+            if (distance - radius > reach || Math.abs(at.y) > entity.getBbHeight() / 2 + 0.4) continue;
+            double bearing = Mth.atan2(at.z, at.x), half = distance <= radius ? Math.PI : Math.asin(radius / distance);
+            for (int arm = 0; arm < ARMS; arm++) {
+                double ahead = Mth.positiveModulo(bearing - this.spinner.from() - arm * Mth.TWO_PI / ARMS + half, Mth.TWO_PI) - half;
+                if (ahead > this.spinner.speed() + half) continue;
+                if (this.reaches(level, entity)) this.smack(level, self, entity, middle, damage);
+                break;
+            }
+        }
+    }
+
+    private void smack(ServerLevel level, LeadBlaze self, LivingEntity entity, Vec3 middle, float damage) {
+        Vec3 movement = entity.getDeltaMovement(), away = entity.position().subtract(middle).multiply(1, 0, 1).normalize();
+        // Whoever dies of it leaves the same as if a player had done it.
+        LivingEntityAccessor memory = (LivingEntityAccessor) entity;
+        entity.setLastHurtByPlayer(FakePlayerFactory.getMinecraft(level));
+        memory.theBrine$setLastHurtByPlayerTime(100);
+        if (!entity.hurt(self.damageSources().mobAttack(self), damage)) return;
+        entity.setDeltaMovement(movement.multiply(0.5, 1, 0.5).add(-away.z * 0.16, 0.04, away.x * 0.16));
+        entity.hurtMarked = true;
+        play(level, Combat.center(entity), Content.LEAD_SMACK.get(), 0.9F, 0.9F + level.random.nextFloat() * 0.2F);
+    }
+
+    /** Raises a rod as soon as there is somebody to throw it at. If they are gone when it is hot, it waits for the next one. */
+    private void hurl(ServerLevel level, LeadBlaze self, Vec3 from, boolean fueled) {
+        Mob target = this.target();
+        this.follow(target);
+        if (this.rest > 0) this.rest--;
+        if (this.ticks < 0) {
+            if (target == null || this.rest > 0 || !fueled) return;
+            this.ticks = this.waiting = 0;
+            this.spread();
+        }
+        if (this.ticks == LeadBlaze.HURL - 1 && target == null) {
+            if (++this.waiting > WAIT || !fueled) this.stop();
+            return;
+        }
+        this.ticks++;
+        if (target != null && this.ticks < LeadBlaze.HURL) this.point(level, Combat.center(target).subtract(from).normalize());
+        if (this.ticks == 1) play(level, from, Content.LEAD_RAISE.get(), 1, 1);
+        if (this.ticks >= LeadBlaze.RAISED && this.ticks < LeadBlaze.HOT && this.ticks % 4 == 0) play(level, from, Content.LEAD_RATTLE.get(), 0.7F, 0.7F + 0.8F * (this.ticks - LeadBlaze.RAISED) / (LeadBlaze.HOT - LeadBlaze.RAISED));
+        if (this.ticks == LeadBlaze.HURL && target != null) {
+            level.addFreshEntity(new HurledRod(self, from, this.ahead(level, from, target).subtract(from).normalize()));
+            play(level, from, Content.LEAD_HURL.get(), 1.5F, 1);
+            this.spread();
+        }
+        if (this.ticks >= LeadBlaze.HURL_END) this.stop();
+    }
+
+    private void stop() {
+        this.ticks = -1;
+        this.rest = REST;
+        this.spread();
+    }
+
+    /** Remembers how fast its target has been moving lately. */
+    private void follow(@Nullable Mob target) {
+        if (target != null) {
+            this.pace = target == this.followed ? this.pace.lerp(target.position().subtract(this.before), 0.25) : Vec3.ZERO;
+            this.before = target.position();
+        }
+        this.followed = target;
+    }
+
+    /** Where its target will be when the rod gets there, or where it is now if there is a wall in the way. */
+    private Vec3 ahead(ServerLevel level, Vec3 from, Mob target) {
+        Vec3 center = Combat.center(target);
+        double time = center.distanceTo(from) / HurledRod.SPEED + 1;
+        Vec3 later = center.add(this.pace.multiply(time, target.onGround() ? 0 : time, time));
+        return this.sees(level, from, later) ? later : center;
+    }
+
+    private void point(ServerLevel level, Vec3 way) {
+        this.aim = this.turnInside(level, way);
+        if ((level.getGameTime() & 1) != 0 || this.aim.distanceToSqr(this.told) < 0.0004) return;
+        this.told = this.aim;
+        this.spread();
+    }
+
+    @Override
+    public void pause(ServerLevel level) {
+        this.lookAway();
+        this.unseen = LINGER;
+        this.spin(false);
+        this.spinner.tick(false);
+        if (this.ticks >= 0) this.stop();
+    }
+
+    // What clients see
+
+    @Override
+    public void write(RegistryFriendlyByteBuf buffer) {
+        buffer.writeBoolean(this.spinning);
+        buffer.writeVarInt(this.ticks + 1);
+        buffer.writeVector3f(this.aim.toVector3f());
+    }
+
+    @Override
+    public void read(RegistryFriendlyByteBuf buffer) {
+        this.spinning = buffer.readBoolean();
+        int before = this.ticks;
+        this.ticks = buffer.readVarInt() - 1;
+        this.told = new Vec3(buffer.readVector3f());
+        if (this.ticks >= LeadBlaze.HURL && before < LeadBlaze.HURL) this.sinceThrown = 0;
+        if (this.ticks >= 0 && before < 0) this.aim = this.aimO = this.told;
+    }
+
+    @Override
+    public void watch(boolean fueled) {
+        this.spinner.tick(this.spinning);
+        this.outO = this.out;
+        this.out = Mth.approach(this.out, this.spinning ? 1 : 0, 0.07F);
+        // It is gone when the server says so.
+        if (this.ticks >= 0 && this.ticks != LeadBlaze.HURL - 1) this.ticks++;
+        if (this.sinceThrown < REGROW && this.ticks < 0) this.sinceThrown++;
+        this.aimO = this.aim;
+        this.aim = this.aim.lerp(this.told, 0.4);
+    }
+
+    /** How far the rods have come out for the whirl, from 0 to 1. */
+    public float out(float partialTick) {
+        return Mth.lerp(partialTick, this.outO, this.out);
+    }
+
+    public Spinner spinner() {
+        return this.spinner;
+    }
+
+    /** Since it has begun to raise a rod, or -1 if it does not. */
+    public float ticks(float partialTick) {
+        return this.ticks < 0 ? -1 : this.ticks == LeadBlaze.HURL - 1 ? this.ticks : this.ticks + partialTick;
+    }
+
+    /** How much there is of the rod that it throws, from 0 to 1. */
+    public float grown(float partialTick) {
+        return this.sinceThrown >= REGROW ? 1 : this.ticks >= 0 ? 0 : (this.sinceThrown + partialTick) / REGROW;
+    }
+
+    public Vec3 aim(float partialTick) {
+        return this.aimO.lerp(this.aim, partialTick);
+    }
+
+    @Override
+    public AABB extent() {
+        return new AABB(-1.6, -0.2, -1.6, 2.6, 2.6, 2.6);
+    }
+}

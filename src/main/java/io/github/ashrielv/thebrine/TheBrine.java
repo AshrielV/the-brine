@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine;
 
+import io.github.ashrielv.thebrine.compat.CreateMod;
 import io.github.ashrielv.thebrine.effect.BubbledEffect;
 import io.github.ashrielv.thebrine.entity.Allegiance;
 import io.github.ashrielv.thebrine.entity.BlazeCooling;
@@ -13,17 +14,20 @@ import io.github.ashrielv.thebrine.metal.BoneBlaze;
 import io.github.ashrielv.thebrine.metal.CopperBlaze;
 import io.github.ashrielv.thebrine.metal.ForceField;
 import io.github.ashrielv.thebrine.metal.Forged;
+import io.github.ashrielv.thebrine.metal.ForgedArms;
 import io.github.ashrielv.thebrine.metal.Forgeling;
 import io.github.ashrielv.thebrine.metal.GuardNote;
-import io.github.ashrielv.thebrine.metal.ForgedArms;
+import io.github.ashrielv.thebrine.metal.Lookout;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.Orders;
 import io.github.ashrielv.thebrine.metal.Raised;
 import io.github.ashrielv.thebrine.metal.Strength;
 import io.github.ashrielv.thebrine.metal.TinRod;
 import io.github.ashrielv.thebrine.metal.Truce;
+import io.github.ashrielv.thebrine.metal.Turret;
 import io.github.ashrielv.thebrine.metal.ZincBlaze;
 import io.github.ashrielv.thebrine.metal.ZincFlicker;
+import io.github.ashrielv.thebrine.pet.PylonNews;
 import io.github.ashrielv.thebrine.pet.Taming;
 import io.github.ashrielv.thebrine.ruin.RuinGuards;
 import net.minecraft.resources.ResourceLocation;
@@ -38,6 +42,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 @Mod(TheBrine.MODID)
 public final class TheBrine {
@@ -89,6 +94,9 @@ public final class TheBrine {
             }
         });
 
+        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("1").optional().playToClient(PylonNews.TYPE, PylonNews.STREAM_CODEC, (news, context) -> news.handle(context.player())));
+        CreateMod.listen(modBus, NeoForge.EVENT_BUS);
+
         Allegiance.listen(NeoForge.EVENT_BUS);
         RuinGuards.listen(NeoForge.EVENT_BUS);
         BubbledEffect.listen(NeoForge.EVENT_BUS);
@@ -104,6 +112,8 @@ public final class TheBrine {
         GuardNote.listen(NeoForge.EVENT_BUS);
         ForceField.listen(NeoForge.EVENT_BUS);
         Forged.listen(NeoForge.EVENT_BUS);
+        Lookout.listen(NeoForge.EVENT_BUS);
+        Turret.listen(NeoForge.EVENT_BUS);
     }
 
     public static ResourceLocation id(String path) {

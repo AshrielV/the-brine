@@ -107,7 +107,7 @@ These are for your own blazes, of any [metal](#metal-flickers-and-blazes) or of 
 
 ### Blaze Pylon
 
-A brazier with a cage that carries one blaze. Click on a grown blaze with it, wild or your own, and the cage snaps shut around it. Put it down, and the cage opens and shows who is in there, with its hat on. A click on the block lets it out. If you break the block instead, it comes along in the item. Nothing about it changes in there. That is also true on contraptions of Create and on the sub-levels of Sable.
+A brazier with a cage that carries one blaze. Click on a grown blaze with it, wild or your own, and the cage snaps shut around it. Put it down, and the cage opens and shows who is in there, with its hat on. A click on the block with an empty hand lets it out. If you break the block instead, it comes along in the item. Nothing about it changes in there. That is also true on contraptions of Create and on the sub-levels of Sable.
 
 | | | |
 |:-:|:-:|:-:|
@@ -115,7 +115,33 @@ A brazier with a cage that carries one blaze. Click on a grown blaze with it, wi
 | Brass Plate | Broken Anchor | Brass Plate |
 | Flickering Rod | Brass Plate | Flickering Rod |
 
+With [Create](https://www.curseforge.com/minecraft/mc-mods/create), blazes [work](#working-pylons) in there. Without it, they only sit in their cage and look at you.
+
 The plates are those of Create. Without any brass plates, it takes dawnstone plates from Embers Re-Ignited, and without those, gold ingots. The anchor is from [Better Respawn (The Death of Mindthemoods)](https://www.curseforge.com/minecraft/mc-mods/better-respawn-the-death-of-mindthemoods). Without that mod, it takes a netherite ingot.
+
+### Working pylons
+
+These need Create, and the block above the pylon has to be air. The cage is shut now, and opens while the blaze is at work. A redstone signal keeps it open.
+
+![A nickel, platinum, lead, copper and ordinary blaze in their pylons, without fuel and with it](docs/pylons.png)
+
+**Fuel:** pump lava into a pylon with an ordinary blaze from below, or its own molten metal into one with a metal blaze. Nothing else goes in. It holds 1000 mB and takes 5 mB every 5 seconds, so an ingot of 90 mB lasts for 90 seconds. If the ingots of your pack are 144 mB, set `pylonFuel` to 8 in the [settings](#settings). While there is fuel, the blaze looks straight ahead, its eyes glow, and rings of its fire shoot up around it.
+
+The brass plaques in the front and in the back show how the pylon is set. Hold right click on one of them to change that, like on any machine of Create.
+
+| Blaze | Without fuel | With fuel |
+|---|---|---|
+| Nickel | Works like a mechanical arm: click on inputs and outputs with the pylon in your hand, then put it down. Three of its rods carry things at the same time, and nothing is in their way. It reaches as far as a mechanical arm, which is 5 blocks. The plaque has the settings of the arm. | It reaches 15 blocks. |
+| Platinum | Its head comes up as soon as there is somebody to shoot at within 15 blocks. It flashes at them like a Platinum Flicker until they are all dead. | All four rods circle around its head, and it burns them with the beam of the free blaze. |
+| Lead | When somebody comes within 5 blocks, its rods whirl around the pylon and hit as hard as those of the free blaze. Whoever dies of it drops the same as if a player had done it. | It raises a rod above the pylon until it glows, and hurls it at somebody up to 72 blocks away. The rod pins them like that of the free blaze. |
+
+![A nickel pylon carries three things at once, a platinum one burns a husk with its beam, and lead ones whirl their rods and heat one of them up](docs/pylon_work.png)
+
+The plaque of platinum and lead says whom they go for: hostile mobs only, or all mobs. They never harm players, nor the pets, Flickers and blazes of their owner. A wild blaze sides with whoever has put its pylon down. Both also fight from the sub-levels of Sable, and hit those who stand on one.
+
+The other blazes have no work yet, but take fuel all the same.
+
+With [Jade](https://www.curseforge.com/minecraft/mc-mods/jade) you see who is in a pylon and how much fuel it has.
 
 ### Blazes
 
@@ -529,6 +555,7 @@ In `config/the_brine-common.toml`, or in the game under Mods:
 | `trialSpawnerChance` | 0.25 | The share of trial spawners that does that. |
 | `trialFlickers` | 5 | How many Flickers one player has to beat there. Every other player adds 2. |
 | `trialBlazes` | 2 | The same for blazes with a bad omen. Every other player adds 1. |
+| `pylonFuel` | 5 | How many mB a fueled Blaze Pylon takes every 5 seconds. Use 8 if the ingots of your pack are 144 mB. |
 
 With a data pack you can change these tags:
 
@@ -551,7 +578,7 @@ To change what they drop, override the files in `data/the_brine/loot_table/entit
 
 ## Building
 
-`./gradlew build` writes the jar to `build/libs`. `./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests runMetalmoreTests runFluidsTests runPetsTests runCopperTests runTinTests runZincTests runAluminumTests runElectrumTests runNickelTests runBronzeTests runBrassTests runConstantanTests runInvarTests runMithrilTests runUraniumTests runPylonsTests` checks behavior, world generation and spawning on test servers. `./gradlew runAlexscavesTests` checks the game with Alex's Caves, once that mod and Citadel are in `run/alexscaves-tests/mods`, and `./gradlew runSurvivalTests` the one with Legendary Survival Overhaul in `run/survival-tests/mods`. `./gradlew runEmbersTests` needs Embers Re-Ignited, Create, Create Vintage, Create Crafts & Additions, and Soul Fire'd with Prometheus and Cobweb in `run/embers-tests/mods`, and `./gradlew runBeyondTests` The Beyond in `run/beyond-tests/mods`. `./gradlew runShots`, `runFlickerShots` and `runMetalShots` take screenshots in a real client. `art` has the scripts that made the animations, the textures and sounds of the Flicker, the textures of the metal ones, the pile and the bonk of the copper ones, and the sounds of the other metal ones.
+`./gradlew build` writes the jar to `build/libs`. `./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests runMetalmoreTests runFluidsTests runPetsTests runCopperTests runTinTests runZincTests runAluminumTests runElectrumTests runNickelTests runBronzeTests runBrassTests runConstantanTests runInvarTests runMithrilTests runUraniumTests runPylonsTests` checks behavior, world generation and spawning on test servers. `./gradlew runAlexscavesTests` checks the game with Alex's Caves, once that mod and Citadel are in `run/alexscaves-tests/mods`, and `./gradlew runSurvivalTests` the one with Legendary Survival Overhaul in `run/survival-tests/mods`. `./gradlew runEmbersTests` needs Embers Re-Ignited, Create, Create Vintage, Create Crafts & Additions, and Soul Fire'd with Prometheus and Cobweb in `run/embers-tests/mods`, `./gradlew runCreateTests` Create, Embers Re-Ignited and Sable in `run/create-tests/mods`, and `./gradlew runBeyondTests` The Beyond in `run/beyond-tests/mods`. `./gradlew runShots`, `runFlickerShots` and `runMetalShots` take screenshots in a real client. `art` has the scripts that made the animations, the textures and sounds of the Flicker, the textures of the metal ones, the pile and the bonk of the copper ones, and the sounds of the other metal ones.
 
 ## Credits and license
 

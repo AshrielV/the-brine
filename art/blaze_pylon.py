@@ -34,7 +34,7 @@ for y in range(16):
         d = min(x, y, 15 - x, 15 - y); bottom.putpixel((x, y), (IRON[0] if d == 0 else IRON[3] if d == 1 and (x < y) else IRON[1 if rnd.random() < .6 else 2]) + (255,))
 save(bottom, B + 'blaze_pylon_bottom.png')
 
-# All the rest on one picture. Rows 0 to 2: the side of the plinth, and the hinges on the right. From row 4: posts (0 to 1) and their caps (3 to 5). From row 8 on the right: filigree. Lower left: coals.
+# All the rest on one picture. Rows 0 to 2: the side of the plinth, and the hinges on the right. From row 4: posts (0 to 1) and their caps (3 to 5). From row 8 on the right: filigree. Lower left: coals. To the right of them: the plaque.
 parts = new(32, 32)
 def put(x, y, c, a=255): parts.putpixel((x, y), c + (a,))
 for x in range(16):
@@ -58,6 +58,17 @@ for y, row in enumerate(SCROLLS):
 for y in range(10):
     for x in range(10):
         r = rnd.random(); put(x, 16 + y, (22, 18, 18) if r < .35 else (38, 31, 29) if r < .75 else (56, 46, 42))
+# The plaque: a brass frame, bright at the top, around a dark field that its settings show up on. Below it, its edge.
+PLAQUE = ["34444443",
+          "3......2",
+          "3......2",
+          "3......1",
+          "2......1",
+          "22111111"]
+for y, row in enumerate(PLAQUE):
+    for x, c in enumerate(row):
+        put(16 + x, 16 + y, BRASS[int(c)] if c != '.' else IRON[0] if y == 1 or x == 1 else IRON[1] if (x + y) % 5 else IRON[2])
+for x in range(8): put(16 + x, 22, BRASS[2 if x % 7 else 3])
 save(parts, B + 'blaze_pylon_parts.png')
 
 # The glow in the coals, in shades of its fire, as a mask with cracks between them.
@@ -100,6 +111,48 @@ for f in range(FR):
                 if up < H and up > tongues(x, f, True): fire.putpixel((col + x, f * H + H - 1 - up), (255, 255, 255, 200))
 save(fire, E + 'pylon_flames.png')
 
+# A ring of fire, cut open: 8 frames of it, each with its hot part below it. 8 pieces of 6 pixels, and 6 high.
+JF, JW, JH = 8, 48, 6
+jets = new(JW, JH * 2 * JF)
+for f in range(JF):
+    for x in range(JW):
+        a, w = x / JW * 2 * math.pi, f / JF * 2 * math.pi
+        # Many small tongues that lick along it, and it closes at both ends.
+        tall = 3.6 + 1.4 * math.sin(9 * a + w) + 1.1 * math.sin(14 * a - w + 1.3) + .5 * math.sin(5 * a + 2 * w)
+        for up in range(JH):
+            left = tall - up
+            if left <= 0: continue
+            y = f * 2 * JH + JH - 1 - up
+            # It is torn off below, where only every other pixel is left.
+            if up == 0 and (x + f) % 2 or up == 1 and (x + f) % 4 == 0: continue
+            jets.putpixel((x, y), (255, 255, 255, 235 if left > 1 else 150))
+            hot = left - 1.6
+            if hot > 0 and 0 < up < 4: jets.putpixel((x, y + JH), (255, 255, 255, 235 if hot > .8 else 150))
+save(jets, E + 'pylon_jets.png')
+
+# Its eyes while there is molten metal below it, in the place where all blazes have theirs, and the shine around them.
+eyes, glare = new(64, 32), new(64, 32)
+for x in (9, 10, 13, 14): eyes.putpixel((x, 11), (255, 255, 255, 255))
+for y in range(8, 16):
+    for x in range(8, 16):
+        d = min(math.hypot(x - e, (y - 11) * 1.15) for e in (9, 10, 13, 14))
+        v = int(62 * max(0, 1 - d / 2.3)) if d else 0
+        if v: glare.putpixel((x, y), (v, v, v, 255))
+save(eyes, E + 'pylon_eyes.png'); save(glare, E + 'pylon_glare.png')
+
+# What its plaque shows: a skull if it only goes for monsters, and a crosshair if it goes for everything.
+SKULL = ["................", "................", "....333333......", "...34444443.....", "..3444444443....", "..3444444443....", "..3411441143....", "..3411441143....", "..3444114443....", "...34444443.....", "....343434......", "....323232......", "................", "................", "................", "................"]
+SKULL = ['.' + r[:15] for r in SKULL]
+CROSS = ["................", ".......44.......", ".......43.......", ".....444443.....", "....43....33....", "...43......32...", "...4...44...2...", ".444..4433..332.", ".433..4332..222.", "...3...32...2...", "...33......22...", "....33....22....", ".....332222.....", ".......32.......", ".......22.......", "................"]
+GREY = {'1': (40, 40, 44), '2': (176, 176, 182), '3': (212, 212, 216), '4': (255, 255, 255)}
+os.makedirs(A + '/textures/gui', exist_ok=True)
+for name, rows in (('hostile', SKULL), ('all', CROSS)):
+    icon = new()
+    for y, row in enumerate(rows):
+        for x, c in enumerate(row):
+            if c != '.': icon.putpixel((x, y), GREY[c] + (255,))
+    save(icon, A + f'/textures/gui/targets_{name}.png')
+
 # Models
 def dump(path, o): open(A + '/' + path, 'w', newline='').write(json.dumps(o, indent=2) + '\n')
 u = lambda x1, y1, x2, y2: [x1 / 2, y1 / 2, x2 / 2, y2 / 2]
@@ -123,6 +176,10 @@ for x in (0, 15):
 W, I = u(16, 8, 24, 14), u(24, 8, 32, 14)
 els.append(box([4, 3, 3], [12, 9, 3], None, north=W, south=I)); els.append(box([4, 3, 13], [12, 9, 13], None, south=W, north=I))
 els.append(box([3, 3, 4], [3, 9, 12], None, west=W, east=I)); els.append(box([13, 3, 4], [13, 9, 12], None, east=W, west=I))
+# A plaque in the front and one in the back, just outside of the cage.
+for z, side in ((-1, 'north'), (16, 'south')):
+    edge = u(16, 22, 24, 23)
+    els.append(box([4, 0, z], [12, 6, z + 1], None, **{side: u(16, 16, 24, 22)}, up=edge, down=edge, west=u(16, 16, 17, 22), east=u(23, 16, 24, 22)))
 # Coals, whose sides are behind the lower rail.
 els.append(box([3, 3, 3], [13, 4, 13], None, up=u(0, 16, 10, 26)))
 dump('models/block/blaze_pylon.json', {"parent": "minecraft:block/block", "render_type": "minecraft:cutout", "textures": {"particle": "the_brine:block/blaze_pylon_top", "top": "the_brine:block/blaze_pylon_top", "bottom": "the_brine:block/blaze_pylon_bottom", "parts": "the_brine:block/blaze_pylon_parts"}, "elements": els})

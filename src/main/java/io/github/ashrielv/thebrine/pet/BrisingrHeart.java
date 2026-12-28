@@ -11,13 +11,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.EntityEvent;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Blaze;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
 
 /** What a blaze with a totem leaves behind. Its own molten metal, or lava if it had none, makes it whole again. */
@@ -41,19 +39,12 @@ public class BrisingrHeart extends SoulItem {
         if (Bond.owner(blaze) instanceof ServerPlayer owner) owner.sendSystemMessage(Component.translatable("the_brine.heart", blaze.getDisplayName(), blaze.getBlockX(), blaze.getBlockY(), blaze.getBlockZ()));
     }
 
-    /** Whether this is what it burns with. */
-    private static boolean suits(Soul soul, FluidState fluid) {
-        if (fluid.isEmpty()) return false;
-        Metal own = soul.metal(), metal = Metal.of(fluid);
-        return own != null ? own == metal : metal == null && fluid.is(FluidTags.LAVA);
-    }
-
     @Override
     public boolean onEntityItemUpdate(ItemStack stack, ItemEntity item) {
         Soul soul = stack.get(Content.SOUL.get());
         if (soul == null || !(item.level() instanceof ServerLevel level)) return false;
         // It floats, and may just be above the surface.
-        if (!suits(soul, level.getFluidState(item.blockPosition())) && !suits(soul, level.getFluidState(BlockPos.containing(item.getX(), item.getY() - 0.2, item.getZ())))) {
+        if (!soul.burns(level.getFluidState(item.blockPosition())) && !soul.burns(level.getFluidState(BlockPos.containing(item.getX(), item.getY() - 0.2, item.getZ())))) {
             item.removeData(Content.REVIVAL);
             return false;
         }

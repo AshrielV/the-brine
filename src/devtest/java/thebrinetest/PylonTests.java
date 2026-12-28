@@ -11,6 +11,7 @@ import io.github.ashrielv.thebrine.pet.BlazePylon;
 import io.github.ashrielv.thebrine.pet.Bond;
 import io.github.ashrielv.thebrine.pet.BrisingrHeart;
 import io.github.ashrielv.thebrine.pet.Outfit;
+import io.github.ashrielv.thebrine.pet.Pylon;
 import io.github.ashrielv.thebrine.pet.Soul;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -332,6 +333,30 @@ public final class PylonTests {
         sea.run(100, tick -> tick > 5 && !sea.level.getBlockState(pos).getValue(BlazePylon.OCCUPIED));
     }
 
+    /** Without Create they only sit there: the cage is open, no fluid goes in, and nobody gets hurt. */
+    @GameTest(template = "pad", timeoutTicks = 300)
+    public static void nothingWithoutCreate(GameTestHelper helper) {
+        Sea sea = sea(helper, 6, 0);
+        ServerPlayer player = sea.player(6, YARD, 6);
+        List<BlockPos> all = new java.util.ArrayList<>();
+        for (Metal metal : List.of(Metal.LEAD, Metal.PLATINUM, Metal.NICKEL)) {
+            BlockPos floor = BlockPos.containing(sea.origin.add(all.size() * 4 - 4, YARD - 1, 0));
+            place(player, use(player, blaze(sea, metal, 0, 4), Content.BLAZE_PYLON_ITEM.get()), floor);
+            all.add(floor.above());
+        }
+        Mob husk = MetalTests.dummy(sea, -4, 1.6, 100);
+        husk.setNoAi(true);
+        sea.run(200, tick -> {
+            if (tick < 5) return false;
+            for (BlockPos pos : all) {
+                helper.assertTrue(cell(sea, pos).soul() != null && cell(sea, pos).job() == null && sea.level.getBlockState(pos).getValue(BlazePylon.OPEN), "does something at " + pos);
+                helper.assertTrue(sea.level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, pos, Direction.DOWN) == null, "has a tank");
+            }
+            helper.assertTrue(husk.getHealth() == 100, "hurt somebody");
+            return tick > 120;
+        });
+    }
+
     /** Without Create, Embers and Better Respawn it is made of gold and netherite. */
     @GameTest(template = "pad", timeoutTicks = 100)
     public static void recipe(GameTestHelper helper) {
@@ -348,8 +373,8 @@ public final class PylonTests {
         helper.assertTrue(all == 1, "there are " + all + " recipes");
     }
 
-    static BlazePylon.Cell cell(Sea sea, BlockPos pos) {
-        return (BlazePylon.Cell) sea.level.getBlockEntity(pos);
+    static Pylon cell(Sea sea, BlockPos pos) {
+        return Pylon.at(sea.level, pos);
     }
 
     static void place(ServerPlayer player, ItemStack stack, BlockPos floor) {

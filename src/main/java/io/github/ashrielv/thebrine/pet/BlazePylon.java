@@ -2,24 +2,16 @@ package io.github.ashrielv.thebrine.pet;
 
 import com.mojang.serialization.MapCodec;
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.compat.CreateMod;
 import io.github.ashrielv.thebrine.metal.Glint;
 import io.github.ashrielv.thebrine.metal.Metal;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
-import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -52,39 +44,45 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
-/** A brazier with a cage that opens like a mouth, for one blaze. A click lets it out, and whoever breaks the block takes it along. */
+/** A brazier with a cage that opens like a mouth, for one blaze. A click with an empty hand lets it out, and whoever breaks the block takes it along. */
 public class BlazePylon extends BaseEntityBlock {
     public static final MapCodec<BlazePylon> CODEC = simpleCodec(BlazePylon::new);
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     /** Only for the light. Who is in there is up to the block entity, see {@link #tick}. */
     public static final BooleanProperty OCCUPIED = BooleanProperty.create("occupied");
     public static final int LIGHT = 13;
-    private static final int OPENED = 0, LEFT = 1;
+    /** Whether its cage is open. With Create that depends on what the blaze is doing. */
+    public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
+    private static final int LEFT = 0;
     private static final VoxelShape SHAPE = Shapes.or(Block.box(0, 0, 0, 16, 3, 16), Block.box(2, 3, 2, 14, 13, 14));
+    /** With the plaques in the front and in the back, which stand out a little. */
+    private static final VoxelShape NORTH_SOUTH = Shapes.or(SHAPE, Block.box(4, 0, -1, 12, 6, 1), Block.box(4, 0, 15, 12, 6, 17)), EAST_WEST = Shapes.or(SHAPE, Block.box(-1, 0, 4, 1, 6, 12), Block.box(15, 0, 4, 17, 6, 12));
 
     public BlazePylon(Properties properties) {
         super(properties);
-        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(OCCUPIED, false));
+        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(OCCUPIED, false).setValue(OPEN, true));
     }
 
     // Letting it out
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!(level.getBlockEntity(pos) instanceof Cell cell) || cell.soul == null || !player.mayBuild()) return InteractionResult.PASS;
-        if (level instanceof ServerLevel server) release(server, pos, state, cell, player);
+        // Whoever puts a pipe next to it, or misses the plaque with a wrench, does not mean that.
+        Pylon pylon = player.getMainHandItem().isEmpty() ? Pylon.at(level, pos) : null;
+        if (pylon == null || pylon.soul() == null || !player.mayBuild()) return InteractionResult.PASS;
+        if (level instanceof ServerLevel server) release(server, pos, state, pylon, player);
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
-    private static void release(ServerLevel level, BlockPos pos, BlockState state, Cell cell, Player player) {
-        Soul soul = cell.soul;
+    private static void release(ServerLevel level, BlockPos pos, BlockState state, Pylon pylon, Player player) {
+        Soul soul = pylon.soul();
         Direction front = state.getValue(FACING);
         Vec3 above = Vec3.atBottomCenterOf(pos).add(0, 13 / 16.0, 0);
         // Under a low ceiling it leaves through the front, or to one of the other sides.
         Vec3 at = soul.kind().map(type -> Soul.room(level, type, above, beside(pos, front), beside(pos, front.getClockWise()), beside(pos, front.getCounterClockWise()), beside(pos, front.getOpposite()))).orElse(above);
         Blaze blaze = soul.release(level, at, front.toYRot());
         if (blaze == null) return;
-        cell.set(null);
+        pylon.set(null);
         if (at == above) blaze.setDeltaMovement(blaze.getDeltaMovement().add(0, 0.3, 0));
         Metal metal = soul.metal();
         ParticleOptions flame = metal == null ? ParticleTypes.FLAME : Glint.flame(metal, 1);
@@ -104,19 +102,13 @@ public class BlazePylon extends BaseEntityBlock {
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return this.defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite()).setValue(OCCUPIED, context.getItemInHand().has(Content.SOUL.get()));
+        return this.defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite()).setValue(OCCUPIED, context.getItemInHand().has(Content.SOUL.get())).setValue(OPEN, !context.getItemInHand().has(Content.SOUL.get()));
     }
 
-    /** The cage of an item with somebody in it is shut, and opens now. */
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (!(level.getBlockEntity(pos) instanceof Cell cell) || cell.soul == null) return;
-        cell.open();
-        if (level.isClientSide) return;
-        level.blockEvent(pos, this, OPENED, 0);
-        level.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.BLOCKS, 0.9F, 0.75F);
-        level.playSound(null, pos, SoundEvents.CHAIN_FALL, SoundSource.BLOCKS, 0.7F, 0.9F);
+        if (!level.isClientSide && placer instanceof Player player && level.getBlockEntity(pos) instanceof Pylon.Holder holder) holder.pylon().setPlacer(player.getUUID());
     }
 
     @Override
@@ -125,18 +117,40 @@ public class BlazePylon extends BaseEntityBlock {
         if (!before.is(this)) level.scheduleTick(pos, this, 1);
     }
 
-    /** Whoever has put it there may have forgotten one of the two, like a schematic without what is in the blocks. */
+    /**
+     * Whoever has put it there may have forgotten one of the two, like a schematic without what is in the blocks.
+     * The cage of an item with somebody in it is shut, and without Create it opens now for good.
+     */
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        if (level.getBlockEntity(pos) instanceof Cell cell && state.getValue(OCCUPIED) != (cell.soul != null)) level.setBlock(pos, state.cycle(OCCUPIED), UPDATE_ALL);
+        Pylon pylon = Pylon.at(level, pos);
+        if (pylon == null) return;
+        BlockState right = state.setValue(OCCUPIED, pylon.soul() != null);
+        if (pylon.soul() == null || !CreateMod.isLoaded()) right = right.setValue(OPEN, true);
+        if (right != state) move(level, pos, state, right);
+    }
+
+    /** Changes the state, with the sounds of the cage if that opens or closes. */
+    public static void move(ServerLevel level, BlockPos pos, BlockState state, BlockState next) {
+        level.setBlock(pos, next, UPDATE_ALL);
+        boolean open = next.getValue(OPEN);
+        if (open == state.getValue(OPEN) || !next.getValue(OCCUPIED)) return;
+        level.playSound(null, pos, open ? SoundEvents.IRON_TRAPDOOR_OPEN : SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.9F, 0.75F);
+        level.playSound(null, pos, open ? SoundEvents.CHAIN_FALL : SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 0.7F, 0.9F);
+    }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moved) {
+        if (!now.is(this) && level.getBlockEntity(pos) instanceof Pylon.Holder holder) holder.destroyed();
+        super.onRemove(state, level, pos, now, moved);
     }
 
     /** Players in creative mode get no drops, but this is somebody. */
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide && player.isCreative() && level.getBlockEntity(pos) instanceof Cell cell && cell.soul != null) {
+        if (!level.isClientSide && player.isCreative() && level.getBlockEntity(pos) instanceof BlockEntity entity && entity instanceof Pylon.Holder holder && holder.pylon().soul() != null) {
             ItemStack stack = new ItemStack(this);
-            stack.applyComponents(cell.collectComponents());
+            stack.applyComponents(entity.collectComponents());
             ItemEntity item = new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, stack);
             item.setDefaultPickUpDelay();
             level.addFreshEntity(item);
@@ -153,26 +167,25 @@ public class BlazePylon extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, OCCUPIED);
+        builder.add(FACING, OCCUPIED, OPEN);
     }
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new Cell(pos, state);
+        return CreateMod.isLoaded() ? CreateMod.newPylon(pos, state) : new PylonEntity(pos, state);
     }
 
     @Override
     @Nullable
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide ? createTickerHelper(type, Content.PYLON_ENTITY.get(), Cell::watch) : null;
+        // Without Create there is nothing to do for servers.
+        return level.isClientSide || CreateMod.isLoaded() ? createTickerHelper(type, Content.PYLON_ENTITY.get(), (at, pos, now, entity) -> ((Pylon.Holder) entity).tick()) : null;
     }
 
     @Override
     protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int event, int value) {
-        if (level.isClientSide && level.getBlockEntity(pos) instanceof Cell cell) {
-            if (event == LEFT) cell.sinceLeft = 0;
-            else if (cell.sinceOpened > Cell.OPENING) cell.open();
-        }
+        Pylon pylon = level.isClientSide && event == LEFT ? Pylon.at(level, pos) : null;
+        if (pylon != null) pylon.wobble();
         return true;
     }
 
@@ -183,6 +196,11 @@ public class BlazePylon extends BaseEntityBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return state.getValue(FACING).getAxis() == Direction.Axis.Z ? NORTH_SOUTH : EAST_WEST;
+    }
+
+    @Override
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;
     }
 
@@ -199,130 +217,5 @@ public class BlazePylon extends BaseEntityBlock {
     @Override
     protected boolean isPathfindable(BlockState state, PathComputationType type) {
         return false;
-    }
-
-    /** Remembers who is in there. */
-    public static final class Cell extends BlockEntity {
-        private static final String KEY = "Soul";
-        /** Ticks that the cage takes to come to rest. */
-        public static final int OPENING = 24;
-        private static final int SIGHT = 7;
-
-        @Nullable
-        private Soul soul;
-        // Only clients keep track of these. Whoever draws it without any ticks, such as Create on its contraptions, gets an open one that looks ahead.
-        private int sinceOpened = OPENING + 1, sinceLeft = OPENING + 1;
-        private float yaw, yawO, pitch, pitchO;
-
-        public Cell(BlockPos pos, BlockState state) {
-            super(Content.PYLON_ENTITY.get(), pos, state);
-        }
-
-        @Nullable
-        public Soul soul() {
-            return this.soul;
-        }
-
-        void set(@Nullable Soul soul) {
-            this.soul = soul;
-            this.setChanged();
-            if (this.level == null) return;
-            BlockState state = this.getBlockState().setValue(OCCUPIED, soul != null);
-            this.level.setBlock(this.worldPosition, state, UPDATE_ALL);
-            this.level.sendBlockUpdated(this.worldPosition, state, state, UPDATE_ALL);
-        }
-
-        // Looks
-
-        private void open() {
-            this.sinceOpened = 0;
-        }
-
-        private static void watch(Level level, BlockPos pos, BlockState state, Cell cell) {
-            if (cell.sinceOpened <= OPENING) cell.sinceOpened++;
-            if (cell.sinceLeft <= OPENING) cell.sinceLeft++;
-            cell.yawO = cell.yaw;
-            cell.pitchO = cell.pitch;
-            if (cell.soul == null) return;
-            Vec3 middle = Vec3.atCenterOf(pos);
-            Player near = level.getNearestPlayer(middle.x, middle.y, middle.z, SIGHT, false);
-            float yaw = 0, pitch = 0;
-            if (near != null) {
-                Vec3 way = near.getEyePosition().subtract(middle);
-                yaw = Mth.wrapDegrees((float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90 - state.getValue(FACING).toYRot());
-                pitch = Mth.clamp((float) -(Mth.atan2(way.y, way.horizontalDistance()) * Mth.RAD_TO_DEG), -35, 25);
-            }
-            cell.yaw = cell.yaw + Mth.wrapDegrees(yaw - cell.yaw) * 0.2F;
-            cell.pitch += (pitch - cell.pitch) * 0.2F;
-            RandomSource random = level.random;
-            Metal metal = cell.soul.metal();
-            if (random.nextInt(9) == 0) level.addParticle(metal == null ? ParticleTypes.SMALL_FLAME : Glint.flame(metal, 0.6F), pos.getX() + 0.25 + random.nextDouble() * 0.5, pos.getY() + 0.5 + random.nextDouble() * 0.4, pos.getZ() + 0.25 + random.nextDouble() * 0.5, 0, 0.02, 0);
-            if (random.nextInt(160) == 0) level.playLocalSound(pos, SoundEvents.BLAZE_BURN, SoundSource.BLOCKS, 0.35F, 0.8F + random.nextFloat() * 0.4F, false);
-        }
-
-        /** Ticks since somebody has put it there, or a lot. */
-        public float sinceOpened(float partialTick) {
-            return this.sinceOpened > OPENING ? OPENING : Math.max(0, this.sinceOpened - 1 + partialTick);
-        }
-
-        public float sinceLeft(float partialTick) {
-            return this.sinceLeft > OPENING ? OPENING : Math.max(0, this.sinceLeft - 1 + partialTick);
-        }
-
-        /** Where it looks, in degrees away from the front. */
-        public float yaw(float partialTick) {
-            return this.yawO + Mth.wrapDegrees(this.yaw - this.yawO) * partialTick;
-        }
-
-        public float pitch(float partialTick) {
-            return Mth.lerp(partialTick, this.pitchO, this.pitch);
-        }
-
-        // Saving
-
-        @Override
-        protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-            super.saveAdditional(tag, registries);
-            if (this.soul != null) Soul.CODEC.encodeStart(NbtOps.INSTANCE, this.soul).ifSuccess(soul -> tag.put(KEY, soul));
-        }
-
-        @Override
-        protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-            super.loadAdditional(tag, registries);
-            Soul soul = tag.contains(KEY, Tag.TAG_COMPOUND) ? Soul.CODEC.parse(NbtOps.INSTANCE, tag.getCompound(KEY)).result().orElse(null) : null;
-            // Still the same one, so that nobody has to draw it anew.
-            if (soul == null || !soul.equals(this.soul)) this.soul = soul;
-        }
-
-        @Override
-        public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-            CompoundTag tag = this.saveCustomOnly(registries);
-            // Clients ignore an empty one, but have to know that somebody has left.
-            tag.putBoolean("Empty", this.soul == null);
-            return tag;
-        }
-
-        @Override
-        public Packet<ClientGamePacketListener> getUpdatePacket() {
-            return ClientboundBlockEntityDataPacket.create(this);
-        }
-
-        @Override
-        protected void applyImplicitComponents(DataComponentInput input) {
-            super.applyImplicitComponents(input);
-            this.soul = input.get(Content.SOUL.get());
-        }
-
-        @Override
-        protected void collectImplicitComponents(DataComponentMap.Builder builder) {
-            super.collectImplicitComponents(builder);
-            if (this.soul != null) builder.set(Content.SOUL.get(), this.soul);
-        }
-
-        @Override
-        @Deprecated
-        public void removeComponentsFromTag(CompoundTag tag) {
-            tag.remove(KEY);
-        }
     }
 }

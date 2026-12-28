@@ -86,3 +86,27 @@ type = "optional"
 versionRange = "[0,)"
 ordering = "AFTER"
 side = "CLIENT"
+
+# With it blazes work in their pylons.
+[[dependencies.${mod_id}]]
+modId = "create"
+type = "optional"
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+# Pylons on its sub-levels fight what is outside of them, and the other way around.
+[[dependencies.${mod_id}]]
+modId = "sable"
+type = "optional"
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+# It shows who is in a pylon.
+[[dependencies.${mod_id}]]
+modId = "jade"
+type = "optional"
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"

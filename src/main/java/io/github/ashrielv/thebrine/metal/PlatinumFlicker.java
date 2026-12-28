@@ -18,8 +18,8 @@ public class PlatinumFlicker extends MetalFlicker implements Beamer {
     /** Ticks until the rods meet, until it has made up its mind where to shoot, until it does, and until the light is gone. */
     public static final int SLAM = 13, AIMED = 24, FIRE = 27, DARK = 37, END = 46;
     public static final double RANGE = 30;
-    private static final float DAMAGE = 4;
-    private static final int REST = 55;
+    static final float DAMAGE = 4;
+    static final int REST = 55;
 
     private final Beam beam = new Beam(this, BEAM_END);
     private Vec3 aim = Vec3.ZERO;

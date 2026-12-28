@@ -9,6 +9,7 @@ public final class Config {
     public static final ModConfigSpec.BooleanValue TRIAL_FLICKERS;
     public static final ModConfigSpec.DoubleValue TRIAL_FLICKER_CHANCE;
     public static final ModConfigSpec.IntValue TRIAL_FLICKERS_TOTAL, TRIAL_BLAZES;
+    public static final ModConfigSpec.IntValue PYLON_FUEL;
     static final ModConfigSpec SPEC;
 
     static {
@@ -44,6 +45,10 @@ public final class Config {
         TRIAL_BLAZES = builder
                 .comment("How many blazes one player has to beat there. Every other player adds 1.")
                 .defineInRange("trialBlazes", 2, 1, 64);
+        PYLON_FUEL = builder
+                .comment("How many mB of molten metal, or lava, a fueled Blaze Pylon takes every 5 seconds.",
+                        "With 5 an ingot of 90 mB lasts for 90 seconds. Use 8 if the ingots of your pack are 144 mB.")
+                .defineInRange("pylonFuel", 5, 1, 1000);
         SPEC = builder.build();
     }
 

@@ -255,6 +255,7 @@ public final class Shots {
         this.planUranium(has);
         this.planKindles(has);
         this.planPets(has);
+        this.planWork(has);
         this.planBlood(has);
         if (has.test("dawnstone_comet")) {
             this.wipe();
@@ -304,6 +305,7 @@ public final class Shots {
         if (has.test("pylon_open")) {
             clean.run();
             this.add(null, 40, "setblock 0 63 0 the_brine:blaze_pylon[occupied=true]{%s}".formatted(soul.apply("the_brine:copper_blaze", "")), "tp @s 0.2 63.1 -1.9 -4 14");
+            // Somebody pushes past the cage, which is how they leave.
             this.series("pylon_open", 16, 1, level -> level.blockEvent(new net.minecraft.core.BlockPos(0, 63, 0), Content.BLAZE_PYLON.get(), 0, 0));
         }
         if (has.test("pylon_hats")) {
@@ -351,6 +353,115 @@ public final class Shots {
             this.add("pet_items_heart", 10, level -> net.minecraft.client.Minecraft.getInstance().execute(() -> net.minecraft.client.Minecraft.getInstance().player.getInventory().selected = 6));
             this.add("pet_items_open", 15, level -> net.minecraft.client.Minecraft.getInstance().execute(() -> net.minecraft.client.Minecraft.getInstance().setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(net.minecraft.client.Minecraft.getInstance().player))), "gamemode survival");
             this.add(null, 5, level -> net.minecraft.client.Minecraft.getInstance().execute(() -> net.minecraft.client.Minecraft.getInstance().setScreen(null)), "clear @s", "gamemode spectator");
+        }
+    }
+
+    /** With Create, Embers and Jade in the mods folder: what blazes do in their pylons. */
+    private void planWork(java.util.function.Predicate<String> has) {
+        Runnable clean = () -> {
+            this.wipe();
+            this.add(null, 4, "fill -16 63 -16 16 70 16 air", "fill -16 62 -16 16 62 16 smooth_stone", "effect clear @s", "clear @s", "time set 5000", "gamemode spectator");
+        };
+        java.util.function.BiFunction<String, Integer, String> pylon = (metal, fuel) -> "the_brine:blaze_pylon[occupied=true,open=false]{Soul:{id:\"%s\"},Tank:{Fluid:{id:\"%s\",amount:%d}}}"
+                .formatted(metal.isEmpty() ? "minecraft:blaze" : "the_brine:" + metal + "_blaze", metal.isEmpty() ? "minecraft:lava" : "embers:molten_" + metal, Math.max(fuel, 1)).replace(fuel == 0 ? ",Tank:{Fluid:{id:\"" + (metal.isEmpty() ? "minecraft:lava" : "embers:molten_" + metal) + "\",amount:1}}" : "none", "");
+        String foe = "summon husk %s 63 %s {NoAI:1b,Silent:1b,Rotation:[%sf,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900}]}";
+        java.util.function.Consumer<ServerLevel> nothing = level -> {
+        };
+        if (has.test("work_row")) {
+            clean.run();
+            List<String> who = List.of("nickel", "platinum", "lead", "copper", ""), blocks = new ArrayList<>(List.of("tp @s 0.5 63.6 -3.6 0 12"));
+            for (int i = 0; i < 5; i++) blocks.add("setblock %d 63 0 ".formatted(4 - i * 2) + pylon.apply(who.get(i), 0));
+            this.add("work_row_shut", 40, blocks.toArray(String[]::new));
+            for (int i = 0; i < 5; i++) blocks.set(i + 1, "setblock %d 63 0 ".formatted(4 - i * 2) + pylon.apply(who.get(i), 1000));
+            blocks.add(1, "fill -6 63 0 6 63 0 air");
+            this.add("work_row_fueled", 50, blocks.toArray(String[]::new));
+            this.add("work_row_near", 5, "tp @s 3 62.9 -2 0 12");
+            this.add("work_row_side", 5, "tp @s -5 64 -2.4 -50 22");
+            this.add("work_row_night", 10, "time set 18000", "tp @s 0.5 63.6 -3.6 0 12");
+        }
+        if (has.test("work_fuel")) {
+            clean.run();
+            this.add(null, 40, "setblock 0 63 0 " + pylon.apply("lead", 0), "tp @s 0.5 62.9 -1.7 0 12");
+            this.series("work_fuel", 40, 1, nothing, "data merge block 0 63 0 {Tank:{Fluid:{id:\"embers:molten_lead\",amount:100}}}");
+            this.series("work_fuel_end", 20, 1, nothing);
+        }
+        for (String[] turret : new String[][]{{"work_flash", "platinum", "", "tp @s -2.6 63.2 -4.4 -25 8", "5.5", "80"}, {"work_beam", "platinum", "x", "tp @s -2.6 63.2 -4.4 -25 8", "5.5", "160"}, {"work_beam_close", "platinum", "x", "tp @s -1.2 63.2 -2.2 -30 4", "5.5", "160"},
+                {"work_whirl", "lead", "", "tp @s -2 64.4 -3 -33 32", "2.1", "90"}, {"work_rod", "lead", "x", "tp @s -1.8 63.2 -3 -28 4", "9.5", "100"}}) {
+            if (!has.test(turret[0])) continue;
+            clean.run();
+            this.add(null, 40, "setblock 0 63 0 " + pylon.apply(turret[1], turret[2].isEmpty() ? 0 : 1000), turret[3]);
+            this.series(turret[0], Integer.parseInt(turret[5]), 1, nothing, foe.formatted(turret[4], "0.5", "90"));
+        }
+        if (has.test("work_nickel")) {
+            clean.run();
+            List<String> blocks = new ArrayList<>(List.of("tp @s 0.5 65.4 -6.2 0 24", "setblock 0 63 0 " + pylon.apply("nickel", 1000), "fill 3 63 1 3 65 1 smooth_stone", "summon item 0 50 0 {Item:{id:\"stone\",count:1}}"));
+            int[][] in = {{5, -1}, {5, 1}, {4, 3}}, out = {{-4, -1}, {-5, 1}, {-3, 3}};
+            for (int[] at : in) blocks.add("setblock %d 63 %d create:depot".formatted(at[0], at[1]));
+            for (int[] at : out) blocks.add("setblock %d 63 %d create:depot".formatted(at[0], at[1]));
+            this.add(null, 40, blocks.toArray(String[]::new));
+            this.series("work_nickel", 60, 1, level -> Work.start(level, in, out));
+            this.series("work_nickel_near", 40, 1, level -> Work.start(level, out, in), "tp @s -0.6 64 -2.8 -12 22");
+        }
+        if (has.test("work_panel")) {
+            clean.run();
+            this.add("work_panel_plaque", 30, "gamemode creative", "setblock 0 63 0 " + pylon.apply("nickel", 0), "tp @s 0.5 63 -1.6 0 43");
+            this.add("work_panel_nickel", 24, level -> MC.execute(() -> Work.hold(true)));
+            this.add(null, 10, level -> MC.execute(() -> Work.hold(false)));
+            this.add("work_panel_target", 30, "setblock 0 63 0 air", "setblock 0 63 0 " + pylon.apply("lead", 0));
+            this.add("work_panel_lead", 24, level -> MC.execute(() -> Work.hold(true)));
+            this.add(null, 10, level -> MC.execute(() -> Work.hold(false)));
+            this.add("work_panel_away", 10, "tp @s 0.5 63 -1.9 0 20");
+        }
+        if (has.test("work_notes")) {
+            clean.run();
+            List<String> blocks = new ArrayList<>(List.of("gamemode creative", "tp @s 0.5 63 -3 0 24", "item replace entity @s weapon.mainhand with the_brine:blaze_pylon[the_brine:soul={id:\"the_brine:nickel_blaze\"}]", "fill -12 63 2 12 63 2 air"));
+            for (int x : new int[]{-3, -1, 2, 9, 16}) blocks.add("setblock %d 63 2 create:depot".formatted(x));
+            this.add(null, 40, blocks.toArray(String[]::new));
+            this.add("work_notes_choice", 8, level -> MC.execute(() -> Work.choose(new int[]{-3, -1, 2, 9, 16}, 2)));
+            this.add("work_notes_placed", 12, level -> MC.execute(() -> Work.click(new net.minecraft.core.BlockPos(0, 62, 0))));
+            this.add(null, 5, "clear @s");
+            this.add("work_notes_wrench", 20, "item replace entity @s weapon.mainhand with create:wrench", "tp @s 0.5 63 -2.4 0 30");
+        }
+        if (has.test("work_jade")) {
+            clean.run();
+            this.add("work_jade_lead", 40, "gamemode creative", "setblock 0 63 0 " + pylon.apply("lead", 640), "tp @s 0.5 63 -2 0 25");
+            this.add("work_jade_empty", 20, "setblock 0 63 0 air", "setblock 0 63 0 the_brine:blaze_pylon");
+            this.add("work_jade_blaze", 20, "setblock 0 63 0 air", "setblock 0 63 0 " + pylon.apply("", 0));
+        }
+    }
+
+    /** Only touched if there is Create. */
+    private static final class Work {
+        static void start(ServerLevel level, int[][] in, int[][] out) {
+            List<com.simibubi.create.content.kinetics.mechanicalArm.ArmInteractionPoint> points = new ArrayList<>();
+            String[] things = {"iron_ingot", "apple", "oak_log"};
+            for (int i = 0; i < 6; i++) {
+                int[] at = (i < 3 ? in : out)[i % 3];
+                var pos = new net.minecraft.core.BlockPos(at[0], 63, at[1]);
+                var items = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, pos, net.minecraft.core.Direction.UP);
+                items.extractItem(0, 64, false);
+                if (i < 3) items.insertItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.withDefaultNamespace(things[i])), 16), false);
+                var point = com.simibubi.create.content.kinetics.mechanicalArm.ArmInteractionPoint.create(level, pos, level.getBlockState(pos));
+                if (i < 3) point.cycleMode();
+                points.add(point);
+            }
+            io.github.ashrielv.thebrine.compat.create.ArmPlacement.assign(level, new net.minecraft.core.BlockPos(0, 63, 0), points);
+        }
+
+        static void click(net.minecraft.core.BlockPos pos) {
+            var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos).add(0, 0.4, 0), net.minecraft.core.Direction.UP, pos, false);
+            DevTest.LOG.info("CLICKED {}: {}", pos, MC.gameMode.useItemOn(MC.player, net.minecraft.world.InteractionHand.MAIN_HAND, hit));
+        }
+
+        /** The first two are inputs, the others outputs. */
+        static void choose(int[] places, int z) {
+            for (int i = 0; i < places.length; i++) for (int clicks = 0; clicks < (i < 2 ? 1 : 2); clicks++) click(new net.minecraft.core.BlockPos(places[i], 63, z));
+        }
+
+        static void hold(boolean down) {
+            MC.options.keyUse.setDown(down);
+            if (down) net.minecraft.client.KeyMapping.click(MC.options.keyUse.getKey());
+            else MC.setScreen(null);
         }
     }
 
@@ -2101,7 +2212,9 @@ String shown = "summon item_display %s 64.6 0.5 {item:{id:\"the_brine:%s\",count
         }
         Scene scene = this.scenes.get(this.next++);
         MC.options.setCameraType(scene.name != null && scene.name.startsWith("third_person") ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
-        MC.options.hideGui = scene.name == null || !scene.name.startsWith("zinc_first") && !scene.name.startsWith("blood_sword") && !scene.name.startsWith("pylon_hand") && !scene.name.startsWith("pet_items") && !scene.name.startsWith("mithril_victim") && !Set.of("egg", "flicker_egg", "eggs_flicker", "eggs_blaze", "bubbled_all", "inside").contains(scene.name);
+        MC.options.hideGui = scene.name == null || java.util.stream.Stream.of("work_panel", "work_notes", "work_jade").noneMatch(scene.name::startsWith) && !scene.name.startsWith("zinc_first") && !scene.name.startsWith("blood_sword") && !scene.name.startsWith("pylon_hand") && !scene.name.startsWith("pet_items") && !scene.name.startsWith("mithril_victim") && !Set.of("egg", "flicker_egg", "eggs_flicker", "eggs_blaze", "bubbled_all", "inside").contains(scene.name);
+        // Nobody wants to read what the commands have to say.
+        if (scene.name != null && scene.name.startsWith("work_")) MC.gui.getChat().clearMessages(false);
         for (String command : scene.commands) MC.player.connection.sendCommand(command);
         var server = MC.getSingleplayerServer();
         server.execute(() -> scene.action.accept(server.overworld()));

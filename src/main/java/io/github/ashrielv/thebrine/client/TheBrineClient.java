@@ -3,6 +3,8 @@ package io.github.ashrielv.thebrine.client;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.TheBrine;
+import io.github.ashrielv.thebrine.compat.CreateMod;
+import io.github.ashrielv.thebrine.compat.create.ArmChoice;
 import io.github.ashrielv.thebrine.client.kindle.KindleRenderer;
 import io.github.ashrielv.thebrine.client.kindle.ScorchlingRenderer;
 import io.github.ashrielv.thebrine.client.kindle.SparklingRenderer;
@@ -63,6 +65,7 @@ public final class TheBrineClient {
         modBus.addListener(TheBrineClient::registerParticles);
         modBus.addListener(TheBrineClient::registerShaders);
         MetalRenderer.registerItems(modBus);
+        if (CreateMod.isLoaded()) ArmChoice.listen(modBus, NeoForge.EVENT_BUS);
         modBus.addListener((RegisterGuiLayersEvent event) -> {
             event.registerBelowAll(TheBrine.id("inside_bubble"), BubbleOverlay::render);
             event.registerAboveAll(TheBrine.id("flash"), Shock::render);

@@ -23,7 +23,7 @@ import org.jetbrains.annotations.Nullable;
 
 /** A red-hot lead rod. It sweeps whoever it hits off their feet, and if there is a wall behind them it nails them to that. */
 public class HurledRod extends Projectile {
-    private static final double SPEED = 1.9;
+    static final double SPEED = 1.9;
     private static final float DAMAGE = 6, WALL_DAMAGE = 3;
     /** How hard it throws people, in blocks per tick, and for how long it carries them along. */
     private static final double FORCE = 2.1;

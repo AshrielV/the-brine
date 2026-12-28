@@ -12,10 +12,12 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Blaze;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -68,6 +70,13 @@ public final class Soul {
         EntityType<?> type = this.type();
         for (Metal metal : Metal.values()) if (Content.blaze(metal) == type) return metal;
         return null;
+    }
+
+    /** Whether it is made of this: molten metal of its kind, or lava for an ordinary one. */
+    public boolean burns(FluidState fluid) {
+        if (fluid.isEmpty()) return false;
+        Metal own = this.metal(), metal = Metal.of(fluid);
+        return own != null ? own == metal : metal == null && fluid.is(FluidTags.LAVA);
     }
 
     public int flame() {

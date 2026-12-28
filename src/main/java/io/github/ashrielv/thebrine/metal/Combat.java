@@ -34,6 +34,8 @@ final class Combat {
     static boolean spares(@Nullable Entity attacker, Entity entity) {
         if (entity == attacker || entity.isSpectator() || !entity.isAlive()) return true;
         if (attacker == null) return false;
+        Turret turret = Turret.of(attacker);
+        if (turret != null) return !turret.isAfter(entity);
         return Bond.of(attacker) != null ? Bond.protects(attacker, entity) : attacker instanceof Mob mob && entity instanceof Enemy && mob.getTarget() != entity;
     }
 

@@ -1,0 +1,286 @@
+package io.github.ashrielv.thebrine.pet;
+
+import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.metal.Glint;
+import io.github.ashrielv.thebrine.metal.Metal;
+import io.netty.buffer.Unpooled;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.connection.ConnectionType;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+import java.util.UUID;
+
+/** Who is in a pylon, and what that looks like. It belongs to a block entity: without Create to one that does nothing else, and with it to one that puts the blaze to work. */
+public final class Pylon {
+    /** The block entity of a pylon. */
+    public interface Holder {
+        Pylon pylon();
+
+        /** Every tick, on clients always and on servers if there is something to do. */
+        void tick();
+
+        /** There is somebody else in it now, or nobody. */
+        default void changed() {
+        }
+
+        /** The block is gone. */
+        default void destroyed() {
+        }
+    }
+
+    private static final String SOUL = "Soul", PLACER = "Placer", FUELED = "Fueled", LOOK = "Look";
+    /** Ticks that the cage takes to come to rest. */
+    public static final int SWING = 24;
+    private static final int SIGHT = 7;
+    private static final byte[] NOTHING = {};
+
+    private final BlockEntity entity;
+    private final Holder holder;
+    @Nullable
+    private Soul soul;
+    /** Who has put it there. Wild blazes listen to them as well once they are in a pylon. */
+    @Nullable
+    private UUID placer;
+    @Nullable
+    private PylonJob job;
+    /** Whether it burns molten metal, or lava, right now. */
+    private boolean fueled;
+    // Only clients keep track of these. Whoever draws it without any ticks, such as Create on its contraptions, gets a cage at rest.
+    private boolean open;
+    private int sinceMoved = SWING, sinceLeft = SWING;
+    private float yaw, yawO, pitch, pitchO, fire, fireO;
+
+    public <T extends BlockEntity & Holder> Pylon(T entity) {
+        this.entity = entity;
+        this.holder = entity;
+        this.open = entity.getBlockState().getOptionalValue(BlazePylon.OPEN).orElse(true);
+    }
+
+    /** The one at this place, or null if there is none. */
+    @Nullable
+    public static Pylon at(BlockGetter level, BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof Holder holder ? holder.pylon() : null;
+    }
+
+    @Nullable
+    public Soul soul() {
+        return this.soul;
+    }
+
+    @Nullable
+    public UUID placer() {
+        return this.placer;
+    }
+
+    void setPlacer(UUID placer) {
+        this.placer = placer;
+        this.entity.setChanged();
+    }
+
+    public BlockPos pos() {
+        return this.entity.getBlockPos();
+    }
+
+    @Nullable
+    public Level level() {
+        return this.entity.getLevel();
+    }
+
+    @Nullable
+    public PylonJob job() {
+        return this.job;
+    }
+
+    public void setJob(@Nullable PylonJob job) {
+        this.job = job;
+    }
+
+    public boolean isFueled() {
+        return this.fueled;
+    }
+
+    /** Somebody moves in or out. */
+    void set(@Nullable Soul soul) {
+        this.change(soul);
+        this.entity.setChanged();
+        Level level = this.level();
+        if (level == null) return;
+        BlockState state = this.entity.getBlockState().setValue(BlazePylon.OCCUPIED, soul != null);
+        // An empty one waits with its mouth open.
+        if (soul == null) state = state.setValue(BlazePylon.OPEN, true);
+        level.setBlock(this.pos(), state, Block.UPDATE_ALL);
+        level.sendBlockUpdated(this.pos(), state, state, Block.UPDATE_ALL);
+    }
+
+    private void change(@Nullable Soul soul) {
+        // Still the same one, so that nobody has to draw it anew.
+        if (soul == null ? this.soul == null : soul.equals(this.soul)) return;
+        this.soul = soul;
+        this.fueled = false;
+        this.holder.changed();
+    }
+
+    // What clients hear
+
+    /** Only on servers. Tells everybody around if something has changed that they can see. */
+    public void announce(boolean fueled) {
+        boolean news = this.job != null && this.job.takeNews();
+        if (fueled == this.fueled && !news) return;
+        this.fueled = fueled;
+        if (!(this.level() instanceof ServerLevel level)) return;
+        List<ServerPlayer> watching = level.getChunkSource().chunkMap.getPlayers(new ChunkPos(this.pos()), false);
+        if (watching.isEmpty()) return;
+        PylonNews what = new PylonNews(this.pos(), fueled, this.look(level.registryAccess()));
+        for (ServerPlayer player : watching) if (player.connection.hasChannel(PylonNews.TYPE)) PacketDistributor.sendToPlayer(player, what);
+    }
+
+    void hear(boolean fueled, byte[] look) {
+        this.fueled = fueled;
+        Level level = this.level();
+        if (this.job == null || look.length == 0 || level == null) return;
+        this.job.read(new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(look), level.registryAccess(), ConnectionType.NEOFORGE));
+    }
+
+    private byte[] look(RegistryAccess registries) {
+        if (this.job == null) return NOTHING;
+        RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), registries, ConnectionType.NEOFORGE);
+        try {
+            this.job.write(buffer);
+            byte[] look = new byte[buffer.readableBytes()];
+            buffer.readBytes(look);
+            return look;
+        } finally {
+            buffer.release();
+        }
+    }
+
+    // Saving
+
+    public void save(CompoundTag tag) {
+        if (this.soul != null) Soul.CODEC.encodeStart(NbtOps.INSTANCE, this.soul).ifSuccess(soul -> tag.put(SOUL, soul));
+        if (this.placer != null) tag.putUUID(PLACER, this.placer);
+    }
+
+    public void load(CompoundTag tag) {
+        this.placer = tag.hasUUID(PLACER) ? tag.getUUID(PLACER) : null;
+        this.change(tag.contains(SOUL, Tag.TAG_COMPOUND) ? Soul.CODEC.parse(NbtOps.INSTANCE, tag.getCompound(SOUL)).result().orElse(null) : null);
+    }
+
+    /** What a client needs on top of that when it sees the pylon for the first time. */
+    public void saveLook(CompoundTag tag) {
+        // Clients ignore an empty tag, but have to know that somebody has left.
+        tag.putBoolean(FUELED, this.fueled);
+        if (this.level() instanceof ServerLevel level) tag.putByteArray(LOOK, this.look(level.registryAccess()));
+    }
+
+    public void loadLook(CompoundTag tag) {
+        this.hear(tag.getBoolean(FUELED), tag.getByteArray(LOOK));
+    }
+
+    /** From the item to the block. */
+    public void take(@Nullable Soul soul) {
+        this.change(soul);
+    }
+
+    public void give(DataComponentMap.Builder builder) {
+        if (this.soul != null) builder.set(Content.SOUL.get(), this.soul);
+    }
+
+    /** What is on the item does not have to be in the rest of it as well. */
+    public static void forget(CompoundTag tag) {
+        for (String key : new String[]{SOUL, PLACER, FUELED, LOOK}) tag.remove(key);
+    }
+
+    // Looks
+
+    /** Somebody has pushed past the cage. */
+    void wobble() {
+        this.sinceLeft = 0;
+    }
+
+    /** Every tick on clients. */
+    public void watch() {
+        Level level = this.level();
+        if (level == null) return;
+        BlockPos pos = this.pos();
+        BlockState state = this.entity.getBlockState();
+        boolean open = state.getValue(BlazePylon.OPEN);
+        if (this.sinceMoved < SWING) this.sinceMoved++;
+        if (this.sinceLeft < SWING) this.sinceLeft++;
+        if (open != this.open) {
+            this.open = open;
+            this.sinceMoved = 0;
+        }
+        this.yawO = this.yaw;
+        this.pitchO = this.pitch;
+        this.fireO = this.fire;
+        this.fire = Mth.approach(this.fire, this.fueled && this.soul != null ? 1 : 0, 0.07F);
+        if (this.job != null) this.job.watch(this.fueled);
+        if (this.soul == null) return;
+        // While it is fueled it looks straight ahead.
+        Vec3 middle = Vec3.atCenterOf(pos);
+        Player near = this.fueled ? null : level.getNearestPlayer(middle.x, middle.y, middle.z, SIGHT, false);
+        float yaw = 0, pitch = 0;
+        if (near != null) {
+            Vec3 way = near.getEyePosition().subtract(middle);
+            yaw = Mth.wrapDegrees((float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90 - state.getValue(BlazePylon.FACING).toYRot());
+            pitch = Mth.clamp((float) -(Mth.atan2(way.y, way.horizontalDistance()) * Mth.RAD_TO_DEG), -35, 25);
+        }
+        this.yaw += Mth.wrapDegrees(yaw - this.yaw) * 0.2F;
+        this.pitch += (pitch - this.pitch) * 0.2F;
+        RandomSource random = level.random;
+        Metal metal = this.soul.metal();
+        if (random.nextInt(this.fueled ? 3 : 9) == 0) level.addParticle(metal == null ? ParticleTypes.SMALL_FLAME : Glint.flame(metal, 0.6F), pos.getX() + 0.25 + random.nextDouble() * 0.5, pos.getY() + 0.5 + random.nextDouble() * 0.4, pos.getZ() + 0.25 + random.nextDouble() * 0.5, 0, this.fueled ? 0.07 : 0.02, 0);
+        if (random.nextInt(this.fueled ? 50 : 160) == 0) level.playLocalSound(pos, SoundEvents.BLAZE_BURN, SoundSource.BLOCKS, 0.35F, (this.fueled ? 0.6F : 0.8F) + random.nextFloat() * 0.4F, false);
+    }
+
+    public boolean isOpen() {
+        return this.open;
+    }
+
+    /** Ticks since the cage has begun to open or to close, or since somebody has left, but no more than {@link #SWING}. */
+    public float sinceMoved(float partialTick) {
+        return Math.min(this.sinceMoved + partialTick, SWING);
+    }
+
+    public float sinceLeft(float partialTick) {
+        return Math.min(this.sinceLeft + partialTick, SWING);
+    }
+
+    /** Where it looks, in degrees away from the front. */
+    public float yaw(float partialTick) {
+        return this.yawO + Mth.wrapDegrees(this.yaw - this.yawO) * partialTick;
+    }
+
+    public float pitch(float partialTick) {
+        return Mth.lerp(partialTick, this.pitchO, this.pitch);
+    }
+
+    /** From 0 to 1, how much it looks like somebody who burns molten metal. */
+    public float fire(float partialTick) {
+        return Mth.lerp(partialTick, this.fireO, this.fire);
+    }
+}
