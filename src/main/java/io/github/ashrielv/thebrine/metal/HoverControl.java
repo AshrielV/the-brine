@@ -2,6 +2,7 @@ package io.github.ashrielv.thebrine.metal;
 
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.level.ClipContext;
@@ -113,10 +114,14 @@ class HoverControl extends MoveControl {
         this.blaze.yBodyRot = this.blaze.getYRot();
     }
 
-    /** The height of what is below: ground, water or lava. */
     double ground() {
-        Vec3 from = this.blaze.position().add(0, 0.3, 0);
-        BlockHitResult hit = this.blaze.level().clip(new ClipContext(from, from.add(0, -SEARCH_DEPTH, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, this.blaze));
+        return ground(this.blaze);
+    }
+
+    /** The height of what is below: ground, water or lava. */
+    static double ground(Mob mob) {
+        Vec3 from = mob.position().add(0, 0.3, 0);
+        BlockHitResult hit = mob.level().clip(new ClipContext(from, from.add(0, -SEARCH_DEPTH, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, mob));
         return hit.getType() == HitResult.Type.MISS ? from.y - SEARCH_DEPTH : hit.getLocation().y;
     }
 }

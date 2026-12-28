@@ -46,6 +46,12 @@ public class SilverBlaze extends MetalBlaze implements Veiled {
         return this.tandem;
     }
 
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        this.tandem.rise();
+    }
+
     /** It does not slide along when the other one is suddenly somewhere else. */
     @Override
     public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {

@@ -187,7 +187,7 @@ Alloys get help from the metals that they are made of. They have to be on the sa
 
 **Electrum and gold.** The motes of a gold Flicker charge up one of electrum for 8 seconds, and the cord of a gold blaze does for as long as it lasts. Lightning runs along all of its rods then. The lightning of a Flicker and the fences of a blaze do twice the damage. Hit it with something magnetic, such as an iron sword, and you get a stroke of 4 damage yourself.
 
-**Electrum and silver.** One of silver looks for one of electrum and stays with it. Within 8 blocks a white tether runs between them. When the silver one is invisible, so is the other one, with its tether and its lightning. When the electrum one leaves in a flash, both of them are at the new place. That startles a silver Flicker so much that both vanish right away.
+**Electrum and silver.** One of silver looks for one of electrum and stays with it. Within 8 blocks a white tether runs between them. When the electrum one flies up, the silver one rises with it, so the tether holds. When the silver one is invisible, so is the other one, with its tether and its lightning. When the electrum one leaves in a flash, both of them are at the new place. That startles a silver Flicker so much that both vanish right away.
 
 While it is tied to a silver one, an electrum blaze keeps its rods. It shoots four silver spikes into the ground around you instead, with the same fences between them. When it calls them back, each one that goes through you takes 10% of your full health. Bosses only take 4 damage.
 
@@ -389,7 +389,7 @@ Bosses, wardens, elder guardians, shulkers, and mobs that are too big for the ca
 
 ![An invar Flicker carves a rune into the ground and one into a wall, looks a copper Flicker up and down and gets a copper rod, an invar blaze has forgelings in its orbit, and pulls bars out of lava around a forgeling](docs/invar.png)
 
-**A Flicker carves runes** when it has nothing to do. It touches the tips of its lower rods together and burns a sign into the middle of a block with a thin ray, on the floor or up on a wall. It needs full blocks for that, leaves at most ten runes in one place, and stops if `mobGriefing` is off. You can break them, but you never get one.
+**A Flicker carves runes** when it has nothing to do. It touches the tips of its lower rods together and burns a sign into the middle of a block with a thin ray, on the floor or up on a wall. It needs full blocks for that, and it stops if `mobGriefing` is off. Otherwise it never stops: given time, it covers every floor and wall that it can get to, up to 12 blocks high. You can break them, but you never get one.
 
 **Runes curse enemies.** Whoever touches one that was not carved by a friend makes it glow and burst, and gets a random bad effect for 8 seconds. Runes of wild Flickers hit players, pets and golems. Those of your own hit monsters, and players that you may fight. Which effects there are is up to the tag `the_brine:rune_effects`.
 

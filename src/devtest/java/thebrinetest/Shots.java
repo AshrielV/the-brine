@@ -722,6 +722,13 @@ public final class Shots {
                 level.players().get(0).teleportTo(level, 0.5 + side.getStepX() * 2.1, 63, 0.5 + side.getStepZ() * 2.1, side.getOpposite().toYRot(), 0);
             });
         }
+        if (has.test("invar_covered")) {
+            this.wipe();
+            this.add(null, 5, clean, floor, "time set 6000", "gamerule mobGriefing true", "tp @s 1 67 -2.6 0 42", "fill -2 63 -1 3 65 4 smooth_stone", "fill -1 63 -1 2 65 3 air", "fill -1 63 -1 2 64 -1 glass");
+            this.add(null, 5, "summon the_brine:invar_flicker -0.5 63 0.5 {PersistenceRequired:1b}", "summon the_brine:invar_flicker 1.5 63 0.5 {PersistenceRequired:1b}", "summon the_brine:invar_flicker 0.5 63 2.5 {PersistenceRequired:1b}");
+            for (int i = 0; i < 160; i++) this.add(i % 20 == 19 ? "invar_covered_%03d".formatted(i) : null, 12, level -> level.getEntities(io.github.ashrielv.thebrine.Content.flicker(invar), mob -> true).forEach(mob -> InvarTests.hurry((net.minecraft.world.entity.Mob) mob, "Etch")));
+            this.add(null, 2, clean);
+        }
         if (has.test("invar_burst")) {
             this.wipe();
             this.add(null, 5, clean, floor, "time set 6000", "tp @s 1.9 64 -1.2 28 28", "fill -2 63 -2 2 63 2 air");
@@ -984,6 +991,21 @@ public final class Shots {
                 metalMob(level, electrum, true).setTarget(golem(level));
                 metalMob(level, silver, false).setTarget(null);
             });
+        }
+        for (boolean ofBlaze : new boolean[]{false, true}) if (has.test("alloy_rise_" + (ofBlaze ? "blaze" : "flicker"))) {
+            this.wipe();
+            this.add(null, 5, clean, floor, "time set 6000", "tp @s 0.5 66 -8 0 4");
+            this.add(null, 40, "summon the_brine:electrum_blaze 2.5 63.6 1.5 {Rotation:[180f,0f],PersistenceRequired:1b}", "summon the_brine:silver_%s -1 63 1.5 {Rotation:[180f,0f],PersistenceRequired:1b}".formatted(ofBlaze ? "blaze" : "flicker"), "summon iron_golem 0.5 63 -14 " + foe);
+            for (int i = 0; i < 60; i++) {
+                double up = Math.min(i * 0.32, 5);
+                this.add("alloy_rise_%s_%03d".formatted(ofBlaze ? "blaze" : "flicker", i), 2, level -> {
+                    var high = metalMob(level, electrum, true);
+                    high.goalSelector.removeAllGoals(goal -> true);
+                    high.setPos(2.5, 63.6 + up, 1.5);
+                    // Otherwise nobody would see a silver blaze.
+                    metalMob(level, silver, ofBlaze).setTarget(golem(level));
+                });
+            }
         }
         if (has.test("alloy_trance")) {
             this.wipe();

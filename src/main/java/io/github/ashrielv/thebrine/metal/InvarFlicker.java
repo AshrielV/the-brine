@@ -68,6 +68,7 @@ public class InvarFlicker extends MetalFlicker implements RodHome, Beamer {
     /** Ticks until it can use each rod again. */
     private final int[] rests = new int[RODS];
     private Vec3 aim = Vec3.ZERO, stand = Vec3.ZERO;
+    private int patience;
     @Nullable
     private LivingEntity subject, friend;
     /** Who has just struck it. */
@@ -238,6 +239,8 @@ public class InvarFlicker extends MetalFlicker implements RodHome, Beamer {
         this.entityData.set(PLACE, pos);
         this.entityData.set(SIGN, sign | face.ordinal() << 4);
         this.stand = stand(pos, face);
+        // It takes a while to get up there.
+        this.patience = PATIENCE + (int) (Math.max(0, this.stand.y - this.getY()) * 12);
         this.moves.start(Move.ETCH);
     }
 
@@ -257,7 +260,7 @@ public class InvarFlicker extends MetalFlicker implements RodHome, Beamer {
             case 0 -> {
                 if (ticks == 3) this.playSound(Content.INVAR_JOIN.get(), 0.7F, 1);
                 if (ticks >= JOIN && way.length() < 0.2) this.moves.nextPhase();
-                else if (ticks > PATIENCE) this.rest(10);
+                else if (ticks > this.patience) this.rest(10);
             }
             case 1 -> {
                 // As long as it takes.

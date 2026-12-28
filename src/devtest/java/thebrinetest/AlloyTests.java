@@ -21,6 +21,7 @@ import io.github.ashrielv.thebrine.metal.NickelFlicker;
 import io.github.ashrielv.thebrine.metal.NickelRod;
 import io.github.ashrielv.thebrine.metal.SilverBlaze;
 import io.github.ashrielv.thebrine.metal.SilverFlicker;
+import io.github.ashrielv.thebrine.metal.SilverSpike;
 import io.github.ashrielv.thebrine.metal.Surge;
 import io.github.ashrielv.thebrine.metal.Tandem;
 import io.github.ashrielv.thebrine.pet.Bond;
@@ -664,7 +665,8 @@ public final class AlloyTests {
             if (ofBlaze && last[0] > 30) helper.assertTrue(((ElectrumMob) electrum).cloak().isVeiled() && electrum.isInvisible(), "still visible, tied for " + last[0]);
             if (tick < 680) return false;
             DevTest.LOG.info("Together after {} ticks, tied for {} of {}", since[0], tied[0], tick - since[0]);
-            helper.assertTrue(since[0] >= 0 && since[0] < 200 && tied[0] > (tick - since[0]) * 0.8, "tied for " + tied[0] + " since " + since[0]);
+            // Both of them stroll about before they meet.
+            helper.assertTrue(since[0] >= 0 && since[0] < 350 && tied[0] > (tick - since[0]) * 0.8, "tied for " + tied[0] + " since " + since[0]);
             silver.discard();
             return true;
         });
@@ -678,6 +680,60 @@ public final class AlloyTests {
     @GameTest(template = "pad", timeoutTicks = 750)
     public static void silverBlazeFindsCompanion(GameTestHelper helper) {
         findsCompanion(helper, 16, true);
+    }
+
+    /** The one of electrum goes up high, stays there for a while and comes down again. The tether has to hold all the time, fight or no fight. */
+    private static void risesWithCompanion(GameTestHelper helper, int place, boolean ofBlaze) {
+        Sea sea = yard(helper, place);
+        Husk husk = MetalTests.dummy(sea, 0, 0, 5000);
+        Mob silver = tough(ofBlaze ? blaze(sea, Metal.SILVER, 9, 3) : flicker(sea, Metal.SILVER, 9, 3), 500);
+        ElectrumBlaze electrum = tough(blaze(sea, Metal.ELECTRUM, 8, 0), 500);
+        electrum.goalSelector.removeAllGoals(goal -> true);
+        electrum.targetSelector.removeAllGoals(goal -> true);
+        silver.targetSelector.removeAllGoals(goal -> true);
+        int[] began = {-1}, since = {0}, fired = {0}, round = {0};
+        double[] top = {0}, longest = {0};
+        Vec3 post = electrum.position();
+        sea.run(1100, tick -> {
+            // At first there is nobody to fight.
+            silver.setTarget(round[0] == 0 ? null : husk);
+            since[0] = isTied(silver, electrum) ? since[0] + 1 : 0;
+            if (began[0] < 0) {
+                electrum.setPos(post);
+                if (since[0] > 40) began[0] = tick;
+                return false;
+            }
+            int ticks = tick - began[0];
+            double up = Math.min(Math.min(ticks * 0.16, 12), Math.max(0, (300 - ticks) * 0.16));
+            electrum.setPos(post.add(0, up, 0));
+            electrum.setDeltaMovement(Vec3.ZERO);
+            double gap = silver.distanceTo(electrum);
+            longest[0] = Math.max(longest[0], gap);
+            helper.assertTrue(isTied(silver, electrum), "the tether broke at " + gap + " with the other one up at " + up);
+            top[0] = Math.max(top[0], sea.offset(silver).y - YARD);
+            fired[0] += (int) all(sea, SilverSpike.class).stream().filter(spike -> spike.tickCount == 1).count();
+            if (ticks < 380) return false;
+            double height = sea.offset(silver).y - YARD;
+            DevTest.LOG.info("Went up to {}, at most {} apart, {} spikes, {} above the ground after that", top[0], longest[0], fired[0], height);
+            helper.assertTrue(top[0] > 10 && top[0] < 14, "went up to " + top[0]);
+            // On its way somewhere, or in a fight, it floats up to two blocks above the ground anyway.
+            helper.assertTrue(height < 3, "still up at " + height);
+            helper.assertTrue(round[0] == 0 || fired[0] > 0, "does not fight up there");
+            began[0] = -1;
+            since[0] = 0;
+            top[0] = 0;
+            return ++round[0] == 2;
+        });
+    }
+
+    @GameTest(template = "pad", timeoutTicks = 1150)
+    public static void silverFlickerRisesWithCompanion(GameTestHelper helper) {
+        risesWithCompanion(helper, 33, false);
+    }
+
+    @GameTest(template = "pad", timeoutTicks = 1150)
+    public static void silverBlazeRisesWithCompanion(GameTestHelper helper) {
+        risesWithCompanion(helper, 34, true);
     }
 
     /** When the one of electrum leaves in a flash, the silver one is at the same spot at once, and nobody can see them. After that they can. */

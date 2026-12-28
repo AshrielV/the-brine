@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.1
+
+- Invar Flickers no longer stop at ten runes in one place. Given time, they cover every floor and wall that they can get to, up to 12 blocks high.
+- Silver Flickers and blazes rise along with the electrum one that they are tied to, so the tether no longer breaks when it flies up.
+
 ## 1.6.0
 
 - Flickers and blazes charge the runes of invar Flickers. Each metal has its own way to do that, and its own effect: a silver spike, a flash, a launch into the air, a cage of force, and so on.

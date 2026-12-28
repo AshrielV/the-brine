@@ -119,7 +119,7 @@ public final class InvarTests {
     }
 
     /** Nobody wants to wait for minutes until it feels like it. */
-    private static void hurry(Mob mob, String goal) {
+    static void hurry(Mob mob, String goal) {
         for (WrappedGoal wrapped : mob.goalSelector.getAvailableGoals()) if (wrapped.getGoal().getClass().getSimpleName().equals(goal)) set(wrapped.getGoal(), "wait", 0);
     }
 
@@ -199,6 +199,75 @@ public final class InvarTests {
             if (count < 6 || faces.size() < 2 || highest[0] < 1) return false;
             DevTest.LOG.info("{} signs after {} ticks on {}, up to {} above the ground", count, tick, faces, highest[0]);
             helper.assertTrue(count <= 16, count + " signs");
+            return true;
+        });
+    }
+
+    /** Every face in there that there is still room for a sign on, seen from the yard. */
+    private static int bare(Sea sea, int size, int height) {
+        int bare = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(at(sea, -size, 0, -size), at(sea, size, height - 1, size))) {
+            for (Direction face : InvarRune.FACING.getPossibleValues()) if ((boolean) call(InvarRune.class, "isFree", sea.level, pos, face)) bare++;
+        }
+        return bare;
+    }
+
+    private static void walls(Sea sea, int size, int height) {
+        for (int side = -size; side <= size; side += size * 2) {
+            fill(sea, Blocks.STONE.defaultBlockState(), -size, 0, side, size, height - 1, side);
+            fill(sea, Blocks.STONE.defaultBlockState(), side, 0, -size, side, height - 1, size);
+        }
+    }
+
+    /** Given time, there is no place left without a sign. */
+    @GameTest(template = "pad", timeoutTicks = 4100)
+    public static void coversEverything(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 19);
+        sea.yard(SIZE, 60, 60, 0, 0);
+        walls(sea, 2, 6);
+        List<Mob> flickers = List.of(flicker(sea, Metal.INVAR, -1, 0), flicker(sea, Metal.INVAR, 1, 0), flicker(sea, Metal.INVAR, 0, 1));
+        int[] most = {0};
+        sea.run(4000, tick -> {
+            flickers.forEach(flicker -> hurry(flicker, "Etch"));
+            if (tick % 20 != 0) return false;
+            int count = runes(sea).size(), bare = bare(sea, 1, 6);
+            if (tick % 400 == 0) DevTest.LOG.info("{} signs after {} ticks, {} places are still bare", count, tick, bare);
+            most[0] = Math.max(most[0], count);
+            if (bare > 0) return false;
+            DevTest.LOG.info("Everything is covered after {} ticks, with {} signs", tick, count);
+            // The ground, and five more rows of what is along the walls.
+            helper.assertTrue(count == 9 + 5 * 8, count + " signs");
+            return true;
+        });
+    }
+
+    /** When everything around it is covered, it goes to what is left farther away, and at last to what is high up. */
+    @GameTest(template = "pad", timeoutTicks = 1900)
+    public static void findsTheLastPlaces(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 20);
+        sea.yard(SIZE, 60, 60, 0, 0);
+        walls(sea, 7, 11);
+        // Where it can get from one to the next, in the order in which it is supposed to.
+        BlockPos far = at(sea, 5, 0, -5), low = at(sea, 6, 2, 4), high = at(sea, -6, 9, 2);
+        for (BlockPos pos : BlockPos.betweenClosed(at(sea, -6, 0, -6), at(sea, 6, 10, 6))) {
+            if (pos.equals(far) || pos.equals(low) || pos.equals(high)) continue;
+            for (Direction face : InvarRune.FACING.getPossibleValues()) if ((boolean) call(InvarRune.class, "isFree", sea.level, pos, face)) carve(sea, pos.immutable(), face, 0, null);
+        }
+        helper.assertTrue(bare(sea, 6, 11) == 3, bare(sea, 6, 11) + " places");
+        InvarFlicker flicker = flicker(sea, Metal.INVAR, 0, 0);
+        List<String> order = new ArrayList<>();
+        sea.run(1850, tick -> {
+            hurry(flicker, "Etch");
+            for (BlockPos pos : List.of(far, low, high)) {
+                String name = pos == far ? "far" : pos == low ? "low" : "high";
+                if (!order.contains(name) && sea.level.getBlockState(pos).is(Content.INVAR_RUNE.get())) {
+                    order.add(name);
+                    DevTest.LOG.info("The {} one after {} ticks", name, tick);
+                }
+            }
+            if (order.size() < 3) return false;
+            helper.assertTrue(order.getLast().equals("high"), "went up first: " + order);
+            helper.assertTrue(bare(sea, 6, 11) == 0, "not all of them");
             return true;
         });
     }
