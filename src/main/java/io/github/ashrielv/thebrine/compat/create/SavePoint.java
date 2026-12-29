@@ -262,11 +262,16 @@ final class SavePoint {
             }
             this.lacking.remove(cell);
             if (!this.isReady(level, cell, pos, there)) continue;
-            order.fetch();
-            this.credits.put(cell, new Credit(ItemStack.EMPTY, this.parts(level, cell).stream().map(part -> part.stack.copy()).toList(), true, true));
-            this.mason.changed();
+            this.buy(level, cell, order);
             this.launch(level, order.from(), cell, this.plan.state(cell));
         }
+    }
+
+    /** From now on this is for that place, and nothing else. */
+    private void buy(ServerLevel level, int cell, Supplies.Order order) {
+        order.fetch();
+        this.credits.put(cell, new Credit(ItemStack.EMPTY, this.parts(level, cell).stream().map(part -> part.stack.copy()).toList(), true, true));
+        this.mason.changed();
     }
 
     /** Whether nothing is there that somebody might miss. */
@@ -435,9 +440,14 @@ final class SavePoint {
 
     // What is in the way
 
-    /** It is sorry for this block, but it has to go. */
+    /** It is sorry for this block, but it has to go. It only does that if it has got hold of what belongs there. */
     private void condemn(ServerLevel level, int cell, BlockPos pos, Supplies supplies) {
-        if (this.doomed.size() >= DOOMED || this.doomed.containsKey(cell) || !this.isInTheWay(level, cell, supplies) || !this.canReplace(level, cell, supplies)) return;
+        if (this.doomed.size() >= DOOMED || this.doomed.containsKey(cell) || !this.isInTheWay(level, cell, supplies)) return;
+        if (!this.credits.containsKey(cell)) {
+            Supplies.Order order = supplies.find(this.needs(level, cell));
+            if (order == null) return;
+            this.buy(level, cell, order);
+        }
         this.doomed.put(cell, 0);
         this.mason.sound(level, this.mason.middle(level, pos), Content.INVAR_CRY.get(), 1, 0.95F + level.random.nextFloat() * 0.1F);
     }
@@ -448,7 +458,7 @@ final class SavePoint {
             int cell = entry.getKey(), ticks = entry.getValue() + 1;
             entry.setValue(ticks);
             if (ticks % 10 != 0) continue;
-            if (!this.isInTheWay(level, cell, supplies) || !this.canReplace(level, cell, supplies)) left.remove();
+            if (!this.isInTheWay(level, cell, supplies)) left.remove();
             else if (ticks >= Mason.DOOM) {
                 left.remove();
                 this.remove(level, this.plan.place(cell, this.home()), supplies);
@@ -460,11 +470,6 @@ final class SavePoint {
         BlockPos pos = this.plan.place(cell, this.home());
         BlockState there = level.getBlockState(pos);
         return !this.isOpen(cell, there) && !there.is(Blocks.MOVING_PISTON) && !this.plan.matches(cell, there) && !this.away.contains(cell) && there.getDestroySpeed(level, pos) >= 0 && !supplies.contains(pos);
-    }
-
-    /** It only takes something away if it has what belongs there. */
-    private boolean canReplace(ServerLevel level, int cell, Supplies supplies) {
-        return this.credits.containsKey(cell) || supplies.find(this.needs(level, cell)) != null;
     }
 
     /** Breaks a block, and brings it home if there is a container. */

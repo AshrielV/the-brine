@@ -349,9 +349,10 @@ public final class MasonTests {
                 DevTest.LOG.info("MASON {} places under water", water.get());
                 // Three times three with that much makes sources of its own.
                 helper.assertTrue(water.get() >= 5 && mason(sea, pos).well() == null, "has not poured: " + water.get());
-                for (int i = 0; i < 2; i++) sea.level.getCapability(Capabilities.FluidHandler.BLOCK, tank, null).fill(new FluidStack(Fluids.WATER, 7000), IFluidHandler.FluidAction.EXECUTE);
+                sea.level.getCapability(Capabilities.FluidHandler.BLOCK, tank, null).fill(new FluidStack(Fluids.WATER, 7000), IFluidHandler.FluidAction.EXECUTE);
             });
-            plan.then(230, () -> {
+            plan.then(100, () -> sea.level.getCapability(Capabilities.FluidHandler.BLOCK, tank, null).fill(new FluidStack(Fluids.WATER, 7000), IFluidHandler.FluidAction.EXECUTE));
+            plan.then(130, () -> {
                 int left = different(sea, before, from);
                 helper.assertTrue(left == 0 && water.get() == 18 && mason(sea, pos).status() == Mason.Status.DONE, left + " are wrong, " + water.get() + " wet, " + mason(sea, pos).status());
             });
@@ -461,13 +462,13 @@ public final class MasonTests {
             plan.then(45, () -> {
                 Mason mason = mason(sea, pos);
                 DevTest.LOG.info("MASON {} runes on what is in the way, {}", mason.runes().size(), mason.message().getString());
-                helper.assertTrue(!mason.runes().isEmpty() && mason.runes().getFirst().doom && sea.level.getBlockState(other).is(Blocks.DIRT), "no rune on what is in the way");
+                helper.assertTrue(mason.runes().size() == 1 && mason.runes().getFirst().doom && sea.level.getBlockState(other).is(Blocks.DIRT), "no rune on what is in the way");
             });
             plan.then(Mason.DOOM + 60, () -> {
                 BarrelBlockEntity barrel = (BarrelBlockEntity) sea.level.getBlockEntity(pos.west());
                 int bricks = (sea.level.getBlockState(other).is(Blocks.BRICKS) ? 1 : 0) + (sea.level.getBlockState(wrong).is(Blocks.BRICKS) ? 1 : 0);
                 DevTest.LOG.info("MASON {} replaced, {} dirt, {} chests", bricks, barrel.countItem(Items.DIRT), barrel.countItem(Items.CHEST));
-                helper.assertTrue(bricks == 1 && barrel.countItem(Items.BRICKS) == 0 && barrel.countItem(Items.DIRT) + barrel.countItem(Items.CHEST) >= 1 && items(sea).isEmpty(), "replaced " + bricks);
+                helper.assertTrue(bricks == 1 && barrel.countItem(Items.BRICKS) == 0 && barrel.countItem(Items.DIRT) + barrel.countItem(Items.CHEST) == 1 && items(sea).isEmpty(), "replaced " + bricks);
                 barrel.setItem(7, new ItemStack(Items.BRICKS, 5));
             });
             plan.then(Mason.DOOM + 100, () -> {
@@ -482,7 +483,8 @@ public final class MasonTests {
                 mason(sea, pos).setSchematic(schematic(sea, "without", at(sea, 3, 0, 0), to));
             });
             plan.then(5, () -> {
-                helper.assertTrue(mason(sea, pos).status() == Mason.Status.NOT_INSIDE && !Breaks.saves(sea, player, at(sea, 5, 2, 0)), "watches over something else: " + mason(sea, pos).status());
+                sea.level.destroyBlock(at(sea, 5, 2, 0), true);
+                helper.assertTrue(mason(sea, pos).status() == Mason.Status.NOT_INSIDE && items(sea).size() == 1, "watches over something else: " + mason(sea, pos).status());
             });
             sea.run(890, plan::run);
         }
@@ -624,15 +626,6 @@ public final class MasonTests {
                 helper.assertTrue(left == 0, left + " are not back aboard");
             });
             sea.run(690, plan::run);
-        }
-
-        /** Somebody mines a block, and it drops or not. */
-        static final class Breaks {
-            static boolean saves(Sea sea, ServerPlayer player, BlockPos pos) {
-                int before = items(sea).size();
-                player.gameMode.destroyBlock(pos);
-                return items(sea).size() == before;
-            }
         }
     }
 }
