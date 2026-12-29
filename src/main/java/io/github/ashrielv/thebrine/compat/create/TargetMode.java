@@ -3,9 +3,9 @@ package io.github.ashrielv.thebrine.compat.create;
 import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.INamedIconOptions;
 import com.simibubi.create.foundation.gui.AllIcons;
 
-/** Whom a blaze in a pylon goes for. */
+/** Whom a blaze in a pylon goes for. Only that of lead has the last one: it hits everybody as well, but does not wait for them. */
 public enum TargetMode implements INamedIconOptions {
-    HOSTILE("hostile"), ALL("all");
+    HOSTILE("hostile"), ALL("all"), ALWAYS("always");
 
     private final String key;
     private final AllIcons icon;

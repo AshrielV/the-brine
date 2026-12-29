@@ -36,10 +36,12 @@ import net.minecraft.world.Clearable;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidUtil;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
@@ -141,7 +143,10 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         this.removeBehaviour(ScrollValueBehaviour.TYPE);
         ScrollValueBehaviour panel = null;
         if (job instanceof NickelArm || job instanceof Cupbearers) panel = new Options<>(SelectionMode.class, CreateLang.translateDirect("logistics.when_multiple_outputs_available"), this);
-        if (job instanceof Turret) panel = new Options<>(TargetMode.class, Component.translatable("the_brine.pylon.targets"), this);
+        if (job instanceof Turret) {
+            panel = new Options<>(TargetMode.class, Component.translatable("the_brine.pylon.targets"), this);
+            if (!(job instanceof LeadTurret)) panel.between(0, TargetMode.ALL.ordinal());
+        }
         if (job instanceof GoldTender) panel = new Options<>(AidMode.class, Component.translatable("the_brine.pylon.helps"), this);
         if (job instanceof Bastion) {
             panel = new Options<>(ShieldMode.class, Component.translatable("the_brine.pylon.blocks"), this);
@@ -154,6 +159,12 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
             @Override
             public boolean bypassesInput(ItemStack held) {
                 return super.bypassesInput(held) || WorkingPylon.this.isFuel(held);
+            }
+
+            /** Deployers click again with the bucket that they have just emptied. */
+            @Override
+            public boolean mayInteract(Player player) {
+                return super.mayInteract(player) && !(player instanceof FakePlayer && player.getMainHandItem().is(Items.BUCKET));
             }
         });
     }
@@ -186,7 +197,8 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         boolean free = !this.pylon.lookUp(level), signal = level.hasNeighborSignal(this.worldPosition), active = free && signal, fueled = active && this.burn(), busy = active;
         if (signal && !this.signaled && !free) this.pylon.complain(level);
         this.signaled = signal;
-        if (job instanceof Turret turret) turret.setEveryone(this.setting(TargetMode.class) == TargetMode.ALL);
+        if (job instanceof Turret turret) turret.setEveryone(this.setting(TargetMode.class) != TargetMode.HOSTILE);
+        if (job instanceof LeadTurret turret) turret.setAlways(this.setting(TargetMode.class) == TargetMode.ALWAYS);
         if (job instanceof GoldTender tender) tender.setEveryone(this.setting(AidMode.class) == AidMode.EVERYONE);
         if (job instanceof Cupbearers bearers) bearers.setMode(Cupbearers.Mode.values()[this.setting(SelectionMode.class).ordinal()]);
         if (job instanceof Bastion bastion) bastion.setMode(Bastion.Mode.values()[this.setting(ShieldMode.class).ordinal()]);

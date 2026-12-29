@@ -11,6 +11,7 @@ import io.github.ashrielv.thebrine.compat.create.TargetMode;
 import io.github.ashrielv.thebrine.compat.create.WorkingPylon;
 import io.github.ashrielv.thebrine.metal.Couriers;
 import io.github.ashrielv.thebrine.metal.HurledRod;
+import io.github.ashrielv.thebrine.metal.LeadTurret;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.pet.BlazePylon;
 import io.github.ashrielv.thebrine.pet.Pylon;
@@ -66,6 +67,19 @@ public final class CreateTests {
     @GameTest(template = "pad", timeoutTicks = 700)
     public static void tank(GameTestHelper helper) {
         Inside.tank(helper);
+    }
+
+    /** Nobody is there, and it whirls. */
+    @GameTest(template = "pad", timeoutTicks = 700)
+    public static void whirlsAlways(GameTestHelper helper) {
+        Inside.whirls(helper);
+    }
+
+    /** The same on a ship, which tilts less then. */
+    @GameTest(template = "pad", timeoutTicks = 700, batch = "gyro")
+    public static void holdsShipsLevel(GameTestHelper helper) {
+        if (ModList.get().isLoaded("sable")) Gyros.run(helper);
+        else helper.succeed();
     }
 
     @GameTest(template = "pad", timeoutTicks = 700)
@@ -214,6 +228,36 @@ public final class CreateTests {
 
         // Fuel
 
+        static void whirls(GameTestHelper helper) {
+            Sea sea = sea(helper, 49, 14);
+            ServerPlayer player = sea.player(8, YARD, 8);
+            BlockPos pos = pylon(sea, player, Metal.LEAD, 0, 0), other = pylon(sea, player, Metal.PLATINUM, -9, -9);
+            set(sea, pos, TargetMode.ALWAYS);
+            set(sea, other, TargetMode.ALWAYS);
+            LeadTurret turret = (LeadTurret) working(sea, pos).pylon().job();
+            Mob[] cow = new Mob[1];
+            sea.run(500, tick -> {
+                if (tick == 5) helper.assertTrue(((SmartBlockEntity) sea.level.getBlockEntity(other)).getBehaviour(ScrollValueBehaviour.TYPE).getValue() == TargetMode.ALL.ordinal(), "platinum can do that as well");
+                if (tick == 100) {
+                    helper.assertTrue(turret.spinner().pace() == 1 && isOpen(sea, pos), "does not whirl: " + turret.spinner().pace());
+                    cow[0] = sea.add(EntityType.COW, 1.9, YARD, 0.5);
+                }
+                if (tick == 130) {
+                    DevTest.LOG.info("CREATE whirls always, cow {}", cow[0].getHealth());
+                    helper.assertTrue(cow[0].getHealth() < cow[0].getMaxHealth(), "does not hit a cow");
+                    cow[0].discard();
+                    fill(sea, pos, molten("lead"), 100);
+                }
+                if (tick == 200) {
+                    helper.assertTrue(working(sea, pos).pylon().isFueled() && turret.spinner().pace() == 1, "stops with fuel");
+                    signal(sea, pos, false);
+                }
+                if (tick < 260) return false;
+                helper.assertTrue(turret.spinner().pace() == 0, "whirls without a signal");
+                return true;
+            });
+        }
+
         /** By hand and by deployer, from the side with the plaque as well. */
         static void buckets(GameTestHelper helper) {
             Sea sea = sea(helper, 48, 12);
@@ -261,6 +305,7 @@ public final class CreateTests {
                 for (int i = 0; i < 3; i++) {
                     DevTest.LOG.info("CREATE deployer, {}: {}, filter {}", metals[i], working(sea, fed[i]).fuel(), i == 1 ? ((SmartBlockEntity) sea.level.getBlockEntity(fed[1])).getBehaviour(com.simibubi.create.foundation.blockEntity.behaviour.filtering.FilteringBehaviour.TYPE).getFilter() : "-");
                     helper.assertTrue(working(sea, fed[i]).fuel().getAmount() > 900, "the deployer does not feed " + metals[i]);
+                    helper.assertTrue(i != 1 || ((SmartBlockEntity) sea.level.getBlockEntity(fed[1])).getBehaviour(com.simibubi.create.foundation.blockEntity.behaviour.filtering.FilteringBehaviour.TYPE).getFilter().isEmpty(), "it filters for buckets");
                 }
                 helper.assertTrue(((SmartBlockEntity) sea.level.getBlockEntity(fed[0])).getBehaviour(ScrollValueBehaviour.TYPE).getValue() == settings[0], "it changes the settings");
                 return true;

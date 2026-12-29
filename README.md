@@ -149,7 +149,9 @@ The brass plaques in the front and in the back show how the pylon is set. On a w
 
 ![A nickel pylon carries three things at once, a platinum one burns a husk with its beam, and lead ones whirl their rods and heat one of them up](docs/pylon_work.png)
 
-The plaque of platinum and lead says whom they go for: hostile mobs only, or everybody. That includes players, except for the owner and their team. It never includes the pets, Flickers and blazes of the owner. The owner is whoever has put the pylon down, no matter whose blaze is in it. If the server does not allow PvP, players are safe. Both also fight from the sub-levels of Sable, and hit those who stand on one.
+The plaque of platinum and lead says whom they go for: hostile mobs only, or everybody. Lead also has **Always attack**: then its rods whirl at full speed all the time, with or without fuel, and hit everybody. On a sub-level of Sable that works like a small gyroscope. The ship tilts more slowly, but still turns freely around the axis of the whirl. It does not straighten a ship that is tilted already, and the heavier and wider a ship is, the more pylons it takes.
+
+"Everybody" includes players, except for the owner and their team. It never includes the pets, Flickers and blazes of the owner. The owner is whoever has put the pylon down, no matter whose blaze is in it. If the server does not allow PvP, players are safe. Both also fight from the sub-levels of Sable, and hit those who stand on one.
 
 ![A gold pylon has tied itself to three villagers](docs/pylon_gold.png)
 
@@ -665,6 +667,7 @@ In `config/the_brine-common.toml`, or in the game under Mods:
 | `trialFlickers` | 5 | How many Flickers one player has to beat there. Every other player adds 2. |
 | `trialBlazes` | 2 | The same for blazes with a bad omen. Every other player adds 1. |
 | `pylonFuel` | 5 | How many mB a fueled Blaze Pylon takes every 5 seconds. Use 8 if the ingots of your pack are 144 mB. |
+| `pylonGyroscope` | 300 | How hard a lead pylon on **Always attack** holds a sub-level of Sable against tilting. The heavier and wider the ship, the more it takes. 0 turns it off. |
 
 With a data pack you can change these tags:
 

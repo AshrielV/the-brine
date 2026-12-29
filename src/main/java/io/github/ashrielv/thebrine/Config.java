@@ -10,6 +10,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue TRIAL_FLICKER_CHANCE;
     public static final ModConfigSpec.IntValue TRIAL_FLICKERS_TOTAL, TRIAL_BLAZES;
     public static final ModConfigSpec.IntValue PYLON_FUEL;
+    public static final ModConfigSpec.DoubleValue PYLON_GYROSCOPE;
     static final ModConfigSpec SPEC;
 
     static {
@@ -49,6 +50,10 @@ public final class Config {
                 .comment("How many mB of molten metal, or lava, a fueled Blaze Pylon takes every 5 seconds.",
                         "With 5 an ingot of 90 mB lasts for 90 seconds. Use 8 if the ingots of your pack are 144 mB.")
                 .defineInRange("pylonFuel", 5, 1, 1000);
+        PYLON_GYROSCOPE = builder
+                .comment("How hard a lead blaze in a pylon that always attacks holds a sub-level of Sable against tilting: the torque for each radian per second.",
+                        "The heavier and wider the ship, the more it takes. 0 turns that off.")
+                .defineInRange("pylonGyroscope", 300, 0, 1_000_000.0);
         SPEC = builder.build();
     }
 

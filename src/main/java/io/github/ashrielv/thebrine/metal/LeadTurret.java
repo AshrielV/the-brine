@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine.metal;
 
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.compat.Gyro;
 import io.github.ashrielv.thebrine.mixin.LivingEntityAccessor;
 import io.github.ashrielv.thebrine.pet.Pylon;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -14,7 +15,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import org.jetbrains.annotations.Nullable;
 
-/** Whirls its rods around the pylon as soon as somebody comes close. If it is fueled it does something else: it raises one of them over the pylon until it glows, and hurls it at somebody far away. */
+/** Whirls its rods around the pylon as soon as somebody comes close, or all the time. If it is fueled it does something else: it raises one of them over the pylon until it glows, and hurls it at somebody far away. */
 public final class LeadTurret extends Turret {
     public static final int ARMS = 4;
     /** How close they have to come for the whirl, and how far away the rods find them. */
@@ -29,7 +30,7 @@ public final class LeadTurret extends Turret {
     private static final int REGROW = 34;
 
     private final Spinner spinner = new Spinner(0.0045F, 0.34F);
-    private boolean spinning;
+    private boolean spinning, always;
     private Vec3 aim = new Vec3(0, 0, -1), aimO = this.aim, told = this.aim;
     private int sinceThrown = REGROW;
     private float out, outO;
@@ -43,23 +44,29 @@ public final class LeadTurret extends Turret {
         super(pylon);
     }
 
+    /** Whether it whirls all the time, and not only if there is somebody to hit. */
+    public void setAlways(boolean always) {
+        this.always = always;
+    }
+
     @Override
     public boolean work(ServerLevel level, boolean fueled) {
         Vec3 from = this.outside(level, this.place(fueled || this.ticks >= 0 ? ROD : MIDDLE));
         LeadBlaze self = this.self(level, LeadBlaze.class, from);
         if (self == null) return false;
         if (fueled || this.ticks >= 0) {
-            this.spin(false);
+            this.spin(this.always);
             this.look(level, from, RANGE);
             this.hurl(level, self, from, fueled);
         } else {
             // The brazier is in the way of its eyes, so it does not look, but feels who is there.
             Vec3 near = this.mount().way(new Vec3(NEAR, 2.5, NEAR));
             if (level.getGameTime() % 4 == 0) this.unseen = level.getEntitiesOfClass(LivingEntity.class, new AABB(from, from).inflate(Math.abs(near.x), Math.abs(near.y), Math.abs(near.z)), this::isAfter).stream().anyMatch(one -> one.distanceToSqr(from) < NEAR * NEAR && this.reaches(level, one)) ? 0 : this.unseen + 4;
-            this.spin(this.unseen < LINGER && (this.unseen == 0 || this.spinning));
+            this.spin(this.always || this.unseen < LINGER && (this.unseen == 0 || this.spinning));
         }
         this.spinner.tick(this.spinning);
         if (this.spinner.pace() > 0) this.whirl(level, self);
+        if (this.always) Gyro.steady(level, this.pos(), Vec3.atLowerCornerOf(this.mount().top().getNormal()), this.spinner.pace());
         return this.spinning || this.spinner.pace() > 0 || this.ticks >= 0;
     }
 
