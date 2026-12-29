@@ -10,17 +10,21 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.monster.breeze.Breeze;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.SmallFireball;
 import net.minecraft.world.entity.projectile.Snowball;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -192,6 +196,7 @@ public final class AluminumTests {
         sea.run(860, tick -> {
             if (flicker.getHealth() < flicker.getMaxHealth()) {
                 count[1]++;
+                DevTest.LOG.info("ALUMINUM: hit on tick {} by {} for {}", tick, flicker.getLastDamageSource(), flicker.getMaxHealth() - flicker.getHealth());
                 flicker.setHealth(flicker.getMaxHealth());
             }
             boolean rolls = flicker.moves().is(Move.WHEEL);
@@ -229,8 +234,26 @@ public final class AluminumTests {
             boolean dance = flicker.moves().is(Move.DANCE);
             if (dance && !was[0]) dances[0]++;
             was[0] = dance;
+            if (tick % 100 == 0) DevTest.LOG.info("ALUMINUM: on top on tick {}: {} dances, {} at {}, husk at {}", tick, dances[0], flicker.moves().current(), sea.offset(flicker), sea.offset(husk));
             helper.assertTrue(sea.offset(flicker).y > YARD - 1, "fell off after " + tick + " ticks and " + dances[0] + " dances, during " + flicker.moves().current());
             return tick > 800 && dances[0] >= 4;
+        });
+    }
+
+    /** Somebody who has fallen off a ledge gets back up. */
+    @GameTest(template = "pad", timeoutTicks = 300)
+    public static void climbsLedges(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 14);
+        sea.platform(-5, 5, -5, 5, 45 + YARD - 1);
+        AluminumFlicker flicker = flicker(sea, Metal.ALUMINUM, 0, 0);
+        flicker.moveTo(sea.origin.add(0.5, YARD - 0.85, 6.31));
+        Husk husk = dummy(sea, 2, 0, 200);
+        int[] back = {0};
+        sea.run(260, tick -> {
+            flicker.setTarget(husk);
+            husk.setHealth(200);
+            if (back[0] == 0 && flicker.onGround()) DevTest.LOG.info("ALUMINUM: back on the ledge on tick {}", back[0] = tick);
+            return back[0] > 0 && !flicker.moves().idle();
         });
     }
 
@@ -274,6 +297,7 @@ public final class AluminumTests {
         Sea sea = new Sea(helper, 7);
         sea.yard(SIZE, 60, 60, 0, 0);
         AluminumBlaze blaze = blaze(sea, Metal.ALUMINUM, -8, 0);
+        untilUpdraft(blaze, 100000);
         Husk husk = dummy(sea, 0, 0, 200);
         MetalTests.Blows blows = new MetalTests.Blows();
         List<Integer> ways = new ArrayList<>();
@@ -308,6 +332,74 @@ public final class AluminumTests {
             helper.assertTrue(facts[2] > 0.5, "tossed up at " + facts[2]);
             helper.assertTrue(blows.ticks.size() >= passes[0] - 1, "only hit with " + blows.ticks.size() + " of " + passes[0]);
             helper.assertTrue(ways.stream().mapToInt(way -> way).max().orElse(0) - ways.stream().mapToInt(way -> way).min().orElse(0) > 60, "always tossed towards " + ways);
+            return true;
+        });
+    }
+
+    /** When it may do that next. */
+    private static void untilUpdraft(AluminumBlaze blaze, int ticks) {
+        try {
+            var field = AluminumBlaze.class.getDeclaredField("untilUpdraft");
+            field.setAccessible(true);
+            field.setInt(blaze, ticks);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** It draws up everybody below it, and tosses them. */
+    @GameTest(template = "pad", timeoutTicks = 400)
+    public static void updraft(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 12);
+        sea.yard(SIZE, 60, 60, 0, 0);
+        AluminumBlaze blaze = blaze(sea, Metal.ALUMINUM, -7, 0);
+        untilUpdraft(blaze, 0);
+        Entity[] all = {dummy(sea, 0, 0, 200), sea.add(EntityType.PIG, 4, YARD, 1), sea.add(EntityType.PIG, -2, YARD, 5), new ItemEntity(sea.level, sea.origin.x + 2, sea.origin.y + YARD, sea.origin.z - 2, new ItemStack(Items.APPLE))};
+        sea.level.addFreshEntity(all[3]);
+        double[] top = new double[4];
+        int[] draws = {0};
+        sea.run(360, tick -> {
+            blaze.setTarget((LivingEntity) all[0]);
+            for (int i = 0; i < 4; i++) top[i] = Math.max(top[i], sea.offset(all[i]).y - YARD);
+            if (blaze.moves().is(Move.UPDRAFT)) draws[0]++;
+            helper.assertTrue(!blaze.moves().is(Move.PASS), "shoots past instead");
+            if (draws[0] == 0 || blaze.moves().is(Move.UPDRAFT)) return false;
+            DevTest.LOG.info("ALUMINUM: drew for {} ticks, everybody got {} blocks high, husk has {} left", draws[0], top, ((LivingEntity) all[0]).getHealth());
+            for (double height : top) helper.assertTrue(height > 6, "only " + height + " blocks high");
+            return true;
+        });
+    }
+
+    /** Whoever hits it in the middle of that is blown away, and so is everybody else, but not its owner. */
+    @GameTest(template = "pad", timeoutTicks = 400)
+    public static void retort(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 13);
+        sea.yard(SIZE, 60, 60, 0, 0);
+        AluminumBlaze blaze = blaze(sea, Metal.ALUMINUM, -7, 0);
+        untilUpdraft(blaze, 0);
+        Husk husk = dummy(sea, 0, 0, 200);
+        Mob pig = sea.add(EntityType.PIG, 5, YARD, 0), friend = sea.add(EntityType.WOLF, 2, YARD, 3);
+        ServerPlayer owner = sea.player(0, YARD, 14);
+        ((net.minecraft.world.entity.animal.Wolf) friend).tame(owner);
+        give(owner, blaze, Bond.Order.STAY);
+        int[] hit = {-1};
+        double[] far = {0, 0, 0, 0};
+        sea.run(360, tick -> {
+            blaze.setTarget(husk);
+            if (hit[0] < 0 && blaze.moves().is(Move.UPDRAFT) && blaze.moves().phase() == 1 && blaze.moves().ticks() == 4) {
+                blaze.invulnerableTime = 0;
+                blaze.hurt(sea.level.damageSources().mobAttack(husk), 1);
+                hit[0] = tick;
+                helper.assertTrue(blaze.moves().phase() == 2, "does not mind: " + blaze.moves().phase());
+                far[3] = friend.getY();
+            }
+            if (hit[0] < 0) return false;
+            far[0] = Math.max(far[0], husk.distanceTo(blaze));
+            far[1] = Math.max(far[1], pig.distanceTo(blaze));
+            helper.assertTrue(friend.getY() < far[3] + 1.5, "draws up a friend");
+            if (tick < hit[0] + 70) return false;
+            DevTest.LOG.info("ALUMINUM: blew them {} and {} blocks away", far[0], far[1]);
+            helper.assertTrue(far[0] > 14 && far[1] > 10, "only " + far[0] + " and " + far[1] + " blocks away");
             return true;
         });
     }

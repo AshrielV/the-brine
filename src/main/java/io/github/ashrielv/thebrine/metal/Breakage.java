@@ -4,12 +4,15 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.BaseFireBlock;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.piston.PistonHeadBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
@@ -23,8 +26,10 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingDestroyBlockEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -129,6 +134,19 @@ public final class Breakage {
         if (!(world instanceof ServerLevel level) || Mason.all(level).isEmpty()) return false;
         BlockState state = level.getBlockState(pos);
         return isBreakable(state) && !isHandedOut(level, pos, state) && Mason.save(level, pos.immutable(), state);
+    }
+
+    /**
+     * This is about to drop because it has lost its hold, and vanishes right after that, or has done so already.
+     *
+     * @return whether somebody has taken it to put it back later, so that nothing must drop any more
+     */
+    public static boolean keepDrops(LevelAccessor world, BlockPos pos, BlockState state, @Nullable BlockEntity entity) {
+        if (!(world instanceof ServerLevel level) || Mason.all(level).isEmpty() || !isBreakable(state) || isHandedOut(level, pos, state)) return false;
+        if (level.getBlockState(pos) == state) return Mason.save(level, pos.immutable(), state);
+        // Only if it would drop itself, and nothing else.
+        List<ItemStack> drops = Block.getDrops(state, level, pos, entity);
+        return drops.size() == 1 && drops.getFirst().is(state.getBlock().asItem()) && drops.getFirst().getCount() == 1 && drops.getFirst().getComponentsPatch().isEmpty() && Mason.regain(level, pos.immutable(), state);
     }
 
     /** Whether something that would get out of the way of a piston, and break from that, has to stay. */

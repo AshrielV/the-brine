@@ -274,7 +274,7 @@ public class TinRod extends PathfinderMob {
         return pylon != null && pylon.job() instanceof Scavengers crew && (this.level().isClientSide || crew.expects(this)) ? crew : null;
     }
 
-    private boolean isFromPylon() {
+    public boolean isFromPylon() {
         return this.entityData.get(PYLON).isPresent();
     }
 
@@ -941,6 +941,12 @@ public class TinRod extends PathfinderMob {
     @Override
     protected boolean canRide(Entity vehicle) {
         return false;
+    }
+
+    /** Some seats do not ask. The rods of a pylon have work to do. */
+    @Override
+    public boolean startRiding(Entity vehicle, boolean force) {
+        return !this.isFromPylon() && super.startRiding(vehicle, force);
     }
 
     @Override

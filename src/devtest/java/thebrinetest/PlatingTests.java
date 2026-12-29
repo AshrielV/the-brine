@@ -2,6 +2,7 @@ package thebrinetest;
 
 import com.simibubi.create.foundation.utility.BlockHelper;
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.compat.create.FillMode;
 import io.github.ashrielv.thebrine.metal.Breakage;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.Plating;
@@ -57,7 +58,7 @@ public final class PlatingTests {
     }
 
     /** With fuel, what has broken nevertheless is filled again. */
-    @GameTest(template = "pad", timeoutTicks = 500)
+    @GameTest(template = "pad", timeoutTicks = 700)
     public static void blastsAndHoles(GameTestHelper helper) {
         Inside.blasts(helper);
     }
@@ -225,8 +226,23 @@ public final class PlatingTests {
                 // What is in worlds from the time before that mod turns into the real one.
                 helper.assertTrue(BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("the_brine", "copycat_block")) == Content.copycat().getBlock(), "it is lost with the other mod");
             });
-            plan.then(Plating.QUICK + Plating.STRIKE + Plating.GROWTH + 14, () -> helper.assertTrue(holes.get() == 0, "does not try again: " + holes.get()));
-            sea.run(490, plan::run);
+            plan.then(Plating.QUICK + Plating.STRIKE + Plating.GROWTH + 14, () -> {
+                helper.assertTrue(holes.get() == 0, "does not try again: " + holes.get());
+                CreateTests.Inside.set(sea, pos, FillMode.LEAVE);
+                for (int x = 11; x <= 13; x++) for (int y = 0; y < 3; y++) for (int z = -2; z <= 2; z++) put(sea, x, y, z, Blocks.OAK_PLANKS);
+            });
+            // Now it leaves them open.
+            plan.then(5, () -> {
+                for (int i = 0; i < 2; i++) sea.level.explode(null, bomb.x, bomb.y, bomb.z, 4, Level.ExplosionInteraction.BLOCK);
+            });
+            plan.then(14, () -> {
+                sea.level.explode(null, bomb.x, bomb.y, bomb.z, 4, Level.ExplosionInteraction.BLOCK);
+                lost[0] = holes.get();
+                DevTest.LOG.info("PLATING leaves {} holes", lost[0]);
+                helper.assertTrue(lost[0] > 8, "it holds forever: " + lost[0]);
+            });
+            plan.then(Plating.QUICK + Plating.STRIKE + Plating.GROWTH + 14, () -> helper.assertTrue(holes.get() == lost[0], "fills them nevertheless: " + holes.get() + " of " + lost[0]));
+            sea.run(690, plan::run);
         }
 
         static void others(GameTestHelper helper) {

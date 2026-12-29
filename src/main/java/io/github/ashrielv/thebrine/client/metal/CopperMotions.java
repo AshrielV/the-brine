@@ -300,6 +300,17 @@ final class CopperMotions {
         return part;
     }
 
+    /** A blaze that has let go of all of its rods, or does so right now. They fall one after the other, and the head after most of them. */
+    static void pile(Moment now, float fallen) {
+        for (int i = 0; i <= BLAZE_RODS.length; i++) {
+            boolean head = i == BLAZE_RODS.length;
+            float start = BLAZE_FALLS[i] / 36 * 0.55F, share = Mth.clamp((fallen - start) / 0.45F, 0, 1);
+            Pose.Part part = head ? now.pose.head() : now.pose.rod(i);
+            part.mix(head ? head(BLAZE_HEAD, 1) : BLAZE_RODS[i].in(1), share * share);
+            part.heat *= 1 - fallen;
+        }
+    }
+
     private static void collapse(Moment now, Piece[] pile, Piece head, float[] falls, float scale) {
         // At first they only hang there, and shudder.
         float t = now.phase == 0 ? 0 : now.ticks, tired = Math.min(now.phase == 0 ? Ease.smooth(now.ticks, 0, 24) : 1, 1);

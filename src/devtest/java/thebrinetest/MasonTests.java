@@ -34,14 +34,20 @@ import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ButtonBlock;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.LadderBlock;
+import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.TripWireHookBlock;
+import net.minecraft.world.level.block.WallSignBlock;
 import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -118,6 +124,12 @@ public final class MasonTests {
     @GameTest(template = "pad", timeoutTicks = 700)
     public static void special(GameTestHelper helper) {
         Inside.special(helper);
+    }
+
+    /** What falls off because something else has broken, and what drops in a way that nobody notices. */
+    @GameTest(template = "pad", timeoutTicks = 700)
+    public static void keepsWhatHangsOn(GameTestHelper helper) {
+        Inside.hanging(helper);
     }
 
     @GameTest(template = "pad", timeoutTicks = 700)
@@ -284,6 +296,11 @@ public final class MasonTests {
             });
             plan.then(5, () -> {
                 helper.assertTrue(mason(sea, pos).status() == Mason.Status.NOT_PLACED, "it is not deployed: " + mason(sea, pos).status());
+                CreateTests.Inside.signal(sea, pos, false);
+            });
+            plan.then(3, () -> {
+                helper.assertTrue(mason(sea, pos).status() == Mason.Status.NOT_PLACED, "only waits for a signal: " + mason(sea, pos).status());
+                CreateTests.Inside.signal(sea, pos, true);
                 MasonMenu menu = (MasonMenu) player.containerMenu;
                 menu.clicked(0, 0, ClickType.QUICK_MOVE, player);
                 helper.assertTrue(mason(sea, pos).schematic().isEmpty() && player.getInventory().countItem(AllItems.SCHEMATIC.get()) == 1, "does not give it back");
@@ -576,6 +593,63 @@ public final class MasonTests {
                 items(sea).forEach(ItemEntity::discard);
             });
             sea.run(890, plan::run);
+        }
+
+        static void hanging(GameTestHelper helper) {
+            Sea sea = sea(helper, 12);
+            ServerPlayer player = sea.player(-8, YARD, -8);
+            BlockPos from = at(sea, -2, 0, -2), to = at(sea, 8, 3, 6), row = at(sea, 3, 0, 1), wall = at(sea, 3, 0, 4);
+            for (int i = 0; i < 6; i++) {
+                put(sea, row.east(i), Blocks.STONE_BRICKS.defaultBlockState());
+                put(sea, wall.offset(i, 1, 0), Blocks.STONE_BRICKS.defaultBlockState());
+            }
+            BlockState[] top = {Blocks.RAIL.defaultBlockState(), Blocks.REDSTONE_WIRE.defaultBlockState(), Blocks.REPEATER.defaultBlockState(), Blocks.COMPARATOR.defaultBlockState(), Blocks.TORCH.defaultBlockState(), Blocks.HEAVY_WEIGHTED_PRESSURE_PLATE.defaultBlockState()};
+            BlockState[] side = {Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, Direction.SOUTH), Blocks.WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, Direction.SOUTH), Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.WALL).setValue(LeverBlock.FACING, Direction.SOUTH),
+                    Blocks.STONE_BUTTON.defaultBlockState().setValue(ButtonBlock.FACE, AttachFace.WALL).setValue(ButtonBlock.FACING, Direction.SOUTH), Blocks.OAK_WALL_SIGN.defaultBlockState().setValue(WallSignBlock.FACING, Direction.SOUTH), Blocks.TRIPWIRE_HOOK.defaultBlockState().setValue(TripWireHookBlock.FACING, Direction.SOUTH)};
+            for (int i = 0; i < 6; i++) {
+                put(sea, row.offset(i, 1, 0), top[i]);
+                put(sea, wall.offset(i, 1, 1), side[i]);
+            }
+            BlockPos pos = CreateTests.Inside.pylon(sea, player, Metal.INVAR, 0, 0), chest = barrel(sea, pos.west());
+            fuel(sea, pos);
+            Map<BlockPos, BlockState> before = new HashMap<>();
+            Plan plan = new Plan();
+            plan.then(20, () -> {
+                before.putAll(look(sea, from, to));
+                mason(sea, pos).setSchematic(schematic(sea, "hanging", from, to));
+                // What a run that has failed may have left.
+                items(sea).forEach(ItemEntity::discard);
+            });
+            plan.then(30, () -> {
+                helper.assertTrue(mason(sea, pos).status() == Mason.Status.WATCHING && different(sea, before, from) == 0, "does not watch: " + mason(sea, pos).status());
+                for (int i = 0; i < 6; i++) {
+                    sea.level.destroyBlock(row.east(i), true);
+                    sea.level.destroyBlock(wall.offset(i, 1, 0), true);
+                }
+            });
+            plan.then(4, () -> {
+                DevTest.LOG.info("MASON hanging: {} gone, dropped {}", different(sea, before, from), items(sea).stream().map(ItemEntity::getItem).toList());
+                helper.assertTrue(different(sea, before, from) > 20, "still there");
+                helper.assertTrue(items(sea).isEmpty(), "something has dropped");
+            });
+            plan.then(200, () -> {
+                helper.assertTrue(different(sea, before, from) == 0 && items(sea).isEmpty(), "not all of it is back");
+                for (Item item : List.of(Items.RAIL, Items.STONE_BRICKS, Items.LADDER)) helper.assertTrue(count(sea, chest, item) == 0, "one too many of " + item);
+                // Somebody else has its own way to break things. The other one belongs to a player.
+                sea.level.removeBlock(row.offset(0, 1, 0), false);
+                Block.popResource(sea.level, row.offset(0, 1, 0), new ItemStack(Items.RAIL));
+                sea.level.removeBlock(row.offset(4, 1, 0), false);
+                player.drop(new ItemStack(Items.TORCH), false, true);
+                items(sea).stream().filter(item -> item.getItem().is(Items.TORCH)).forEach(item -> item.setPos(Vec3.atCenterOf(row.offset(4, 1, 1))));
+            });
+            plan.then(120, () -> {
+                DevTest.LOG.info("MASON loose: {} still gone, there are {}", different(sea, before, from), items(sea).stream().map(ItemEntity::getItem).toList());
+                helper.assertTrue(sea.level.getBlockState(row.offset(0, 1, 0)).is(Blocks.RAIL) && items(sea).stream().noneMatch(item -> item.getItem().is(Items.RAIL)), "has not picked it up");
+                helper.assertTrue(!sea.level.getBlockState(row.offset(4, 1, 0)).is(Blocks.TORCH) && items(sea).stream().anyMatch(item -> item.getItem().is(Items.TORCH)), "takes what somebody has thrown away");
+                // Or the next run would find it.
+                items(sea).forEach(ItemEntity::discard);
+            });
+            sea.run(690, plan::run);
         }
 
         static void special(GameTestHelper helper) {

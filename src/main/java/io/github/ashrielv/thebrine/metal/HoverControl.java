@@ -64,6 +64,13 @@ class HoverControl extends MoveControl {
         return this.drive != null;
     }
 
+    /** Forgets all that it was told. */
+    protected void forget() {
+        this.drive = this.direction = null;
+        this.altitude = Double.NaN;
+        this.operation = Operation.WAIT;
+    }
+
     /** Rises or sinks to this height for a tick, or as close to it as its path allows. */
     void setAltitude(double altitude) {
         this.altitude = altitude;
@@ -73,9 +80,7 @@ class HoverControl extends MoveControl {
     public void tick() {
         if (this.drive != null) {
             this.blaze.setDeltaMovement(this.blaze.getDeltaMovement().lerp(this.drive, this.grip));
-            this.drive = this.direction = null;
-            this.altitude = Double.NaN;
-            this.operation = Operation.WAIT;
+            this.forget();
             return;
         }
         Vec3 wish = Vec3.ZERO;

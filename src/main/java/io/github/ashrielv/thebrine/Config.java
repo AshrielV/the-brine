@@ -51,12 +51,13 @@ public final class Config {
                         "With 5 an ingot of 90 mB lasts for 90 seconds. Use 8 if the ingots of your pack are 144 mB.")
                 .defineInRange("pylonFuel", 5, 1, 1000);
         PYLON_GYROSCOPE = builder
-                .comment("How hard a lead blaze in a pylon that always attacks holds a sub-level of Sable against tilting: the torque for each radian per second.",
+                .comment("How hard a lead blaze in a pylon that always attacks turns a sub-level of Sable so that the pylon points up, down or sideways in the world as it does on the ship,",
+                        "and holds it against tilting: the torque for each radian per second.",
                         "The heavier and wider the ship, the more it takes. 0 turns that off.")
-                .defineInRange("pylonGyroscope", 300, 0, 1_000_000.0);
+                .defineInRange("leadGyroscope", 900, 0, 1_000_000.0);
         PYLON_GYROSCOPE_FUELED = builder
                 .comment("The same for one that is fueled.")
-                .defineInRange("pylonGyroscopeFueled", 900, 0, 1_000_000.0);
+                .defineInRange("leadGyroscopeFueled", 2700, 0, 1_000_000.0);
         SPEC = builder.build();
     }
 

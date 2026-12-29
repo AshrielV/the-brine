@@ -6,6 +6,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -17,7 +18,7 @@ import java.util.Queue;
  * suddenly somewhere else. All of it looks the same. How it wanders and where it branches comes from the robots of Kismet by Scouter456 and
  * Crydigo, see licenses/kismet.txt.
  */
-final class Lightning {
+public final class Lightning {
     /** How thick it is where it starts, in blocks. */
     static final float WIDTH = 0.055F;
     private static final float STEPS_PER_BLOCK = 2.6F, UNEVEN = 0.15F, SPREAD = 0.1F, WILD = 0.45F, BRANCHES = 0.16F, GOES_ON = 0.7F;
@@ -28,6 +29,19 @@ final class Lightning {
     }
 
     private record Tip(Vec3 at, Vec3 off, float along, boolean branch) {
+    }
+
+    /** What is left of the glow while nobody can tell yet whether there is water behind it. */
+    private static final float DIM = 0.35F;
+    private static final Later LATER = new Later();
+
+    /**
+     * Water would paint over whatever is in front of it. So all of this comes once before it, for what is below the surface, or behind something else that one can
+     * see through, and once more after it. What is hidden then stays as it is.
+     */
+    public static void render(RenderLevelStageEvent event) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) LATER.open(true);
+        else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_WEATHER) LATER.paint();
     }
 
     private Lightning() {
@@ -60,10 +74,17 @@ final class Lightning {
     static void draw(PoseStack poseStack, MultiBufferSource buffers, Vec3 from, Vec3 to, long seed, float width, float strength, float start, float end, Vec3 away, int color, int core) {
         if (strength <= 0.01F || end <= start) return;
         List<Bit> bits = wander(RandomSource.create(seed * 0x9E3779B97F4A7C15L), to.subtract(from), width, away);
+        if (LATER.isOpen()) {
+            draw(poseStack, buffers, from, bits, strength, DIM, start, end, color, core);
+            LATER.add(poseStack, buffers, (pose, late) -> draw(pose, late, from, bits, strength, 1, start, end, color, core));
+        } else draw(poseStack, buffers, from, bits, strength, 1, start, end, color, core);
+    }
+
+    private static void draw(PoseStack poseStack, MultiBufferSource buffers, Vec3 from, List<Bit> bits, float strength, float glow, float start, float end, int color, int core) {
         for (int layer = 0; layer < 2; layer++) {
             for (Bit bit : bits) {
                 if (bit.at < start || bit.at >= end) continue;
-                if (layer == 0) Light.bar(poseStack, buffers, from.add(bit.from), from.add(bit.to), bit.width * 2.4F, color, 0.34F * strength, true);
+                if (layer == 0) Light.bar(poseStack, buffers, from.add(bit.from), from.add(bit.to), bit.width * 2.4F, color, 0.34F * strength * glow, true);
                 else Light.bar(poseStack, buffers, from.add(bit.from), from.add(bit.to), bit.width, Light.mix(color, core, 0.55F + 0.45F * strength), Math.min(1, strength * 1.2F), false);
             }
         }

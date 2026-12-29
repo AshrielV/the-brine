@@ -144,10 +144,15 @@ final class Cannon {
         return needs.getRequiredItems().getFirst().stack;
     }
 
+    /** Whether somebody has chosen a place in the world for it. */
+    static boolean isPlaced(ItemStack schematic) {
+        return schematic.has(AllDataComponents.SCHEMATIC_ANCHOR) && schematic.getOrDefault(AllDataComponents.SCHEMATIC_DEPLOYED, false);
+    }
+
     /** Returns whether there is something to build. */
     private boolean begin(ServerLevel level) {
         ItemStack schematic = this.mason.schematic();
-        if (!schematic.has(AllDataComponents.SCHEMATIC_ANCHOR) || !schematic.getOrDefault(AllDataComponents.SCHEMATIC_DEPLOYED, false)) {
+        if (!isPlaced(schematic)) {
             this.fail(Mason.Status.NOT_PLACED);
             return false;
         }

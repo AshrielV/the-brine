@@ -64,6 +64,11 @@ public final class EmberCaster extends LinkedBlaze {
         return this.ember;
     }
 
+    /** Where the ember goes, seen from the corner of the block. */
+    public Vec3 heart() {
+        return this.place(new Vec3(0.5, 0.6, 0.5));
+    }
+
     /** Returns how much of it has found room. */
     public double add(double amount, boolean real) {
         double added = Mth.clamp(amount, 0, CAPACITY - this.ember);

@@ -11,6 +11,7 @@ copper_<kind>_patina_1.png to _8.png                       the green that grows 
 copper_<kind>_blank.png                                    its eyes without pupils, for when it lies in pieces
 tin_trance.png                                             nothing but the eyes of a tin one, all white
 constantan_flicker_blank.png                               the same, for when it has lost its shield
+aluminum_blaze_blank.png                                   the same, for when there is no air
 bone_blaze.png, _glow.png, _heat.png                       the charred bones of a dead one, the blue embers in them, and all of it when it
                                                            spits fire. Its skull comes from the game, so only its glow is in here
 soul_charge.png                                            the fire that it spits, in four frames
@@ -225,6 +226,14 @@ def faint():
     for white, pupil in EYE_PIXELS.items():
         for at in white, pupil: blank.putpixel(at, base.getpixel(white))
     save(blank, 'constantan_flicker_blank')
+
+
+def breathless():
+    """An aluminum blaze where there is no air."""
+    base, blank = Image.open(os.path.join(flicker.OUT, 'entity/metal/aluminum_blaze.png')).convert('RGBA'), Image.new('RGBA', (64, 32))
+    for white, pupil in EYE_PIXELS.items():
+        for at in white, pupil: blank.putpixel(at, base.getpixel(white))
+    save(blank, 'aluminum_blaze_blank')
 
 
 def trance():
@@ -623,6 +632,7 @@ SHEET = blaze_sheet()
 for name, (ramp, heat) in RAMPS.items(): draw(name, ramp.split(), heat)
 patina()
 faint()
+breathless()
 trance()
 spike()
 glow()

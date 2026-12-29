@@ -59,7 +59,7 @@ public final class Plating extends CagedBlaze {
     /** What has come off in this tick. */
     private static final Map<ServerLevel, List<BlockPos>> PEELED = new ConcurrentHashMap<>();
 
-    private boolean up;
+    private boolean up, fills = true;
     private int range = NEAR;
     /** Those that nothing would save now, and since when. On clients, as far as they have heard. */
     private final Map<BlockPos, Long> bare = new HashMap<>();
@@ -80,6 +80,15 @@ public final class Plating extends CagedBlaze {
 
     public Plating(Pylon pylon) {
         super(pylon);
+    }
+
+    /** @param fills whether it lets something grow where a whole block has broken */
+    public void setFills(boolean fills) {
+        this.fills = fills;
+        if (fills || this.missing.isEmpty() && this.mending < 0) return;
+        this.missing.clear();
+        this.mending = -1;
+        this.spread();
     }
 
     // Everybody in a world
@@ -142,7 +151,7 @@ public final class Plating extends CagedBlaze {
             saved |= since == null || now - since < ticks;
         }
         if (peels) PEELED.computeIfAbsent(level, one -> new ArrayList<>()).add(pos);
-        else if (!saved && state.isCollisionShapeFullBlock(level, pos)) for (Plating one : near) if (one.range == FAR) one.missing.add(pos);
+        else if (!saved && state.isCollisionShapeFullBlock(level, pos)) for (Plating one : near) if (one.range == FAR && one.fills) one.missing.add(pos);
         return saved;
     }
 

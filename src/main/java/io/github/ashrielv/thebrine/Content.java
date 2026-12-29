@@ -431,6 +431,9 @@ public final class Content {
     public static final DeferredHolder<SoundEvent, SoundEvent> ALUMINUM_ROTOR = sound("entity.metal_flicker.aluminum_rotor");
     public static final DeferredHolder<SoundEvent, SoundEvent> ALUMINUM_COIL = sound("entity.metal_flicker.aluminum_coil");
     public static final DeferredHolder<SoundEvent, SoundEvent> ALUMINUM_PASS = sound("entity.metal_flicker.aluminum_pass");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ALUMINUM_UPDRAFT = sound("entity.metal_flicker.aluminum_updraft");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ALUMINUM_BUZZ = sound("entity.metal_flicker.aluminum_buzz");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ALUMINUM_BLAST = sound("entity.metal_flicker.aluminum_blast");
     public static final DeferredHolder<SoundEvent, SoundEvent> ALUMINUM_HIT = sound("entity.metal_flicker.aluminum_hit");
     public static final DeferredHolder<SoundEvent, SoundEvent> ELECTRUM_CHARGE = sound("entity.metal_flicker.electrum_charge");
     public static final DeferredHolder<SoundEvent, SoundEvent> ELECTRUM_ZAP = sound("entity.metal_flicker.electrum_zap");

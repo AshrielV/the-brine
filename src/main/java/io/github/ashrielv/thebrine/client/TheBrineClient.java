@@ -3,6 +3,7 @@ package io.github.ashrielv.thebrine.client;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.TheBrine;
+import io.github.ashrielv.thebrine.client.metal.Lightning;
 import io.github.ashrielv.thebrine.compat.CreateMod;
 import io.github.ashrielv.thebrine.compat.create.ArmChoice;
 import io.github.ashrielv.thebrine.compat.create.MasonScreen;
@@ -88,6 +89,7 @@ public final class TheBrineClient {
         NeoForge.EVENT_BUS.addListener(GuardNotes::render);
         NeoForge.EVENT_BUS.addListener(FieldPanes::render);
         NeoForge.EVENT_BUS.addListener(PylonRenderer::renderLate);
+        NeoForge.EVENT_BUS.addListener(Lightning::render);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (RenderLivingEvent.Pre<?, ?> event) -> BronzeFire.sink(event));
         NeoForge.EVENT_BUS.addListener((RenderLivingEvent.Post<?, ?> event) -> BronzeFire.unsink(event));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> MetalRenderer.forgetAll());

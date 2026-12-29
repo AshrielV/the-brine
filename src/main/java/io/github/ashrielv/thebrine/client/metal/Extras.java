@@ -339,7 +339,13 @@ final class Extras {
     /** Its rotor, and what it leaves in the air when it shoots past somebody. */
     private static void rotor(AluminumBlaze aluminum, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
         Vec3 middle = new Vec3(0, 0.9, 0), axis = aluminum.axis(partialTick), front = axis.scale(aluminum.slip(partialTick) < 0 ? -1 : 1);
-        blur(poseStack, buffers, middle.add(axis.scale(0.075)), axis, 0.6F, 0.14F + 0.14F * Math.min(aluminum.haste(partialTick), 1));
+        blur(poseStack, buffers, middle.add(axis.scale(0.075)), axis, 0.6F, (0.14F + 0.14F * Math.min(aluminum.haste(partialTick), 1)) * (1 - Math.min(aluminum.fallen(partialTick) * 2, 1)));
+        if (aluminum.moves().is(Move.UPDRAFT)) {
+            float t = aluminum.moves().ticks(partialTick);
+            if (aluminum.moves().phase() == 2) Light.glow(poseStack, buffers, middle, 1.8F, Metal.ALUMINUM.core, Ease.in(t, 0, AluminumBlaze.BUZZ) * 0.7F);
+            float burst = aluminum.moves().phase() == 3 ? Ease.hit(t, 0, AluminumBlaze.BLAST) : 0;
+            if (burst > 0) Light.ring(poseStack, buffers, middle, new Vec3(0, 1, 0), 0.6F + (1 - burst) * 7, 0.5F, Metal.ALUMINUM.core, burst * 0.9F);
+        }
         if (!aluminum.moves().is(Move.PASS)) return;
         float t = aluminum.moves().ticks(partialTick);
         if (aluminum.moves().phase() == 1) {

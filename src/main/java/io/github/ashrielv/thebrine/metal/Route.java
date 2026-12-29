@@ -54,6 +54,16 @@ public record Route(List<BlockPos> points) {
         return this.corner(0);
     }
 
+    /** Which of the points comes before this place, counted from 1. */
+    int point(double along) {
+        along = Mth.positiveModulo(along, this.length());
+        for (int i = 0; i < this.points.size(); i++) {
+            along -= this.corner(i).distanceTo(this.corner(i + 1));
+            if (along <= 0) return i + 1;
+        }
+        return 1;
+    }
+
     /** After how many blocks it comes closest to this place. */
     double nearest(Vec3 at) {
         double best = 0, closest = Double.MAX_VALUE, before = 0;

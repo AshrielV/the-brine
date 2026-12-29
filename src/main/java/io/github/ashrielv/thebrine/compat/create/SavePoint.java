@@ -16,6 +16,7 @@ import com.simibubi.create.content.schematics.requirement.ItemRequirement.ItemUs
 import com.simibubi.create.content.schematics.requirement.ItemRequirement.StackRequirement;
 import com.simibubi.create.foundation.utility.BlockHelper;
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.metal.Breakage;
 import io.github.ashrielv.thebrine.metal.InvarRune;
 import io.github.ashrielv.thebrine.metal.Mason;
@@ -79,6 +80,8 @@ final class SavePoint {
     private static final int DOOMED = 6, RED = 96;
     /** Contraptions this far away may still have blocks that belong here. */
     private static final double AROUND = 32;
+    /** How far around the place it picks up what has dropped. */
+    private static final double REACH = 2;
 
     /**
      * Something that has broken and is still to be put back.
@@ -248,6 +251,8 @@ final class SavePoint {
         }
         // Everything else has to come out of the containers. That is a lot to look through, so it only gets to some of it.
         long now = level.getGameTime();
+        // What has broken in a way that it did not notice may still lie around here.
+        if (!this.wrong.isEmpty()) supplies.gather(level, this.home(), this.bounds(level));
         for (int i = 0; i < Math.min(LOOKS, this.wrong.size()); i++) {
             Integer cell = this.wrong.higherKey(this.looked);
             this.looked = cell == null ? -1 : cell;
@@ -270,6 +275,17 @@ final class SavePoint {
             this.buy(level, cell, order);
             this.launch(level, order.from(), cell, this.plan.state(cell));
         }
+    }
+
+    /** Where all of it really is, and a little more. */
+    private AABB bounds(ServerLevel level) {
+        BlockPos low = this.plan.place(0, this.home()), high = this.plan.place(this.plan.cells() - 1, this.home());
+        AABB box = null;
+        for (int corner = 0; corner < 8; corner++) {
+            Vec3 at = SubLevels.outside(level, this.home(), new Vec3((corner & 1) == 0 ? low.getX() : high.getX() + 1, (corner & 2) == 0 ? low.getY() : high.getY() + 1, (corner & 4) == 0 ? low.getZ() : high.getZ() + 1));
+            box = box == null ? new AABB(at, at) : box.minmax(new AABB(at, at));
+        }
+        return box.inflate(REACH);
     }
 
     /** From now on this is for that place, and nothing else. */

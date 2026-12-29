@@ -13,6 +13,7 @@ final class AluminumMotions {
     /** Where the motion keeps how fast the fan turns, and how far it has turned. */
     private static final int PACE = 4, WHIRL = 5;
     /** The point around which the Flicker and the blaze tip over, in pixels of the model. */
+    private static final float TAIL = 1;
     private static final float WAIST = 9, HEART = 9.6F;
 
     private AluminumMotions() {
@@ -228,6 +229,23 @@ final class AluminumMotions {
             rush = now.phase == 1 ? Ease.over(now.ticks, 1, 6) : now.phase == 2 ? 1 - Ease.smooth(now.ticks, 0, AluminumBlaze.RECOVER) : 0;
             now.blend = 2;
         }
+        // Like a funnel towards the ground, then a clenched fist, then as far apart as it can.
+        float funnel = 0, buzz = 0, blast = 0;
+        if (now.move == Move.UPDRAFT) {
+            float t = now.ticks;
+            switch (now.phase) {
+                case 0 -> funnel = 0.45F * Ease.smooth(t, 4, 20);
+                case 1 -> funnel = (0.45F + 0.55F * Ease.over(t, 0, 8)) * (1 - Ease.smooth(t, AluminumBlaze.DRAW - 8, AluminumBlaze.DRAW));
+                case 2 -> buzz = Ease.smooth(t, 0, 3);
+                case 3 -> {
+                    buzz = 1 - Ease.out(t, 0, 2);
+                    blast = Ease.over(t, 0, 4);
+                }
+                default -> blast = 1 - Ease.smooth(t, 0, AluminumBlaze.RECOVER);
+            }
+            coil = buzz * 0.9F;
+            now.blend = 2;
+        }
         // Along its axis and away from it.
         float length = 1 - 0.58F * coil + 0.3F * rush, width = (1 - 0.42F * coil - 0.28F * rush) * (1 + 0.1F * stroke) + now.jolt * 0.5F;
         for (int i = 0; i < MetalBlaze.RODS; i++) {
@@ -238,6 +256,7 @@ final class AluminumMotions {
                 float around = i * Mth.HALF_PI + rotor, x = Mth.cos(around), z = Mth.sin(around), radius = 5.4F + pass * 5 - coil * 1.2F + rush;
                 rod.at(x * radius, HEART - 1.2F * length, z * radius).point(x, -0.14F * front, z);
                 rod.stretch = 1 + 0.12F * Math.min(haste, 1) + 0.15F * rush;
+                rod.move(x * (blast * 5 + funnel * 1.6F), 0, z * (blast * 5 + funnel * 1.6F));
                 rod.heat = Math.max(0.12F + 0.22F * Math.min(haste, 1), Math.max(coil * 0.85F, rush * 0.6F));
                 continue;
             }
@@ -247,12 +266,17 @@ final class AluminumMotions {
             float wide = top ? upper : lower, radius = (Mth.lerp(wide, 4.8F, 9) + pass * 2.2F) * width, along = Mth.lerp(wide, 5.6F, 7.4F) * length * (top ? 1 : -1);
             rod.at(Mth.cos(around) * radius, HEART - along, Mth.sin(around) * radius).lean(around, Mth.PI * lower - (0.1F + 0.3F * stroke) * front * Math.min(haste, 1) + coil * 0.25F * (top ? -1 : 1));
             rod.stretch = 1 + 0.15F * rush;
-            rod.heat = Math.max(coil * 0.85F, rush * 0.5F);
+            float tail = 1 - wide, pulse = funnel * tail * (0.85F + 0.15F * Mth.sin(now.age * 0.9F - i));
+            float out = pulse * 5.5F + blast * 6 - funnel * wide * 2;
+            rod.move(Mth.cos(around) * out, 0, Mth.sin(around) * out).lean(around, Mth.PI * lower + (pulse * 0.75F + blast * 1.1F) * (top ? -1 : 1) * TAIL);
+            rod.heat = Math.max(Math.max(coil * 0.85F, blast * 0.8F), Math.max(rush * 0.5F, pulse * 0.35F));
         }
         now.look(0, HEART - front * 9.6F * (1 - 0.42F * coil + 0.2F * rush), 0);
         now.pose.head().stretch = 1 + pass * 0.12F;
         now.pose.head().heat = coil * 0.7F;
-        if (coil > 0) now.shake(coil * coil * 0.55F);
+        if (coil > 0) now.shake(coil * coil * (buzz > 0 ? 1.1F : 0.55F));
         tip(now.pose, HEART, arc(now.local(blaze.axis(now.partialTick), 1), 1), 0.2F);
+        float fallen = blaze.fallen(now.partialTick);
+        if (fallen > 0) CopperMotions.pile(now, fallen);
     }
 }

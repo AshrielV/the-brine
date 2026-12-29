@@ -9,7 +9,9 @@ import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollVa
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.companion.SableCompanion;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import io.github.ashrielv.thebrine.compat.Air;
 import io.github.ashrielv.thebrine.compat.create.BlowMode;
+import io.github.ashrielv.thebrine.metal.AluminumBlaze;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.pet.Pylon;
 import net.minecraft.core.BlockPos;
@@ -21,6 +23,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.joml.Vector3d;
@@ -44,7 +48,76 @@ public final class WindTests {
         Inside.carries(helper);
     }
 
+    /** A weak signal makes a weak wind, and far up there is no air. */
+    @GameTest(template = "pad", timeoutTicks = 400)
+    public static void windDependsOnSignal(GameTestHelper helper) {
+        Inside.weak(helper);
+    }
+
+    /** An aluminum blaze needs air to fly. */
+    @GameTest(template = "pad", timeoutTicks = 300)
+    public static void needsAir(GameTestHelper helper) {
+        if (ModList.get().isLoaded("sable")) Inside.air(helper);
+        else helper.succeed();
+    }
+
     private static final class Inside {
+        static void air(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 55, 12);
+            AluminumBlaze[] blazes = new AluminumBlaze[3];
+            double[] heights = {YARD, 300 - sea.origin.y, 1500 - sea.origin.y}, damage = new double[3], pace = new double[3];
+            for (int i = 0; i < 3; i++) blazes[i] = (AluminumBlaze) MetalTests.blaze(sea, Metal.ALUMINUM, i * 3, 0);
+            sea.run(200, tick -> {
+                if (tick == 2) for (int i = 1; i < 3; i++) blazes[i].setPos(sea.origin.add(i * 3, heights[i], 0));
+                if (tick < 40) return false;
+                for (int i = 0; i < 3; i++) {
+                    damage[i] = blazes[i].getAttributeValue(Attributes.ATTACK_DAMAGE);
+                    pace[i] = blazes[i].getY() - blazes[i].yo;
+                }
+                DevTest.LOG.info("WIND air {} {} {}, damage {}, falls {}, fallen {}", blazes[0].air(), blazes[1].air(), blazes[2].air(), damage, pace, blazes[2].fallen(1));
+                helper.assertTrue(!blazes[0].isGrounded() && !blazes[1].isGrounded() && blazes[2].isGrounded(), "wrong air");
+                helper.assertTrue(Math.abs(damage[1] / damage[0] - blazes[1].air() / blazes[0].air()) < 0.05 && damage[2] == 0, "hits as hard as ever");
+                helper.assertTrue(pace[2] < -0.25 && pace[1] > -0.12 && blazes[2].fallen(1) == 1, "does not fall: " + pace[2]);
+                return true;
+            });
+        }
+
+        static void weak(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 52, 60);
+            ServerPlayer player = sea.player(0, YARD, 50);
+            int[] signals = {1, 5, 15};
+            Mob[] mobs = new Mob[3];
+            double[] pace = new double[3], most = new double[3];
+            for (int i = 0; i < 3; i++) {
+                BlockPos pos = CreateTests.Inside.pylon(sea, player, Metal.ALUMINUM, i * 45 - 45, 0);
+                CreateTests.Inside.signal(sea, pos, false);
+                int length = 16 - signals[i];
+                for (int j = length; j > 0; j--) sea.level.setBlockAndUpdate(pos.south(j), Blocks.REDSTONE_WIRE.defaultBlockState());
+                sea.level.setBlockAndUpdate(pos.south(length + 1), Blocks.REDSTONE_BLOCK.defaultBlockState());
+            }
+            sea.run(200, tick -> {
+                if (tick == 20) for (int i = 0; i < 3; i++) {
+                    mobs[i] = sea.still(EntityType.PIG, i * 45 - 45, YARD, -4);
+                    loose(mobs[i]);
+                }
+                if (tick > 20) for (int i = 0; i < 3; i++) {
+                    pace[i] = mobs[i].getDeltaMovement().horizontalDistance();
+                    if (tick < 30) most[i] = Math.max(most[i], pace[i]);
+                }
+                if (tick < 60) return false;
+                double[] air = {pressure(sea, 0), pressure(sea, 300), pressure(sea, 1000), pressure(sea, 100000)};
+                DevTest.LOG.info("WIND of {}: {}, air {}", signals, most, air);
+                helper.assertTrue(most[0] > 0 && most[0] < most[1] && most[1] < most[2] * 0.6, "the signal makes no difference");
+                if (ModList.get().isLoaded("sable")) helper.assertTrue(air[0] > 0.8 && air[1] < air[0] && air[3] == 0, "there is air everywhere");
+                else helper.assertTrue(air[3] == 1, "no air without Sable");
+                return true;
+            });
+        }
+
+        static double pressure(Sea sea, double y) {
+            return Air.pressure(sea.level, new Vec3(sea.origin.x, y, sea.origin.z));
+        }
+
         static double away(Sea sea, Mob mob) {
             return mob.position().distanceTo(sea.origin.add(0.5, YARD, 0.5));
         }

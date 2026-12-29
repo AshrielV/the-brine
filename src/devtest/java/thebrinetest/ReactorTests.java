@@ -155,6 +155,11 @@ public final class ReactorTests {
             return pylon != null && pylon.job() instanceof Reactor reactor ? reactor : null;
         }
 
+        /** What it has of its own. */
+        private static int fuel(BlazeBurnerBlockEntity burner) {
+            return burner.saveWithoutMetadata(burner.getLevel().registryAccess()).getInt("burnTimeRemaining");
+        }
+
         static void fuel(Sea sea, BlockPos pos) {
             Pylon pylon = Pylon.at(sea.level, pos);
             sea.level.getCapability(Capabilities.FluidHandler.BLOCK, pos, pylon.mount().base()).fill(new FluidStack(CreateTests.Inside.molten("uranium"), 1000), IFluidHandler.FluidAction.EXECUTE);
@@ -464,25 +469,27 @@ public final class ReactorTests {
             sea.run(300, tick -> {
                 if (tick == 5) for (int i = 0; i < 4; i++) {
                     helper.assertTrue(heat(sea, at[i]) == usual[i], "burner " + i + " starts as " + heat(sea, at[i]));
-                    left[i] = burners[i].getRemainingBurnTime();
+                    left[i] = fuel(burners[i]);
                     ((Irradiated) burners[i]).theBrine$irradiate(100);
                     CompoundTag shown = burners[i].getUpdateTag(sea.level.registryAccess());
                     helper.assertTrue(shown.getInt("TheBrineIrradiated") > 0, "nobody sees it: " + shown);
+                    // This is what Jade Addons shows.
+                    helper.assertTrue(burners[i].getActiveFuel() == BlazeBurnerBlockEntity.FuelType.SPECIAL && burners[i].getRemainingBurnTime() == 100, "shows the wrong time: " + burners[i].getRemainingBurnTime());
                 }
                 if (tick > 5 && tick < 104) for (int i = 0; i < 4; i++) helper.assertTrue(heat(sea, at[i]) == HeatLevel.SEETHING && ((Irradiated) burners[i]).theBrine$isIrradiated(), "burner " + i + " is " + heat(sea, at[i]) + " at " + tick);
                 // More fuel does not change that, but it is there afterwards.
                 if (tick == 50) {
                     BlazeBurnerBlock.tryInsert(sea.level.getBlockState(at[0]), sea.level, at[0], coal, false, false, false);
-                    helper.assertTrue(burners[0].getRemainingBurnTime() == 1600, "no room for coal");
+                    helper.assertTrue(fuel(burners[0]) == 1600, "no room for coal");
                     // Saved and loaded again.
                     CompoundTag tag = burners[1].saveWithFullMetadata(sea.level.registryAccess());
                     burners[1].loadWithComponents(tag, sea.level.registryAccess());
                 }
                 if (tick < 108) return false;
-                if (tick == 108) DevTest.LOG.info("REACTOR burners: {} {} {} {}, fuel {} {} {} (before {} {})", heat(sea, at[0]), heat(sea, at[1]), heat(sea, at[2]), heat(sea, at[3]), burners[0].getRemainingBurnTime(), burners[1].getRemainingBurnTime(), burners[2].getRemainingBurnTime(), left[1], left[2]);
+                if (tick == 108) DevTest.LOG.info("REACTOR burners: {} {} {} {}, fuel {} {} {} (before {} {})", heat(sea, at[0]), heat(sea, at[1]), heat(sea, at[2]), heat(sea, at[3]), fuel(burners[0]), fuel(burners[1]), fuel(burners[2]), left[1], left[2]);
                 usual[0] = HeatLevel.KINDLED;
                 for (int i = 0; i < 4; i++) helper.assertTrue(heat(sea, at[i]) == usual[i] && !((Irradiated) burners[i]).theBrine$isIrradiated(), "burner " + i + " ends as " + heat(sea, at[i]));
-                for (int i = 1; i < 3; i++) helper.assertTrue(left[i] - burners[i].getRemainingBurnTime() < 12, "burner " + i + " has used up " + (left[i] - burners[i].getRemainingBurnTime()));
+                for (int i = 1; i < 3; i++) helper.assertTrue(left[i] - fuel(burners[i]) < 12, "burner " + i + " has used up " + (left[i] - fuel(burners[i])));
                 return true;
             });
         }

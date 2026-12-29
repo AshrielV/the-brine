@@ -1,24 +1,41 @@
 package io.github.ashrielv.thebrine.metal;
 
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.TheBrine;
+import io.github.ashrielv.thebrine.compat.Air;
 import io.github.ashrielv.thebrine.compat.SubLevels;
+import io.github.ashrielv.thebrine.mixin.HangTimeAccessor;
 import io.github.ashrielv.thebrine.pet.Bond;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.Brain;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.monster.breeze.Breeze;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -27,7 +44,10 @@ import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
 
 /**
  * Its middle ring is a rotor, and it swims through the air with it, along the line on which it moves. To turn back it does not turn around:
@@ -47,7 +67,24 @@ public class AluminumBlaze extends MetalBlaze {
     /** Within this many blocks no breeze wants to be. */
     private static final double SCARY = 14;
 
+    /** Ticks until it is above somebody at the latest, how long it draws everybody up, how long it is upset, and how long it blows them away. */
+    public static final int RISE = 45, DRAW = 80, BUZZ = 14, BLAST = 7;
+    /** How far above somebody's feet it does that, how far its wind reaches, and from how far away it catches them. */
+    private static final double ABOVE = 5.5, REACH = 20, CATCH = 12;
+    /** From here on it tosses them, at this speed. */
+    private static final double CLOSE = 2.3, TOSS = 1;
+    /** A nozzle of Create divides the distance by this. */
+    private static final double WEIGHT = 32, FASTEST = 1.6;
+    private static final int UPDRAFTS = 220, FLIES = 40;
+    private static final ResourceLocation THIN_AIR = TheBrine.id("thin_air");
+    /** How much air there is around it: 1 on the ground, and 0 where there is none. */
+    private static final EntityDataAccessor<Float> AIR = SynchedEntityData.defineId(AluminumBlaze.class, EntityDataSerializers.FLOAT);
+
     private int side = 1, sideTicks, waited;
+    private int untilUpdraft = 100;
+    /** When it has let go of whom, by its own age. */
+    private final Map<Entity, Integer> tossed = new WeakHashMap<>();
+    private final Fade fallen = new Fade(0.05F, 0);
     /** The way of the pass: down to somebody in a curve, and up again behind them. */
     private Vec3 from = Vec3.ZERO, low = Vec3.ZERO, ahead = Vec3.ZERO;
     private double along;
@@ -71,6 +108,54 @@ public class AluminumBlaze extends MetalBlaze {
     }
 
     @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(AIR, 1F);
+    }
+
+    // The air. It swims in it, so it is only as fast and as strong as there is some.
+
+    public float air() {
+        return this.entityData.get(AIR);
+    }
+
+    /** Whether there is nothing that it could swim in, so that it lies on the ground. */
+    public boolean isGrounded() {
+        return this.air() <= 0;
+    }
+
+    /** How much of it has fallen to pieces, from 0 to 1. */
+    public float fallen(float partialTick) {
+        return this.fallen.get(partialTick);
+    }
+
+    private void breathe(ServerLevel level) {
+        float air = Math.round(Air.pressure(level, this.position()) * 50) / 50F;
+        if (air == this.air()) return;
+        this.entityData.set(AIR, air);
+        for (Holder<Attribute> attribute : List.of(Attributes.ATTACK_DAMAGE, Attributes.MOVEMENT_SPEED)) {
+            AttributeInstance instance = this.getAttribute(attribute);
+            if (instance != null) instance.addOrUpdateTransientModifier(new AttributeModifier(THIN_AIR, air - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        }
+    }
+
+    @Override
+    protected boolean isReady() {
+        return super.isReady() && !this.isGrounded();
+    }
+
+    /** It is light, and used to falling. */
+    @Override
+    public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
+        return false;
+    }
+
+    @Override
+    public boolean smolders() {
+        return !this.isGrounded() && super.smolders();
+    }
+
+    @Override
     protected Goal createStrollGoal() {
         return new SwimAboutGoal(this);
     }
@@ -79,6 +164,7 @@ public class AluminumBlaze extends MetalBlaze {
     void swim(Vec3 to, double speed) {
         Vec3 way = to.subtract(this.position());
         double length = way.length();
+        speed *= this.air();
         this.hover().drive(length < 0.05 ? Vec3.ZERO : way.scale(Math.min(speed, length * 0.3) / length), 0.12);
     }
 
@@ -86,6 +172,11 @@ public class AluminumBlaze extends MetalBlaze {
 
     @Override
     public void fight(LivingEntity target, double distance, boolean sees) {
+        if (this.isGrounded()) return;
+        if (this.moves.is(Move.UPDRAFT)) {
+            this.watch(target);
+            return;
+        }
         if (this.moves.is(Move.PASS)) {
             if (this.moves.phase() == 0) this.watch(target);
             return;
@@ -96,6 +187,12 @@ public class AluminumBlaze extends MetalBlaze {
             return;
         }
         if (this.isReady() && this.tickCount % 4 == 0 && distance < RANGE) {
+            if (this.untilUpdraft <= 0 && this.above(target) != null) {
+                this.untilUpdraft = UPDRAFTS + this.random.nextInt(120);
+                this.tossed.clear();
+                this.moves.start(Move.UPDRAFT);
+                return;
+            }
             this.waited += 4;
             Vec3 way = target.position().subtract(this.position());
             // From above if there is room for that.
@@ -162,6 +259,14 @@ public class AluminumBlaze extends MetalBlaze {
     @Override
     protected void perform(ServerLevel level, Move move, int ticks) {
         LivingEntity target = this.getTarget();
+        if (this.isGrounded()) {
+            this.rest(20);
+            return;
+        }
+        if (move == Move.UPDRAFT) {
+            this.updraft(level, target, ticks);
+            return;
+        }
         switch (this.moves.phase()) {
             case 0 -> {
                 if (target == null) {
@@ -170,7 +275,7 @@ public class AluminumBlaze extends MetalBlaze {
                 }
                 if (ticks == 1) this.playSound(Content.ALUMINUM_COIL.get(), 1.2F, 1);
                 // It draws back a little, like a spring.
-                Vec3 back = this.position().subtract(target.position()).normalize();
+                Vec3 back = this.position().subtract(target.position()).normalize().scale(this.air());
                 this.hover().drive(back.scale(0.09 * Math.max(0, 1 - ticks / (double) COIL)), 0.3);
                 if (ticks < COIL) return;
                 if (!this.plan(target)) {
@@ -213,7 +318,7 @@ public class AluminumBlaze extends MetalBlaze {
         Vec3 here = this.pass(this.along);
         double step = 0.02, pace = this.pass(this.along + step).distanceTo(here) / step;
         // It picks up speed on the way down.
-        this.along += PASS * Math.min(0.55 + this.along * 0.9, 1) / Math.max(pace, 0.5);
+        this.along += PASS * this.air() * Math.min(0.55 + this.along * 0.9, 1) / Math.max(pace, 0.5);
         this.hover().drive(this.pass(Math.min(this.along, 2)).subtract(this.position()), 1);
         this.hasImpulse = true;
     }
@@ -227,10 +332,112 @@ public class AluminumBlaze extends MetalBlaze {
             this.playSound(Content.ALUMINUM_HIT.get(), 1.3F, 1);
             level.sendParticles(Glint.glow(Metal.ALUMINUM, 1.4F), entity.getX(), entity.getY(0.5), entity.getZ(), 10, 0.2, 0.3, 0.2, 0.2);
             double firm = 1 - Mth.clamp(entity.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0, 1), around = this.random.nextDouble() * Math.PI * 2, far = 0.45 + this.random.nextDouble() * 0.45;
-            entity.setDeltaMovement(new Vec3(Math.cos(around) * far, 0.75 + this.random.nextDouble() * 0.3, Math.sin(around) * far).scale(firm));
+            entity.setDeltaMovement(new Vec3(Math.cos(around) * far, 0.75 + this.random.nextDouble() * 0.3, Math.sin(around) * far).scale(firm * this.air()));
             entity.hasImpulse = true;
             entity.hurtMarked = true;
         }
+    }
+
+    // The updraft
+
+    /** Where it wants to be above somebody, or null if there is no room for that. */
+    @Nullable
+    private Vec3 above(LivingEntity target) {
+        for (double height = ABOVE; height > 3.4; height -= 1) {
+            Vec3 to = target.position().add(0, height, 0);
+            if (this.level().noCollision(this, this.getDimensions(this.getPose()).makeBoundingBox(to)) && Combat.isClear(this, Combat.center(target), to)) return to;
+        }
+        return null;
+    }
+
+    private void updraft(ServerLevel level, @Nullable LivingEntity target, int ticks) {
+        switch (this.moves.phase()) {
+            case 0 -> {
+                Vec3 to = target == null ? null : this.above(target);
+                if (to == null || ticks > RISE) {
+                    this.rest(15);
+                    return;
+                }
+                this.swim(to, 0.6);
+                if (this.position().distanceToSqr(to) > 1) return;
+                this.moves.nextPhase();
+                level.playSound(null, this, Content.ALUMINUM_UPDRAFT.get(), this.getSoundSource(), 1.6F, 1);
+            }
+            case 1 -> {
+                // Slowly enough that one can run away from below it.
+                Vec3 to = target == null ? null : this.above(target);
+                this.swim(to == null || Math.abs(to.y - this.getY()) > 3 ? this.position() : to, 0.12);
+                this.blow(false);
+                if (ticks >= DRAW) this.rest(REST);
+            }
+            case 2 -> {
+                this.hover().drive(Vec3.ZERO, 0.4);
+                if (ticks < BUZZ) return;
+                this.moves.nextPhase();
+                level.playSound(null, this, Content.ALUMINUM_BLAST.get(), this.getSoundSource(), 2, 1);
+            }
+            case 3 -> {
+                this.hover().drive(Vec3.ZERO, 0.4);
+                this.blow(true);
+                if (ticks >= BLAST) this.moves.nextPhase();
+            }
+            default -> {
+                this.hover().drive(Vec3.ZERO, 0.2);
+                if (ticks >= RECOVER) this.rest(REST);
+            }
+        }
+    }
+
+    /**
+     * What a nozzle does. Everybody but its friends is drawn towards it, or blown away. Players move on their own computer.
+     *
+     * @param away whether it has had enough of them
+     */
+    private void blow(boolean away) {
+        Vec3 middle = Combat.center(this);
+        float air = this.air();
+        for (Entity one : this.level().getEntities(this, AABB.ofSize(middle, CATCH * 2, CATCH * 2, CATCH * 2), Blower::isLight)) {
+            Vec3 center = one.getBoundingBox().getCenter(), way = center.subtract(middle);
+            double distance = way.length();
+            Integer when = this.tossed.get(one);
+            if (distance > CATCH || distance < 0.01 || !one.isAlive() || Bond.of(this) != null && Bond.protects(this, one) || !away && when != null && this.tickCount - when < FLIES || !Combat.isClear(this, middle, center)) continue;
+            boolean server = !this.level().isClientSide;
+            if (!away && distance < CLOSE + one.getBbHeight() * 0.3) {
+                this.tossed.put(one, this.tickCount);
+                if (server) this.toss(one, air);
+                continue;
+            }
+            one.fallDistance = 0;
+            if (one instanceof ServerPlayer player) ((HangTimeAccessor) player.connection).the_brine$setHangTime(0);
+            if (one instanceof Player player ? server || !player.isLocalPlayer() : !server) continue;
+            way = way.scale((away ? 1 : -1) / distance);
+            double push = Math.min(air * (REACH - distance) / WEIGHT, FASTEST - one.getDeltaMovement().dot(way));
+            if (push <= 0) continue;
+            one.setDeltaMovement(one.getDeltaMovement().add(way.scale(push)));
+            one.hasImpulse = true;
+            one.hurtMarked = true;
+        }
+    }
+
+    private void toss(Entity one, float air) {
+        double around = this.random.nextDouble() * Math.PI * 2, far = 0.15 + this.random.nextDouble() * 0.3;
+        one.setDeltaMovement(new Vec3(Math.cos(around) * far, TOSS + this.random.nextDouble() * 0.2, Math.sin(around) * far).scale(air));
+        one.hasImpulse = true;
+        one.hurtMarked = true;
+        one.fallDistance = 0;
+        if (one instanceof LivingEntity) this.playSound(Content.ALUMINUM_HIT.get(), 1, 1.2F);
+        if (this.level() instanceof ServerLevel level) level.sendParticles(ParticleTypes.SMALL_GUST, one.getX(), one.getY(0.5), one.getZ(), 3, 0.3, 0.3, 0.3, 0);
+    }
+
+    /** Nobody disturbs it in the middle of that. */
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (!super.hurt(source, amount)) return false;
+        if (this.level() instanceof ServerLevel level && this.isAlive() && this.moves.is(Move.UPDRAFT) && this.moves.phase() < 2) {
+            while (this.moves.phase() < 2) this.moves.nextPhase();
+            level.playSound(null, this, Content.ALUMINUM_BUZZ.get(), this.getSoundSource(), 1.8F, 1);
+        }
+        return true;
     }
 
     // The wind around it
@@ -250,7 +457,7 @@ public class AluminumBlaze extends MetalBlaze {
             Vec3 aside = miss > 0.15 ? past.scale(1 / miss) : heading.cross(new Vec3(0, (shot.getId() & 1) == 0 ? 1 : -1, 0)).add(0, 0.4, 0).normalize();
             // Not into the ground right in front of it.
             if (aside.y < 0) aside = new Vec3(aside.x, 0, aside.z).add(heading.cross(new Vec3(0, (shot.getId() & 1) == 0 ? 0.3 : -0.3, 0))).normalize();
-            double needed = Math.asin(Math.min(BERTH / distance, 1)) - Math.asin(Math.min(miss / distance, 1)), turn = Math.min(needed, BEND);
+            double needed = Math.asin(Math.min(BERTH / distance, 1)) - Math.asin(Math.min(miss / distance, 1)), turn = Math.min(needed, BEND * this.air());
             Vec3 bent = heading.scale(Math.cos(turn)).add(aside.scale(Math.sin(turn))).normalize();
             shot.setDeltaMovement(bent.scale(speed));
             shot.setYRot((float) (Mth.atan2(bent.x, bent.z) * Mth.RAD_TO_DEG));
@@ -277,6 +484,9 @@ public class AluminumBlaze extends MetalBlaze {
 
     @Override
     protected void serverTick(ServerLevel level) {
+        if (this.tickCount % 10 == 1) this.breathe(level);
+        this.untilUpdraft--;
+        if (this.isGrounded()) return;
         this.bend(level);
         if (this.tickCount % 10 == 0) this.scare(level);
     }
@@ -292,7 +502,10 @@ public class AluminumBlaze extends MetalBlaze {
     @Override
     public void tick() {
         super.tick();
-        if (this.level().isClientSide && this.isAlive()) this.drift();
+        this.fallen.tick(this.isGrounded() ? 1 : 0);
+        if (!this.level().isClientSide || !this.isAlive()) return;
+        this.drift();
+        if (this.moves.is(Move.UPDRAFT) && (this.moves.phase() == 1 || this.moves.phase() == 3)) this.blow(this.moves.phase() == 3);
     }
 
     /** Which way it lies in the air, and which end its head is at. */
@@ -308,6 +521,8 @@ public class AluminumBlaze extends MetalBlaze {
         Vec3 up = new Vec3(0, 1, 0), wish = this.calm == 0 ? this.flow.scale(1 / speed) : this.calm < 10 ? this.axis.scale(this.leading) : up;
         boolean coils = this.moves.is(Move.PASS) && this.moves.phase() == 0;
         if (coils) wish = this.getViewVector(1);
+        boolean draws = this.moves.is(Move.UPDRAFT);
+        if (draws || this.isGrounded()) wish = up;
         wish = wish.lengthSqr() < 0.01 ? up : wish.normalize();
         this.sinceSwap++;
         // Backwards: that end goes first from now on.
@@ -319,7 +534,8 @@ public class AluminumBlaze extends MetalBlaze {
         if (this.axis.dot(to) > -0.95) this.axis = Combat.turn(this.axis, to, coils || this.moves.is(Move.PASS) ? 0.4 : this.calm > 0 ? 0.11 : 0.2);
         this.slip = Mth.approach(this.slip, this.leading, 0.2F);
         this.haste = Mth.lerp(0.25F, this.haste, (float) Math.min(speed / 0.5, 1.6));
-        this.rotor += 0.5F + this.haste * 0.45F + (coils ? 0.5F : 0);
+        this.rotor += 0.5F + this.haste * 0.45F + (coils ? 0.5F : draws ? 0.9F : 0);
+        if (this.isGrounded()) this.rotor = this.rotorO;
     }
 
     /** From its lower rods to its upper ones. */
@@ -344,9 +560,11 @@ public class AluminumBlaze extends MetalBlaze {
 
     @Override
     protected void show() {
-        if (this.tickCount % 7 == 0 && !this.isSilent()) {
-            this.level().playLocalSound(this.getX(), this.getY(0.5), this.getZ(), Content.ALUMINUM_ROTOR.get(), this.getSoundSource(), 0.5F + this.haste * 0.3F, 0.9F + this.haste * 0.25F, false);
+        boolean draws = this.moves.is(Move.UPDRAFT);
+        if (this.tickCount % 7 == 0 && !this.isSilent() && !this.isGrounded()) {
+            this.level().playLocalSound(this.getX(), this.getY(0.5), this.getZ(), Content.ALUMINUM_ROTOR.get(), this.getSoundSource(), 0.5F + this.haste * 0.3F + (draws ? 0.4F : 0), 0.9F + this.haste * 0.25F + (draws ? 0.2F : 0), false);
         }
+        if (draws) this.showUpdraft();
         if (!this.moves.is(Move.PASS)) return;
         Vec3 middle = Combat.center(this), front = this.axis.scale(this.leading);
         if (this.moves.phase() == 0) {
@@ -361,6 +579,37 @@ public class AluminumBlaze extends MetalBlaze {
             for (int i = 0; i < 5; i++) {
                 Vec3 at = middle.subtract(this.flow.scale(this.random.nextDouble()));
                 this.level().addParticle(Glint.flame(Metal.ALUMINUM, 1), at.x + this.random.nextGaussian() * 0.2, at.y + this.random.nextGaussian() * 0.2, at.z + this.random.nextGaussian() * 0.2, 0, 0.01, 0);
+            }
+        }
+    }
+
+    private void showUpdraft() {
+        Vec3 middle = Combat.center(this);
+        switch (this.moves.phase()) {
+            case 1 -> {
+                // Up from below in a funnel, around and around.
+                for (int i = 0; i < 3; i++) {
+                    double around = this.random.nextDouble() * Math.PI * 2, down = 1.5 + this.random.nextDouble() * 4.5, wide = 0.5 + down * 0.55;
+                    Vec3 off = new Vec3(Math.cos(around) * wide, -down, Math.sin(around) * wide), pace = off.scale(-0.12).add(-off.z * 0.07, 0, off.x * 0.07);
+                    this.level().addParticle(i == 0 ? Glint.flame(Metal.ALUMINUM, 0.9F) : ParticleTypes.POOF, middle.x + off.x, middle.y + off.y, middle.z + off.z, pace.x, pace.y, pace.z);
+                }
+                BlockPos below = BlockPos.containing(this.getX(), HoverControl.ground(this) - 0.1, this.getZ());
+                BlockState ground = this.level().getBlockState(below);
+                if (ground.isAir() || !ground.getFluidState().isEmpty()) return;
+                double around = this.random.nextDouble() * Math.PI * 2, wide = 1 + this.random.nextDouble() * 2.5;
+                this.level().addParticle(new BlockParticleOption(ParticleTypes.BLOCK, ground), this.getX() + Math.cos(around) * wide, below.getY() + 1.1, this.getZ() + Math.sin(around) * wide, -Math.cos(around) * 0.2, 0.35, -Math.sin(around) * 0.2);
+            }
+            case 2 -> {
+                for (int i = 0; i < 3; i++) this.level().addParticle(Glint.glow(Metal.ALUMINUM, 1), middle.x, middle.y, middle.z, this.random.nextGaussian() * 0.2, this.random.nextGaussian() * 0.2, this.random.nextGaussian() * 0.2);
+            }
+            case 3 -> {
+                if (this.moves.ticks() > 2) return;
+                for (int i = 0; i < 30; i++) {
+                    Vec3 out = new Vec3(this.random.nextGaussian(), this.random.nextGaussian(), this.random.nextGaussian()).normalize().scale(0.7 + this.random.nextDouble() * 0.5);
+                    this.level().addParticle(i % 4 == 0 ? Glint.flame(Metal.ALUMINUM, 1.2F) : ParticleTypes.POOF, middle.x + out.x, middle.y + out.y, middle.z + out.z, out.x, out.y, out.z);
+                }
+            }
+            default -> {
             }
         }
     }

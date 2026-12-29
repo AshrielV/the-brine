@@ -25,6 +25,8 @@ public final class LeadTurret extends Turret {
     public static final Vec3 ROD = new Vec3(0.5, 1.6, 0.5);
     /** All of the pylon is closer to its middle than this, at the height of the whirl. */
     private static final double EDGE = 0.8;
+    /** How far the whirl leans over at most, in radians. More would take the rods through the ground. */
+    private static final double LEAN = 0.38;
     private static final int LINGER = 30, REST = 60, WAIT = 100;
     /** Ticks until there is a new rod for the one that it has thrown. */
     private static final int REGROW = 34;
@@ -34,6 +36,7 @@ public final class LeadTurret extends Turret {
     private Vec3 aim = new Vec3(0, 0, -1), aimO = this.aim, told = this.aim;
     private int sinceThrown = REGROW;
     private float out, outO;
+    private final Fade steady = new Fade(0.04F, 0);
     // Only on servers.
     private int unseen = LINGER, rest, waiting;
 
@@ -43,6 +46,7 @@ public final class LeadTurret extends Turret {
 
     /** Whether it whirls all the time, and not only if there is somebody to hit. */
     public void setAlways(boolean always) {
+        if (this.always != always) this.spread();
         this.always = always;
     }
 
@@ -182,6 +186,7 @@ public final class LeadTurret extends Turret {
     @Override
     public void write(RegistryFriendlyByteBuf buffer) {
         buffer.writeBoolean(this.spinning);
+        buffer.writeBoolean(this.always);
         this.writeTicks(buffer);
         buffer.writeVector3f(this.aim.toVector3f());
     }
@@ -189,6 +194,7 @@ public final class LeadTurret extends Turret {
     @Override
     public void read(RegistryFriendlyByteBuf buffer) {
         this.spinning = buffer.readBoolean();
+        this.always = buffer.readBoolean();
         int before = this.ticks;
         this.readTicks(buffer);
         this.told = new Vec3(buffer.readVector3f());
@@ -200,6 +206,7 @@ public final class LeadTurret extends Turret {
     public void watch(boolean fueled) {
         super.watch(fueled);
         this.spinner.tick(this.spinning);
+        this.steady.tick(this.spinning && this.always ? 1 : 0);
         this.outO = this.out;
         this.out = Mth.approach(this.out, this.spinning ? 1 : 0, 0.07F);
         // It is gone when the server says so.
@@ -212,6 +219,20 @@ public final class LeadTurret extends Turret {
     /** How far the rods have come out for the whirl, from 0 to 1. */
     public float out(float partialTick) {
         return Mth.lerp(partialTick, this.outO, this.out);
+    }
+
+    /** What its rods whirl around, seen from a pylon that stands on the ground. On a ship that leans over they lean to where the pylon should point. */
+    public Vec3 axis(float partialTick) {
+        Vec3 up = new Vec3(0, 1, 0);
+        float steady = (float) Mth.smoothstep(this.steady.get(partialTick)) * this.spinner.pace();
+        if (steady <= 0 || this.pylonLevel() == null) return up;
+        Vec3 wish = this.mount().wayBack(Gyro.wish(this.pylonLevel(), this.pos(), this.mount().way(up), partialTick)), side = wish.multiply(1, 0, 1);
+        double angle = Math.atan2(side.length(), wish.y);
+        if (angle < 0.001) return up;
+        // Upside down there is no side that is better than the others.
+        side = side.lengthSqr() < 1.0E-6 ? new Vec3(1, 0, 0) : side.normalize();
+        double lean = Math.min(angle, LEAN) * steady;
+        return up.scale(Math.cos(lean)).add(side.scale(Math.sin(lean)));
     }
 
     public Spinner spinner() {

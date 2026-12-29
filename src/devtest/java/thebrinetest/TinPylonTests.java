@@ -3,6 +3,7 @@ package thebrinetest;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllDataComponents;
 import com.simibubi.create.AllItems;
+import com.simibubi.create.content.contraptions.actors.seat.SeatEntity;
 import com.simibubi.create.content.logistics.box.PackageEntity;
 import com.simibubi.create.content.logistics.box.PackageItem;
 import com.simibubi.create.content.logistics.filter.AttributeFilterWhitelistMode;
@@ -24,6 +25,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -92,6 +94,12 @@ public final class TinPylonTests {
     @GameTest(template = "pad", timeoutTicks = 1500)
     public static void tinSubLevels(GameTestHelper helper) {
         Inside.tinSubLevels(helper);
+    }
+
+    /** Seats of Create all around do not catch them. */
+    @GameTest(template = "pad", timeoutTicks = 1500)
+    public static void tinSeats(GameTestHelper helper) {
+        Inside.tinSeats(helper);
     }
 
     /** A click on a chest with the pylon in the hand does not open it. */
@@ -192,6 +200,26 @@ public final class TinPylonTests {
             void fuel() {
                 this.helper.assertTrue(CreateTests.Inside.fill(this.sea, this.pylon, CreateTests.Inside.molten("tin"), 500) == 500, "takes no tin");
             }
+        }
+
+        static void tinSeats(GameTestHelper helper) {
+            Yard yard = new Yard(helper, 53, 16);
+            yard.chest(Blocks.CHEST.defaultBlockState(), 3, 0);
+            for (int x = -5; x <= 5; x++) for (int z = -5; z <= 5; z++) {
+                BlockPos pos = CreateTests.Inside.at(yard.sea, x, z);
+                if (yard.sea.level.getBlockState(pos).isAir()) yard.sea.level.setBlockAndUpdate(pos, AllBlocks.SEATS.get(DyeColor.RED).getDefaultState());
+            }
+            for (double[] at : new double[][]{{-3, 0}, {0, 4}, {-2, -3}, {2, 3}}) yard.drop(Items.APPLE, 5, at[0], 0.6, at[1]);
+            int[] seats = {0};
+            yard.sea.run(700, tick -> {
+                yard.expect(Items.APPLE, 20);
+                helper.assertTrue(yard.rods().stream().noneMatch(TinRod::isPassenger), "one sits down");
+                seats[0] = Math.max(seats[0], yard.sea.level.getEntitiesOfClass(SeatEntity.class, yard.all()).size());
+                if (yard.stored(Items.APPLE) < 20) return false;
+                DevTest.LOG.info("CREATE tin seats: all of it after {} ticks", tick);
+                helper.assertTrue(tick < 290 && seats[0] == 0, "it takes too long, or " + seats[0] + " seats have been taken");
+                return true;
+            });
         }
 
         static void tin(GameTestHelper helper) {

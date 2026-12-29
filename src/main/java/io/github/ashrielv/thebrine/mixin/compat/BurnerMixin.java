@@ -2,6 +2,7 @@ package io.github.ashrielv.thebrine.mixin.compat;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HeatLevel;
+import com.simibubi.create.content.processing.burner.BlazeBurnerBlockEntity.FuelType;
 import com.simibubi.create.content.processing.burner.BlazeBurnerBlockEntity;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import io.github.ashrielv.thebrine.compat.create.Irradiated;
@@ -97,6 +98,17 @@ abstract class BurnerMixin extends SmartBlockEntity implements Irradiated, Thrif
     @ModifyReturnValue(method = "getHeatLevel", require = 0, at = @At("RETURN"))
     private HeatLevel theBrine$stayHot(HeatLevel usual) {
         return this.theBrine$irradiated > 0 ? HeatLevel.SEETHING : usual;
+    }
+
+    /** Whoever shows how long a burner still burns, such as Jade Addons, means the fire that one can see. */
+    @ModifyReturnValue(method = "getActiveFuel", require = 0, at = @At("RETURN"))
+    private FuelType theBrine$showFuel(FuelType usual) {
+        return this.theBrine$irradiated > 0 ? FuelType.SPECIAL : usual;
+    }
+
+    @ModifyReturnValue(method = "getRemainingBurnTime", require = 0, at = @At("RETURN"))
+    private int theBrine$showTime(int usual) {
+        return this.theBrine$irradiated > 0 ? this.theBrine$irradiated : usual;
     }
 
     @ModifyArg(method = "spawnParticles", require = 0, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;addParticle(Lnet/minecraft/core/particles/ParticleOptions;DDDDDD)V"))

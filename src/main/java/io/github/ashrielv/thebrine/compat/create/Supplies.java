@@ -1,14 +1,17 @@
 package io.github.ashrielv.thebrine.compat.create;
 
 import com.simibubi.create.AllBlocks;
+import io.github.ashrielv.thebrine.compat.SubLevels;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement.ItemUseType;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement.StackRequirement;
 import io.github.ashrielv.thebrine.pet.BlazePylon;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
@@ -49,6 +52,8 @@ final class Supplies {
 
     private final List<Chest> chests = new ArrayList<>();
     private final List<Tank> tanks = new ArrayList<>();
+    /** What lies around on the ground. */
+    private final List<Chest> loose = new ArrayList<>();
     private BlockPos home = BlockPos.ZERO;
     /** A crate that has everything. */
     @Nullable
@@ -59,6 +64,7 @@ final class Supplies {
         this.home = home;
         this.chests.clear();
         this.tanks.clear();
+        this.loose.clear();
         this.crate = null;
         for (Direction side : Direction.values()) {
             BlockPos pos = home.relative(side);
@@ -69,6 +75,13 @@ final class Supplies {
             if (items != null) this.chests.add(new Chest(pos, items));
             IFluidHandler fluids = level.getCapability(Capabilities.FluidHandler.BLOCK, pos, side.getOpposite());
             if (fluids != null) this.tanks.add(new Tank(pos, fluids));
+        }
+    }
+
+    /** Until the next look it also takes what has dropped in here. Whatever somebody has thrown away on purpose is theirs. */
+    void gather(ServerLevel level, BlockPos home, AABB place) {
+        for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, place, one -> one.isAlive() && one.getOwner() == null && !one.getItem().isEmpty())) {
+            this.loose.add(new Chest(BlockPos.containing(SubLevels.inside(level, home, item.position())), new Lying(item)));
         }
     }
 
@@ -96,7 +109,9 @@ final class Supplies {
         boolean wears = needed.usage == ItemUseType.DAMAGE;
         int left = needed.stack.getCount();
         if (left <= 0 || needed.stack.isEmpty()) return true;
-        for (Chest chest : this.chests) {
+        List<Chest> all = new ArrayList<>(wears ? List.of() : this.loose);
+        all.addAll(this.chests);
+        for (Chest chest : all) {
             for (int slot = 0; slot < chest.items.getSlots(); slot++) {
                 ItemStack there = chest.items.getStackInSlot(slot);
                 if (there.isEmpty() || !needed.matches(there) || wears && !there.isDamageableItem()) continue;
@@ -109,6 +124,44 @@ final class Supplies {
             }
         }
         return false;
+    }
+
+    /** Something on the ground as a container that one can only take from. */
+    private record Lying(ItemEntity item) implements IItemHandler {
+        @Override
+        public int getSlots() {
+            return 1;
+        }
+
+        @Override
+        public ItemStack getStackInSlot(int slot) {
+            return this.item.isAlive() ? this.item.getItem() : ItemStack.EMPTY;
+        }
+
+        @Override
+        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+            return stack;
+        }
+
+        @Override
+        public ItemStack extractItem(int slot, int amount, boolean simulate) {
+            ItemStack left = this.getStackInSlot(slot).copy(), taken = left.split(amount);
+            if (simulate || taken.isEmpty()) return taken;
+            // The game only notices another stack, and not one that has changed.
+            this.item.setItem(left);
+            if (left.isEmpty()) this.item.discard();
+            return taken;
+        }
+
+        @Override
+        public int getSlotLimit(int slot) {
+            return 64;
+        }
+
+        @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
+            return false;
+        }
     }
 
     /** Returns what does not fit in there. */

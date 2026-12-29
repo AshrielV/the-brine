@@ -6,6 +6,7 @@ import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.compat.create.ArmPlacement;
 import io.github.ashrielv.thebrine.compat.create.FearMode;
+import io.github.ashrielv.thebrine.compat.create.PatrolNotes;
 import io.github.ashrielv.thebrine.metal.BoneBlaze;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.Patrol;
@@ -16,6 +17,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -46,6 +50,11 @@ public final class PatrolTests {
     @GameTest(template = "pad", timeoutTicks = 1300)
     public static void patrolWalks(GameTestHelper helper) {
         Inside.walks(helper);
+    }
+
+    @GameTest(template = "pad", timeoutTicks = 300)
+    public static void patrolComplains(GameTestHelper helper) {
+        Inside.complains(helper);
     }
 
     @GameTest(template = "pad", timeoutTicks = 900)
@@ -119,8 +128,13 @@ public final class PatrolTests {
             // Too far apart, and one that does not lead back.
             ArmPlacement.assignBurners(sea.level, pos, square(pos, 8));
             helper.assertTrue(patrol(sea, pos).route().isEmpty(), "16 blocks are too far");
+            says(sea, pos, true, "open");
             ArmPlacement.assignBurners(sea.level, pos, List.of(pos.offset(-14, 0, 0), pos.offset(-4, 0, 3), pos.offset(8, 0, 3)));
             helper.assertTrue(patrol(sea, pos).route().isEmpty(), "this one is open");
+            ArmPlacement.assignBurners(sea.level, pos, square(pos.offset(200, 0, 0), 7));
+            says(sea, pos, true, "away");
+            ArmPlacement.assignBurners(sea.level, pos, List.of());
+            says(sea, pos, true, "no_route");
             ArmPlacement.assignBurners(sea.level, pos, square(pos, 7));
             Mob[] foe = {null};
             List<BoneBlaze> all = new ArrayList<>();
@@ -164,6 +178,61 @@ public final class PatrolTests {
                 helper.assertTrue(sea.level.getEntitiesOfClass(BoneBlaze.class, new AABB(pos).inflate(40)).isEmpty(), "some are left");
                 return true;
             });
+        }
+
+        /** What goggles say about it after a moment, also after it has been saved. */
+        private static void says(Sea sea, BlockPos pos, boolean fresh, String... keys) {
+            Patrol patrol = patrol(sea, pos);
+            if (fresh) {
+                patrol.load(saved(sea, patrol), sea.level.registryAccess());
+                patrol.pause(sea.level, true);
+            }
+            List<Component> lines = PatrolNotes.lines(patrol);
+            String text = Component.Serializer.toJson(CommonComponents.joinLines(lines), sea.level.registryAccess());
+            for (String key : keys) sea.helper.assertTrue(text.contains("the_brine.patrol." + key + '"'), "does not say " + key + ": " + text);
+            CompoundTag shown = new CompoundTag();
+            patrol.saveShown(shown, sea.level.registryAccess());
+            Patrol.Report report = patrol.report();
+            patrol.load(shown.merge(saved(sea, patrol)), sea.level.registryAccess());
+            sea.helper.assertTrue(patrol.report().equals(report), "clients see something else");
+        }
+
+        private static CompoundTag saved(Sea sea, Patrol patrol) {
+            CompoundTag tag = new CompoundTag();
+            patrol.save(tag, sea.level.registryAccess());
+            return tag;
+        }
+
+        /** Every reason why somebody is missing. */
+        static void complains(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 54, 24);
+            ServerPlayer player = sea.player(0, YARD, 10);
+            BlockPos pos = CreateTests.Inside.pylon(sea, player, Metal.BRONZE, 0, 0);
+            ArmPlacement.assignBurners(sea.level, pos, square(pos, 7));
+            // One side of the square is full of stone.
+            for (BlockPos at : BlockPos.betweenClosed(pos.offset(-8, 0, 6), pos.offset(8, 3, 8))) sea.level.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState());
+            Plan plan = new Plan();
+            plan.then(10, () -> {
+                says(sea, pos, false, "title", "points", "needs_fuel");
+                CreateTests.Inside.fill(sea, pos, CreateTests.Inside.molten("bronze"), 1000);
+            });
+            plan.then(110, () -> {
+                DevTest.LOG.info("PATROL report {}", patrol(sea, pos).report());
+                says(sea, pos, false, "guards", "blocked");
+                helper.assertTrue(patrol(sea, pos).report().cramped() == 3 && patrol(sea, pos).report().guards() == patrol(sea, pos).guards().size(), "wrong: " + patrol(sea, pos).report());
+                patrol(sea, pos).guards().getFirst().kill();
+            });
+            plan.then(40, () -> {
+                says(sea, pos, false, "guards", "fallen");
+                sea.level.setBlockAndUpdate(pos.above(), Blocks.STONE.defaultBlockState());
+            });
+            plan.then(5, () -> {
+                says(sea, pos, false, "covered");
+                sea.level.removeBlock(pos.above(), false);
+                CreateTests.Inside.signal(sea, pos, false);
+            });
+            plan.then(5, () -> says(sea, pos, false, "no_signal"));
+            sea.run(290, plan::run);
         }
 
         /** On a raft that flies along. */

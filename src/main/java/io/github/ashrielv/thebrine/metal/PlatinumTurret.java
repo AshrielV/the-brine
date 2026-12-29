@@ -77,7 +77,7 @@ public final class PlatinumTurret extends Turret {
         if (this.ticks == PlatinumFlicker.SLAM) play(level, head, Content.PLATINUM_SLAM.get(), 1.2F, 1);
         if (this.ticks == PlatinumFlicker.FIRE) {
             play(level, head, Content.PLATINUM_FLASH.get(), 2, 1);
-            this.burn(level, self, head, PlatinumFlicker.DAMAGE);
+            this.burn(level, self, head, 2 * PlatinumFlicker.DAMAGE);
         }
         if (this.ticks >= PlatinumFlicker.END) this.stop(PlatinumFlicker.REST);
     }

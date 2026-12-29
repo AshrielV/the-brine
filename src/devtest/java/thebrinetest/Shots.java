@@ -681,6 +681,28 @@ public final class Shots {
             this.add(null, 2, level -> Ship.assemble(level, new net.minecraft.core.BlockPos(-3, 64, -3), new net.minecraft.core.BlockPos(3, 65, 3)));
             this.series("ship_wind", 100, 1, nothing);
         }
+        if (has.test("disc_idle")) {
+            clean.run();
+            this.add(null, 20, "tp @s 0.5 64.6 -2.6 0 22", "setblock 0 62 0 stone", "setblock 0 63 0 " + pylon.apply("brass", 0));
+            this.add(null, 5, level -> Work.play(level, net.minecraft.world.item.Items.MUSIC_DISC_CAT), "data merge block 0 63 0 {KeepOpen:1b}");
+            this.series("disc_idle", 60, 1, nothing);
+            this.series("disc_plays", 60, 1, nothing, "setblock 0 62 0 redstone_block");
+        }
+        if (has.test("fills_panel")) {
+            clean.run();
+            this.add("fills_plaque", 40, "gamemode creative", "setblock 0 62 0 stone", "setblock 0 63 0 " + pylon.apply("zinc", 0), "tp @s 0.5 63 -1.6 0 43");
+            this.add("fills_panel", 24, level -> MC.execute(() -> Work.hold(true)));
+            this.add(null, 10, level -> MC.execute(() -> Work.hold(false)));
+            this.add(null, 5, "gamemode spectator");
+        }
+        if (has.test("ship_gyro")) {
+            clean.run();
+            this.add(null, 30, "tp @s 0.5 73.5 -6.5 0 12", "fill -5 69 -3 5 71 3 iron_block", "setblock 0 71 0 redstone_block", "setblock 0 72 0 " + pylon.apply("lead", 0).replaceFirst("\\{Soul", "{ScrollValue:2,Soul"),
+                    "setblock -4 72 0 " + pylon.apply("copper", 0), "setblock 4 72 0 " + pylon.apply("gold", 0));
+            this.add(null, 20, level -> Ship.assemble(level, new net.minecraft.core.BlockPos(-5, 69, -3), new net.minecraft.core.BlockPos(5, 74, 3)));
+            int[] tick = {0};
+            this.series("ship_gyro", 80, 1, level -> Ship.hold(tick[0]++ < 14 ? 3 : 0));
+        }
         if (has.test("ship_cloak")) {
             clean.run();
             this.add(null, 30, "tp @s 1 68.5 -10 0 24", "kill @e[type=sheep]", "fill 5 63 4 6 65 8 bricks", "fill -3 63 -2 5 63 3 oak_planks", "fill 3 64 1 5 66 3 oak_planks", "setblock 0 63 0 redstone_block", "setblock 0 64 0 " + pylon.apply("silver", 0),
@@ -1101,6 +1123,13 @@ public final class Shots {
             }
         }
 
+        /** Holds the last one in the air, and turns it over at this speed. */
+        static void hold(double roll) {
+            var handle = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
+            var fall = handle.getLinearVelocity(new org.joml.Vector3d()).negate();
+            handle.addLinearAndAngularVelocity(fall, roll == 0 ? new org.joml.Vector3d() : handle.getAngularVelocity(new org.joml.Vector3d()).negate().add(0, 0, roll));
+        }
+
         /** Fills all the pylons on the last one. */
         static void fuel(ServerLevel level, String fluid) {
             var box = ship.getPlot().getBoundingBox();
@@ -1381,6 +1410,32 @@ public final class Shots {
                 });
             }
         }
+        for (String name : new String[]{"aluminum_updraft", "aluminum_retort", "aluminum_grounded"}) if (has.test(name)) {
+            boolean retort = name.endsWith("retort"), grounded = name.endsWith("grounded");
+            this.wipe();
+            this.add(null, 5, clean, "fill -4 63 -8 4 66 4 air", grounded ? "tp @s 0.5 64.2 -2.6 0 25" : "tp @s 0.5 64.5 -9 0 -3");
+            this.add(null, grounded ? 20 : 5, "summon the_brine:aluminum_blaze 0.5 %s 0.5 {Rotation:[180f,0f]}".formatted(grounded ? "64" : "68"), grounded ? "time set 6000" : "summon husk 0.5 63 0.5 {PersistenceRequired:1b,Silent:1b,Health:500f,attributes:[{id:\"minecraft:generic.max_health\",base:500},{id:\"minecraft:generic.movement_speed\",base:0}]}",
+                    grounded ? "time set 6000" : "summon pig 3.5 63 1.5", grounded ? "time set 6000" : "summon pig -2.5 63 2.5");
+            for (int i = 0; i < (grounded ? 60 : 110); i++) {
+                int tick = i;
+                this.add("%s_%03d".formatted(name, i), 1, level -> {
+                    var mob = (io.github.ashrielv.thebrine.metal.AluminumBlaze) metalMob(level, aluminum, true);
+                    if (grounded) {
+                        if (tick == 0) {
+                            mob.setPos(0.5, 64.2, 0.5);
+                            mob.setDeltaMovement(0, 0, 0);
+                        }
+                        noAir(mob, tick > 5);
+                        return;
+                    }
+                    if (tick == 0) force(mob, io.github.ashrielv.thebrine.metal.Move.UPDRAFT);
+                    for (var husk : level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mob.getBoundingBox().inflate(30))) {
+                        mob.setTarget(husk);
+                        if (retort && tick == 50) mob.hurt(level.damageSources().mobAttack(husk), 1);
+                    }
+                });
+            }
+        }
         if (has.test("aluminum_slip")) {
             this.wipe();
             this.add(null, 5, clean, "tp @s 0.5 64.4 -3 0 0");
@@ -1481,6 +1536,18 @@ public final class Shots {
                 });
             }
             this.add(null, 2, "time set 6000", clean);
+        }
+        for (String name : new String[]{"electrum_sea", "electrum_sea_low"}) if (has.test(name)) {
+            this.wipe();
+            this.add(null, 5, clean, "fill -12 61 0 12 62 14 water", name.endsWith("low") ? "tp @s 1.2 64.2 -5.6 0 6" : "tp @s 1.2 68 -5.6 0 34", "time set 6000");
+            this.add(null, 5, "summon the_brine:electrum_blaze -5 63.4 4.5 {Rotation:[-90f,0f]}", "summon iron_golem 3 62 4.5 " + foe.formatted(90));
+            for (int i = 0; i < 110; i++) {
+                boolean first = i == 0;
+                this.add("%s_%03d".formatted(name, i), 1, level -> {
+                    if (first) metalMob(level, electrum, true).setTarget(golem(level));
+                });
+            }
+            this.add(null, 2, clean, "fill -12 61 0 12 62 14 smooth_stone");
         }
         if (has.test("electrum_escape")) {
             this.wipe();
@@ -2732,6 +2799,18 @@ String shown = "summon item_display %s 64.6 0.5 {item:{id:\"the_brine:%s\",count
     }
 
     /** Kill would leave a cloud and someone who takes a second to fall over. */
+    /** As if it were far above the clouds. */
+    private static void noAir(io.github.ashrielv.thebrine.metal.AluminumBlaze blaze, boolean none) {
+        try {
+            var field = io.github.ashrielv.thebrine.metal.AluminumBlaze.class.getDeclaredField("AIR");
+            field.setAccessible(true);
+            @SuppressWarnings("unchecked") var air = (net.minecraft.network.syncher.EntityDataAccessor<Float>) field.get(null);
+            blaze.getEntityData().set(air, none ? 0F : 1F);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private void wipe() {
         for (int again = 0; again < 2; again++) this.add(null, 2, level -> {
             List<net.minecraft.world.entity.Entity> all = new ArrayList<>();

@@ -457,6 +457,7 @@ public final class BastionTests {
             ServerSubLevel[] ships = new ServerSubLevel[3];
             double[] lowest = {100, 100, 100}, highest = new double[3];
             boolean[] broke = new boolean[3];
+            int[] left = {-1};
             Plan plan = new Plan();
             plan.then(30, () -> {
                 for (int i = 0; i < 3; i++) {
@@ -470,15 +471,21 @@ public final class BastionTests {
             });
             plan.then(220, () -> {
                 DevTest.LOG.info("BASTION hulls: lowest {} {} {}, then up to {} {}, broke {} {} {}", lowest[0], lowest[1], lowest[2], highest[0], highest[1], broke[0], broke[1], broke[2]);
-                helper.assertTrue(lowest[0] > 4.3 && !broke[0], "the light one: " + lowest[0]);
+                helper.assertTrue(lowest[0] > 3.7 && !broke[0], "the light one: " + lowest[0]);
                 helper.assertTrue(broke[1] && highest[1] > 0.3, "the heavy one: " + lowest[1]);
                 helper.assertTrue(lowest[2] < 2 && !broke[2], "the one that may pass: " + lowest[2]);
             });
+            plan.then(500, () -> helper.assertTrue(left[0] > 0, "still on top"));
             sea.run(890, tick -> {
                 for (int i = 0; i < 3; i++) {
                     if (ships[i] == null || ships[i].isRemoved()) continue;
                     double low = ships[i].boundingBox().minY() - pylons[i].getY() - 0.5;
-                    if (tick < 240 && (i != 1 || !broke[1])) lowest[i] = Math.min(lowest[i], low);
+                    double aside = Math.max(Math.abs(ships[i].logicalPose().position().x() - pylons[i].getX() - 0.5), Math.abs(ships[i].logicalPose().position().z() - pylons[i].getZ() - 0.5));
+                    if (i == 0 && aside > 5.5 && left[0] < 0) {
+                        left[0] = tick;
+                        DevTest.LOG.info("BASTION hull has slipped off on tick {}", tick);
+                    }
+                    if ((i > 0 || aside < 3.5) && tick < 240 && (i != 1 || !broke[1])) lowest[i] = Math.min(lowest[i], low);
                     if (!bastion(sea, pylons[i]).stands(Direction.UP) && tick > 31) broke[i] = true;
                     if (lowest[i] < 6) highest[i] = Math.max(highest[i], low - lowest[i]);
                     if (tick % 10 == 0 && tick < 160) DevTest.LOG.info("BASTION hull {} on tick {}: {} {}", i, tick, low, text(bastion(sea, pylons[i])));

@@ -146,7 +146,7 @@ The brass plaques in the front and in the back show how the pylon is set. On a w
 | Tin | [Picks up items](#tin-pylons) within 5 blocks and brings them to one place. | Within 15 blocks. It tosses its rods most of the way, and they sprint. |
 | Gold | Sends sparks to whoever needs them within 15 blocks, like a Gold Flicker. | Ties itself to up to three friends within 15 blocks. Each of them has regeneration, fire resistance and resistance for as long as the tether holds. |
 | Ordinary | A fire charge grows above its cage, and it shoots it at somebody up to 48 blocks away. It hurts and burns like that of a free blaze. | Three of them side by side, a little more often. |
-| Platinum | Its head comes up as soon as there is somebody to shoot at within 15 blocks. It flashes at them like a Platinum Flicker until they are all dead. | All four rods circle around its head, and it burns them with the beam of the free blaze. |
+| Platinum | Its head comes up as soon as there is somebody to shoot at within 15 blocks. It flashes at them like a Platinum Flicker, but twice as hard, until they are all dead. | All four rods circle around its head, and it burns them with the beam of the free blaze. |
 | Zinc | [Covers all blocks](#zinc-pylons) within 10 blocks with something that takes the first blow. It needs 10 seconds to put that back. | Within 15 blocks and in 5 seconds. It also fills holes. |
 | Invar | [Builds schematics](#invar-pylons) like a schematicannon, only faster and without gunpowder. It also pours the fluids. | Keeps the place around it as it was, and puts back whatever breaks there. |
 | Iron | [Halves the fuel](#iron-pylons) that one furnace, blaze burner or other machine needs. | Up to nine of them. |
@@ -164,7 +164,7 @@ The brass plaques in the front and in the back show how the pylon is set. On a w
 
 ![An ordinary blaze lets a fire charge grow above its cage, and with fuel three of them in a fan](docs/pylon_ordinary.png)
 
-The plaque of an ordinary blaze, platinum and lead says whom they go for: hostile mobs only, or everybody. Lead also has **Always attack**: then its rods whirl at full speed all the time and hit everybody. With fuel it also hurls them at everybody. On a sub-level of Sable the whirl works like a small gyroscope, and with fuel like a stronger one. The ship tilts more slowly, but still turns freely around the axis of the whirl. It does not straighten a ship that is tilted already, and the heavier and wider a ship is, the more pylons it takes.
+The plaque of an ordinary blaze, platinum and lead says whom they go for: hostile mobs only, or everybody. Lead also has **Always attack**: then its rods whirl at full speed all the time and hit everybody. With fuel it also hurls them at everybody. On a sub-level of Sable the whirl works like a gyroscope, and with fuel like a much stronger one. It wants the pylon to point the same way in the world as it does on the ship. So one on the floor or on the ceiling keeps the ship upright and rolls it back if it has tipped over, and one on a wall keeps its own axis level. The arms lean the way in which it pushes. The ship still turns freely around the axis of the whirl, and the heavier and wider it is, the more pylons it takes.
 
 "Everybody" includes players, except for the owner and their team. It never includes the pets, Flickers and blazes of the owner. The owner is whoever has put the pylon down, no matter whose blaze is in it. If the server does not allow PvP, players are safe. All three also fight from the sub-levels of Sable, and hit those who stand on one.
 
@@ -210,7 +210,7 @@ The pylon is in the middle of a cube of 9 x 9 x 9 blocks, or 17 x 17 x 17 with f
 - The walls swallow everything that somebody shoots at them from the outside, also the shells of Create Big Cannons, which do not go off. The wall takes as much damage as you would have. Whatever is shot from the inside gets out. Tridents drop to the ground, and those with loyalty return.
 - An explosion outside does nothing to the blocks and creatures inside, not even if it is strong enough to burst the wall.
 - The plaque says what else cannot get through: projectiles only, entities as well, or also the sub-levels of Sable. The owner, their team, their pets, items and experience can always pass. Others can break a wall with their hands and weapons.
-- Sub-levels bounce off. If one weighs more kg than the wall has health left, the wall bursts as well.
+- Sub-levels bounce off, the harder the faster and heavier they are, and slip a little to a side, so that none stays on top. If one weighs more kg than the wall has health left, the wall bursts as well.
 - On a sub-level the cube turns with it. There it only stops projectiles and explosions.
 
 Large cubes that overlap become one if they belong to the same owner or team. There are no walls where they overlap, and each cube makes the walls of all others 10 points stronger. Those without fuel stay on their own.
@@ -248,7 +248,7 @@ Before you place the pylon, right-click the machines with it, as with a mechanic
 
 ![A dawnstone pylon throws four packets of ember at receivers, and an electrum pylon is tied to six accumulators by lightning](docs/pylon_links.png)
 
-Needs [Embers Re-Ignited](https://www.curseforge.com/minecraft/mc-mods/embers-re-ignited). The pylon holds 24000 ember, as much as a Copper Cell, and takes it in on every side, for example from an Ember Receiver on its base. It also makes some on its own, with or without a redstone signal: 4 ember per second, or 80 with fuel.
+Needs [Embers Re-Ignited](https://www.curseforge.com/minecraft/mc-mods/embers-re-ignited). The pylon holds 24000 ember, as much as a Copper Cell, and takes it in on every side, for example from an Ember Receiver on its base. Emitters can also be linked to the pylon itself with a Tinker's Hammer, and a Beam Cannon charges it by shooting at it. It also makes some on its own, with or without a redstone signal: 4 ember per second, or 80 with fuel.
 
 Before you place the pylon, right-click ember receivers, funnels, relays or anything else that ember can be sent to, up to 32 of them. A left click removes one again, and a wrench shows them later. With a redstone signal, the blaze throws a packet at each of them every second, and all packets are the same size: up to 40 ember like those of an Ember Emitter, or up to 400 with fuel, like those of an Ember Ejector. It leaves out receivers that are full or will be once everything has arrived that is still flying. This works from and to sub-levels of Sable.
 
@@ -280,6 +280,8 @@ On a sub-level of [Sable](https://modrinth.com/mod/sable), the wind pushes off f
 
 With fuel, it reaches three times as far and is three times as strong. That goes for the cushion as well.
 
+How strong the redstone signal is decides how hard it blows: 15 is all it can do, and 1 is a fifteenth of that. With Sable, the air counts as well, also for pylons that are not on a sub-level. The higher up it is, the thinner the air and the weaker the wind, and where there is no air there is no wind.
+
 ### Bronze pylons
 
 ![A bronze pylon knocks its rods together, and bone blazes on patrol shoot at a husk](docs/pylon_bronze.png)
@@ -288,7 +290,7 @@ Mobs within 24 blocks run away from it. The plaque says whether that goes for ho
 
 Before you place it, right-click the ground to plan a patrol: up to 64 points, each less than 16 blocks from the one before, and the last one less than 16 blocks from the first. Lines show the route while you hold the pylon. Left-click a point to remove it. If the ends do not meet, there is no patrol. **Sneak and right-click the ground to place this pylon.** To let the blaze out of the item instead, sneak and right-click the air.
 
-With fuel and a redstone signal, it raises ten bone blazes that spread out along the route and walk it, and stop to shoot at every enemy they meet. It replaces those that die after five seconds. Without fuel or without the signal, all of them fall apart. On a sub-level they move along with it and stay on board.
+With fuel and a redstone signal, it raises ten bone blazes that spread out along the route and walk it, and stop to shoot at every enemy they meet. It replaces those that die after five seconds. Without fuel or without the signal, all of them fall apart. On a sub-level they move along with it and stay on board. If some or all of them are missing, look at the pylon with the goggles of Create, which tell you why.
 
 With [Modular Golems](https://www.curseforge.com/minecraft/mc-mods/modular-golems), right-click the pylon with a config card. That puts the face of a bronze blaze into the card, and golems with that card follow the patrol, with or without fuel in the pylon.
 
@@ -317,7 +319,7 @@ A silvery shine runs from the pylon over all blocks within 10 blocks, or 15 with
 - Blocks that lose their hold fall off as always, such as a torch on a block that is gone.
 - Sub-levels of Sable are covered as well if they are close enough, and a pylon aboard also covers the ground around the ship.
 
-With fuel, it also fills holes. Where a whole block has broken nevertheless, the blaze strikes its rods together after the next shine, and a copycat block grows into the hole. It waits if somebody stands in there. The block looks like that of [Create: Copycats+](https://www.curseforge.com/minecraft/mc-mods/copycats), but does nothing and drops nothing. If you have that mod, it is a real one, and those that are in your world already become real ones as well once you add it.
+With fuel, it also fills holes. Where a whole block has broken nevertheless, the blaze strikes its rods together after the next shine, and a copycat block grows into the hole, unless its plaque says to leave them empty. It waits if somebody stands in there. The block looks like that of [Create: Copycats+](https://www.curseforge.com/minecraft/mc-mods/copycats), but does nothing and drops nothing. If you have that mod, it is a real one, and those that are in your world already become real ones as well once you add it.
 
 ### Invar pylons
 
@@ -333,7 +335,7 @@ Click on one of the plaques to open the window of the pylon. It has a slot for a
 
 **With fuel** it is a save point. Put the pylon down, take a schematic of the place around it with a Schematic and Quill, and put that into the slot. You do not have to deploy it. The pylon has to be on it, and it can be 24 blocks long, wide and high.
 
-- Whatever breaks in there leaves a white spark and does not drop. The blaze puts it back at once, also if it would not have dropped at all, such as in the beam of a Tremorzilla. Only if another mod removes a block in a way of its own does the blaze not get hold of it. Then it needs a new one out of a container. That also goes for tools that put a block right into your inventory before it breaks, so nothing is ever there twice. Belts go back on, pipes have their connections again, and a shulker box still has everything in it. What was in a chest drops as usual.
+- Whatever breaks in there leaves a white spark and does not drop. The blaze puts it back at once, also if it would not have dropped at all, such as in the beam of a Tremorzilla. What only falls off because the block below or behind it is gone, such as rails, redstone and torches, does not drop either. If another mod removes a block in a way of its own, the blaze takes what drops of it, and if that is nothing, it needs a new one out of a container. That also goes for tools that put a block right into your inventory before it breaks, so nothing is ever there twice. Belts go back on, pipes have their connections again, and a shulker box still has everything in it. What was in a chest drops as usual.
 - As soon as it runs out of fuel, or has no redstone signal, the schematic pops out and the blaze forgets the place. What it had not put back yet goes into a container next to it, or drops. Put the schematic back in to go on. Whatever has gone in the meantime has to come out of a container. If it is not in there, a red rune floats where it is missing. Put the block there yourself if you like: click on the rune with it.
 - If there is another block where something belongs, and the blaze has what belongs there, it gives a little cry and puts a rune on that block. A few seconds later the rune flares up and the block breaks. It goes into a container next to the pylon, or drops.
 - When a fueled zinc blaze is about to fill a hole that the invar blaze wants to fill, that burbles, sends two of its rods over and holds the cage of the zinc blaze shut.
@@ -424,7 +426,7 @@ They never turn up in the wild, and metal blazes do not cool down outside the Ne
 | **Copper** | 28 | Kicks with rods from all three rings in turn, twice a second and up to 6 blocks far. Hurt it, and it washes you away with the fluid in its heart. |
 | **Tin** | 22 | Spins four rods above its head and slings them, 3 damage each. With enough of them on the ground, it shrieks: you get Weakness for 8 seconds, and its rods come back twice as fast for 6. |
 | **Zinc** | 26 | Locks you up between its rods, carries you off, and throws you into lava or off a cliff. No shot hits it. |
-| **Aluminum** | 22 | Swims through the air, shoots past you right above the ground for 7 damage, and tosses you up into the air. Shots bend away from it. |
+| **Aluminum** | 22 | Swims through the air, shoots past you right above the ground for 7 damage, and tosses you up into the air. Shots bend away from it. It also hovers above you and draws everybody and everything up, and tosses them into the air. |
 | **Electrum** | 22 | Shoots four rods into the ground and the ceiling around you and ties them together with lightning. Then all of them go through you at once, 4 damage each. |
 | **Nickel** | 26 | Pulls iron things and whole blocks to itself, keeps up to six of them in orbit, and shoots them at you. A sword hits as hard as it does in your hand, a block as hard as it is to mine. With nothing magnetic around it fights like the Flicker, with three rods. |
 | **Bronze** | 28 | Does not fight. It sends all monsters around it at you and keeps them from hurting each other. If there are fewer than 10, skeletons rise from the ground. |
@@ -545,6 +547,10 @@ Bosses, wardens, elder guardians, shulkers, and mobs that are too big for the ca
 **It does cartwheels.** It rolls out of the way of arrows, fireballs and other projectiles, but not in the middle of a leap, and not right after the last cartwheel.
 
 **A blaze swims through the air.** The rods in its middle are a rotor, and it lies along the line on which it flies. It does not turn around to go back. Its head slips through its rods and comes out at the other end.
+
+**It also is a nozzle.** Now and then it hovers above you and draws in everybody within 12 blocks, whom it then tosses high into the air. Run out from below it, or hide behind a wall. If you hit it in the middle of that, it buzzes angrily and blows everybody away.
+
+**It needs air.** With Sable, the air gets thinner the higher up you are, and the blaze is slower and weaker by as much. Where there is none, it falls to the ground and lies there until there is some again.
 
 **It rams you.** It pulls itself together until the fire shoots out of it, and dives. Whoever it hits flies about 5 blocks up, and nobody knows in which direction.
 
@@ -757,8 +763,8 @@ In `config/the_brine-common.toml`, or in the game under Mods:
 | `trialFlickers` | 5 | How many Flickers one player has to beat there. Every other player adds 2. |
 | `trialBlazes` | 2 | The same for blazes with a bad omen. Every other player adds 1. |
 | `pylonFuel` | 5 | How many mB a fueled Blaze Pylon takes every 5 seconds. Use 8 if the ingots of your pack are 144 mB. |
-| `pylonGyroscope` | 300 | How hard a lead pylon on **Always attack** holds a sub-level of Sable against tilting. The heavier and wider the ship, the more it takes. 0 turns it off. |
-| `pylonGyroscopeFueled` | 900 | The same for one with fuel. |
+| `leadGyroscope` | 900 | How hard a lead pylon on **Always attack** keeps a sub-level of Sable upright. The heavier and wider the ship, the more it takes. 0 turns it off. |
+| `leadGyroscopeFueled` | 2700 | The same for one with fuel. |
 
 With a data pack you can change these tags:
 
@@ -808,6 +814,7 @@ To change what they drop, override the files in `data/the_brine/loot_table/entit
 - Mithril: made from six CC0 recordings. [A sword](https://freesound.org/s/439538) by ethanchase7744 for the parry, [a dash](https://freesound.org/s/688551) by d4nhardt, [magic missiles](https://freesound.org/s/249817) by spookymodem for the sparks, [chimes](https://freesound.org/s/789596) by 13712885766 for the effects that are washed away, [an impact](https://freesound.org/s/547042) by CogFireStudios for the lance, and [a shock wave](https://freesound.org/s/814053) by qubodup for the pulses and the flash. The jab, the ringing of the broken guard and the sound of its return are made from scratch.
 - Uranium: made from five CC0 recordings. [A pickaxe](https://freesound.org/s/760567) by NoisyRedFox for the taps, [dark energy](https://freesound.org/s/886827) by Qvantor for the growing light and the meltdown, [a particle cannon](https://freesound.org/s/404851) by zombiefish17 for the beam, [cracking bones](https://freesound.org/s/621977) by rydra_wong for the rods, and [an explosion](https://freesound.org/s/741174) by qubodup. The puff of smoke is made from scratch.
 - Teamwork: made from four CC0 recordings. [A muted trumpet](https://freesound.org/s/374142) by sgossner for the copper ones, [a singing saw](https://freesound.org/s/846421) by NikoletB for the trance, and [a blade](https://freesound.org/s/320521) by a user who is gone and [steam](https://freesound.org/s/365071) by sniperous for a new weapon. The ringing in the ears is made from scratch.
-- Pylons: made from two CC0 recordings. [Cracking ice](https://freesound.org/s/624163) by wwstudioswastaken for the char, and [a sad robot](https://freesound.org/s/521775) by Jerimee for the cry of the invar blaze.
+- Pylons: made from two CC0 recordings. [Cracking ice](https://freesound.org/s/262635) by j_p_higgins for the char, and [a sad robot](https://freesound.org/s/521775) by Jerimee for the cry of the invar blaze.
+- The whirl of lead and the buzz of the aluminum blaze: made from two CC0 recordings. [A bullroarer](https://freesound.org/s/269049) by tubbers, and [a bumblebee](https://freesound.org/s/466795) by Breviceps.
 
 [GPL-3.0](LICENSE), like both of those mods.

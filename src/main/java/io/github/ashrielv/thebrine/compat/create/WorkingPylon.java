@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine.compat.create;
 
 import com.simibubi.create.api.contraption.transformable.TransformableBlockEntity;
+import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.content.contraptions.StructureTransform;
 import com.simibubi.create.content.kinetics.mechanicalArm.ArmBlockEntity.SelectionMode;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
@@ -62,7 +63,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /** A pylon whose blaze works while there is a redstone signal, and gets more done if there is molten metal of its kind, or lava, coming in from below. */
-public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, TransformableBlockEntity, Clearable, Thrift.Own {
+public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, TransformableBlockEntity, Clearable, Thrift.Own, IHaveGoggleInformation {
     private static final String TANK = "Tank", BURNING = "Burning", JOB = "Job";
     private static final int CAPACITY = 1000;
     /** How long each of the meals from {@link Config#PYLON_FUEL} lasts. */
@@ -171,6 +172,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         if (job instanceof Patrol) panel = new Options<>(FearMode.class, Component.translatable("the_brine.pylon.scares"), this);
         if (job instanceof Fencer) panel = new Options<>(CleanseMode.class, Component.translatable("the_brine.pylon.cleanses"), this);
         if (job instanceof Blower) panel = new Options<>(BlowMode.class, Component.translatable("the_brine.pylon.blows"), this);
+        if (job instanceof Plating) panel = new Options<>(FillMode.class, Component.translatable("the_brine.pylon.fills"), this);
         if (job instanceof DiscPlayer) panel = new Options<>(PlayMode.class, Component.translatable("the_brine.pylon.plays"), this);
         if (job instanceof Bastion) {
             panel = new Options<>(ShieldMode.class, Component.translatable("the_brine.pylon.blocks"), this);
@@ -229,7 +231,9 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         if (job instanceof GoldTender tender) tender.setEveryone(this.setting(AidMode.class) == AidMode.EVERYONE);
         if (job instanceof Patrol patrol) patrol.setEveryone(this.setting(FearMode.class) == FearMode.ALL);
         if (job instanceof Fencer fencer) fencer.setFriends(this.setting(CleanseMode.class).ordinal());
+        if (job instanceof Blower blower) blower.setSignal(level.getBestNeighborSignal(this.worldPosition));
         if (job instanceof Blower blower) blower.set(this.setting(BlowMode.class) == BlowMode.PULL, AllConfigs.server().kinetics.fanPushDistance.get(), AllConfigs.server().kinetics.fanPullDistance.get());
+        if (job instanceof Plating plating) plating.setFills(this.setting(FillMode.class) == FillMode.REPLACE);
         if (job instanceof DiscPlayer player) player.setEndless(this.setting(PlayMode.class) == PlayMode.LOOP);
         if (job instanceof Cupbearers bearers) bearers.setMode(Cupbearers.Mode.values()[this.setting(SelectionMode.class).ordinal()]);
         if (job instanceof Bastion bastion) bastion.setMode(Bastion.Mode.values()[this.setting(ShieldMode.class).ordinal()]);
@@ -272,6 +276,13 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         if (this.pylon.job() instanceof NickelArm arm) arm.transform(transform);
         else if (this.pylon.job() instanceof InvarMason mason) mason.transform(transform);
         else if (this.pylon.job() != null) this.pylon.job().turn(transform::applyWithoutOffset);
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        if (!(this.pylon.job() instanceof Patrol patrol)) return false;
+        PatrolNotes.add(patrol, tooltip);
+        return true;
     }
 
     // Saving

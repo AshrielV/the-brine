@@ -2,6 +2,7 @@ package io.github.ashrielv.thebrine.pet;
 
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.compat.CreateMod;
+import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.metal.Glint;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.netty.buffer.Unpooled;
@@ -346,11 +347,11 @@ public final class Pylon {
         this.rage(level, pos);
         if (this.soul == null) return;
         // While it is fueled it looks straight ahead.
-        Vec3 middle = Vec3.atCenterOf(pos);
+        Vec3 middle = SubLevels.outside(level, pos, Vec3.atCenterOf(pos));
         Player near = this.fueled ? null : level.getNearestPlayer(middle.x, middle.y, middle.z, SIGHT, false);
         float yaw = 0, pitch = 0;
         if (near != null) {
-            Vec3 way = near.getEyePosition().subtract(middle);
+            Vec3 way = SubLevels.turnInside(level, pos, near.getEyePosition().subtract(middle));
             yaw = Mth.wrapDegrees((float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90 - state.getValue(BlazePylon.FACING).toYRot());
             pitch = Mth.clamp((float) -(Mth.atan2(way.y, way.horizontalDistance()) * Mth.RAD_TO_DEG), -35, 25);
         }

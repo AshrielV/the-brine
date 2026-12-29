@@ -107,11 +107,7 @@
   "entity.metal_flicker.lead_whirl": {
     "subtitle": "subtitles.the_brine.metal_flicker.lead_whirl",
     "sounds": [
-      {
-        "name": "minecraft:entity.player.attack.sweep",
-        "type": "event",
-        "pitch": 0.8
-      }
+      "the_brine:entity/lead_whirl"
     ]
   },
   "entity.metal_flicker.lead_smack": {
@@ -804,6 +800,34 @@
     "subtitle": "subtitles.the_brine.metal_flicker.aluminum_pass",
     "sounds": [
       "the_brine:entity/aluminum_pass"
+    ]
+  },
+  "entity.metal_flicker.aluminum_updraft": {
+    "subtitle": "subtitles.the_brine.metal_flicker.aluminum_updraft",
+    "sounds": [
+      {
+        "name": "minecraft:entity.breeze.inhale",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.metal_flicker.aluminum_buzz": {
+    "subtitle": "subtitles.the_brine.metal_flicker.aluminum_buzz",
+    "sounds": [
+      "the_brine:entity/aluminum_buzz"
+    ]
+  },
+  "entity.metal_flicker.aluminum_blast": {
+    "subtitle": "subtitles.the_brine.metal_flicker.aluminum_blast",
+    "sounds": [
+      {
+        "name": "minecraft:entity.breeze.wind_burst",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.8
+      }
     ]
   },
   "entity.metal_flicker.aluminum_hit": {

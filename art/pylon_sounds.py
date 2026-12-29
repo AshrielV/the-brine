@@ -1,6 +1,6 @@
 """Makes the sounds of the zinc and invar blazes in pylons: python art/pylon_sounds.py ICE ROBOT
 
-Needs numpy, scipy and soundfile. Both are CC0 recordings from freesound.org, in any format that soundfile reads: ICE by wwstudioswastaken, /s/624163, and
+Needs numpy, scipy and soundfile. Both are CC0 recordings from freesound.org, in any format that soundfile reads: ICE by j_p_higgins, /s/262635, and
 ROBOT by Jerimee, /s/521775.
 """
 import os
@@ -26,6 +26,14 @@ def part(x, begin, end, rise, fall):
     return x * np.clip(t / rise, 0, 1) * np.clip((t[-1] - t) / fall, 0, 1) ** 1.3
 
 
+def hit(x, begin, end, length):
+    """The first blow between these two, from right before it, in seconds."""
+    some, window = x[int(begin * SR):int(end * SR)], int(0.003 * SR)
+    power = np.convolve(some * some, np.ones(window) / window, 'same')
+    start = max(0, int(begin * SR) + int(np.argmax(power > 0.25 * power.max())) - window)
+    return part(x[start:], 0, length, 0.0015, length * 0.45)
+
+
 def loud(x):
     window = int(0.04 * SR)
     return np.sqrt(np.convolve(x ** 2, np.ones(window) / window, 'same').max())
@@ -41,5 +49,10 @@ def save(name, x, low):
 
 
 ice, robot = [load(path) for path in sys.argv[1:]]
-save('zinc_char', part(ice, 0.02, 0.62, 0.002, 0.2), 160)
+# One sharp crack, and a small one right after it.
+crack, small = hit(ice, 0.45, 0.7, 0.3), hit(ice, 0.05, 0.2, 0.12)
+crack = crack / loud(crack)
+at = int(0.075 * SR)
+crack[at:at + len(small)] += small / loud(small) * 0.55
+save('zinc_char', crack, 160)
 save('invar_cry', part(robot, 0.26, 1.0, 0.01, 0.08), 180)

@@ -10,6 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -38,6 +39,12 @@ public final class LinkTests {
     @GameTest(template = "pad", timeoutTicks = 400)
     public static void takesEmber(GameTestHelper helper) {
         Inside.takes(helper);
+    }
+
+    /** An emitter that a hammer has linked to it, and a beam cannon that shoots at it. The one of another metal wants none of that. */
+    @GameTest(template = "pad", timeoutTicks = 400)
+    public static void catchesEmber(GameTestHelper helper) {
+        Inside.catches(helper);
     }
 
     @GameTest(template = "pad", timeoutTicks = 700)
@@ -109,6 +116,42 @@ public final class LinkTests {
                 double spent = before[0] + 4 * 299 - caster(sea, pylon).ember(), arrived = got[0] + got[1] + got[2] + got[3];
                 DevTest.LOG.info("LINK spent {}, arrived {}, packets at the end {}", spent, arrived, shots[0]);
                 helper.assertTrue(Math.abs(spent - arrived) < 100 && shots[0] == 0, "wastes ember on full receivers");
+                return true;
+            });
+        }
+
+        static void catches(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 22, 26);
+            ServerPlayer player = sea.player(0, YARD, 3);
+            BlockPos[] pylons = {CreateTests.Inside.pylon(sea, player, Metal.DAWNSTONE, 0, 0), CreateTests.Inside.pylon(sea, player, Metal.DAWNSTONE, 16, 0), CreateTests.Inside.pylon(sea, player, Metal.COPPER, -12, 0)};
+            BlockPos[] emitters = {at(sea, 0, 7), at(sea, -12, 7)};
+            BlockPos cannon = at(sea, 16, 8);
+            for (BlockPos pos : emitters) sea.level.setBlockAndUpdate(pos, HearthTests.Inside.block("embers:ember_emitter").defaultBlockState().setValue(BlockStateProperties.FACING, Direction.UP));
+            sea.level.setBlockAndUpdate(cannon, HearthTests.Inside.block("embers:beam_cannon").defaultBlockState().setValue(BlockStateProperties.FACING, Direction.NORTH));
+            double[] before = {0};
+            sea.run(300, tick -> {
+                if (tick == 5) {
+                    for (BlockPos pos : pylons) CreateTests.Inside.signal(sea, pos, false);
+                    for (int i = 0; i < 2; i++) {
+                        ItemStack hammer = HearthTests.Inside.item("embers:tinker_hammer", 1);
+                        PylonTests.useOn(player, hammer, emitters[i], Direction.UP);
+                        PylonTests.useOn(player, hammer, pylons[i * 2], Direction.UP);
+                        HearthTests.Inside.charge(sea, emitters[i], 200);
+                        sea.level.setBlockAndUpdate(emitters[i].east(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+                    }
+                    helper.assertTrue(player.containerMenu == player.inventoryMenu, "a panel has opened");
+                    HearthTests.Inside.charge(sea, cannon, 1500);
+                }
+                if (tick == 100) {
+                    before[0] = caster(sea, pylons[1]).ember();
+                    sea.level.setBlockAndUpdate(cannon.east(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+                }
+                if (tick < 250) return false;
+                double linked = caster(sea, pylons[0]).ember(), shot = caster(sea, pylons[1]).ember();
+                DevTest.LOG.info("LINK emitter {} left {}, cannon {} to {}, copper emitter left {}", linked, HearthTests.Inside.ember(sea, emitters[0]), before[0], shot, HearthTests.Inside.ember(sea, emitters[1]));
+                helper.assertTrue(linked > 190 + 0.2 * 200, "nothing from the emitter: " + linked);
+                helper.assertTrue(shot - before[0] > 1500, "nothing from the cannon: " + shot);
+                helper.assertTrue(HearthTests.Inside.ember(sea, emitters[1]) == 200, "copper takes ember");
                 return true;
             });
         }

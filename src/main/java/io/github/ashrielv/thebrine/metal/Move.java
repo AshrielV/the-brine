@@ -156,7 +156,9 @@ public enum Move {
     /** Those of tin: under the spell of the bell of a bronze blaze. */
     TRANCE,
     /** Copper: plays along with one of brass on its upper rods. */
-    TRUMPET;
+    TRUMPET,
+    /** Aluminum blaze: draws everybody up to itself from below and tosses them into the air, or blows them all away if somebody hits it. */
+    UPDRAFT;
 
     private static final Move[] ALL = values();
 

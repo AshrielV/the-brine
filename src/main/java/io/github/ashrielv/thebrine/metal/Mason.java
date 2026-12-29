@@ -153,11 +153,7 @@ public abstract class Mason extends CagedBlaze {
         // Sand and the like is gone from its place already when it begins to fall.
         bus.addListener((EntityJoinLevelEvent event) -> {
             if (event.loadedFromDisk() || !(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof FallingBlockEntity falling)) return;
-            for (Mason one : all(level)) {
-                if (!one.recover(level, falling.getStartPos(), falling.getBlockState())) continue;
-                event.setCanceled(true);
-                return;
-            }
+            if (regain(level, falling.getStartPos(), falling.getBlockState())) event.setCanceled(true);
         });
     }
 
@@ -186,6 +182,12 @@ public abstract class Mason extends CagedBlaze {
         return false;
     }
 
+    /** This one has gone from here already, but nobody has got it yet. Returns whether somebody keeps it, and will put it back. */
+    static boolean regain(ServerLevel level, BlockPos pos, BlockState state) {
+        for (Mason one : all(level)) if (one.recover(level, pos, state)) return true;
+        return false;
+    }
+
     /** A block has gone from here, no matter why. On a sub-level something has to take its place at once, or whatever hangs on it falls off. */
     public static void bridge(ServerLevel level, BlockPos pos) {
         if (!all(level).isEmpty() && SubLevels.isOn(level, pos) && claimant(level, pos) != null) level.setBlock(pos, Content.STAND_IN.get().defaultBlockState(), Block.UPDATE_ALL);
@@ -201,7 +203,7 @@ public abstract class Mason extends CagedBlaze {
     /** Takes this block away if it is one of those that it watches over, without a trace of it, and remembers to put it back. */
     protected abstract boolean absorb(ServerLevel level, BlockPos pos, BlockState state);
 
-    /** The same for one that has just begun to fall from this place. */
+    /** The same for one that has just gone from this place, because it begins to fall or has lost its hold. */
     protected abstract boolean recover(ServerLevel level, BlockPos pos, BlockState state);
 
     /** Whether something belongs here that is not there. */

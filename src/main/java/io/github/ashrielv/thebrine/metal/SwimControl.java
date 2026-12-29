@@ -19,6 +19,13 @@ final class SwimControl extends HoverControl {
     public void tick() {
         LivingEntity target = this.blaze.getTarget();
         Vec3 movement = this.blaze.getDeltaMovement();
+        if (this.blaze instanceof AluminumBlaze aluminum && aluminum.isGrounded()) {
+            this.forget();
+            // Blazes sink slowly, and this one has nothing to hold on to.
+            double fall = this.blaze.onGround() || movement.y >= 0 ? movement.y : movement.y / 0.6;
+            this.blaze.setDeltaMovement(movement.x * 0.85, fall - 0.08, movement.z * 0.85);
+            return;
+        }
         if (this.isDriven()) {
             super.tick();
             if (target != null) this.face(target.position().subtract(this.blaze.position()));

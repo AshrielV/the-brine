@@ -57,7 +57,7 @@ public final class DiscPlayer extends CagedBlaze implements IItemHandler {
     private int instant;
     // Only on clients.
     private int length;
-    private final Fade raised = new Fade(0.09F, 0), needle = new Fade(0.08F, 0);
+    private final Fade raised = new Fade(0.09F, 0), held = new Fade(0.09F, 0), needle = new Fade(0.08F, 0);
     private float spin, spinO, pace;
 
     public DiscPlayer(Pylon pylon) {
@@ -282,7 +282,8 @@ public final class DiscPlayer extends CagedBlaze implements IItemHandler {
         super.watch(fueled);
         boolean plays = this.ticks >= 0;
         this.raised.tick(this.pylon().isOpen() ? 1 : 0);
-        this.needle.tick(plays && this.raised.get(1) >= 1 ? 1 : 0);
+        this.held.tick(plays && this.pylon().isOpen() ? 1 : 0);
+        this.needle.tick(plays && this.held.get(1) >= 1 ? 1 : 0);
         this.pace = Mth.approach(this.pace, plays ? 1 : 0, 0.05F);
         this.spinO = this.spin;
         this.spin += this.pace * TURN;
@@ -302,6 +303,11 @@ public final class DiscPlayer extends CagedBlaze implements IItemHandler {
     /** How far up the disc is, from 0 to 1. */
     public float raised(float partialTick) {
         return this.raised.get(partialTick);
+    }
+
+    /** How far its rods are on their way to the disc, from 0 to 1. While nothing plays they have nothing to do with it. */
+    public float held(float partialTick) {
+        return this.held.get(partialTick);
     }
 
     /** How far the needle is on its way from its rest to the disc, from 0 to 1. */

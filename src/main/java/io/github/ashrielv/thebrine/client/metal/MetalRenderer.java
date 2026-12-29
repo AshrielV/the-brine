@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.entity.Flicker;
+import io.github.ashrielv.thebrine.metal.AluminumBlaze;
 import io.github.ashrielv.thebrine.metal.BoneBlaze;
 import io.github.ashrielv.thebrine.metal.ConstantanFlicker;
 import io.github.ashrielv.thebrine.metal.CopperMob;
@@ -68,6 +69,7 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
         this(context, MetalModel.LAYER, metal.getSerializedName() + (flicker ? "_flicker" : "_blaze"), flicker, flicker, rods, animation);
         String name = "textures/entity/metal/" + metal.getSerializedName() + (flicker ? "_flicker" : "_blaze");
         if (metal == Metal.COPPER) this.addLayer(new Patina<>(this, name));
+        if (metal == Metal.ALUMINUM && !flicker) this.addLayer(new Breathless<>(this, name));
         if (metal == Metal.CONSTANTAN && flicker) this.addLayer(new Rekindled<>(this, name));
         if (metal == Metal.NICKEL || metal == Metal.MITHRIL) this.addLayer(new Shine<>(this));
         if (metal == Metal.INVAR && flicker) this.addLayer(new Borrowed<>(this));
@@ -287,6 +289,22 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
         public void render(PoseStack poseStack, MultiBufferSource buffers, int light, T mob, float limbSwing, float limbSwingAmount, float partialTick, float age, float headYaw, float headPitch) {
             float white = mob instanceof TinMob tin ? tin.trance().white(partialTick) : 0;
             if (white > 0.02F && !mob.isInvisible()) this.getParentModel().draw(poseStack, buffers.getBuffer(WHITE), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, FastColor.ARGB32.colorFromFloat(1, white, white, white), MetalModel.Pass.HEAD);
+        }
+    }
+
+    /** An aluminum blaze without any air: nobody looks out of its eyes. */
+    private static class Breathless<T extends Mob & MetalMob> extends RenderLayer<T, MetalModel<T>> {
+        private final RenderType blank;
+
+        Breathless(MetalRenderer<T> renderer, String name) {
+            super(renderer);
+            this.blank = RenderType.entityCutoutNoCull(TheBrine.id(name + "_blank.png"));
+        }
+
+        @Override
+        public void render(PoseStack poseStack, MultiBufferSource buffers, int light, T mob, float limbSwing, float limbSwingAmount, float partialTick, float age, float headYaw, float headPitch) {
+            if (mob.isInvisible() || !(mob instanceof AluminumBlaze blaze) || blaze.fallen(partialTick) < 0.85F) return;
+            this.getParentModel().draw(poseStack, buffers.getBuffer(this.blank), light, LivingEntityRenderer.getOverlayCoords(mob, 0), -1, MetalModel.Pass.HEAD);
         }
     }
 

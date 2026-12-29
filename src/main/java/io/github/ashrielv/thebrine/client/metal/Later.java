@@ -26,6 +26,10 @@ final class Later {
         this.waiting.clear();
     }
 
+    boolean isOpen() {
+        return this.open;
+    }
+
     /** Paints it right away if nobody would do it later, such as in a menu. */
     void add(PoseStack poseStack, MultiBufferSource buffers, BiConsumer<PoseStack, MultiBufferSource> painter) {
         if (!this.open) {

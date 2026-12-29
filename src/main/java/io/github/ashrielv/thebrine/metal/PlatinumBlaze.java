@@ -26,7 +26,7 @@ public class PlatinumBlaze extends MetalBlaze implements Beamer {
     public static final double RANGE = 26;
     /** How far the beam can turn in a tick, in radians. Someone who runs around it at a distance gets away. */
     static final double TURN = 0.022;
-    static final float DAMAGE = 2.5F;
+    static final float DAMAGE = 5;
     private static final int REST = 90;
 
     private final Beam beam = new Beam(this, BEAM_END);

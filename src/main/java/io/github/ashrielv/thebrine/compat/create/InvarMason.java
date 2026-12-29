@@ -78,7 +78,8 @@ public final class InvarMason extends Mason {
         // Most of them do nothing at all for most of the time.
         if (this.flights().isEmpty() && this.captive() == null && this.runes().isEmpty() && this.ticks < 0) {
             this.guard(false);
-            this.say(this.schematic.isEmpty() ? Status.EMPTY : Status.IDLE);
+            // To build something it has to know where. To keep something as it is, it does not.
+            this.say(this.schematic.isEmpty() ? Status.EMPTY : this.pylon.fuel().isEmpty() && !Cannon.isPlaced(this.schematic) ? Status.NOT_PLACED : Status.IDLE);
             return false;
         }
         this.supplies.look(level, this.pos());

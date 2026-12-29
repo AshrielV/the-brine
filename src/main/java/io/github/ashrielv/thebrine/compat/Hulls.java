@@ -15,6 +15,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3d;
@@ -30,8 +31,10 @@ import java.util.UUID;
 
 /** Lets the sub-levels of Sable bounce off the walls of force around a pylon. Those that weigh more than a wall can take break it. */
 public final class Hulls {
-    /** How much of its speed something keeps, and how fast it is at least afterwards, in blocks per second. */
-    private static final double BOUNCE = 0.6, LEAST = 1.5;
+    /** How much of its speed something keeps, and how fast it is at least afterwards, in blocks per second: next to nothing, and as heavy as the strongest wall can take. */
+    private static final double BOUNCE = 0.5, HARD_BOUNCE = 0.9, LEAST = 1.2, HARD_LEAST = 3;
+    /** It also slips sideways, by this part of that speed and that much more. */
+    private static final double SLIP = 0.2, LEAST_SLIP = 0.4;
     /** How far apart the places are at which it looks for blocks, and for how many ticks it looks ahead. */
     private static final double STEP = 0.5, TICK = 0.05;
 
@@ -85,10 +88,19 @@ public final class Hulls {
             double from = Math.signum((heart.x - at.x) * out.x + (heart.y - at.y) * out.y + (heart.z - at.z) * out.z), pace = velocity(at, heart, speed, spin).dot(out) * from;
             if (from == 0 || pace >= -0.01) return false;
             Vector3d there = ship.logicalPose().transformPositionInverse(new Vector3d(at.x, at.y, at.z)), way = ship.logicalPose().transformNormalInverse(new Vector3d(out.x, out.y, out.z).mul(from));
-            double impulse = (-pace + Math.max(-pace * BOUNCE, LEAST)) / mass.getInverseNormalMass(there, way);
-            handle.applyImpulseAtPoint(there, way.mul(impulse, new Vector3d()));
+            double heavy = Math.min(mass.getMass() / (Bastion.HEALTH + Bastion.BUFF), 1), rebound = Math.max(-pace * Mth.lerp(heavy, BOUNCE, HARD_BOUNCE), Mth.lerp(heavy, LEAST, HARD_LEAST));
+            handle.applyImpulseAtPoint(there, way.mul((rebound - pace) / mass.getInverseNormalMass(there, way), new Vector3d()));
+            Vec3 slip = slip(level.random, new Vec3(heart.x, heart.y, heart.z).subtract(bastion.cube().middle()), out).scale((rebound * SLIP + LEAST_SLIP) * (0.5 + level.random.nextDouble()) * mass.getMass());
+            handle.applyImpulseAtPoint(new Vector3d(mass.getCenterOfMass()), ship.logicalPose().transformNormalInverse(new Vector3d(slip.x, slip.y, slip.z)));
             bastion.bump(level, side, mass.getMass(), at);
             return false;
+        }
+
+        /** Any way along the wall, but rather towards its edge than back to its middle. Otherwise something could bounce on top of it forever. */
+        private static Vec3 slip(RandomSource random, Vec3 from, Vec3 out) {
+            Vec3 edge = from.subtract(out.scale(from.dot(out))), any = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian());
+            any = any.subtract(out.scale(any.dot(out))).normalize();
+            return edge.lengthSqr() < 0.01 ? any : edge.normalize().add(any.scale(0.8)).normalize();
         }
 
         /** How fast this place on it moves, in blocks per second. */

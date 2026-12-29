@@ -17,6 +17,7 @@ import net.minecraft.nbt.LongArrayTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
@@ -36,14 +37,43 @@ public final class Patrol extends CagedBlaze {
     /** How fast the whole patrol moves, in blocks per tick. */
     static final double PACE = 0.09;
     private static final Vec3 HEART = new Vec3(0.5, 0.9, 0.5);
-    private static final String ROUTE = "Route", SHOWN = "Shown";
+    private static final String ROUTE = "Route", SHOWN = "Shown", FLAW = "Flaw", REPORT = "Report";
     private static final int SCARE = 10, FRIGHT = 30, RAISE = 8, REPLACE = 100, ASLEEP = 40;
 
+    /** Why there is no patrol at all. What is wrong with the route comes first, since nothing else matters then. */
+    public enum Trouble {NONE, NO_ROUTE, OPEN, AWAY, COVERED, NO_SIGNAL, NO_FUEL, PEACEFUL}
+
+    /**
+     * For whoever wants to know why some are missing.
+     *
+     * @param cramped where one has no room: after which point of the route, counted from 1, or 0
+     * @param asleep  how many should be where nothing moves, as no player is near
+     * @param fallen  how many will be back in a moment
+     */
+    public record Report(Trouble trouble, int guards, int blocked, int cramped, int asleep, int fallen) {
+        static final Report NONE = new Report(Trouble.NO_ROUTE, 0, 0, 0, 0, 0);
+
+        private int[] pack() {
+            return new int[]{this.trouble.ordinal(), this.guards, this.blocked, this.cramped, this.asleep, this.fallen};
+        }
+
+        private static Report of(int[] packed) {
+            if (packed.length != 6) return NONE;
+            return new Report(Trouble.values()[Mth.clamp(packed[0], 0, Trouble.values().length - 1)], packed[1], packed[2], packed[3], packed[4], packed[5]);
+        }
+    }
+
+    private enum Want {NOTHING, ROOM, PLAYERS}
+
     private Route route = Route.NONE;
+    /** What is wrong with the route that somebody has chosen, if there is none now. */
+    private Trouble flaw = Trouble.NO_ROUTE;
+    private Report report = Report.NONE;
     private boolean active, everyone, raises;
     // Only on servers.
     private final BoneBlaze[] guards = new BoneBlaze[GUARDS];
     private final long[] vacant = new long[GUARDS];
+    private final Want[] wants = new Want[GUARDS];
     private double walked;
     private long worked;
     // Only on clients.
@@ -60,12 +90,36 @@ public final class Patrol extends CagedBlaze {
 
     /** @param points seen from the pylon. If they do not lead back to where they begin, there is no route. */
     public void setRoute(List<BlockPos> points) {
-        this.route = Route.isRound(points) && points.stream().allMatch(point -> point.closerThan(BlockPos.ZERO, Route.FAR)) ? new Route(List.copyOf(points)) : Route.NONE;
+        this.flaw = points.isEmpty() ? Trouble.NO_ROUTE : !Route.isRound(points) ? Trouble.OPEN : !points.stream().allMatch(point -> point.closerThan(BlockPos.ZERO, Route.FAR)) ? Trouble.AWAY : Trouble.NONE;
+        this.route = this.flaw == Trouble.NONE ? new Route(List.copyOf(points)) : Route.NONE;
         this.pylon().setChanged();
     }
 
     public Route route() {
         return this.route;
+    }
+
+    /** Known on both sides. */
+    public Report report() {
+        return this.report;
+    }
+
+    private void tell(Trouble trouble) {
+        Report report;
+        if (!this.route.isEmpty() && trouble == Trouble.NONE) {
+            int guards = 0, blocked = 0, cramped = 0, asleep = 0, fallen = 0;
+            for (int i = 0; i < GUARDS; i++) {
+                if (this.guards[i] != null) guards++;
+                else if (this.wants[i] == Want.ROOM) {
+                    if (blocked++ == 0) cramped = this.route.point(this.place(i));
+                } else if (this.wants[i] == Want.PLAYERS) asleep++;
+                else if (this.vacant[i] > 0) fallen++;
+            }
+            report = new Report(trouble, guards, blocked, cramped, asleep, fallen);
+        } else report = new Report(this.route.isEmpty() ? this.flaw : trouble, 0, 0, 0, 0, 0);
+        if (report.equals(this.report)) return;
+        this.report = report;
+        this.spread();
     }
 
     @Override
@@ -80,7 +134,8 @@ public final class Patrol extends CagedBlaze {
         Vec3 heart = this.outside(level, this.place(HEART));
         Blaze self = this.self(level, Blaze.class, heart);
         if (self == null) return false;
-        boolean raises = fueled && !this.route.isEmpty();
+        // They would be gone again at once.
+        boolean peaceful = level.getDifficulty() == Difficulty.PEACEFUL, raises = fueled && !this.route.isEmpty() && !peaceful;
         if (!this.active || this.raises != raises) {
             if (!this.active) this.ticks = 0;
             else if (raises) play(level, heart, Content.BRONZE_CALL.get(), 1.4F, 1);
@@ -96,6 +151,7 @@ public final class Patrol extends CagedBlaze {
         if ((this.worked + this.pos().hashCode()) % SCARE == 0) this.scare(level, self, heart);
         if (raises) this.lead(level);
         else this.dismiss();
+        if (!raises || level.getGameTime() % RAISE == 0) this.tell(!fueled ? Trouble.NO_FUEL : peaceful ? Trouble.PEACEFUL : Trouble.NONE);
         return true;
     }
 
@@ -107,6 +163,7 @@ public final class Patrol extends CagedBlaze {
             this.ticks = -1;
             this.spread();
         }
+        this.tell(free ? Trouble.NO_SIGNAL : Trouble.COVERED);
         return false;
     }
 
@@ -185,7 +242,8 @@ public final class Patrol extends CagedBlaze {
         double along = this.place(guard);
         Vec3 at = this.spot(level, along);
         BlockPos pos = BlockPos.containing(at);
-        if (!level.isPositionEntityTicking(pos) || !level.noCollision(AABB.ofSize(at.add(0, 1.05, 0), 0.6, 1.8, 0.6))) return false;
+        this.wants[guard] = !level.isPositionEntityTicking(pos) ? Want.PLAYERS : !level.noCollision(AABB.ofSize(at.add(0, 1.05, 0), 0.6, 1.8, 0.6)) ? Want.ROOM : Want.NOTHING;
+        if (this.wants[guard] != Want.NOTHING) return false;
         BoneBlaze mob = Content.BONE_BLAZE.get().create(level);
         if (mob == null) return false;
         mob.moveTo(at.x, at.y, at.z, level.random.nextFloat() * 360, 0);
@@ -207,6 +265,7 @@ public final class Patrol extends CagedBlaze {
             if (this.guards[i] != null) Raised.crumble(this.guards[i]);
             this.guards[i] = null;
             this.vacant[i] = 0;
+            this.wants[i] = Want.NOTHING;
         }
     }
 
@@ -216,12 +275,14 @@ public final class Patrol extends CagedBlaze {
     public void write(RegistryFriendlyByteBuf buffer) {
         buffer.writeByte((this.active ? 1 : 0) | (this.raises ? 2 : 0));
         this.writeTicks(buffer);
+        buffer.writeVarIntArray(this.report.pack());
     }
 
     @Override
     public void read(RegistryFriendlyByteBuf buffer) {
         this.readShown(buffer.readByte());
         this.readTicks(buffer);
+        this.report = Report.of(buffer.readVarIntArray());
     }
 
     private void readShown(int state) {
@@ -232,19 +293,23 @@ public final class Patrol extends CagedBlaze {
     @Override
     public void save(CompoundTag tag, HolderLookup.Provider registries) {
         if (!this.route.isEmpty()) tag.put(ROUTE, new LongArrayTag(this.route.points().stream().mapToLong(BlockPos::asLong).toArray()));
+        else if (this.flaw != Trouble.NO_ROUTE) tag.putString(FLAW, this.flaw.name());
     }
 
     @Override
     public void saveShown(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveShown(tag, registries);
         tag.putByte(SHOWN, (byte) ((this.active ? 1 : 0) | (this.raises ? 2 : 0)));
+        tag.putIntArray(REPORT, this.report.pack());
     }
 
     @Override
     public void load(CompoundTag tag, HolderLookup.Provider registries) {
         List<BlockPos> points = Arrays.stream(tag.getLongArray(ROUTE)).mapToObj(BlockPos::of).toList();
         this.route = Route.isRound(points) ? new Route(points) : Route.NONE;
+        this.flaw = !this.route.isEmpty() ? Trouble.NONE : tag.getString(FLAW).equals(Trouble.OPEN.name()) ? Trouble.OPEN : tag.getString(FLAW).equals(Trouble.AWAY.name()) ? Trouble.AWAY : Trouble.NO_ROUTE;
         if (tag.contains(SHOWN)) this.readShown(tag.getByte(SHOWN));
+        if (tag.contains(REPORT)) this.report = Report.of(tag.getIntArray(REPORT));
     }
 
     @Override

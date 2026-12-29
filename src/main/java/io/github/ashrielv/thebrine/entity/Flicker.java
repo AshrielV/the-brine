@@ -444,12 +444,24 @@ public class Flicker extends Monster {
     protected void customServerAiStep() {
         // Hovers up to whoever stands above it, like a blaze.
         LivingEntity target = this.getTarget();
-        if (target != null && !this.isBathing() && target.getEyeY() > this.getEyeY() + 1.5 && this.distanceToSqr(target) < 100 && this.canAttack(target)) {
-            Vec3 movement = this.getDeltaMovement();
-            this.setDeltaMovement(movement.add(0, (0.3 - movement.y) * 0.3, 0));
-            this.hasImpulse = true;
+        if (target != null && !this.isBathing() && this.distanceToSqr(target) < 100 && this.canAttack(target)) {
+            boolean hangs = this.hangsBelow(target);
+            if (hangs || target.getEyeY() > this.getEyeY() + 1.5) {
+                Vec3 movement = this.getDeltaMovement(), way = hangs ? target.position().subtract(this.position()).multiply(1, 0, 1).normalize().scale(0.04) : Vec3.ZERO;
+                this.setDeltaMovement(movement.add(way.x, (0.3 - movement.y) * 0.3, way.z));
+                this.hasImpulse = true;
+            }
         }
         super.customServerAiStep();
+    }
+
+    /** Whether it has slipped off the ledge on which its target stands. It would hover right beside that, and never get back. */
+    private boolean hangsBelow(LivingEntity target) {
+        if (this.onGround() || this.getY() > target.getY() + 0.2 || this.getY() < target.getY() - 2) return false;
+        AABB below = this.getBoundingBox().expandTowards(0, -2, 0);
+        // Over a pool it is right where it wants to be.
+        return this.level().noCollision(this, below) && !this.level().containsAnyLiquid(below)
+                && !this.level().noCollision(target, target.getBoundingBox().expandTowards(0, -0.5, 0));
     }
 
     @Override

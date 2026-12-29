@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine.metal;
 
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.compat.Air;
 import io.github.ashrielv.thebrine.compat.Cushion;
 import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.mixin.HangTimeAccessor;
@@ -30,13 +31,16 @@ import net.minecraft.world.phys.Vec3;
 public final class Blower extends CagedBlaze {
     /** Where all of the wind comes from, and where it leaves the cage. */
     private static final Vec3 HEART = new Vec3(0.5, 1, 0.5), MOUTH = new Vec3(0.5, 1.25, 0.5);
-    private static final int MORE = 3, LOOK = 5;
+    private static final int MORE = 3, LOOK = 5, MOST = 15;
     /** What Create divides the distance by, and how close somebody can be pulled. */
     private static final float WEIGHT = 32, ITEM_WEIGHT = 128, CLOSE = 1.5F;
     /** Nobody gets any faster than that in blocks per tick, or servers would put players back where they were. */
     private static final double FASTEST = 6;
 
     private boolean blows, strong, pulls;
+    /** The redstone signal, and how hard it blows because of that and of the air around it: 1 is all it can do on the ground. */
+    private int signal = MOST;
+    private float force = 1;
     private float pushReach = 20, pullReach = 20;
     private final Set<Entity> caught = new HashSet<>();
     // Only on clients.
@@ -56,6 +60,11 @@ public final class Blower extends CagedBlaze {
         this.spread();
     }
 
+    /** @param signal from 0 to 15 */
+    public void setSignal(int signal) {
+        this.signal = signal;
+    }
+
     public float reach() {
         return (this.pulls ? this.pullReach : this.pushReach) * (this.strong ? MORE : 1);
     }
@@ -67,8 +76,14 @@ public final class Blower extends CagedBlaze {
             this.strong = fueled;
             this.spread();
         }
+        float force = this.signal / (float) MOST * Air.pressure(level, this.outside(level, this.place(HEART)));
+        // On its way up the air gets thinner little by little, and nobody has to hear of every bit of that.
+        if (Math.abs(force - this.force) > 0.01F || force <= 0 != this.force <= 0) {
+            this.force = force;
+            this.spread();
+        }
         this.blow(level);
-        Cushion.blow(level, this.pos(), this.mount(), this.strong ? MORE : 1, this.pulls);
+        Cushion.blow(level, this.pos(), this.mount(), this.strong ? MORE : 1, force, this.pulls);
         return true;
     }
 
@@ -87,6 +102,10 @@ public final class Blower extends CagedBlaze {
     private void blow(Level level) {
         Vec3 heart = SubLevels.outside(level, this.pos(), Vec3.atLowerCornerOf(this.pos()).add(this.place(HEART)));
         float reach = this.reach();
+        if (this.force <= 0) {
+            this.caught.clear();
+            return;
+        }
         if (level.getGameTime() % LOOK == 0) this.look(level, heart, reach);
         this.caught.removeIf(one -> {
             Vec3 way = one.position().subtract(heart);
@@ -97,7 +116,7 @@ public final class Blower extends CagedBlaze {
             boolean moves = one instanceof Player player ? level.isClientSide && player.isLocalPlayer() : !level.isClientSide;
             if (!moves || distance < 0.01 || this.pulls && distance < CLOSE) return false;
             way = way.scale((this.pulls ? -1 : 1) / distance);
-            double push = Math.min((reach - distance) / (one instanceof ItemEntity ? ITEM_WEIGHT : WEIGHT), FASTEST - one.getDeltaMovement().dot(way));
+            double push = Math.min(this.force * (reach - distance) / (one instanceof ItemEntity ? ITEM_WEIGHT : WEIGHT), FASTEST - one.getDeltaMovement().dot(way));
             if (push <= 0) return false;
             one.setDeltaMovement(one.getDeltaMovement().add(way.scale(push)));
             one.hurtMarked = true;
@@ -115,7 +134,7 @@ public final class Blower extends CagedBlaze {
     }
 
     /** Sneaking helps against it, and so does flying in creative mode. */
-    private static boolean isLight(Entity one) {
+    static boolean isLight(Entity one) {
         return !one.isShiftKeyDown() && !one.isPassenger() && !one.isSpectator() && !(one instanceof Player player && player.getAbilities().flying);
     }
 
@@ -132,6 +151,7 @@ public final class Blower extends CagedBlaze {
         buffer.writeByte((this.blows ? 1 : 0) | (this.strong ? 2 : 0) | (this.pulls ? 4 : 0));
         buffer.writeFloat(this.pushReach);
         buffer.writeFloat(this.pullReach);
+        buffer.writeFloat(this.force);
     }
 
     @Override
@@ -139,6 +159,7 @@ public final class Blower extends CagedBlaze {
         this.read(buffer.readByte());
         this.pushReach = buffer.readFloat();
         this.pullReach = buffer.readFloat();
+        this.force = buffer.readFloat();
     }
 
     private void read(int state) {
@@ -151,12 +172,14 @@ public final class Blower extends CagedBlaze {
     public void saveShown(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveShown(tag, registries);
         tag.putByte("Wind", (byte) ((this.blows ? 1 : 0) | (this.strong ? 2 : 0) | (this.pulls ? 4 : 0)));
+        tag.putFloat("Force", this.force);
     }
 
     @Override
     public void load(CompoundTag tag, HolderLookup.Provider registries) {
         super.load(tag, registries);
         if (tag.contains("Wind")) this.read(tag.getByte("Wind"));
+        if (tag.contains("Force")) this.force = tag.getFloat("Force");
     }
 
     @Override
@@ -164,7 +187,7 @@ public final class Blower extends CagedBlaze {
         super.watch(fueled);
         this.fan.tick(this.blows);
         this.flowO = this.flow;
-        this.flow = Mth.approach(this.flow, this.blows ? this.strong ? 1 : 0.6F : 0, 0.04F);
+        this.flow = Mth.approach(this.flow, this.blows ? (this.strong ? 1 : 0.6F) * Math.min(this.force, 1) : 0, 0.04F);
         this.turnedO = this.turned;
         this.turned = Mth.approach(this.turned, this.pulls ? -1 : 1, 0.12F);
         Level level = this.pylonLevel();
@@ -174,13 +197,14 @@ public final class Blower extends CagedBlaze {
             return;
         }
         this.blow(level);
+        float force = Math.min(this.force, 1);
         Vec3 mouth = Vec3.atLowerCornerOf(this.pos()).add(this.place(MOUTH));
         RandomSource random = level.random;
-        if ((level.getGameTime() + this.pos().hashCode()) % 7 == 0) level.playLocalSound(mouth.x, mouth.y, mouth.z, Content.ALUMINUM_ROTOR.get(), SoundSource.BLOCKS, this.strong ? 0.75F : 0.5F, (this.strong ? 1.15F : 0.95F) * (this.pulls ? 0.9F : 1), false);
-        if (random.nextInt(this.strong ? 2 : 4) != 0) return;
+        if ((level.getGameTime() + this.pos().hashCode()) % 7 == 0) level.playLocalSound(mouth.x, mouth.y, mouth.z, Content.ALUMINUM_ROTOR.get(), SoundSource.BLOCKS, (this.strong ? 0.75F : 0.5F) * (0.35F + 0.65F * force), (this.strong ? 1.15F : 0.95F) * (this.pulls ? 0.9F : 1), false);
+        if (random.nextFloat() >= force || random.nextInt(this.strong ? 2 : 4) != 0) return;
         Vec3 way = this.mount().way(new Vec3(random.nextGaussian(), Math.abs(random.nextGaussian()), random.nextGaussian()).normalize());
         double away = this.pulls ? 2 + random.nextDouble() * (this.strong ? 7 : 4) : 0.6;
-        Vec3 at = mouth.add(way.scale(away)), pace = way.scale(this.pulls ? -away * 0.09 : this.strong ? 0.75 : 0.4);
+        Vec3 at = mouth.add(way.scale(away)), pace = way.scale(this.pulls ? -away * 0.09 : (this.strong ? 0.75 : 0.4) * (0.4 + 0.6 * force));
         level.addParticle(ParticleTypes.POOF, at.x, at.y, at.z, pace.x, pace.y, pace.z);
         Cushion.raise(level, this.pos(), this.mount(), this.strong ? MORE : 1, this.pulls);
     }

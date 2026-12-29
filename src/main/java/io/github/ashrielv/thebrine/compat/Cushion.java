@@ -3,7 +3,6 @@ package io.github.ashrielv.thebrine.compat;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.companion.SableCompanion;
 import dev.ryanhcode.sable.companion.SubLevelAccess;
-import dev.ryanhcode.sable.physics.config.dimension_physics.DimensionPhysicsData;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import io.github.ashrielv.thebrine.pet.Mount;
 import java.util.ArrayList;
@@ -22,7 +21,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import org.joml.Vector3d;
 
 /**
  * The wind of an aluminum pylon carries the sub-level of Sable that it is on, as that of a nozzle does: it goes up to the ground, water or another sub-level, and pushes off from there.
@@ -46,9 +44,14 @@ public final class Cushion {
     private Cushion() {
     }
 
-    /** Every tick on servers. */
-    public static void blow(ServerLevel level, BlockPos pos, Mount mount, int strength, boolean pulls) {
-        if (SubLevels.isOn(level, pos)) Sable.blow(level, pos, mount, strength, pulls);
+    /**
+     * Every tick on servers.
+     *
+     * @param strength how far it reaches, and how hard it can blow there
+     * @param force    how much of that it does, between 0 and 1. If there is less air, it is less.
+     */
+    public static void blow(ServerLevel level, BlockPos pos, Mount mount, int strength, float force, boolean pulls) {
+        if (force > 0 && SubLevels.isOn(level, pos)) Sable.blow(level, pos, mount, strength, force, pulls);
     }
 
     /** On clients: stirs up what the wind blows at. */
@@ -78,12 +81,12 @@ public final class Cushion {
 
     /** Only ever loaded together with the mod. */
     private static final class Sable {
-        static void blow(ServerLevel level, BlockPos pos, Mount mount, int strength, boolean pulls) {
+        static void blow(ServerLevel level, BlockPos pos, Mount mount, int strength, float force, boolean pulls) {
             if (!(SableCompanion.INSTANCE.getContaining(level, pos) instanceof ServerSubLevel ship) || ship.isRemoved()) return;
             RigidBodyHandle handle = handle(ship);
             if (handle == null) return;
             Vec3 middle = Vec3.atCenterOf(pos), sum = Vec3.ZERO;
-            double most = FORCE * strength * TICK / RAYS.size() * DimensionPhysicsData.getAirPressure(level, ship.logicalPose().transformPosition(new Vector3d(middle.x, middle.y, middle.z)));
+            double most = FORCE * strength * force * TICK / RAYS.size();
             if (pulls) most = -most;
             for (Vec3 ray : RAYS) {
                 Vec3 way = mount.way(ray), start = middle.add(way.scale(START));
