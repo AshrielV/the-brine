@@ -27,6 +27,8 @@ import io.github.ashrielv.thebrine.metal.Reactor;
 import io.github.ashrielv.thebrine.metal.Rods;
 import io.github.ashrielv.thebrine.metal.Scavengers;
 import io.github.ashrielv.thebrine.metal.Stoker;
+import io.github.ashrielv.thebrine.metal.SilverTurret;
+import io.github.ashrielv.thebrine.metal.Volley;
 import io.github.ashrielv.thebrine.pet.Mount;
 import io.github.ashrielv.thebrine.pet.PylonJob;
 import net.minecraft.client.Minecraft;
@@ -137,6 +139,7 @@ final class PylonActs {
         if (caged instanceof PlatinumTurret turret) platinum(turret, now, t);
         else if (caged instanceof LeadTurret turret) lead(turret, now, t);
         else if (caged instanceof ChargeTurret turret) ordinary(turret, now, t);
+        else if (caged instanceof SilverTurret turret) silver(turret, now, t);
         else if (caged instanceof GoldTender tender) gold(tender, now, t);
         else if (caged instanceof Bastion bastion) constantan(bastion, now, t);
         else if (caged instanceof Reactor reactor) uranium(reactor, now, t);
@@ -153,6 +156,7 @@ final class PylonActs {
         if (job instanceof PlatinumTurret turret) platinum(turret, mount, age, partialTick, poseStack, buffers);
         else if (job instanceof LeadTurret turret) lead(turret, mount, age, partialTick, poseStack, buffers);
         else if (job instanceof ChargeTurret turret) ordinary(turret, mount, age, partialTick, poseStack, buffers);
+        else if (job instanceof SilverTurret turret) silver(turret, mount, age, partialTick, poseStack, buffers);
         else if (job instanceof GoldTender tender) gold(tender, age, partialTick, poseStack, buffers);
         else if (job instanceof Bastion bastion) constantan(bastion, mount, age, partialTick, poseStack, buffers);
         else if (job instanceof Reactor reactor) uranium(reactor, mount, age, partialTick, poseStack, buffers);
@@ -371,6 +375,63 @@ final class PylonActs {
             minecraft.getItemRenderer().renderStatic(CHARGE, ItemDisplayContext.GROUND, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, poseStack, buffers, minecraft.level, i);
             poseStack.popPose();
             Light.flame(poseStack, buffers, at.add(0, 0.2 + hot * 0.05, 0), size * (0.3F + hot * 0.12F), core, Light.flameFrame(age * 0.09F + i * 0.37F), 0.85F);
+        }
+    }
+
+    // Silver
+
+    /** Its rods stand behind the spikes like the ribs of a fan. While it hides something, they circle close around it, and it keeps its head down. */
+    private static void silver(SilverTurret turret, Scene now, float t) {
+        float look = Ease.smooth(turret.look(now.partialTick)), hush = Ease.smooth(turret.hush(now.partialTick)) * (1 - look);
+        Pose.Part head = now.pose.head();
+        for (int i = 0; i < RODS && hush > 0; i++) {
+            float around = i * Mth.HALF_PI + now.age * 0.16F;
+            Pose.Part circling = part().at(Mth.cos(around) * 7.4F, -13 + Mth.sin(now.age * 0.07F + i * Mth.PI) * 3, Mth.sin(around) * 7.4F).lean(around, 0.12F);
+            circling.size = 0.8F;
+            now.pose.rod(i).mix(circling, hush);
+        }
+        head.move(0, hush * (0.8F + Mth.sin(now.age * 0.07F) * 0.4F), 0).turn.mul(new Quaternionf().rotationX(hush * 0.3F));
+        Vec3 aim = turret.aim(now.partialTick).normalize();
+        if (look > 0) head.turn.slerp(now.looking(aim), look);
+        if (t < 0) return;
+        int last = turret.count() - 1;
+        float kick = 0, done = Volley.shot(last), up = Ease.over(t, 0, 11) * (1 - Ease.smooth(t, done + 2, done + 8)), draw = 0;
+        for (int i = 0; i <= last; i++) {
+            kick = Math.max(kick, Ease.hit(t, Volley.shot(i), 9));
+            if (t < Volley.shot(i)) draw = Math.max(draw, Ease.smooth(t, Volley.shot(i) - 7, Volley.shot(i) - 1));
+        }
+        Vector3f ahead = now.way(aim), top = now.way(Vec3.atLowerCornerOf(now.mount.top().getNormal())), side = new Vector3f(ahead).cross(top);
+        side = side.lengthSquared() < 0.01F ? new Vector3f(1, 0, 0) : side.normalize();
+        for (int i = 0; i < RODS; i++) {
+            float angle = (i - 1.5F) * (0.62F + kick * 0.16F), out = 8.2F - draw * 1.2F + kick * 2;
+            Vector3f way = new Vector3f(side).mul(Mth.sin(angle)).add(new Vector3f(top).mul(Mth.cos(angle)));
+            Vector3f at = new Vector3f(way).mul(out).add(new Vector3f(ahead).mul(-3.2F - draw * 1.5F - kick * 1.5F)).add(0, -15.5F, 0);
+            Pose.Part rib = part().at(at.x, at.y, at.z).point(way.x, way.y, way.z);
+            rib.size = 0.72F;
+            now.pose.rod(i).mix(rib, up);
+            now.pose.rod(i).heat = Math.max(draw * 0.35F, kick * 0.7F) * Mth.clamp(up, 0, 1);
+        }
+        head.move(-ahead.x * kick * 2, -ahead.y * kick * 2 + draw * 0.9F * (1 - kick), -ahead.z * kick * 2);
+    }
+
+    /** They open from the middle, and the next one takes aim. */
+    private static void silver(SilverTurret turret, Mount mount, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
+        float hush = Ease.smooth(turret.hush(partialTick)), t = turret.ticks(partialTick);
+        if (hush > 0) {
+            Vec3 up = Vec3.atLowerCornerOf(mount.top().getNormal());
+            for (int i = 0; i < 2; i++) {
+                float since = Mth.frac(age / 46 + i * 0.5F);
+                Light.ring(poseStack, buffers, mount.place(new Vec3(0.5, 0.35 + since * 1.1, 0.5)), up, 0.3F + Mth.sin(since * Mth.PI) * 0.32F, 0.05F, Metal.SILVER.flame, Mth.sin(since * Mth.PI) * 0.55F * hush);
+            }
+        }
+        if (t < 0) return;
+        Vec3 aim = turret.aim(partialTick).normalize();
+        for (int i = 0; i < turret.count(); i++) {
+            Light.glow(poseStack, buffers, turret.spot(i, aim), 1.6F, Metal.SILVER.flame, Ease.hit(t, Volley.shot(i), 7));
+            float since = t - i * Volley.STAGGER, size = Ease.over(since, 0, Volley.GROWTH), aims = Ease.smooth(t, Volley.shot(i) - 9, Volley.shot(i) - 2);
+            if (i < turret.fired() || since <= 0 || size <= 0) continue;
+            Vec3 fan = turret.fan(i, aim), at = turret.spot(i, aim).subtract(fan.scale((1 - Mth.clamp(size, 0, 1)) * 0.35)).subtract(aim.scale(aims * 0.14)).add(0, Mth.sin(age * 0.14F + i) * 0.02, 0);
+            Extras.spike(poseStack, buffers, at, fan.lerp(aim, aims).normalize(), size * 0.8F);
         }
     }
 

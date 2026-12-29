@@ -50,6 +50,11 @@ public class SilverSpike extends Projectile {
         return this;
     }
 
+    /** How many ticks it needs for so many blocks. */
+    static double flight(double distance) {
+        return distance / SPEED;
+    }
+
     /** The direction to where the target will be. */
     static Vec3 lead(Vec3 from, LivingEntity target) {
         Vec3 at = Combat.center(target);

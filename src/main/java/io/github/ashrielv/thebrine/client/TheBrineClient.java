@@ -17,6 +17,7 @@ import io.github.ashrielv.thebrine.client.metal.DropletParticle;
 import io.github.ashrielv.thebrine.client.metal.GlintParticle;
 import io.github.ashrielv.thebrine.client.metal.FieldPanes;
 import io.github.ashrielv.thebrine.client.metal.GuardNotes;
+import io.github.ashrielv.thebrine.client.metal.Cloaking;
 import io.github.ashrielv.thebrine.client.metal.HumSound;
 import io.github.ashrielv.thebrine.client.metal.MetalRenderer;
 import io.github.ashrielv.thebrine.client.metal.MithrilMotions;
@@ -90,6 +91,7 @@ public final class TheBrineClient {
         Jukeboxes.listen(NeoForge.EVENT_BUS);
         HumSound.listen(NeoForge.EVENT_BUS);
         Shock.listen(NeoForge.EVENT_BUS);
+        Cloaking.listen(NeoForge.EVENT_BUS);
         ForceField.viewer = () -> Minecraft.getInstance().player;
         UraniumBlaze.listener = DoomSound::begin;
         CharNews.painter = CharParticle::peel;

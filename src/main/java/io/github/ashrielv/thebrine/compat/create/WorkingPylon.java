@@ -24,6 +24,7 @@ import io.github.ashrielv.thebrine.metal.Plating;
 import io.github.ashrielv.thebrine.metal.PlatinumTurret;
 import io.github.ashrielv.thebrine.metal.Stoker;
 import io.github.ashrielv.thebrine.metal.Thrift;
+import io.github.ashrielv.thebrine.metal.SilverTurret;
 import io.github.ashrielv.thebrine.metal.Turret;
 import io.github.ashrielv.thebrine.pet.BlazePylon;
 import io.github.ashrielv.thebrine.pet.Pylon;
@@ -145,6 +146,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
             case DAWNSTONE -> new EmberCaster(this.pylon);
             case ELECTRUM -> new Dynamo(this.pylon);
             case BRASS -> new DiscPlayer(this.pylon);
+            case SILVER -> new SilverTurret(this.pylon);
             default -> null;
         };
         this.pylon.setJob(job);
@@ -153,7 +155,8 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         this.removeBehaviour(ScrollValueBehaviour.TYPE);
         ScrollValueBehaviour panel = null;
         if (job instanceof NickelArm || job instanceof Cupbearers) panel = new Options<>(SelectionMode.class, CreateLang.translateDirect("logistics.when_multiple_outputs_available"), this);
-        if (job instanceof Turret) {
+        if (job instanceof SilverTurret) panel = new Options<>(SilverMode.class, Component.translatable("the_brine.pylon.targets"), this);
+        else if (job instanceof Turret) {
             panel = new Options<>(TargetMode.class, Component.translatable("the_brine.pylon.targets"), this);
             if (!(job instanceof LeadTurret)) panel.between(0, TargetMode.ALL.ordinal());
         }
@@ -208,7 +211,10 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         boolean free = !this.pylon.lookUp(level), signal = level.hasNeighborSignal(this.worldPosition), active = free && signal, fueled = active && this.burn(), busy = active;
         if (signal && !this.signaled && !free) this.pylon.complain(level);
         this.signaled = signal;
-        if (job instanceof Turret turret) turret.setEveryone(this.setting(TargetMode.class) != TargetMode.HOSTILE);
+        if (job instanceof SilverTurret turret) {
+            turret.setEveryone(this.setting(SilverMode.class) == SilverMode.ALL);
+            turret.setNever(this.setting(SilverMode.class) == SilverMode.NEVER);
+        } else if (job instanceof Turret turret) turret.setEveryone(this.setting(TargetMode.class) != TargetMode.HOSTILE);
         if (job instanceof LeadTurret turret) turret.setAlways(this.setting(TargetMode.class) == TargetMode.ALWAYS);
         if (job instanceof GoldTender tender) tender.setEveryone(this.setting(AidMode.class) == AidMode.EVERYONE);
         if (job instanceof DiscPlayer player) player.setEndless(this.setting(PlayMode.class) == PlayMode.LOOP);

@@ -148,6 +148,7 @@ The brass plaques in the front and in the back show how the pylon is set. On a w
 | Iron | [Halves the fuel](#iron-pylons) that one furnace, blaze burner or other machine needs. | Up to nine of them. |
 | Dawnstone | [Throws ember](#dawnstone-pylons) at receivers of Embers Re-Ignited within 16 blocks. | Within 32 blocks, ten times as much at once, and it makes a lot more of it. |
 | Electrum | [A battery](#electrum-pylons) for 54 million FE. | Makes 360 FE per tick, and charges other blocks from a distance. |
+| Silver | Shoots one [silver spike](#silver-pylons) at a time, at enemies within 48 blocks. | Three to five in a row, and hides the sub-level that it is on. |
 | Brass | [Plays music discs](#brass-pylons), and everybody within 16 blocks gets an effect that depends on the disc. | Within 32 blocks, level II, and it lasts for 90 seconds. |
 | Constantan | [Keeps a cube of force up](#constantan-pylons) around itself, 9 blocks wide. | 17 blocks wide, and joined with others of its kind. |
 | Lead | When somebody comes within 5 blocks, its rods whirl around the pylon and hit as hard as those of the free blaze. On a wall they whirl up and down along it. Whoever dies of it drops the same as if a player had done it. | It raises a rod out of the cage until it glows, and hurls it at somebody up to 72 blocks away. The rod pins them like that of the free blaze. |
@@ -253,6 +254,14 @@ Right-click the pylon with a music disc to put it in, and with an empty hand to 
 All players within 16 blocks get the effect of the disc for 8 seconds, again and again as long as they stay. With fuel, that is 32 blocks, 90 seconds and level II. Instant effects, such as Instant Health, come once every 8 seconds.
 
 Which disc has which effect depends on the order of the game: 13 is the first disc and gives the first good effect, which is Speed, Cat gives Haste, and so on up to Precipice with Hero of the Village. The good effects of other mods belong to the discs of other mods. If there are more discs than effects, the rest starts again with Speed. The pylon says which effect it is when you put a disc in, and [Jade](https://www.curseforge.com/minecraft/mc-mods/jade) shows it as well.
+
+### Silver pylons
+
+![A silver pylon opens a fan of spikes, and a sub-level fades together with everything on it](docs/pylon_silver.png)
+
+The plaque says whom it shoots at: hostile mobs, everybody except your team and all pets, or nobody.
+
+With fuel and a redstone signal it also hides the sub-level of [Sable](https://modrinth.com/mod/sable) that it is on, and everything that is attached to that, such as what turns on a bearing. Everybody aboard is hidden as well. Whoever is aboard still sees all of it, and standing on the uppermost deck counts as aboard. When somebody or something comes aboard or leaves, be it a player, a mob, an item or a spike of the pylon, everybody can see the sub-level for two seconds.
 
 ### Electrum pylons
 
@@ -746,6 +755,7 @@ To change what they drop, override the files in `data/the_brine/loot_table/entit
 - The molten metals, and the shots, rays and fireballs of the dawnstone ones: from Embers Re-Ignited (MIT). The mod uses them if it is installed and does not contain any of it.
 - The soul fire of the bone blazes: from Soul Fire'd by Crystal Nest. The mod uses it if it is installed and does not contain any of it.
 - The blood: from Cruor by raiiiden. The mod only adds its own colors and the glow if it is installed, and does not contain any of it.
+- How the silver pylon hides a sub-level: from the Aero Cloaking Core by Fireboy ([MIT](licenses/aerocloakingcore.txt)).
 - How the lightning of the electrum ones wanders: from [Kismet Lite](https://github.com/AshrielV/kismet-lite), and before that from Kismet by Scouter456 and Crydigo ([MIT](licenses/kismet.txt)).
 - Sounds of the Flicker: made from two CC0 recordings, [Fire Staff Sound Effects](https://opengameart.org/content/fire-staff-sound-effects) by LEGIT Audio and [Torch 3](https://freesound.org/s/848457) by lfyaudio.
 - Bonk of the copper rods: made from a CC0 [recording](https://freesound.org/s/466202) by Harrisando.

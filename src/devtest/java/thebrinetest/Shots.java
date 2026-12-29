@@ -386,7 +386,7 @@ public final class Shots {
             this.series("work_fuel_end", 20, 1, nothing);
         }
         for (String[] turret : new String[][]{{"work_flash", "platinum", "", "tp @s -2.6 63.2 -4.4 -25 8", "5.5", "80"}, {"work_beam", "platinum", "x", "tp @s -2.6 63.2 -4.4 -25 8", "5.5", "160"}, {"work_beam_close", "platinum", "x", "tp @s -1.2 63.2 -2.2 -30 4", "5.5", "160"},
-                {"work_whirl", "lead", "", "tp @s -2 64.4 -3 -33 32", "2.1", "90"}, {"work_rod", "lead", "x", "tp @s -1.8 63.2 -3 -28 4", "9.5", "100"}, {"work_charge", "", "", "tp @s -2 63.2 -3.4 -28 4", "9.5", "70"}, {"work_charges", "", "x", "tp @s 3.2 62.9 -1.1 59 -2", "9.5", "70"}}) {
+                {"work_whirl", "lead", "", "tp @s -2 64.4 -3 -33 32", "2.1", "90"}, {"work_rod", "lead", "x", "tp @s -1.8 63.2 -3 -28 4", "9.5", "100"}, {"work_charge", "", "", "tp @s -2 63.2 -3.4 -28 4", "9.5", "70"}, {"work_charges", "", "x", "tp @s 3.2 62.9 -1.1 59 -2", "9.5", "70"}, {"work_spike", "silver", "", "tp @s -2 63.2 -3.4 -28 4", "9.5", "70"}, {"work_spikes", "silver", "x", "tp @s 3.2 62.9 -1.1 59 -2", "9.5", "90"}}) {
             if (!has.test(turret[0])) continue;
             clean.run();
             this.add(null, 40, "setblock 0 63 0 " + pylon.apply(turret[1], turret[2].isEmpty() ? 0 : 1000), turret[3]);
@@ -617,6 +617,16 @@ public final class Shots {
             this.add(null, 30, "tp @s 5 67.5 -9 0 20", "fill -2 63 -2 12 63 2 oak_planks", "fill 10 64 -2 12 67 2 oak_planks", "setblock 0 63 0 redstone_block", "setblock 0 64 0 " + pylon.apply("platinum", 1000), foe.formatted("7.5", "0.5", "90").replace(" 63 ", " 64 "));
             this.add(null, 10, level -> Ship.assemble(level, new net.minecraft.core.BlockPos(-2, 63, -2), new net.minecraft.core.BlockPos(12, 67, 2)));
             this.series("ship_beam", 110, 1, nothing);
+        }
+        if (has.test("ship_cloak")) {
+            clean.run();
+            this.add(null, 30, "tp @s 1 68.5 -10 0 24", "kill @e[type=sheep]", "fill 5 63 4 6 65 8 bricks", "fill -3 63 -2 5 63 3 oak_planks", "fill 3 64 1 5 66 3 oak_planks", "setblock 0 63 0 redstone_block", "setblock 0 64 0 " + pylon.apply("silver", 0),
+                    "setblock -2 64 -1 chest", "setblock 2 64 -2 create:large_cogwheel[axis=z]", "setblock 4 64 0 create:cogwheel[axis=y]", "setblock -2 64 2 glass", "summon sheep -1.5 64 1.5 {NoAI:1b,Silent:1b}");
+            this.add(null, 20, level -> Ship.assemble(level, new net.minecraft.core.BlockPos(-3, 63, -2), new net.minecraft.core.BlockPos(5, 66, 3)));
+            this.series("ship_cloak", 40, 1, level -> Ship.fuel(level, "embers:molten_silver"));
+            this.add("ship_cloak_later", 4, Ship::report);
+            this.add("ship_cloak_aboard", 30, "tp @s -2 64.2 -1 -60 10");
+            this.series("ship_cloak_away", 40, 1, nothing, "tp @s 1 68.5 -10 0 24");
         }
         // Zinc: a few walls to run over, and something that breaks them.
         String[] walls = {"fill -6 63 3 6 66 3 oak_planks", "fill -3 63 5 3 68 5 bricks", "fill 5 63 -1 6 65 2 stone_bricks", "fill -7 63 0 -6 64 1 spruce_log", "setblock 3 63 1 oak_stairs", "setblock -3 63 1 lantern"};
@@ -1014,10 +1024,30 @@ public final class Shots {
 
     /** Only ever loaded together with Sable. */
     private static final class Ship {
+        private static dev.ryanhcode.sable.sublevel.ServerSubLevel ship;
+
+        static void report(ServerLevel level) {
+            var box = ship.getPlot().getBoundingBox();
+            for (var pos : net.minecraft.core.BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+                var pylon = io.github.ashrielv.thebrine.pet.Pylon.at(level, pos);
+                if (pylon != null) DevTest.LOG.info("SHIP {} cloaked {} fueled {} strength {} idle {}", ship.getUniqueId(), ((io.github.ashrielv.thebrine.metal.SilverTurret) pylon.job()).isCloaked(), pylon.isFueled(), io.github.ashrielv.thebrine.client.metal.Cloaking.of(ship.getUniqueId()), io.github.ashrielv.thebrine.compat.Cloaks.isIdle());
+            }
+        }
+
+        /** Fills all the pylons on the last one. */
+        static void fuel(ServerLevel level, String fluid) {
+            var box = ship.getPlot().getBoundingBox();
+            for (var pos : net.minecraft.core.BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+                if (io.github.ashrielv.thebrine.pet.Pylon.at(level, pos) == null) continue;
+                int in = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, pos, net.minecraft.core.Direction.DOWN).fill(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.core.registries.BuiltInRegistries.FLUID.get(net.minecraft.resources.ResourceLocation.parse(fluid)), 1000), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+                DevTest.LOG.info("SHIP takes {} of {}, signal {}, above {}, open {}", in, fluid, level.hasNeighborSignal(pos), level.getBlockState(pos.above()), level.getBlockState(pos));
+            }
+        }
+
         static void assemble(ServerLevel level, net.minecraft.core.BlockPos first, net.minecraft.core.BlockPos last) {
             List<net.minecraft.core.BlockPos> blocks = new ArrayList<>();
             net.minecraft.core.BlockPos.betweenClosed(first, last).forEach(pos -> blocks.add(pos.immutable()));
-            dev.ryanhcode.sable.api.SubLevelAssemblyHelper.assembleBlocks(level, first, blocks, new dev.ryanhcode.sable.companion.math.BoundingBox3i(first, last));
+            ship = dev.ryanhcode.sable.api.SubLevelAssemblyHelper.assembleBlocks(level, first, blocks, new dev.ryanhcode.sable.companion.math.BoundingBox3i(first, last));
         }
     }
 
