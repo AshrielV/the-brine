@@ -401,6 +401,27 @@ public final class Shots {
             this.add(null, 40, blocks.toArray(String[]::new));
             this.series(shot[0], 90, 1, level -> Work.shoot(level, 0, places));
         }
+        for (String scene : List.of("work_dawnstone", "work_dawnstones")) {
+            if (!has.test(scene)) continue;
+            clean.run();
+            boolean strong = scene.endsWith("s");
+            int[][] places = {{5, 63, 2}, {-5, 63, 3}, {1, 63, 7}, {-2, 64, 6}};
+            List<String> blocks = new ArrayList<>(List.of("tp @s -1.6 64.4 -4.8 -18 8", "setblock -2 63 6 smooth_stone", "setblock 0 62 0 stone", "setblock 0 63 0 " + pylon.apply("dawnstone", strong ? 1000 : 0)));
+            for (int[] at : places) blocks.add("setblock %d %d %d embers:ember_receiver[facing=up]".formatted(at[0], at[1], at[2]));
+            this.add(null, 30, blocks.toArray(String[]::new));
+            this.add(null, 10, level -> Work.shoot(level, 0, places));
+            this.series(scene, 50, 1, level -> Work.load(level, 24000), "setblock 0 62 0 redstone_block");
+        }
+        if (has.test("work_electrum")) {
+            clean.run();
+            int[][] places = {{4, 63, 2}, {-4, 63, 3}, {1, 63, 6}, {-2, 64, 7}, {5, 63, 6}, {-6, 63, 0}};
+            List<String> blocks = new ArrayList<>(List.of("tp @s -1.4 64.8 -5.4 -14 10", "setblock -2 63 7 smooth_stone", "setblock 0 62 0 stone", "setblock 0 63 0 " + pylon.apply("electrum", 1000)));
+            for (int[] at : places) blocks.add("setblock %d %d %d createaddition:modular_accumulator".formatted(at[0], at[1], at[2]));
+            this.add(null, 30, blocks.toArray(String[]::new));
+            this.add(null, 10, level -> Work.shoot(level, 0, places));
+            this.series("work_electrum", 60, 1, level -> Work.load(level, 20000000), "setblock 0 62 0 redstone_block");
+            this.series("work_electrum_off", 30, 1, nothing, "setblock 0 62 0 stone");
+        }
         if (has.test("work_nickel")) {
             clean.run();
             List<String> blocks = new ArrayList<>(List.of("tp @s 0.5 65.4 -6.2 0 24", "setblock 0 63 0 " + pylon.apply("nickel", 1000), "fill 3 63 1 3 65 1 smooth_stone", "summon item 0 50 0 {Item:{id:\"stone\",count:1}}"));
@@ -936,6 +957,13 @@ public final class Shots {
             if (fluids[0].isEmpty()) level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, new net.minecraft.core.BlockPos(out[0][0], 63, out[0][1]), net.minecraft.core.Direction.NORTH)
                     .fill(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.LAVA, 500), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
             io.github.ashrielv.thebrine.compat.create.ArmPlacement.assign(level, pylon, pipes);
+        }
+
+        /** Fills what the pylon keeps for others. */
+        static void load(ServerLevel level, int amount) {
+            var job = io.github.ashrielv.thebrine.pet.Pylon.at(level, new net.minecraft.core.BlockPos(0, 63, 0)).job();
+            if (job instanceof io.github.ashrielv.thebrine.metal.EmberCaster caster) caster.add(amount, true);
+            if (job instanceof io.github.ashrielv.thebrine.metal.Dynamo dynamo) dynamo.receiveEnergy(amount, false);
         }
 
         /** Which blaze burners the uranium blaze shoots at. */

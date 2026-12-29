@@ -4,8 +4,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.AABB;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.function.UnaryOperator;
 
@@ -42,6 +44,12 @@ public interface PylonJob {
 
     /** Every tick on clients. */
     void watch(boolean fueled);
+
+    /** On clients: what there is to say about it for somebody who looks at it, or null. */
+    @Nullable
+    default Component caption() {
+        return null;
+    }
 
     /** All that can be seen of it, seen from the corner of the block. */
     AABB extent();

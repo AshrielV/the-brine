@@ -14,6 +14,8 @@ import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.metal.Bastion;
 import io.github.ashrielv.thebrine.metal.ChargeTurret;
 import io.github.ashrielv.thebrine.metal.Cupbearers;
+import io.github.ashrielv.thebrine.metal.Dynamo;
+import io.github.ashrielv.thebrine.metal.EmberCaster;
 import io.github.ashrielv.thebrine.metal.GoldTender;
 import io.github.ashrielv.thebrine.metal.LeadTurret;
 import io.github.ashrielv.thebrine.metal.Metal;
@@ -139,6 +141,8 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
             case ZINC -> new Plating(this.pylon);
             case INVAR -> new InvarMason(this);
             case IRON -> new Stoker(this.pylon);
+            case DAWNSTONE -> new EmberCaster(this.pylon);
+            case ELECTRUM -> new Dynamo(this.pylon);
             default -> null;
         };
         this.pylon.setJob(job);

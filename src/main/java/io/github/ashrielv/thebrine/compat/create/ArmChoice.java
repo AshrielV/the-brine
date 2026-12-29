@@ -9,6 +9,7 @@ import com.simibubi.create.foundation.utility.CreateLang;
 import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.compat.create.ArmPlacement.Kind;
 import io.github.ashrielv.thebrine.metal.Cupbearers;
+import io.github.ashrielv.thebrine.metal.LinkedBlaze;
 import io.github.ashrielv.thebrine.metal.Stoker;
 import io.github.ashrielv.thebrine.pet.Pylon;
 import net.createmod.catnip.outliner.Outliner;
@@ -37,7 +38,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Which inputs and outputs a player has chosen for the nickel blaze in their hand. Clicks, outlines and messages are those of a mechanical arm. If it is a copper one, {@link PipeChoice} knows about them, {@link ChestChoice} if it is one of tin, {@link BurnerChoice} if it is one of uranium, and {@link HearthChoice} if it is one of iron. */
+/** Which inputs and outputs a player has chosen for the nickel blaze in their hand. Clicks, outlines and messages are those of a mechanical arm. If it is a copper one, {@link PipeChoice} knows about them, {@link ChestChoice} if it is one of tin, {@link BurnerChoice} if it is one of uranium, {@link HearthChoice} if it is one of iron, and {@link LinkChoice} for those of dawnstone and electrum. */
 public final class ArmChoice {
     private static final List<ArmInteractionPoint> CHOSEN = new ArrayList<>();
     private static ItemStack held = ItemStack.EMPTY;
@@ -75,6 +76,7 @@ public final class ArmChoice {
                 case CHEST -> ChestChoice.click(player, event.getLevel(), pos);
                 case BURNERS -> BurnerChoice.click(player, event.getLevel(), pos);
                 case HEARTHS -> HearthChoice.click(player, event.getLevel(), pos);
+                case RECEIVERS, BATTERIES -> LinkChoice.click(kind, player, event.getLevel(), pos);
                 case ITEMS -> false;
             }) return;
             event.setCanceled(true);
@@ -103,6 +105,7 @@ public final class ArmChoice {
             case CHEST -> ChestChoice.drop(event.getPos());
             case BURNERS -> BurnerChoice.drop(event.getPos());
             case HEARTHS -> HearthChoice.drop(event.getLevel(), event.getPos());
+            case RECEIVERS, BATTERIES -> LinkChoice.drop(event.getPos());
         }) event.setCanceled(true);
     }
 
@@ -120,6 +123,7 @@ public final class ArmChoice {
             case CHEST -> ChestChoice.settle(pos);
             case BURNERS -> BurnerChoice.settle(pos);
             case HEARTHS -> HearthChoice.settle(pos);
+            case RECEIVERS, BATTERIES -> LinkChoice.settle(kind, pos);
         };
         notes = lines;
         noteTicks = lines.isEmpty() ? 0 : NOTES;
@@ -134,6 +138,7 @@ public final class ArmChoice {
         ChestChoice.clear();
         BurnerChoice.clear();
         HearthChoice.clear();
+        LinkChoice.clear();
         held = ItemStack.EMPTY;
     }
 
@@ -174,6 +179,7 @@ public final class ArmChoice {
             if (kind == Kind.CHEST) ChestChoice.show(minecraft.level);
             if (kind == Kind.BURNERS) BurnerChoice.show(minecraft.level);
             if (kind == Kind.HEARTHS) HearthChoice.show(minecraft.level);
+            if (kind == Kind.RECEIVERS || kind == Kind.BATTERIES) LinkChoice.show(kind, minecraft.level);
             CHOSEN.removeIf(point -> point.getLevel() != minecraft.level || !point.isValid());
             CHOSEN.forEach(ArmChoice::outline);
         }
@@ -187,6 +193,7 @@ public final class ArmChoice {
         if (pylon != null && pylon.job() instanceof TinGatherer gatherer) ChestChoice.show(minecraft.level, gatherer.target());
         if (pylon != null && pylon.job() instanceof BurnerReactor reactor) BurnerChoice.show(minecraft.level, pos, reactor.burners());
         if (pylon != null && pylon.job() instanceof Stoker stoker) HearthChoice.show(minecraft.level, pos, stoker.hearths());
+        if (pylon != null && pylon.job() instanceof LinkedBlaze linked) LinkChoice.show(minecraft.level, pos, linked);
         if (pylon == null || !(pylon.job() instanceof NickelArm arm)) {
             inspected = null;
             return;

@@ -10,6 +10,8 @@ import io.github.ashrielv.thebrine.metal.ConstantanBlaze;
 import io.github.ashrielv.thebrine.metal.Couriers;
 import io.github.ashrielv.thebrine.metal.Cupbearers;
 import io.github.ashrielv.thebrine.metal.GoldFlicker;
+import io.github.ashrielv.thebrine.metal.Dynamo;
+import io.github.ashrielv.thebrine.metal.EmberCaster;
 import io.github.ashrielv.thebrine.metal.GoldTender;
 import io.github.ashrielv.thebrine.metal.LeadBlaze;
 import io.github.ashrielv.thebrine.metal.LeadTurret;
@@ -137,6 +139,8 @@ final class PylonActs {
         else if (caged instanceof Bastion bastion) constantan(bastion, now, t);
         else if (caged instanceof Reactor reactor) uranium(reactor, now, t);
         else if (caged instanceof Stoker) iron(now, t);
+        else if (caged instanceof EmberCaster caster) dawnstone(caster, now, t);
+        else if (caged instanceof Dynamo dynamo) electrum(dynamo, now);
         else if (caged instanceof Plating plating) zinc(plating, now, t);
         else if (caged instanceof Mason mason) MasonActs.pose(mason, now, t);
     }
@@ -150,6 +154,8 @@ final class PylonActs {
         else if (job instanceof Bastion bastion) constantan(bastion, mount, age, partialTick, poseStack, buffers);
         else if (job instanceof Reactor reactor) uranium(reactor, mount, age, partialTick, poseStack, buffers);
         else if (job instanceof Stoker stoker) iron(stoker, mount, age, partialTick, poseStack, buffers);
+        else if (job instanceof EmberCaster caster) dawnstone(caster, mount, age, partialTick, poseStack, buffers);
+        else if (job instanceof Dynamo dynamo) electrum(dynamo, mount, age, partialTick, poseStack, buffers, pos);
         else if (job instanceof Plating plating) zinc(plating, age, partialTick, poseStack, buffers);
         else if (job instanceof Mason mason) MasonActs.light(mason, age, partialTick, poseStack, buffers, light);
         else if (job instanceof Couriers couriers) nickel(couriers, mount, age, partialTick, poseStack, buffers, pos, light);
@@ -460,6 +466,109 @@ final class PylonActs {
 
     private static Vec3 arc(Vec3 from, Vec3 to, float along) {
         return from.lerp(to, along).add(0, Mth.sin(along * Mth.PI) * (0.3 + from.distanceTo(to) * 0.13), 0);
+    }
+
+    // Dawnstone
+
+    /** Its rods are a crown above it, whose points draw the ember together. Each of them is thrown back towards somebody who gets some. */
+    private static void dawnstone(EmberCaster caster, Scene now, float t) {
+        float up = Ease.smooth(caster.raised(now.partialTick));
+        if (up <= 0) return;
+        float charge = t < 0 ? 0 : Ease.part(t, 1, EmberCaster.FIRE), kick = t < EmberCaster.FIRE ? 0 : 1 - Ease.smooth(t, EmberCaster.FIRE, EmberCaster.CYCLE);
+        if (t < EmberCaster.FIRE) charge *= charge;
+        else charge = 0;
+        for (int i = 0; i < RODS; i++) {
+            float around = i * Mth.HALF_PI + now.age * 0.045F, x = Mth.cos(around), z = Mth.sin(around), out = 8.6F - charge * 2.4F + kick * 4;
+            Pose.Part held = part().at(x * out, -20.4F - charge * 1.1F + kick * 1.6F, z * out).lean(around, -0.62F - charge * 0.25F + kick * 1.15F);
+            held.size = 0.78F;
+            Pose.Part rod = now.pose.rod(i).mix(held, up);
+            rod.heat = Math.max(charge * 0.9F, kick * 0.8F) * up;
+        }
+        Pose.Part head = now.pose.head();
+        head.move(0, (charge * 1.1F + Ease.hit(t, EmberCaster.FIRE, 7) * 1.6F) * up, 0);
+        head.heat = charge * 0.4F;
+    }
+
+    private static void dawnstone(EmberCaster caster, Mount mount, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
+        float t = caster.ticks(partialTick);
+        if (t < 0) return;
+        int flame = Metal.DAWNSTONE.flame, core = Metal.DAWNSTONE.core;
+        float large = caster.isStrong() ? 1.6F : 1;
+        Vec3 heart = mount.place(EmberCaster.CROWN);
+        if (t < EmberCaster.FIRE) {
+            float charge = Ease.part(t, 1, EmberCaster.FIRE);
+            Light.glow(poseStack, buffers, heart, (0.4F + charge * 1.1F) * large, flame, 0.85F * charge);
+            Light.flame(poseStack, buffers, heart, (0.12F + 0.3F * charge) * large, core, Light.flameFrame(age * 0.11F), charge);
+            Light.star(poseStack, buffers, heart, (int) (1 + charge * 4 * large), flame, core, charge);
+            return;
+        }
+        float flash = Ease.hit(t, EmberCaster.FIRE, 7);
+        Light.glow(poseStack, buffers, heart, 2.6F * large, flame, flash);
+        Light.star(poseStack, buffers, heart, (int) (3 + flash * 6 * large), flame, 0xFFFFFF, flash);
+        Light.pixelRing(poseStack, buffers, heart, mount.way(new Vec3(0, 1, 0)), 0.25F + (t - EmberCaster.FIRE) * 0.13F * large, 0.7F, flame, core, flash);
+    }
+
+    // Electrum
+
+    /** Where a rod is on its way to the block that it feeds, and which way it points: up in the air at first, and then into the block. Seen from the corner of the pylon. */
+    private static Vec3 landing(Dynamo.Tie tie, float out) {
+        return Vec3.atCenterOf(tie.place()).add(Vec3.atLowerCornerOf(tie.face().getNormal()).scale(0.68 + (1 - out) * 0.5));
+    }
+
+    private static Vec3 flight(Dynamo.Tie tie, Vec3 home, float out) {
+        Vec3 goal = landing(tie, out);
+        return home.lerp(goal, out).add(Vec3.atLowerCornerOf(tie.face().getNormal()).scale(Mth.sin(out * Mth.PI) * (0.4 + home.distanceTo(goal) * 0.12)));
+    }
+
+    /** Where they shoot out. */
+    private static Vec3 crown(Mount mount) {
+        return mount.place(new Vec3(0.5, 1.2, 0.5));
+    }
+
+    private static Vec3 pointing(Dynamo.Tie tie, Vec3 home, float out) {
+        Vec3 into = Vec3.atLowerCornerOf(tie.face().getNormal()).scale(-1), ahead = flight(tie, home, Math.min(out + 0.05F, 1)).subtract(flight(tie, home, Math.max(out - 0.05F, 0)));
+        return ahead.lengthSqr() < 0.0001 ? into : ahead.normalize().lerp(into, Ease.smooth(out, 0.5F, 0.95F)).normalize();
+    }
+
+    /** The first four are its own rods. If there are more to feed, it makes more of them out of light, see below. */
+    private static void electrum(Dynamo dynamo, Scene now) {
+        float most = 0;
+        for (int i = 0; i < Math.min(RODS, dynamo.ties().size()); i++) {
+            Dynamo.Tie tie = dynamo.ties().get(i);
+            float out = tie.out(now.partialTick);
+            most = Math.max(most, out);
+            Vec3 home = now.real(now.pose.rod(i).at), at = flight(tie, home, out), into = pointing(tie, home, out);
+            Vector3f there = now.place(at), way = now.way(into);
+            Pose.Part gone = part().at(there.x, there.y, there.z).point(way.x, way.y, way.z);
+            gone.size = 0.8F;
+            Pose.Part rod = now.pose.rod(i).mix(gone, Ease.smooth(out, 0, 0.25F));
+            rod.at.set(there);
+            rod.heat = Math.max(Ease.hit(out, 0.98F, 1) * 0.4F, 0.35F + 0.15F * Mth.sin(now.age * 0.7F + i)) * Math.min(out * 3, 1);
+        }
+        // It shivers a little from all that goes through it.
+        now.pose.head().move(Mth.sin(now.age * 5.1F) * most * 0.22F, -Ease.smooth(most) * 1.2F, Mth.cos(now.age * 4.3F) * most * 0.22F).heat = most * 0.25F;
+    }
+
+    private static void electrum(Dynamo dynamo, Mount mount, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers, BlockPos pos) {
+        Vec3 crown = crown(mount);
+        float most = 0;
+        for (int i = 0; i < dynamo.ties().size(); i++) {
+            Dynamo.Tie tie = dynamo.ties().get(i);
+            float out = tie.out(partialTick);
+            if (out <= 0) continue;
+            most = Math.max(most, out);
+            Vec3 at = flight(tie, crown, out), into = pointing(tie, crown, out), end = at.subtract(into.scale(0.24));
+            float pulse = Mth.sin(age * 0.45F + i * 2);
+            if (i >= RODS) {
+                Light.bar(poseStack, buffers, at.subtract(into.scale(0.22)), at.add(into.scale(0.22)), 0.11F, Metal.ELECTRUM.flame, 0.6F, true);
+                Light.bar(poseStack, buffers, at.subtract(into.scale(0.2)), at.add(into.scale(0.2)), 0.06F, Metal.ELECTRUM.core, 1, false);
+            }
+            Lightning.draw(poseStack, buffers, crown, end, Lightning.flicker(pos.hashCode() * 31 + i, age), Lightning.WIDTH * (0.75F + 0.2F * pulse), 0.75F * Math.min(out * 4, 1));
+            Light.glow(poseStack, buffers, end, 0.55F + 0.12F * pulse, Metal.ELECTRUM.flame, 0.6F * out);
+            float landed = Ease.part(out, 0.86F, 1);
+            if (landed > 0 && landed < 1) Light.star(poseStack, buffers, at.add(into.scale(0.18)), 2 + (int) ((1 - landed) * 5), Metal.ELECTRUM.flame, 0xFFFFFF, 1 - landed);
+        }
+        Light.glow(poseStack, buffers, crown, 0.9F + 0.1F * Mth.sin(age * 0.6F), Metal.ELECTRUM.flame, most * 0.6F);
     }
 
     // Uranium

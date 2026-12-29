@@ -4,6 +4,7 @@ import io.github.ashrielv.thebrine.compat.create.ArmPlacement;
 import io.github.ashrielv.thebrine.compat.create.Footprint;
 import io.github.ashrielv.thebrine.compat.create.InvarMason;
 import io.github.ashrielv.thebrine.compat.create.WorkingPylon;
+import io.github.ashrielv.thebrine.metal.Dynamo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.player.Player;
@@ -31,6 +32,8 @@ public final class CreateMod {
     public static void listen(IEventBus modBus, IEventBus bus) {
         if (!LOADED) return;
         modBus.addListener(WorkingPylon::registerTank);
+        modBus.addListener(Dynamo::register);
+        modBus.addListener(EmberLinks::register);
         modBus.addListener((RegisterPayloadHandlersEvent event) -> ArmPlacement.register(event.registrar("1").optional()));
         ArmPlacement.listen(bus);
         bus.addListener(EventPriority.HIGHEST, (EntityJoinLevelEvent event) -> InvarMason.catchDrops(event));

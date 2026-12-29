@@ -129,7 +129,7 @@ dependencies {
 }
 
 // A test must not trip over what the last run left behind.
-['Behavior', 'Land', 'Ocean', 'Rarity', 'Flicker', 'Lavarity', 'Metal', 'Metalmore', 'Fluids', 'Pets', 'Copper', 'Tin', 'Zinc', 'Aluminum', 'Electrum', 'Nickel', 'Bronze', 'Brass', 'Constantan', 'Invar', 'Runes', 'Mithril', 'Uranium', 'Kindle', 'Pylons', 'Trials', 'Alloys', 'Alloymore', 'Alexscaves', 'Survival', 'Embers', 'Beyond', 'Create', 'Bastion', 'Plating'].each { group ->
+['Behavior', 'Land', 'Ocean', 'Rarity', 'Flicker', 'Lavarity', 'Metal', 'Metalmore', 'Fluids', 'Pets', 'Copper', 'Tin', 'Zinc', 'Aluminum', 'Electrum', 'Nickel', 'Bronze', 'Brass', 'Constantan', 'Invar', 'Runes', 'Mithril', 'Uranium', 'Kindle', 'Pylons', 'Trials', 'Alloys', 'Alloymore', 'Alexscaves', 'Survival', 'Embers', 'Beyond', 'Create', 'Bastion', 'Plating', 'Hearth'].each { group ->
     tasks.matching { it.name == "run${group}Tests".toString() }.configureEach {
         def world = file("run/${group.toLowerCase()}-tests/world")
         doFirst { world.deleteDir() }

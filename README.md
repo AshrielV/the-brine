@@ -141,11 +141,13 @@ The brass plaques in the front and in the back show how the pylon is set. On a w
 | Copper | [Carries fluids](#copper-pylons) from one container to any number of others, a bucket at a time, up to 16 blocks away. | Up to three inputs at the same time, and 32 blocks. |
 | Tin | [Picks up items](#tin-pylons) within 5 blocks and brings them to one place. | Within 15 blocks. It tosses its rods most of the way, and they sprint. |
 | Gold | Sends sparks to whoever needs them within 15 blocks, like a Gold Flicker. | Ties itself to up to three friends within 15 blocks. Each of them has regeneration, fire resistance and resistance for as long as the tether holds. |
-| Ordinary | A fire charge grows above its cage, and it shoots it at somebody within 15 blocks. It hurts and burns like that of a free blaze. | Three of them side by side, a little more often, and up to 48 blocks away. |
+| Ordinary | A fire charge grows above its cage, and it shoots it at somebody up to 48 blocks away. It hurts and burns like that of a free blaze. | Three of them side by side, a little more often. |
 | Platinum | Its head comes up as soon as there is somebody to shoot at within 15 blocks. It flashes at them like a Platinum Flicker until they are all dead. | All four rods circle around its head, and it burns them with the beam of the free blaze. |
 | Zinc | [Covers all blocks](#zinc-pylons) within 10 blocks with something that takes the first blow. It needs 10 seconds to put that back. | Within 15 blocks and in 5 seconds. It also fills holes. |
 | Invar | [Builds schematics](#invar-pylons) like a schematicannon, only faster and without gunpowder. It also pours the fluids. | Keeps the place around it as it was, and puts back whatever breaks there. |
 | Iron | [Halves the fuel](#iron-pylons) that one furnace, blaze burner or other machine needs. | Up to nine of them. |
+| Dawnstone | [Throws ember](#dawnstone-pylons) at receivers of Embers Re-Ignited within 16 blocks. | Within 32 blocks, ten times as much at once, and it makes a lot more of it. |
+| Electrum | [A battery](#electrum-pylons) for 54 million FE. | Makes 360 FE per tick, and charges other blocks from a distance. |
 | Constantan | [Keeps a cube of force up](#constantan-pylons) around itself, 9 blocks wide. | 17 blocks wide, and joined with others of its kind. |
 | Lead | When somebody comes within 5 blocks, its rods whirl around the pylon and hit as hard as those of the free blaze. On a wall they whirl up and down along it. Whoever dies of it drops the same as if a player had done it. | It raises a rod out of the cage until it glows, and hurls it at somebody up to 72 blocks away. The rod pins them like that of the free blaze. |
 
@@ -232,6 +234,20 @@ Before you place the pylon, right-click the machines with it, as with a mechanic
 - Packs can add more with the block tag `#the_brine:heat_producers`. Which fluids count as fuel is up to the fluid tag `#the_brine:heating_fuels`, which is only lava.
 - Several pylons on one machine do not add up.
 - A machine that makes lava itself saves none, or it could make more out of nothing.
+
+### Dawnstone pylons
+
+![A dawnstone pylon throws four packets of ember at receivers, and an electrum pylon is tied to six accumulators by lightning](docs/pylon_links.png)
+
+Needs [Embers Re-Ignited](https://www.curseforge.com/minecraft/mc-mods/embers-re-ignited). The pylon holds 24000 ember, as much as a Copper Cell, and takes it in on every side, for example from an Ember Receiver on its base. It also makes some on its own, with or without a redstone signal: 4 ember per second, or 80 with fuel.
+
+Before you place the pylon, right-click ember receivers, funnels, relays or anything else that ember can be sent to, up to 32 of them. A left click removes one again, and a wrench shows them later. With a redstone signal, the blaze throws a packet at each of them every second, and all packets are the same size: up to 40 ember like those of an Ember Emitter, or up to 400 with fuel, like those of an Ember Ejector. Receivers without room for more are left out. This works from and to sub-levels of Sable.
+
+### Electrum pylons
+
+It holds 54 million FE. Cables and machines can put energy in and take it out on every side, with or without a redstone signal. If you break the pylon, the energy is gone.
+
+Before you place it, right-click up to 16 blocks that take energy, within 15 blocks. With fuel and a redstone signal, the blaze makes 360 FE per tick and shoots its rods into those blocks. Lightning feeds them with up to 10,000 FE per tick in total, the same for each. If one is full, the others get its share. The lightning hurts nobody.
 
 ### Zinc pylons
 

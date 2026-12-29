@@ -14,9 +14,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** An ordinary blaze. It lets a fire charge grow above its cage and shoots it at somebody. If it is fueled, there are three of them side by side, and it reaches much further. */
+/** An ordinary blaze. It lets a fire charge grow above its cage and shoots it at somebody. If it is fueled, there are three of them side by side. */
 public final class ChargeTurret extends Turret {
-    private static final double RANGE = 15, FAR_RANGE = 48;
+    private static final double RANGE = 48;
     /** Ticks from one charge appearing to the next one, and how long each of them grows. */
     public static final int STAGGER = 4, GROWTH = 11;
     /** When the first one flies, and how long after that the next one. Nobody can be hurt again any sooner than that. */
@@ -50,7 +50,7 @@ public final class ChargeTurret extends Turret {
         Vec3 from = this.outside(level, this.place(MIDDLE));
         Blaze self = this.self(level, Blaze.class, from);
         if (self == null) return false;
-        this.look(level, from, fueled || this.ticks >= 0 && this.strong ? FAR_RANGE : RANGE);
+        this.look(level, from, RANGE);
         LivingEntity target = this.target();
         this.follow(target);
         if (this.alert != (target != null)) {

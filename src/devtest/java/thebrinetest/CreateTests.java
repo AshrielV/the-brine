@@ -470,13 +470,14 @@ public final class CreateTests {
                     helper.assertTrue(isOpen(sea, pos) && far.getHealth() == 900 && cow.getHealth() == cow.getMaxHealth(), "hits a cow, or somebody too far away");
                     near.discard();
                 }
-                if (tick == 480) {
-                    helper.assertTrue(!isOpen(sea, pos), "does not come to rest");
+                if (tick == 540) {
+                    helper.assertTrue(isOpen(sea, pos) && far.getHealth() < 900, "does not reach far without fuel");
+                    far.setHealth(900);
                     shots.clear();
                     hits.clear();
                     fill(sea, pos, Fluids.LAVA, 1000);
                 }
-                if (tick == 880) {
+                if (tick == 940) {
                     DevTest.LOG.info("CREATE ordinary with fuel: shots at {}, hits {}, far {}", shots, hits, far.getHealth());
                     helper.assertTrue(shots.size() >= 21 && shots.size() <= 25, shots.size() + " shots in 400 ticks with fuel");
                     helper.assertTrue(hits.size() >= shots.size() - 5 && hits.stream().allMatch(hit -> hit == 5) && far.getHealth() < 900, "hits " + hits);
@@ -484,7 +485,7 @@ public final class CreateTests {
                     set(sea, pos, TargetMode.ALL);
                     cube.discard();
                 }
-                if (tick > 880 && first[0] == 0 && cow.getHealth() < cow.getMaxHealth()) {
+                if (tick > 940 && first[0] == 0 && cow.getHealth() < cow.getMaxHealth()) {
                     first[0] = tick;
                     signal(sea, pos, false);
                     shots.clear();

@@ -88,7 +88,7 @@ public final class HearthTests {
     }
 
     /** The game goes through all classes with tests in them, also without Create, so nothing above may mention it. */
-    private static final class Inside {
+    static final class Inside {
         static Sea sea(GameTestHelper helper, int index) {
             Sea sea = CreateTests.Inside.sea(helper, index, 16);
             // Tanks and burners remember a lot, and those of the last time are still there.
