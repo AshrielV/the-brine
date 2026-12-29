@@ -3,7 +3,9 @@ package io.github.ashrielv.thebrine.client.metal;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.github.ashrielv.thebrine.compat.SubLevels;
+import io.github.ashrielv.thebrine.metal.Bastion;
 import io.github.ashrielv.thebrine.metal.CagedBlaze;
+import io.github.ashrielv.thebrine.metal.ConstantanBlaze;
 import io.github.ashrielv.thebrine.metal.Couriers;
 import io.github.ashrielv.thebrine.metal.Cupbearers;
 import io.github.ashrielv.thebrine.metal.GoldFlicker;
@@ -122,6 +124,7 @@ final class PylonActs {
         if (caged instanceof PlatinumTurret turret) platinum(turret, now, t);
         else if (caged instanceof LeadTurret turret) lead(turret, now, t);
         else if (caged instanceof GoldTender tender) gold(tender, now, t);
+        else if (caged instanceof Bastion bastion) constantan(bastion, now, t);
     }
 
     /** What glows. The origin is the corner of the block, and nothing is turned. */
@@ -129,6 +132,7 @@ final class PylonActs {
         if (job instanceof PlatinumTurret turret) platinum(turret, mount, age, partialTick, poseStack, buffers);
         else if (job instanceof LeadTurret turret) lead(turret, mount, age, partialTick, poseStack, buffers);
         else if (job instanceof GoldTender tender) gold(tender, age, partialTick, poseStack, buffers);
+        else if (job instanceof Bastion bastion) constantan(bastion, mount, age, partialTick, poseStack, buffers);
         else if (job instanceof Couriers couriers) nickel(couriers, mount, age, partialTick, poseStack, buffers, pos, light);
         else if (job instanceof Cupbearers bearers) copper(bearers, age, partialTick, poseStack, buffers, pos);
         else if (job instanceof Scavengers crew) tin(crew, mount, age, partialTick, poseStack, buffers, pos, light);
@@ -285,6 +289,42 @@ final class PylonActs {
         Vec3 rod = mount.place(LeadTurret.ROD);
         if (t < LeadBlaze.HURL) Light.glow(poseStack, buffers, rod, hot * (1.5F + 0.15F * Mth.sin(age * 1.7F)), Metal.IRON.flame, hot * 0.8F);
         Light.glow(poseStack, buffers, rod, flash * 3, Metal.IRON.core, flash);
+    }
+
+    // Constantan
+
+    /** Its rods are the posts of a square that turns by a corner now and then. They pull together before a wall springs up, and get thrown apart by it. */
+    private static void constantan(Bastion bastion, Scene now, float t) {
+        float held = Ease.smooth(bastion.held(now.partialTick)), jolt = bastion.jolt(now.partialTick);
+        if (held <= 0) return;
+        float turns = now.age / 46, turned = Mth.floor(turns) % 4 + Ease.over(Mth.frac(turns), 0.7F, 1);
+        float tight = t < 0 ? 0 : Ease.smooth(t, 0, ConstantanBlaze.SQUEEZE - 2) * (1 - Ease.out(t, ConstantanBlaze.SQUEEZE, ConstantanBlaze.SQUEEZE + 2));
+        float open = t < ConstantanBlaze.SQUEEZE ? 0 : Ease.over(t, ConstantanBlaze.SQUEEZE, ConstantanBlaze.SQUEEZE + 4) * (1 - Ease.smooth(t, ConstantanBlaze.WALL_END - 6, ConstantanBlaze.WALL_END));
+        jolt *= jolt;
+        for (int i = 0; i < RODS; i++) {
+            float around = (i + turned + 0.5F) * Mth.HALF_PI, x = Mth.cos(around), z = Mth.sin(around), breath = Mth.sin(now.age * 0.1F + i * Mth.HALF_PI);
+            Pose.Part post = part().at(x * 10.5F, -12.5F + breath * 0.5F, z * 10.5F), pressed = part().at(x * 4.4F, -11, z * 4.4F).lean(around, -0.15F), flung = part().at(x * 14, -13, z * 14).lean(around, 0.45F);
+            post.size = 0.85F;
+            pressed.size = 0.7F;
+            flung.size = 0.95F;
+            Pose.Part rod = now.pose.rod(i).mix(post, held).mix(pressed, tight * held).mix(flung, Math.min(open, 1.1F) * held).move(x * jolt * 2.6F, 0, z * jolt * 2.6F);
+            rod.heat = Math.max(Math.max(tight * 0.85F, open * 0.6F), jolt * 0.75F) * held;
+        }
+        Pose.Part head = now.pose.head();
+        Vec3 spot = bastion.lookedAt();
+        // It looks at where somebody tries to get in.
+        if (spot.lengthSqr() > 0) head.turn.slerp(now.looking(spot.normalize()), Ease.smooth(bastion.glance(now.partialTick)) * held);
+        head.move(Mth.sin(now.age * 5.1F) * tight * 0.35F, (tight * 1.6F - Math.min(open, 1.1F) * 1.4F + jolt) * held, Mth.cos(now.age * 4.3F) * tight * 0.35F);
+        head.size *= 1 - 0.09F * tight;
+        head.heat = Math.max(tight * 0.4F, jolt * 0.35F) * held;
+    }
+
+    private static void constantan(Bastion bastion, Mount mount, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
+        float t = bastion.ticks(partialTick), glow = t < 0 || t >= ConstantanBlaze.SQUEEZE ? 0 : Ease.in(t, 0, ConstantanBlaze.SQUEEZE), burst = t < 0 ? 0 : Ease.hit(t, ConstantanBlaze.SQUEEZE, 8);
+        Vec3 middle = mount.place(new Vec3(0.5, 0.7, 0.5));
+        Light.glow(poseStack, buffers, middle, 1.2F + glow, Metal.CONSTANTAN.flame, glow * 0.8F);
+        Light.glow(poseStack, buffers, middle, 1 + 3 * burst, Metal.CONSTANTAN.core, burst);
+        FieldPanes.draw(bastion, age, partialTick, poseStack, buffers);
     }
 
     // Gold

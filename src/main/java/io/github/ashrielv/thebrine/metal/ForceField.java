@@ -39,7 +39,7 @@ import java.util.function.Supplier;
  * Pure force: one of the walls of a constantan blaze, or the cube around a constantan Flicker. Whoever is up against its master cannot get
  * through it, and neither can what they shoot, and it takes along whoever is in its way when it moves. For everybody else it is not there.
  */
-public class ForceField extends Entity {
+public class ForceField extends Entity implements Barrier {
     /** What becomes of it. */
     public enum State {
         STANDS, FADES, BROKEN
@@ -368,7 +368,8 @@ public class ForceField extends Entity {
         return this.entityData.get(HEALTH);
     }
 
-    /** Whether this one, or what they have shot, cannot get through. */
+    /** The same for what they have shot. */
+    @Override
     public boolean stops(Entity entity) {
         if (this.entityData.get(TRAP)) return this.stands() && this.holds(entity instanceof Projectile shot ? shot.getOwner() : entity);
         Mob master = this.master();

@@ -9,6 +9,7 @@ import io.github.ashrielv.thebrine.entity.Flicker;
 import io.github.ashrielv.thebrine.kindle.Kindle;
 import io.github.ashrielv.thebrine.kindle.Scorchling;
 import io.github.ashrielv.thebrine.kindle.Sparkling;
+import io.github.ashrielv.thebrine.metal.Bastion;
 import io.github.ashrielv.thebrine.metal.AluminumBlaze;
 import io.github.ashrielv.thebrine.metal.BoneBlaze;
 import io.github.ashrielv.thebrine.metal.CopperBlaze;
@@ -115,6 +116,7 @@ public final class TheBrine {
         Forged.listen(NeoForge.EVENT_BUS);
         Lookout.listen(NeoForge.EVENT_BUS);
         Turret.listen(NeoForge.EVENT_BUS);
+        Bastion.listen(NeoForge.EVENT_BUS);
         BlazePylon.listen(NeoForge.EVENT_BUS);
     }
 

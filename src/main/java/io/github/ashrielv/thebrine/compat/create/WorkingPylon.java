@@ -11,6 +11,8 @@ import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollVa
 import com.simibubi.create.foundation.utility.CreateLang;
 import io.github.ashrielv.thebrine.Config;
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.compat.SubLevels;
+import io.github.ashrielv.thebrine.metal.Bastion;
 import io.github.ashrielv.thebrine.metal.Cupbearers;
 import io.github.ashrielv.thebrine.metal.GoldTender;
 import io.github.ashrielv.thebrine.metal.LeadTurret;
@@ -110,6 +112,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
             case GOLD -> new GoldTender(this.pylon);
             case COPPER -> new Cupbearers(this.pylon);
             case TIN -> new TinGatherer(this);
+            case CONSTANTAN -> new Bastion(this.pylon);
             default -> null;
         };
         this.pylon.setJob(job);
@@ -120,6 +123,10 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         if (job instanceof NickelArm || job instanceof Cupbearers) panel = new ScrollOptionBehaviour<>(SelectionMode.class, CreateLang.translateDirect("logistics.when_multiple_outputs_available"), this, new Plaque());
         if (job instanceof Turret) panel = new ScrollOptionBehaviour<>(TargetMode.class, Component.translatable("the_brine.pylon.targets"), this, new Plaque());
         if (job instanceof GoldTender) panel = new ScrollOptionBehaviour<>(AidMode.class, Component.translatable("the_brine.pylon.helps"), this, new Plaque());
+        if (job instanceof Bastion) {
+            panel = new ScrollOptionBehaviour<>(ShieldMode.class, Component.translatable("the_brine.pylon.blocks"), this, new Plaque());
+            if (!SubLevels.isLoaded()) panel.between(0, ShieldMode.ENTITIES.ordinal());
+        }
         if (panel != null) this.attachBehaviourLate(panel);
         this.removeBehaviour(FilteringBehaviour.TYPE);
         if (job instanceof TinGatherer) this.attachBehaviourLate(new FilteringBehaviour(this, new Plaque()));
@@ -156,6 +163,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         if (job instanceof Turret turret) turret.setEveryone(this.setting(TargetMode.class) == TargetMode.ALL);
         if (job instanceof GoldTender tender) tender.setEveryone(this.setting(AidMode.class) == AidMode.EVERYONE);
         if (job instanceof Cupbearers bearers) bearers.setMode(Cupbearers.Mode.values()[this.setting(SelectionMode.class).ordinal()]);
+        if (job instanceof Bastion bastion) bastion.setMode(Bastion.Mode.values()[this.setting(ShieldMode.class).ordinal()]);
         if (job != null) busy = active ? job.work(level, fueled) : job.pause(level, free) && free;
         if (fueled && !this.pylon.isFueled()) level.playSound(null, this.worldPosition, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.7F, 0.7F);
         this.pylon.announce(fueled);

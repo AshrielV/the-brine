@@ -67,13 +67,14 @@ neoForge {
         // runEmbersTests needs Embers Re-Ignited, Create, Create Vintage, Create Crafts & Additions, and Soul Fire'd with Prometheus and Cobweb in run/embers-tests/mods.
         // runBeyondTests needs The Beyond in run/beyond-tests/mods.
         // runCreateTests needs Create, Embers Re-Ignited and Sable in run/create-tests/mods. With Supplementaries and Moonlight in there as well it also needs a newer NeoForge: -Pneoforge_version=21.1.268.
-        ['behavior', 'land', 'ocean', 'rarity', 'flicker', 'lavarity', 'metal', 'metalmore', 'fluids', 'pets', 'copper', 'tin', 'zinc', 'aluminum', 'electrum', 'nickel', 'bronze', 'brass', 'constantan', 'invar', 'runes', 'mithril', 'uranium', 'kindle', 'pylons', 'trials', 'alloys', 'alloymore', 'alexscaves', 'survival', 'embers', 'beyond', 'create'].each { group ->
+        // runBastionTests needs Create, Embers Re-Ignited, Sable, Create Big Cannons and Ritchie's Projectile Library in run/bastion-tests/mods.
+        ['behavior', 'land', 'ocean', 'rarity', 'flicker', 'lavarity', 'metal', 'metalmore', 'fluids', 'pets', 'copper', 'tin', 'zinc', 'aluminum', 'electrum', 'nickel', 'bronze', 'brass', 'constantan', 'invar', 'runes', 'mithril', 'uranium', 'kindle', 'pylons', 'trials', 'alloys', 'alloymore', 'alexscaves', 'survival', 'embers', 'beyond', 'create', 'bastion'].each { group ->
             create("${group}Tests") {
                 type = 'gameTestServer'
                 loadedMods = [mods.the_brine, mods.the_brine_devtest]
                 systemProperty 'neoforge.enabledGameTestNamespaces', "the_brine_${group}"
                 gameDirectory = file("run/${group}-tests")
-                jvmArguments.addAll group in ['alexscaves', 'survival', 'embers', 'beyond', 'create'] ? '-Xmx1800M' : '-Xmx1100M', '-XX:+UseSerialGC'
+                jvmArguments.addAll group in ['alexscaves', 'survival', 'embers', 'beyond', 'create', 'bastion'] ? '-Xmx1800M' : '-Xmx1100M', '-XX:+UseSerialGC'
             }
         }
         // ./gradlew runShots: opens a world, takes screenshots of the Brine, then exits. runFlickerShots does that for the Flicker. runAlexscavesShots only looks at the bubbles, or at scenes of runMetalShots,
@@ -112,6 +113,11 @@ dependencies {
     compileOnly("com.tterrag.registrate:Registrate:${registrate_version}") { transitive = false }
     // Says where the blocks of its sub-levels really are, see SubLevels.
     compileOnly("dev.ryanhcode.sable-companion:sable-companion-common-${minecraft_version}:${sable_companion_version}") { transitive = false }
+    // What bounces off walls of force, see Hulls.
+    compileOnly("maven.modrinth:sable:${sable_version}") { transitive = false }
+    // The shells of Create Big Cannons, see Cannons.
+    compileOnly("maven.modrinth:create-big-cannons:${cannons_version}") { transitive = false }
+    compileOnly("maven.modrinth:rpl:${cannons_library_version}") { transitive = false }
     // The jars of Supplementaries, see Jars.
     compileOnly("maven.modrinth:moonlight:${moonlight_version}") { transitive = false }
     // Shows who is in a pylon, see Tooltips.
@@ -119,7 +125,7 @@ dependencies {
 }
 
 // A test must not trip over what the last run left behind.
-['Behavior', 'Land', 'Ocean', 'Rarity', 'Flicker', 'Lavarity', 'Metal', 'Metalmore', 'Fluids', 'Pets', 'Copper', 'Tin', 'Zinc', 'Aluminum', 'Electrum', 'Nickel', 'Bronze', 'Brass', 'Constantan', 'Invar', 'Runes', 'Mithril', 'Uranium', 'Kindle', 'Pylons', 'Trials', 'Alloys', 'Alloymore', 'Alexscaves', 'Survival', 'Embers', 'Beyond', 'Create'].each { group ->
+['Behavior', 'Land', 'Ocean', 'Rarity', 'Flicker', 'Lavarity', 'Metal', 'Metalmore', 'Fluids', 'Pets', 'Copper', 'Tin', 'Zinc', 'Aluminum', 'Electrum', 'Nickel', 'Bronze', 'Brass', 'Constantan', 'Invar', 'Runes', 'Mithril', 'Uranium', 'Kindle', 'Pylons', 'Trials', 'Alloys', 'Alloymore', 'Alexscaves', 'Survival', 'Embers', 'Beyond', 'Create', 'Bastion'].each { group ->
     tasks.matching { it.name == "run${group}Tests".toString() }.configureEach {
         def world = file("run/${group.toLowerCase()}-tests/world")
         doFirst { world.deleteDir() }

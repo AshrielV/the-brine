@@ -1,7 +1,7 @@
 package io.github.ashrielv.thebrine.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import io.github.ashrielv.thebrine.metal.ForceField;
+import io.github.ashrielv.thebrine.metal.Barrier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.vehicle.Boat;
 import org.spongepowered.asm.mixin.Mixin;
@@ -12,6 +12,6 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class BoatMixin {
     @ModifyReturnValue(method = "canVehicleCollide", at = @At("RETURN"))
     private static boolean theBrine$passThrough(boolean collides, Entity vehicle, Entity other) {
-        return collides && !(other instanceof ForceField field && !field.stops(vehicle));
+        return collides && !(other instanceof Barrier barrier && !barrier.stops(vehicle));
     }
 }

@@ -19,6 +19,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * A blaze that does something to those around its pylon. A stand-in of it, which is not in the world, takes the blame for all of that.
@@ -73,6 +74,12 @@ public abstract class CagedBlaze implements PylonJob {
 
     protected BlockPos pos() {
         return this.pylon.pos();
+    }
+
+    /** Who has put its pylon there. */
+    @Nullable
+    protected UUID placer() {
+        return this.pylon.placer();
     }
 
     @Nullable

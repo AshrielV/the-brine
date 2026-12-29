@@ -8,6 +8,7 @@ import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.compat.CreateMod;
 import io.github.ashrielv.thebrine.compat.create.FilterSlot;
+import io.github.ashrielv.thebrine.metal.Bastion;
 import io.github.ashrielv.thebrine.metal.MetalBlaze;
 import io.github.ashrielv.thebrine.pet.BlazePylon;
 import io.github.ashrielv.thebrine.pet.Mount;
@@ -37,6 +38,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.model.data.ModelData;
@@ -113,6 +115,19 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
         poseStack.popPose();
         if (job != null) PylonActs.light(job, mount, age, partialTick, poseStack, buffers, pos, light);
         if (CreateMod.isLoaded()) FilterSlot.render(entity, partialTick, poseStack, buffers, light, overlay);
+    }
+
+    /** Some of them reach far beyond the part of the world that they are in, and that may be out of sight. */
+    @Override
+    public boolean shouldRenderOffScreen(BlockEntity entity) {
+        return true;
+    }
+
+    /** A field of force can be seen from further away than a blaze. */
+    @Override
+    public boolean shouldRender(BlockEntity entity, Vec3 camera) {
+        double far = entity instanceof Pylon.Holder holder && holder.pylon().job() instanceof Bastion ? 160 : this.getViewDistance();
+        return Vec3.atCenterOf(entity.getBlockPos()).closerThan(camera, far);
     }
 
     /** Its cage is wider than a block when it is open, and its blaze may reach out of it. */

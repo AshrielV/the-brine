@@ -360,7 +360,7 @@ public final class Shots {
     private void planWork(java.util.function.Predicate<String> has) {
         Runnable clean = () -> {
             this.wipe();
-            this.add(null, 4, "fill -16 63 -16 16 70 16 air", "fill -16 62 -16 16 62 16 smooth_stone", "setblock 0 62 0 redstone_block", "setblock 40 63 2 air", "setblock -20 63 2 air", "effect clear @s", "clear @s", "time set 5000", "gamemode spectator");
+            this.add(null, 4, "fill -16 63 -16 16 70 16 air", "fill -16 71 -16 16 80 16 air", "fill -16 62 -16 16 62 16 smooth_stone", "setblock 0 62 0 redstone_block", "setblock 40 63 2 air", "setblock -20 63 2 air", "effect clear @s", "clear @s", "time set 5000", "gamemode spectator");
         };
         java.util.function.BiFunction<String, Integer, String> pylon = (metal, fuel) -> "the_brine:blaze_pylon[occupied=true,open=false]{Soul:{id:\"%s\"},Tank:{Fluid:{id:\"%s\",amount:%d}}}"
                 .formatted(metal.isEmpty() ? "minecraft:blaze" : "the_brine:" + metal + "_blaze", metal.isEmpty() ? "minecraft:lava" : "embers:molten_" + metal, Math.max(fuel, 1)).replace(fuel == 0 ? ",Tank:{Fluid:{id:\"" + (metal.isEmpty() ? "minecraft:lava" : "embers:molten_" + metal) + "\",amount:1}}" : "none", "");
@@ -512,6 +512,38 @@ public final class Shots {
             this.add("work_notes_room", 4, level -> MC.execute(() -> Work.click(new net.minecraft.core.BlockPos(0, 62, 1))));
             this.add("work_notes_room_fades", 8, nothing);
             this.add(null, 5, "clear @s");
+        }
+        String arrow = "summon arrow %s 65 -11 {Motion:[0.0,0.0,%s]}";
+        if (has.test("shield_small")) {
+            clean.run();
+            this.add(null, 30, "tp @s -5.5 67 -10.5 -30 18", "setblock 0 62 0 stone", "setblock 0 63 0 " + pylon.apply("constantan", 0));
+            this.series("shield_rise", 36, 1, nothing, "setblock 0 62 0 redstone_block");
+            this.add("shield_small", 5, nothing);
+            this.series("shield_hit", 20, 1, nothing, arrow.formatted("1.5", "1.5"));
+            this.add(null, 20, arrow.formatted("-1.5", "1.5"));
+            this.add("shield_worn", 30, nothing);
+            this.series("shield_break", 66, 1, nothing, arrow.formatted("2.5", "8.0"));
+            this.add("shield_inside", 10, "tp @s -2.6 64.4 -2.4 -30 14");
+            this.series("shield_inside_hit", 20, 1, nothing, "summon arrow 3 65 11 {Motion:[0.0,0.0,-1.5]}");
+            this.add(null, 10, "tp @s -5.5 67 -10.5 -30 18");
+            this.series("shield_off", 14, 1, nothing, "setblock 0 62 0 stone");
+        }
+        if (has.test("shield_large")) {
+            clean.run();
+            this.add(null, 60, "tp @s -11 76 -21 -26 28", "setblock 0 63 0 " + pylon.apply("constantan", 0));
+            this.series("shield_grow", 24, 1, nothing, "data merge block 0 63 0 {Tank:{Fluid:{id:\"embers:molten_constantan\",amount:1000}}}");
+            this.add("shield_large", 10, nothing);
+            this.add("shield_joined", 60, "tp @s -14 80 -24 -30 32", "setblock 10 62 5 redstone_block", "setblock 10 63 5 " + pylon.apply("constantan", 1000));
+            this.series("shield_joined_hit", 16, 1, nothing, "summon arrow 3 68 -13 {Motion:[0.0,0.0,1.5]}");
+            this.add("shield_joined_inside", 10, "tp @s 1 65 -5 -42 0");
+            this.add("shield_joined_night", 20, "time set 18000", "tp @s -14 80 -24 -30 32");
+        }
+        if (has.test("shield_panel")) {
+            clean.run();
+            this.add("shield_panel_plaque", 40, "gamemode creative", "setblock 0 63 0 " + pylon.apply("constantan", 0), "tp @s 0.5 63 -1.6 0 43");
+            this.add("shield_panel", 24, level -> MC.execute(() -> Work.hold(true)));
+            this.add(null, 10, level -> MC.execute(() -> Work.hold(false)));
+            this.add(null, 5, "gamemode spectator");
         }
         // On a wall that looks to the south, and under a ceiling. Whoever takes the pictures stands in front of the wall.
         java.util.function.BiFunction<String, String, String> hung = (block, how) -> block.replace("[occupied", "[" + how + ",occupied");

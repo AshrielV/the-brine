@@ -142,6 +142,7 @@ The brass plaques in the front and in the back show how the pylon is set. On a w
 | Tin | [Picks up items](#tin-pylons) within 5 blocks and brings them to one place. | Within 15 blocks. It tosses its rods most of the way, and they sprint. |
 | Gold | Sends sparks to whoever needs them within 15 blocks, like a Gold Flicker. | Ties itself to up to three friends within 15 blocks. Each of them has regeneration, fire resistance and resistance for as long as the tether holds. |
 | Platinum | Its head comes up as soon as there is somebody to shoot at within 15 blocks. It flashes at them like a Platinum Flicker until they are all dead. | All four rods circle around its head, and it burns them with the beam of the free blaze. |
+| Constantan | [Keeps a cube of force up](#constantan-pylons) around itself, 9 blocks wide. | 17 blocks wide, and joined with others of its kind. |
 | Lead | When somebody comes within 5 blocks, its rods whirl around the pylon and hit as hard as those of the free blaze. On a wall they whirl up and down along it. Whoever dies of it drops the same as if a player had done it. | It raises a rod out of the cage until it glows, and hurls it at somebody up to 72 blocks away. The rod pins them like that of the free blaze. |
 
 ![A nickel pylon carries three things at once, a platinum one burns a husk with its beam, and lead ones whirl their rods and heat one of them up](docs/pylon_work.png)
@@ -179,6 +180,20 @@ Its four rods hop off and roll to whatever lies around, one stack each, and jump
 - A rod that has not finished after 15 seconds is back on top of the pylon at once, together with what it has. It tries again if it has something, and leaves things alone for 30 seconds that it could not get.
 - Anybody but the owner can strike the rods down. They drop what they carry and grow back after 10 seconds.
 - If the signal goes out, they come home and leave what they carry on top of the pylon.
+
+### Constantan pylons
+
+![A constantan pylon in its cube of force, a wall that has been hit, one that bursts, and two large cubes that have become one](docs/pylon_constantan.png)
+
+The pylon is in the middle of a cube of 9 x 9 x 9 blocks, or 17 x 17 x 17 with fuel. Each of its six walls takes 10 damage and then bursts. It is back after 2 seconds.
+
+- The walls swallow everything that somebody shoots at them from the outside, also the shells of Create Big Cannons, which do not go off. The wall takes as much damage as you would have. Whatever is shot from the inside gets out. Tridents drop to the ground, and those with loyalty return.
+- An explosion outside does nothing to the blocks and creatures inside, not even if it is strong enough to burst the wall.
+- The plaque says what else cannot get through: projectiles only, entities as well, or also the sub-levels of Sable. The owner, their team, their pets, items and experience can always pass. Others can break a wall with their hands and weapons.
+- Sub-levels bounce off. If one weighs more kg than the wall has health left, the wall bursts as well.
+- On a sub-level the cube turns with it. There it only stops projectiles and explosions.
+
+Large cubes that overlap become one if they belong to the same owner or team. There are no walls where they overlap, and each cube makes the walls of all others 10 points stronger. Those without fuel stay on their own.
 
 The other blazes have no work yet, but take fuel all the same.
 
@@ -619,7 +634,7 @@ To change what they drop, override the files in `data/the_brine/loot_table/entit
 
 ## Building
 
-`./gradlew build` writes the jar to `build/libs`. `./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests runMetalmoreTests runFluidsTests runPetsTests runCopperTests runTinTests runZincTests runAluminumTests runElectrumTests runNickelTests runBronzeTests runBrassTests runConstantanTests runInvarTests runMithrilTests runUraniumTests runPylonsTests` checks behavior, world generation and spawning on test servers. `./gradlew runAlexscavesTests` checks the game with Alex's Caves, once that mod and Citadel are in `run/alexscaves-tests/mods`, and `./gradlew runSurvivalTests` the one with Legendary Survival Overhaul in `run/survival-tests/mods`. `./gradlew runEmbersTests` needs Embers Re-Ignited, Create, Create Vintage, Create Crafts & Additions, and Soul Fire'd with Prometheus and Cobweb in `run/embers-tests/mods`, `./gradlew runCreateTests` Create, Embers Re-Ignited and Sable in `run/create-tests/mods`, and `./gradlew runBeyondTests` The Beyond in `run/beyond-tests/mods`. `./gradlew runShots`, `runFlickerShots` and `runMetalShots` take screenshots in a real client. `art` has the scripts that made the animations, the textures and sounds of the Flicker, the textures of the metal ones, the pile and the bonk of the copper ones, and the sounds of the other metal ones.
+`./gradlew build` writes the jar to `build/libs`. `./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests runMetalmoreTests runFluidsTests runPetsTests runCopperTests runTinTests runZincTests runAluminumTests runElectrumTests runNickelTests runBronzeTests runBrassTests runConstantanTests runInvarTests runMithrilTests runUraniumTests runPylonsTests` checks behavior, world generation and spawning on test servers. `./gradlew runAlexscavesTests` checks the game with Alex's Caves, once that mod and Citadel are in `run/alexscaves-tests/mods`, and `./gradlew runSurvivalTests` the one with Legendary Survival Overhaul in `run/survival-tests/mods`. `./gradlew runEmbersTests` needs Embers Re-Ignited, Create, Create Vintage, Create Crafts & Additions, and Soul Fire'd with Prometheus and Cobweb in `run/embers-tests/mods`, `./gradlew runCreateTests` Create, Embers Re-Ignited and Sable in `run/create-tests/mods`, `./gradlew runBastionTests` the same three, Create Big Cannons and Ritchie's Projectile Library in `run/bastion-tests/mods`, and `./gradlew runBeyondTests` The Beyond in `run/beyond-tests/mods`. `./gradlew runShots`, `runFlickerShots` and `runMetalShots` take screenshots in a real client. `art` has the scripts that made the animations, the textures and sounds of the Flicker, the textures of the metal ones, the pile and the bonk of the copper ones, and the sounds of the other metal ones.
 
 ## Credits and license
 

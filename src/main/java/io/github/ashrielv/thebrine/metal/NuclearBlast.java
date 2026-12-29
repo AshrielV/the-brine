@@ -100,6 +100,7 @@ public class NuclearBlast extends Entity {
 
     /** Wider at the top than at the bottom, with a ragged edge. */
     private LongArrayList plan(ServerLevel level) {
+        Cover cover = new Cover(level, this.position(), RADIUS, false);
         SimplexNoise noise = new SimplexNoise(new LegacyRandomSource(this.random.nextLong()));
         BlockPos middle = this.blockPosition();
         LongArrayList found = new LongArrayList();
@@ -109,7 +110,7 @@ public class NuclearBlast extends Entity {
             double narrow = narrow(Math.abs(pos.getY() - middle.getY()) / (double) RADIUS);
             if (narrow <= 0) continue;
             double x = pos.getX() - middle.getX(), z = pos.getZ() - middle.getZ(), ragged = 1.55 + noise.getValue(pos.getX() / 15.0, pos.getY() / 15.0, pos.getZ() / 15.0) * 0.225;
-            if (x * x + z * z <= narrow * ragged * RADIUS * RADIUS) found.add(pos.asLong());
+            if (x * x + z * z <= narrow * ragged * RADIUS * RADIUS && !cover.covers(pos)) found.add(pos.asLong());
         }
         found.sort((a, b) -> Double.compare(BlockPos.of(b).distSqr(middle), BlockPos.of(a).distSqr(middle)));
         return found;

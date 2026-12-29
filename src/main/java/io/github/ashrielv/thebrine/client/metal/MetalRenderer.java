@@ -31,6 +31,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -111,6 +112,7 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
         event.registerEntityRenderer(Content.BONE_BLAZE.get(), MetalRenderer::bones);
         event.registerEntityRenderer(Content.SOUL_CHARGE.get(), SoulChargeRenderer::new);
         event.registerEntityRenderer(Content.FORCE_FIELD.get(), ForceFieldRenderer::new);
+        event.registerEntityRenderer(Content.BASTION_WALLS.get(), NoopRenderer::new);
         event.registerEntityRenderer(Content.FORGELING.get(), ForgelingRenderer::new);
         event.registerEntityRenderer(Content.RUNE_BURST.get(), RuneBurstRenderer::new);
         event.registerBlockEntityRenderer(Content.INVAR_RUNE_ENTITY.get(), RuneRenderer::new);

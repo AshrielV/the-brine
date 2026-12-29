@@ -29,6 +29,8 @@ public final class Wanted implements IMixinConfigPlugin {
         List<String> wanted = new ArrayList<>();
         if (isLoaded("legendarysurvivaloverhaul")) wanted.add("WetnessMixin");
         if (isLoaded("create")) wanted.addAll(List.of("ContraptionMixin", "ArmPointInvoker", "BlazePylonMixin"));
+        if (isLoaded("createbigcannons")) wanted.add("CannonExplosionMixin");
+        if (isLoaded("alexscaves")) wanted.add("NuclearExplosionMixin");
         if (isLoaded("cruor") && FMLLoader.getDist().isClient()) for (String name : CRUOR) wanted.add("cruor." + name + "Mixin");
         return wanted;
     }

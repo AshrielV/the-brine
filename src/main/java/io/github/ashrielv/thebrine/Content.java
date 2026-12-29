@@ -16,6 +16,7 @@ import io.github.ashrielv.thebrine.metal.Afterimage;
 import io.github.ashrielv.thebrine.metal.AluminumBlaze;
 import io.github.ashrielv.thebrine.metal.AluminumFlicker;
 import io.github.ashrielv.thebrine.metal.Arc;
+import io.github.ashrielv.thebrine.metal.BastionWalls;
 import io.github.ashrielv.thebrine.metal.BoneBlaze;
 import io.github.ashrielv.thebrine.metal.BrassBlaze;
 import io.github.ashrielv.thebrine.metal.BrassFlicker;
@@ -226,6 +227,10 @@ public final class Content {
     /** Its size changes all the time, this is only what it starts with. */
     public static final DeferredHolder<EntityType<?>, EntityType<ForceField>> FORCE_FIELD = ENTITIES.register("force_field", id ->
             EntityType.Builder.<ForceField>of(ForceField::new, MobCategory.MISC).sized(1, 1).fireImmune().clientTrackingRange(8).updateInterval(1).noSummon().noSave().build(id.toString()));
+
+    /** The solid side of the field around the pylon of a constantan blaze. All that there is to see of it comes from the pylon. */
+    public static final DeferredHolder<EntityType<?>, EntityType<BastionWalls>> BASTION_WALLS = ENTITIES.register("bastion_walls", id ->
+            EntityType.Builder.<BastionWalls>of(BastionWalls::new, MobCategory.MISC).sized(0.5F, 0.5F).fireImmune().clientTrackingRange(8).updateInterval(100).noSummon().noSave().build(id.toString()));
 
     /** Somebody that an invar blaze has made. It needs one to follow, so there is no way to summon it. */
     public static final DeferredHolder<EntityType<?>, EntityType<Forgeling>> FORGELING = ENTITIES.register("forgeling", id ->
@@ -654,6 +659,8 @@ public final class Content {
     public static final TagKey<EntityType<?>> CANNOT_BE_BATTED = TagKey.create(Registries.ENTITY_TYPE, TheBrine.id("cannot_be_batted"));
     /** What walls of force do not mind: fire and lightning. */
     public static final TagKey<DamageType> CANNOT_HURT_FORCE_FIELDS = TagKey.create(Registries.DAMAGE_TYPE, TheBrine.id("cannot_hurt_force_fields"));
+    /** What the field around a pylon lets through, besides the friends of whoever has put it there: what does good. */
+    public static final TagKey<EntityType<?>> PASSES_BASTIONS = TagKey.create(Registries.ENTITY_TYPE, TheBrine.id("passes_bastions"));
     /** Who does not care what a bronze blaze wants, and is not afraid of it either. */
     public static final TagKey<EntityType<?>> CANNOT_BE_COMMANDED = TagKey.create(Registries.ENTITY_TYPE, TheBrine.id("cannot_be_commanded"));
 
