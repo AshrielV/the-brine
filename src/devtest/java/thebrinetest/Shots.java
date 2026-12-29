@@ -703,6 +703,14 @@ public final class Shots {
             int[] tick = {0};
             this.series("ship_gyro", 80, 1, level -> Ship.hold(tick[0]++ < 14 ? 3 : 0));
         }
+        if (has.test("ship_steer")) {
+            clean.run();
+            this.add(null, 30, "tp @s 0.5 76.5 -4.5 0 50", "fill -5 69 -3 5 71 3 iron_block", "setblock 0 72 0 " + pylon.apply("lead", 0).replaceFirst("\\{Soul", "{ScrollValue:2,Soul"),
+                    "setblock 1 72 0 redstone_block", "setblock 4 72 0 " + pylon.apply("gold", 0));
+            this.add(null, 1, level -> Ship.assemble(level, new net.minecraft.core.BlockPos(-5, 69, -3), new net.minecraft.core.BlockPos(5, 74, 3)));
+            int[] tick = {0};
+            this.series("ship_steer", 100, 1, level -> Ship.hold(0));
+        }
         if (has.test("ship_cloak")) {
             clean.run();
             this.add(null, 30, "tp @s 1 68.5 -10 0 24", "kill @e[type=sheep]", "fill 5 63 4 6 65 8 bricks", "fill -3 63 -2 5 63 3 oak_planks", "fill 3 64 1 5 66 3 oak_planks", "setblock 0 63 0 redstone_block", "setblock 0 64 0 " + pylon.apply("silver", 0),

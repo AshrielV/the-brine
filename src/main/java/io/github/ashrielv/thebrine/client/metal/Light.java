@@ -425,9 +425,9 @@ final class Light extends RenderStateShard {
         buffer.addVertex(pose, (float) at.x, (float) at.y, (float) at.z).setColor(color);
     }
 
-    /** What the eye still sees of a rod that whirls around: a sector of a ring that fades out behind it. Angles count like atan2(z, x). */
+    /** What the eye still sees of a rod that whirls around: a sector of a ring that fades out behind it, or in front of it if the span is negative. Angles count like atan2(z, x). */
     static void trail(PoseStack poseStack, MultiBufferSource buffers, float height, float inner, float outer, float angle, float span, int color, float strength) {
-        if (strength <= 0.01F || span <= 0.01F) return;
+        if (strength <= 0.01F || Math.abs(span) <= 0.01F) return;
         VertexConsumer buffer = buffers.getBuffer(BRIGHT);
         PoseStack.Pose pose = poseStack.last();
         int steps = 10;

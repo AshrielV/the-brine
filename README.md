@@ -164,7 +164,14 @@ The brass plaques in the front and in the back show how the pylon is set. On a w
 
 ![An ordinary blaze lets a fire charge grow above its cage, and with fuel three of them in a fan](docs/pylon_ordinary.png)
 
-The plaque of an ordinary blaze, platinum and lead says whom they go for: hostile mobs only, or everybody. Lead also has **Always attack**: then its rods whirl at full speed all the time and hit everybody. With fuel it also hurls them at everybody. On a sub-level of Sable the whirl works like a gyroscope, and with fuel like a much stronger one. It wants the pylon to point the same way in the world as it does on the ship. So one on the floor or on the ceiling keeps the ship upright and rolls it back if it has tipped over, and one on a wall keeps its own axis level. The arms lean the way in which it pushes. The ship still turns freely around the axis of the whirl, and the heavier and wider it is, the more pylons it takes.
+The plaque of an ordinary blaze, platinum and lead says whom they go for: hostile mobs only, or everybody. Lead also has **Always attack**: then its rods whirl at full speed all the time and hit everybody. With fuel it also hurls them at everybody. On a sub-level of Sable the whirl works like a gyroscope, and with fuel like one that is three times as strong:
+
+- **It holds the ship.** The axis of the pylon, which points out of the top of the cage, stays where it was in the world when the ship was put together. A pylon on the floor or on the ceiling keeps the ship upright that way, and rolls it back if it has tipped over. One on a wall keeps pointing north, for example. The ship still turns freely around that axis.
+- **It turns the ship.** With a redstone signal from one of its four sides it turns the ship around that axis, twice as hard as it holds it, until its face points to where that side was when the ship was put together. So the side that was in the east always means the real east, wherever the ship is heading now, and also if you place the pylon later. The face is where the blaze looks, and on a wall it is the upper side: a signal from above keeps the ship upright there, and one from below turns it upside down. Goggles tell you where it tries to face.
+- **A signal from its base** means that it only holds the ship, whatever the sides say.
+- The stronger the signal, the harder it pushes. With 1 it has a fifteenth of the force that it has with 15. If several sides have one, the strongest counts.
+
+Its rods whirl against the turn of the ship, and lean to where the axis should be. They need a while to change their direction, but the force does not. The heavier and wider the ship is, the more pylons it takes.
 
 "Everybody" includes players, except for the owner and their team. It never includes the pets, Flickers and blazes of the owner. The owner is whoever has put the pylon down, no matter whose blaze is in it. If the server does not allow PvP, players are safe. All three also fight from the sub-levels of Sable, and hit those who stand on one.
 
@@ -763,7 +770,7 @@ In `config/the_brine-common.toml`, or in the game under Mods:
 | `trialFlickers` | 5 | How many Flickers one player has to beat there. Every other player adds 2. |
 | `trialBlazes` | 2 | The same for blazes with a bad omen. Every other player adds 1. |
 | `pylonFuel` | 5 | How many mB a fueled Blaze Pylon takes every 5 seconds. Use 8 if the ingots of your pack are 144 mB. |
-| `leadGyroscope` | 900 | How hard a lead pylon on **Always attack** keeps a sub-level of Sable upright. The heavier and wider the ship, the more it takes. 0 turns it off. |
+| `leadGyroscope` | 900 | How hard a lead pylon on **Always attack** holds a sub-level of Sable with a signal of 15. It turns it twice as hard. The heavier and wider the ship, the more it takes. 0 turns both off. |
 | `leadGyroscopeFueled` | 2700 | The same for one with fuel. |
 
 With a data pack you can change these tags:

@@ -135,7 +135,7 @@ final class Extras {
     static void trails(PoseStack poseStack, MultiBufferSource buffers, Spinner spinner, int arms, float radius, float height, float partialTick) {
         float pace = spinner.pace();
         if (pace < 0.15F) return;
-        float span = Math.min(pace * 2.4F, Mth.TWO_PI / arms * 0.9F);
+        float span = Math.signum(spinner.drift()) * Math.min(pace * 2.4F, Mth.TWO_PI / arms * 0.9F);
         int color = Light.mix(Metal.LEAD.flame, 0xFF6A3A, pace * 0.6F);
         for (int i = 0; i < arms; i++) {
             Light.trail(poseStack, buffers, height, radius - 0.3F, radius + 0.3F, spinner.angle(partialTick) + i * Mth.TWO_PI / arms, span, color, (pace - 0.15F) * 0.6F);

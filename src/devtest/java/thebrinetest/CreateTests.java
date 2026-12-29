@@ -83,6 +83,13 @@ public final class CreateTests {
         else helper.succeed();
     }
 
+    /** A signal from the side turns the ship until the face of the pylon points there, in the world and not on the ship. */
+    @GameTest(template = "pad", timeoutTicks = 700, batch = "gyro")
+    public static void turnsShips(GameTestHelper helper) {
+        if (ModList.get().isLoaded("sable")) Gyros.steer(helper);
+        else helper.succeed();
+    }
+
     @GameTest(template = "pad", timeoutTicks = 700)
     public static void drinksFromBuckets(GameTestHelper helper) {
         Inside.buckets(helper);

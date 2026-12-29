@@ -3,8 +3,10 @@ package io.github.ashrielv.thebrine.metal;
 import io.github.ashrielv.thebrine.Config;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.compat.Gyro;
+import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.mixin.LivingEntityAccessor;
 import io.github.ashrielv.thebrine.pet.Pylon;
+import net.minecraft.core.Direction;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -14,6 +16,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import org.jetbrains.annotations.Nullable;
 
 /** Whirls its rods around the pylon as soon as somebody comes close, or all the time. If it is fueled it does something else: it raises one of them over the pylon until it glows, and hurls it at somebody far away. */
 public final class LeadTurret extends Turret {
@@ -33,6 +36,11 @@ public final class LeadTurret extends Turret {
 
     private final Spinner spinner = new Spinner(0.0045F, 0.34F);
     private boolean spinning, always;
+    /** Which way the rods whirl. By default like a right hand whose thumb points out of the top of the cage, and against the ship while they turn it. */
+    private int way = -1;
+    /** Where its face should point in the world, or null if it only keeps the ship from tilting. */
+    @Nullable
+    private Direction toward;
     private Vec3 aim = new Vec3(0, 0, -1), aimO = this.aim, told = this.aim;
     private int sinceThrown = REGROW;
     private float out, outO;
@@ -65,10 +73,44 @@ public final class LeadTurret extends Turret {
             if (level.getGameTime() % 4 == 0) this.unseen = level.getEntitiesOfClass(LivingEntity.class, new AABB(from, from).inflate(Math.abs(near.x), Math.abs(near.y), Math.abs(near.z)), this::isAfter).stream().anyMatch(one -> one.distanceToSqr(from) < NEAR * NEAR && this.reaches(level, one)) ? 0 : this.unseen + 4;
             this.spin(this.always || this.unseen < LINGER && (this.unseen == 0 || this.spinning));
         }
-        this.spinner.tick(this.spinning);
+        this.steer(level, fueled);
+        this.spinner.tick(this.spinning, this.way);
         if (this.spinner.pace() > 0) this.whirl(level, self);
-        if (this.always) Gyro.steady(level, this.pos(), Vec3.atLowerCornerOf(this.mount().top().getNormal()), (fueled ? Config.PYLON_GYROSCOPE_FUELED : Config.PYLON_GYROSCOPE).get() * this.spinner.pace());
         return this.spinning || this.spinner.pace() > 0 || this.ticks >= 0;
+    }
+
+    /** Holds the ship, and turns it if the signal comes from one of the sides. What the rods look like has nothing to do with how hard that is. */
+    private void steer(ServerLevel level, boolean fueled) {
+        Direction toward = null;
+        int way = -1;
+        if (this.always && SubLevels.isOn(level, this.pos())) {
+            Direction top = this.mount().top();
+            int power = Math.max(this.signal(level, top), this.signal(level, top.getOpposite()));
+            // From above or below it only holds the ship, whatever the sides say.
+            if (power == 0) for (Direction side : Direction.values()) {
+                int signal = side.getAxis() == top.getAxis() ? 0 : this.signal(level, side);
+                if (signal > power || signal > 0 && signal == power && side == this.toward) {
+                    power = signal;
+                    toward = side;
+                }
+            }
+            int turns = Gyro.steady(level, this.pos(), this.mount(), toward, this.way, (fueled ? Config.PYLON_GYROSCOPE_FUELED : Config.PYLON_GYROSCOPE).get() * power / 15);
+            if (toward != null) way = turns == 0 ? this.way : turns;
+        }
+        if (toward == this.toward && way == this.way) return;
+        this.toward = toward;
+        this.way = way;
+        this.spread();
+    }
+
+    private int signal(ServerLevel level, Direction side) {
+        return level.getSignal(this.pos().relative(side), side);
+    }
+
+    /** Where in the world it tries to point its face right now, or null if that does not matter to it. */
+    @Nullable
+    public Direction toward() {
+        return this.toward;
     }
 
     private void spin(boolean spinning) {
@@ -97,7 +139,7 @@ public final class LeadTurret extends Turret {
     private void whirl(ServerLevel level, LeadBlaze self) {
         float pace = this.spinner.pace();
         Vec3 middle = this.outside(level, this.place(MIDDLE));
-        if ((int) (this.spinner.angle(1) / Mth.PI) != (int) (this.spinner.angle(0) / Mth.PI)) play(level, middle, Content.LEAD_WHIRL.get(), 0.35F + pace * 0.5F, 0.6F + pace * 0.6F);
+        if (Mth.floor(this.spinner.angle(1) / Mth.PI) != Mth.floor(this.spinner.angle(0) / Mth.PI)) play(level, middle, Content.LEAD_WHIRL.get(), 0.35F + pace * 0.5F, 0.6F + pace * 0.6F);
         // The rods have to be out first.
         if (pace < 0.12F) return;
         float damage = (float) self.getAttributeValue(Attributes.ATTACK_DAMAGE);
@@ -109,8 +151,8 @@ public final class LeadTurret extends Turret {
             if (distance - radius > reach || Math.abs(at.y) > Math.abs(half.y) + 0.4) continue;
             double bearing = Mth.atan2(at.z, at.x), wide = distance <= radius ? Math.PI : Math.asin(radius / distance);
             for (int arm = 0; arm < ARMS; arm++) {
-                double ahead = Mth.positiveModulo(bearing - this.spinner.from() - arm * Mth.TWO_PI / ARMS + wide, Mth.TWO_PI) - wide;
-                if (ahead > this.spinner.speed() + wide) continue;
+                double ahead = Mth.positiveModulo((bearing - this.spinner.from() - arm * Mth.TWO_PI / ARMS) * Math.signum(this.spinner.speed()) + wide, Mth.TWO_PI) - wide;
+                if (ahead > Math.abs(this.spinner.speed()) + wide) continue;
                 if (this.reaches(level, entity)) this.smack(level, self, entity, damage);
                 break;
             }
@@ -120,7 +162,7 @@ public final class LeadTurret extends Turret {
     private void smack(ServerLevel level, LeadBlaze self, LivingEntity entity, float damage) {
         Vec3 movement = entity.getDeltaMovement(), away = this.around(level, entity).multiply(1, 0, 1).normalize();
         // Along with the rod that hits them.
-        Vec3 along = this.outside(level, this.place(MIDDLE.add(-away.z, 0, away.x))).subtract(this.outside(level, this.place(MIDDLE)));
+        Vec3 along = this.outside(level, this.place(MIDDLE.add(-away.z, 0, away.x))).subtract(this.outside(level, this.place(MIDDLE))).scale(Math.signum(this.spinner.speed()));
         // Mobs that die of it leave the same as if a player had done it.
         if (entity instanceof Mob) {
             entity.setLastHurtByPlayer(FakePlayerFactory.getMinecraft(level));
@@ -176,6 +218,8 @@ public final class LeadTurret extends Turret {
         this.lookAway();
         this.unseen = LINGER;
         this.spin(false);
+        if (this.toward != null) this.spread();
+        this.toward = null;
         this.spinner.tick(false);
         if (this.ticks >= 0) this.stop();
         return this.spinner.pace() > 0;
@@ -187,6 +231,8 @@ public final class LeadTurret extends Turret {
     public void write(RegistryFriendlyByteBuf buffer) {
         buffer.writeBoolean(this.spinning);
         buffer.writeBoolean(this.always);
+        buffer.writeByte(this.way);
+        buffer.writeByte(this.toward == null ? -1 : this.toward.get3DDataValue());
         this.writeTicks(buffer);
         buffer.writeVector3f(this.aim.toVector3f());
     }
@@ -195,6 +241,9 @@ public final class LeadTurret extends Turret {
     public void read(RegistryFriendlyByteBuf buffer) {
         this.spinning = buffer.readBoolean();
         this.always = buffer.readBoolean();
+        this.way = buffer.readByte();
+        int toward = buffer.readByte();
+        this.toward = toward < 0 ? null : Direction.from3DDataValue(toward);
         int before = this.ticks;
         this.readTicks(buffer);
         this.told = new Vec3(buffer.readVector3f());
@@ -205,7 +254,7 @@ public final class LeadTurret extends Turret {
     @Override
     public void watch(boolean fueled) {
         super.watch(fueled);
-        this.spinner.tick(this.spinning);
+        this.spinner.tick(this.spinning, this.way);
         this.steady.tick(this.spinning && this.always ? 1 : 0);
         this.outO = this.out;
         this.out = Mth.approach(this.out, this.spinning ? 1 : 0, 0.07F);

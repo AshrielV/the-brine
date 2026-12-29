@@ -286,13 +286,13 @@ final class PylonActs {
     // Lead
 
     private static void lead(LeadTurret turret, Scene now, float t) {
-        float pace = turret.spinner().pace(), out = Ease.smooth(turret.out(now.partialTick)), whirl = turret.spinner().angle(now.partialTick);
+        float pace = turret.spinner().pace(), drift = turret.spinner().drift(), out = Ease.smooth(turret.out(now.partialTick)), whirl = turret.spinner().angle(now.partialTick);
         if (out > 0) {
             Vec3 axis = turret.axis(now.partialTick);
             Quaternionf lean = new Quaternionf().rotationTo(new Vector3f(0, 1, 0), axis.toVector3f());
             for (int arm = 0; arm < LeadTurret.ARMS; arm++) {
                 float around = whirl + arm * Mth.HALF_PI, x = Mth.cos(around), z = Mth.sin(around), radius = LeadTurret.armRadius(pace);
-                Vector3f at = now.placeHere(new Vec3(lean.transform(new Vector3f(x * radius / 16, 0, z * radius / 16))).add(0.5, 0.55, 0.5)), way = now.wayHere(new Vec3(lean.transform(new Vector3f(x + z * pace * 0.22F, -0.1F * (1 - pace), z - x * pace * 0.22F))));
+                Vector3f at = now.placeHere(new Vec3(lean.transform(new Vector3f(x * radius / 16, 0, z * radius / 16))).add(0.5, 0.55, 0.5)), way = now.wayHere(new Vec3(lean.transform(new Vector3f(x + z * drift * 0.22F, -0.1F * (1 - pace), z - x * drift * 0.22F))));
                 Pose.Part rod = now.pose.rod(arm).mix(part().at(at.x, at.y, at.z).point(way.x, way.y, way.z), out);
                 rod.size = Mth.lerp(out, rod.size, 1.15F);
                 rod.heat = pace * 0.5F * out;

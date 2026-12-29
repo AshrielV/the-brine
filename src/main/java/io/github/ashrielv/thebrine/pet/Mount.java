@@ -75,6 +75,11 @@ public final class Mount {
         return this.front;
     }
 
+    /** The side that counts as its face when it turns around its axis: where the blaze looks, or on a wall, where it looks along the axis, the upper one. */
+    public Direction face() {
+        return this.isOnWall() ? this.front.getOpposite() : this.front;
+    }
+
     // From how it is written down to how it is in the world, and back
 
     public Vec3 way(Vec3 way) {

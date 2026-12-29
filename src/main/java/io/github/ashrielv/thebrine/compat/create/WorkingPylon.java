@@ -280,6 +280,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        if (this.pylon.job() instanceof LeadTurret turret) return GyroNotes.add(turret, tooltip);
         if (!(this.pylon.job() instanceof Patrol patrol)) return false;
         PatrolNotes.add(patrol, tooltip);
         return true;

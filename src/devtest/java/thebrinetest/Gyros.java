@@ -3,14 +3,18 @@ package thebrinetest;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.companion.SableCompanion;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import io.github.ashrielv.thebrine.compat.create.GyroNotes;
 import io.github.ashrielv.thebrine.compat.create.TargetMode;
 import io.github.ashrielv.thebrine.metal.LeadTurret;
 import io.github.ashrielv.thebrine.metal.Metal;
+import io.github.ashrielv.thebrine.pet.BlazePylon;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.WeightedPressurePlateBlock;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3d;
 
@@ -72,6 +76,87 @@ final class Gyros {
             helper.assertTrue(CreateTests.Inside.working(sea, pylon(ship[3], 0)).pylon().isFueled() && tilt[3] < tilt[1] * 0.7 && turn[3] > turn[0] * 0.8, "fuel makes no difference");
             helper.assertTrue(tilt[1] < tilt[0] * 0.7 && tilt[2] < tilt[1] && turn[1] > turn[0] * 0.8 && turn[2] > turn[0] * 0.8, "not steady");
             return false;
+        });
+    }
+
+    static void steer(GameTestHelper helper) {
+        Sea sea = CreateTests.Inside.sea(helper, 56, 34);
+        ServerPlayer player = sea.player(0, Sea.YARD, 30);
+        int count = 6;
+        BlockPos[] first = new BlockPos[count], ship = new BlockPos[count];
+        // The one on the wall is a block higher. Its base is in the south.
+        java.util.function.IntFunction<BlockPos> on = i -> i == 4 ? new BlockPos(3, 2, 3) : new BlockPos(3, 1, 3);
+        for (int i = 0; i < count; i++) {
+            first[i] = CreateTests.Inside.at(sea, i % 3 * 15 - 18, i / 3 * 15 - 12).above(12);
+            for (int x = 0; x < 7; x++) for (int z = 0; z < 7; z++) sea.level.setBlockAndUpdate(first[i].offset(x, 0, z), Blocks.IRON_BLOCK.defaultBlockState());
+            net.minecraft.world.item.ItemStack packed = CreateTests.Inside.packed(sea, player, Metal.LEAD);
+            if (i == 4) {
+                for (int y = 1; y < 3; y++) sea.level.setBlockAndUpdate(first[i].offset(3, y, 4), Blocks.IRON_BLOCK.defaultBlockState());
+                PylonTests.useOn(player, packed, first[i].offset(3, 2, 4), Direction.NORTH);
+            } else {
+                PylonTests.place(player, packed, first[i].offset(3, 0, 3));
+                BlockPos pos = first[i].offset(on.apply(i));
+                sea.level.setBlockAndUpdate(pos, sea.level.getBlockState(pos).setValue(BlazePylon.FACING, i == 2 ? Direction.SOUTH : Direction.NORTH));
+            }
+        }
+        double[] early = new double[count];
+        sea.run(560, tick -> {
+            if (tick < 12) return false;
+            if (tick == 12) {
+                for (int i = 0; i < count; i++) {
+                    ship[i] = CreateTests.Inside.assemble(sea, first[i], first[i].offset(6, 3, 6));
+                    CreateTests.Inside.set(sea, ship[i].offset(on.apply(i)), TargetMode.ALWAYS);
+                }
+                return false;
+            }
+            LeadTurret[] turrets = new LeadTurret[count];
+            double[] east = new double[count], up = new double[count], turn = new double[count], drift = new double[count];
+            for (int i = 0; i < count; i++) {
+                ServerSubLevel one = of(sea, ship[i]);
+                RigidBodyHandle handle = RigidBodyHandle.of(one);
+                Vector3d fall = handle.getLinearVelocity(new Vector3d()).negate(), spin = handle.getAngularVelocity(new Vector3d());
+                // The second one has turned west in the meantime.
+                handle.addLinearAndAngularVelocity(fall, tick < 60 ? new Vector3d(spin).negate().add(0, i == 1 && tick >= 20 ? Math.PI / 4 : 0, 0) : new Vector3d());
+                turrets[i] = (LeadTurret) CreateTests.Inside.working(sea, ship[i].offset(on.apply(i))).pylon().job();
+                east[i] = one.logicalPose().transformNormal(i == 2 ? new Vector3d(0, 0, 1) : new Vector3d(0, 0, -1)).x;
+                up[i] = one.logicalPose().transformNormal(new Vector3d(0, 1, 0)).y;
+                turn[i] = spin.y;
+                drift[i] = turrets[i].spinner().drift();
+            }
+            if (tick == 60) {
+                helper.assertTrue(of(sea, ship[1]).logicalPose().transformNormal(new Vector3d(0, 0, -1)).x < -0.95, "has not turned west");
+                for (int i = 0; i < count; i++) {
+                    BlockPos pos = ship[i].offset(on.apply(i));
+                    if (i == 4) sea.level.setBlockAndUpdate(pos.below(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+                    else if (i == 5) sea.level.setBlock(pos.east(), Blocks.LIGHT_WEIGHTED_PRESSURE_PLATE.defaultBlockState().setValue(WeightedPressurePlateBlock.POWER, 1), 18);
+                    else sea.level.setBlockAndUpdate(pos.east(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+                    if (i == 3) sea.level.setBlockAndUpdate(pos.below(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+                }
+            }
+            if (tick % 20 == 0 || tick > 300 && tick < 306) DevTest.LOG.info("STEER {}: face east {}, up {}, turns {}, rods {}", tick, east, up, turn, drift);
+            if (tick == 75) System.arraycopy(east, 0, early, 0, count);
+            if (tick == 100) {
+                for (int i = 0; i < count; i++) helper.assertTrue(turrets[i].toward() == (i == 3 ? null : i == 4 ? Direction.DOWN : Direction.EAST), i + " wants to face " + turrets[i].toward());
+                helper.assertTrue(GyroNotes.lines(turrets[4]).get(1).getContents() instanceof TranslatableContents text && text.getKey().equals("the_brine.gyroscope.down") && GyroNotes.lines(turrets[3]).isEmpty(), "says something else");
+                helper.assertTrue(early[0] > early[5] * 1.5, "a weak signal is as good: " + early[5]);
+                // Seen from above the first one turns clockwise, and its rods go the other way. The third one turns counterclockwise.
+                helper.assertTrue(drift[0] < 0 && drift[2] > 0, "rods whirl the same way as the ship");
+            }
+            if (tick == 300) {
+                for (int i = 0; i < count; i++) helper.assertTrue(i == 4 ? up[i] < -0.98 : up[i] > 0.98, i + " points up " + up[i]);
+                for (int i = 0; i < 3; i++) helper.assertTrue(east[i] > 0.98, i + " points east " + east[i]);
+                helper.assertTrue(Math.abs(east[3]) < 0.1, "turns though it should only hold");
+                BlockPos pos = ship[0].offset(on.apply(0));
+                sea.level.removeBlock(pos.east(), false);
+                sea.level.setBlockAndUpdate(pos.west(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+            }
+            // The force is there at once, while the rods take their time.
+            if (tick == 304) helper.assertTrue(Math.abs(turn[0]) > 0.05, "takes a while");
+            if (tick == 304) early[0] = drift[0];
+            if (tick == 312) helper.assertTrue(Math.abs(drift[0]) > 0.4, "rods turn at once");
+            if (tick < 540) return false;
+            helper.assertTrue(east[0] < -0.98, "points east " + east[0]);
+            return true;
         });
     }
 
