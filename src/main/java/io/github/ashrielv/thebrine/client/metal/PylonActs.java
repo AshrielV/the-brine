@@ -5,6 +5,7 @@ import com.mojang.math.Axis;
 import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.metal.Bastion;
 import io.github.ashrielv.thebrine.metal.CagedBlaze;
+import io.github.ashrielv.thebrine.metal.ChargeTurret;
 import io.github.ashrielv.thebrine.metal.ConstantanBlaze;
 import io.github.ashrielv.thebrine.metal.Couriers;
 import io.github.ashrielv.thebrine.metal.Cupbearers;
@@ -34,6 +35,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.model.data.ModelData;
@@ -129,6 +131,7 @@ final class PylonActs {
     private static void act(CagedBlaze caged, Scene now, float t) {
         if (caged instanceof PlatinumTurret turret) platinum(turret, now, t);
         else if (caged instanceof LeadTurret turret) lead(turret, now, t);
+        else if (caged instanceof ChargeTurret turret) ordinary(turret, now, t);
         else if (caged instanceof GoldTender tender) gold(tender, now, t);
         else if (caged instanceof Bastion bastion) constantan(bastion, now, t);
         else if (caged instanceof Reactor reactor) uranium(reactor, now, t);
@@ -140,6 +143,7 @@ final class PylonActs {
     static void light(PylonJob job, Mount mount, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers, BlockPos pos, int light) {
         if (job instanceof PlatinumTurret turret) platinum(turret, mount, age, partialTick, poseStack, buffers);
         else if (job instanceof LeadTurret turret) lead(turret, mount, age, partialTick, poseStack, buffers);
+        else if (job instanceof ChargeTurret turret) ordinary(turret, mount, age, partialTick, poseStack, buffers);
         else if (job instanceof GoldTender tender) gold(tender, age, partialTick, poseStack, buffers);
         else if (job instanceof Bastion bastion) constantan(bastion, mount, age, partialTick, poseStack, buffers);
         else if (job instanceof Reactor reactor) uranium(reactor, mount, age, partialTick, poseStack, buffers);
@@ -301,6 +305,60 @@ final class PylonActs {
         Vec3 rod = mount.place(LeadTurret.ROD);
         if (t < LeadBlaze.HURL) Light.glow(poseStack, buffers, rod, hot * (1.5F + 0.15F * Mth.sin(age * 1.7F)), Metal.IRON.flame, hot * 0.8F);
         Light.glow(poseStack, buffers, rod, flash * 3, Metal.IRON.core, flash);
+    }
+
+    // An ordinary blaze
+
+    private static final ItemStack CHARGE = new ItemStack(Items.FIRE_CHARGE);
+    /** As large as the game draws one that flies. */
+    private static final float CHARGE_SIZE = 0.75F;
+
+    /** Its rods rise out of the cage and lean in on the charges until they are hot, and every shot kicks them apart. */
+    private static void ordinary(ChargeTurret turret, Scene now, float t) {
+        float look = Ease.smooth(turret.look(now.partialTick));
+        Pose.Part head = now.pose.head();
+        if (look > 0) head.turn.slerp(now.looking(turret.aim(now.partialTick).normalize()), look);
+        if (t < 0) return;
+        int last = turret.count() - 1;
+        float wide = last > 0 ? 1.5F : 0, kick = 0, pull = 0, done = ChargeTurret.shot(last), up = Ease.smooth(t, 0, 10) * (1 - Ease.smooth(t, done + 2, done + 8));
+        for (int i = 0; i <= last; i++) {
+            kick = Math.max(kick, Ease.hit(t, ChargeTurret.shot(i), 9));
+            if (t < ChargeTurret.shot(i)) pull = Math.max(pull, Ease.smooth(t, ChargeTurret.shot(i) - 7, ChargeTurret.shot(i) - 1));
+        }
+        for (int i = 0; i < RODS; i++) {
+            float around = now.around(i) + Ease.smooth(t, 0, done) * Mth.PI, out = 7.6F + wide - pull * 1.3F + kick * 2.6F;
+            Pose.Part raised = part().at(Mth.cos(around) * out, -20.5F + Mth.sin(now.age * 0.17F + i * Mth.HALF_PI) * 0.6F + kick * 1.4F, Mth.sin(around) * out).lean(around, -0.3F - pull * 0.2F + kick * 0.6F);
+            raised.size = 0.7F;
+            now.pose.rod(i).mix(raised, up);
+        }
+        // It ducks under them, and jumps when they go off.
+        head.move(0, pull * 1.1F * (1 - kick) - kick * 1.3F, 0);
+    }
+
+    /** They come up out of the brazier, swell, and pull back a little before they fly. From then on they are not here any more. */
+    private static void ordinary(ChargeTurret turret, Mount mount, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
+        float t = turret.ticks(partialTick);
+        if (t < 0) return;
+        Minecraft minecraft = Minecraft.getInstance();
+        Vec3 aim = turret.aim(partialTick).normalize();
+        int flame = turret.pylon().soul() == null ? 0xFFFFFF : turret.pylon().soul().flame(), core = turret.pylon().soul() == null ? 0xFFFFFF : turret.pylon().soul().core();
+        for (int i = 0; i < turret.count(); i++) {
+            Vec3 spot = turret.spot(i, aim);
+            Light.glow(poseStack, buffers, spot, 1.7F, flame, Ease.hit(t, ChargeTurret.shot(i), 7));
+            float since = t - i * ChargeTurret.STAGGER;
+            if (i < turret.fired() || since <= 0) continue;
+            float grown = Ease.over(since, 0, ChargeTurret.GROWTH), rise = Ease.out(since, 0, ChargeTurret.GROWTH), hot = Ease.smooth(t, ChargeTurret.shot(i) - 8, ChargeTurret.shot(i) - 1);
+            float size = Math.max(grown, 0.05F) * (1 + hot * 0.12F), shake = hot * 0.018F;
+            Vec3 at = mount.place(new Vec3(0.5, 0.95, 0.5)).lerp(spot, rise).subtract(aim.scale(hot * 0.1)).add(Mth.sin(age * 4.9F + i) * shake, Mth.sin(age * 0.23F + i * 2) * 0.02 + Mth.sin(age * 6.1F + i) * shake, Mth.cos(age * 5.3F + i) * shake);
+            Light.glow(poseStack, buffers, at.add(0, 0.09, 0), size * (0.75F + hot * 0.35F), flame, 0.45F + hot * 0.35F);
+            poseStack.pushPose();
+            poseStack.translate(at.x, at.y, at.z);
+            poseStack.mulPose(minecraft.getEntityRenderDispatcher().cameraOrientation());
+            poseStack.scale(size * CHARGE_SIZE, size * CHARGE_SIZE, size * CHARGE_SIZE);
+            minecraft.getItemRenderer().renderStatic(CHARGE, ItemDisplayContext.GROUND, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, poseStack, buffers, minecraft.level, i);
+            poseStack.popPose();
+            Light.flame(poseStack, buffers, at.add(0, 0.2 + hot * 0.05, 0), size * (0.3F + hot * 0.12F), core, Light.flameFrame(age * 0.09F + i * 0.37F), 0.85F);
+        }
     }
 
     // Constantan

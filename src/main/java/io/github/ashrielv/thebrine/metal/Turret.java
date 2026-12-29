@@ -19,6 +19,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.DoubleUnaryOperator;
 
 /** A blaze that defends the surroundings of its pylon. */
 public abstract class Turret extends CagedBlaze {
@@ -34,6 +35,9 @@ public abstract class Turret extends CagedBlaze {
     private List<LivingEntity> queue = List.of();
     private int next, blind;
     private long again;
+    @Nullable
+    private LivingEntity followed;
+    private Vec3 pace = Vec3.ZERO, before = Vec3.ZERO;
 
     protected Turret(Pylon pylon) {
         super(pylon);
@@ -80,6 +84,11 @@ public abstract class Turret extends CagedBlaze {
         return living instanceof Enemy && Bond.master(living) == null;
     }
 
+    /** Whether its attack does anything to somebody that it is after. */
+    protected boolean canHurt(LivingEntity one) {
+        return true;
+    }
+
     @Nullable
     protected LivingEntity target() {
         return this.target;
@@ -88,7 +97,7 @@ public abstract class Turret extends CagedBlaze {
     /** Sticks to its target as long as it can see it, or else looks for the nearest one. */
     protected void look(ServerLevel level, Vec3 from, double range) {
         if (this.target != null) {
-            if (!this.isAfter(this.target) || this.target.level() != level || Combat.center(this.target).distanceToSqr(from) > Mth.square(range + 1)) this.target = null;
+            if (!this.isAfter(this.target) || !this.canHurt(this.target) || this.target.level() != level || Combat.center(this.target).distanceToSqr(from) > Mth.square(range + 1)) this.target = null;
             else if (level.getGameTime() % 5 == 0) {
                 this.blind = this.sees(level, from, Combat.center(this.target)) ? 0 : this.blind + 1;
                 if (this.blind > 3) this.target = null;
@@ -98,6 +107,27 @@ public abstract class Turret extends CagedBlaze {
             this.target = this.seek(level, from, range);
             this.blind = 0;
         }
+    }
+
+    /** Every tick. Remembers how fast its target has been moving lately. */
+    protected void follow(@Nullable LivingEntity target) {
+        if (target != null) {
+            this.pace = target == this.followed ? this.pace.lerp(target.position().subtract(this.before), 0.25) : Vec3.ZERO;
+            this.before = target.position();
+        }
+        this.followed = target;
+    }
+
+    /**
+     * Where its target will be when a shot gets there, or where it is now if there is a wall in the way.
+     *
+     * @param flight how many ticks a shot needs for so many blocks
+     */
+    protected Vec3 ahead(ServerLevel level, Vec3 from, LivingEntity target, DoubleUnaryOperator flight) {
+        Vec3 center = Combat.center(target);
+        double time = flight.applyAsDouble(center.distanceTo(from)) + 1;
+        Vec3 later = center.add(this.pace.multiply(time, target.onGround() ? 0 : time, time));
+        return this.sees(level, from, later) ? later : center;
     }
 
     protected void lookAway() {
@@ -114,7 +144,7 @@ public abstract class Turret extends CagedBlaze {
             this.again = now + AGAIN + (this.pos().hashCode() & 3);
             List<LivingEntity> all = range > FAR ? Lookout.everybody(level) : level.getEntitiesOfClass(LivingEntity.class, new AABB(from, from).inflate(range));
             this.next = 0;
-            this.queue = all.stream().filter(one -> one.distanceToSqr(from) <= range * range && one.level() == level && this.isAfter(one) && level.isPositionEntityTicking(one.blockPosition()))
+            this.queue = all.stream().filter(one -> one.distanceToSqr(from) <= range * range && one.level() == level && this.isAfter(one) && this.canHurt(one) && level.isPositionEntityTicking(one.blockPosition()))
                     .sorted(Comparator.comparingDouble(one -> one.distanceToSqr(from))).toList();
         }
         for (int looks = 0; looks < LOOKS && this.next < this.queue.size(); looks++) {

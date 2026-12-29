@@ -386,7 +386,7 @@ public final class Shots {
             this.series("work_fuel_end", 20, 1, nothing);
         }
         for (String[] turret : new String[][]{{"work_flash", "platinum", "", "tp @s -2.6 63.2 -4.4 -25 8", "5.5", "80"}, {"work_beam", "platinum", "x", "tp @s -2.6 63.2 -4.4 -25 8", "5.5", "160"}, {"work_beam_close", "platinum", "x", "tp @s -1.2 63.2 -2.2 -30 4", "5.5", "160"},
-                {"work_whirl", "lead", "", "tp @s -2 64.4 -3 -33 32", "2.1", "90"}, {"work_rod", "lead", "x", "tp @s -1.8 63.2 -3 -28 4", "9.5", "100"}}) {
+                {"work_whirl", "lead", "", "tp @s -2 64.4 -3 -33 32", "2.1", "90"}, {"work_rod", "lead", "x", "tp @s -1.8 63.2 -3 -28 4", "9.5", "100"}, {"work_charge", "", "", "tp @s -2 63.2 -3.4 -28 4", "9.5", "70"}, {"work_charges", "", "x", "tp @s 3.2 62.9 -1.1 59 -2", "9.5", "70"}}) {
             if (!has.test(turret[0])) continue;
             clean.run();
             this.add(null, 40, "setblock 0 63 0 " + pylon.apply(turret[1], turret[2].isEmpty() ? 0 : 1000), turret[3]);

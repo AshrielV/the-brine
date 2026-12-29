@@ -14,7 +14,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
-import org.jetbrains.annotations.Nullable;
 
 /** Whirls its rods around the pylon as soon as somebody comes close, or all the time. If it is fueled it does something else: it raises one of them over the pylon until it glows, and hurls it at somebody far away. */
 public final class LeadTurret extends Turret {
@@ -37,9 +36,6 @@ public final class LeadTurret extends Turret {
     private float out, outO;
     // Only on servers.
     private int unseen = LINGER, rest, waiting;
-    private Vec3 pace = Vec3.ZERO, before = Vec3.ZERO;
-    @Nullable
-    private LivingEntity followed;
 
     public LeadTurret(Pylon pylon) {
         super(pylon);
@@ -151,7 +147,7 @@ public final class LeadTurret extends Turret {
         if (this.ticks == 1) play(level, from, Content.LEAD_RAISE.get(), 1, 1);
         if (this.ticks >= LeadBlaze.RAISED && this.ticks < LeadBlaze.HOT && this.ticks % 4 == 0) play(level, from, Content.LEAD_RATTLE.get(), 0.7F, 0.7F + 0.8F * (this.ticks - LeadBlaze.RAISED) / (LeadBlaze.HOT - LeadBlaze.RAISED));
         if (this.ticks == LeadBlaze.HURL && target != null) {
-            level.addFreshEntity(new HurledRod(self, from, this.ahead(level, from, target).subtract(from).normalize()));
+            level.addFreshEntity(new HurledRod(self, from, this.ahead(level, from, target, distance -> distance / HurledRod.SPEED).subtract(from).normalize()));
             play(level, from, Content.LEAD_HURL.get(), 1.5F, 1);
             this.spread();
         }
@@ -162,23 +158,6 @@ public final class LeadTurret extends Turret {
         this.ticks = -1;
         this.rest = REST;
         this.spread();
-    }
-
-    /** Remembers how fast its target has been moving lately. */
-    private void follow(@Nullable LivingEntity target) {
-        if (target != null) {
-            this.pace = target == this.followed ? this.pace.lerp(target.position().subtract(this.before), 0.25) : Vec3.ZERO;
-            this.before = target.position();
-        }
-        this.followed = target;
-    }
-
-    /** Where its target will be when the rod gets there, or where it is now if there is a wall in the way. */
-    private Vec3 ahead(ServerLevel level, Vec3 from, LivingEntity target) {
-        Vec3 center = Combat.center(target);
-        double time = center.distanceTo(from) / HurledRod.SPEED + 1;
-        Vec3 later = center.add(this.pace.multiply(time, target.onGround() ? 0 : time, time));
-        return this.sees(level, from, later) ? later : center;
     }
 
     private void point(ServerLevel level, Vec3 way) {

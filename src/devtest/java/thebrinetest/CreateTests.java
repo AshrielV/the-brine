@@ -11,6 +11,7 @@ import io.github.ashrielv.thebrine.compat.create.TargetMode;
 import io.github.ashrielv.thebrine.compat.create.WorkingPylon;
 import io.github.ashrielv.thebrine.metal.Couriers;
 import io.github.ashrielv.thebrine.metal.HurledRod;
+import io.github.ashrielv.thebrine.metal.ChargeTurret;
 import io.github.ashrielv.thebrine.metal.LeadTurret;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.pet.BlazePylon;
@@ -97,6 +98,12 @@ public final class CreateTests {
     @GameTest(template = "pad", timeoutTicks = 1500)
     public static void platinum(GameTestHelper helper) {
         Inside.platinum(helper);
+    }
+
+    /** One fire charge at a time within 15 blocks, and three within 48 with fuel. They hurt as much as those of a free blaze, and pass by its owner. */
+    @GameTest(template = "pad", timeoutTicks = 1500)
+    public static void ordinary(GameTestHelper helper) {
+        Inside.ordinary(helper);
     }
 
     /** "All" are also players, but not the one who has put it there, their team, and their pets. */
@@ -428,6 +435,65 @@ public final class CreateTests {
                 if (tick > 700 && first[0] == 0 && cow.getHealth() < cow.getMaxHealth()) first[0] = tick;
                 helper.assertTrue(player.getHealth() == 20 && sea.level.getEntitiesOfClass(Blaze.class, around(sea)).isEmpty(), "hurts players, or its stand-in is in the world");
                 return first[0] > 0;
+            });
+        }
+
+        static void ordinary(GameTestHelper helper) {
+            Sea sea = sea(helper, 51, 24);
+            // In the way of the first target.
+            ServerPlayer player = sea.player(4, YARD, 0.5);
+            BlockPos pos = pylon(sea, player, PylonTests.give(player, sea.add(EntityType.BLAZE, 0, YARD, 3)), 0, 0);
+            helper.assertTrue(working(sea, pos).pylon().job() instanceof ChargeTurret, "no job");
+            for (BlockPos floor : BlockPos.betweenClosed(at(sea, 38, -2).below(), at(sea, 46, 2).below())) sea.level.setBlock(floor, Blocks.STONE.defaultBlockState(), 2);
+            Mob near = MetalTests.dummy(sea, 9.5, 0.5, 900), far = MetalTests.dummy(sea, -30, 0, 900), cow = sea.still(EntityType.COW, 0, YARD, 7), cube = sea.still(EntityType.MAGMA_CUBE, 0, YARD, -4);
+            for (Mob one : List.of(near, far)) one.setNoAi(true);
+            far.moveTo(sea.origin.add(42.5, YARD, 0.5));
+            List<Integer> shots = new ArrayList<>();
+            List<Float> hits = new ArrayList<>();
+            int[] now = {0};
+            Consumer<net.neoforged.neoforge.event.entity.EntityJoinLevelEvent> count = event -> {
+                if (event.getLevel() == sea.level && event.getEntity() instanceof net.minecraft.world.entity.projectile.SmallFireball && event.getEntity().position().distanceTo(sea.origin.add(0.5, YARD, 0.5)) < 4) shots.add(now[0]);
+            };
+            Consumer<net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post> hurt = event -> {
+                if (event.getSource().getDirectEntity() instanceof net.minecraft.world.entity.projectile.SmallFireball && (event.getEntity() == near || event.getEntity() == far || event.getEntity() == cow)) hits.add(event.getOriginalDamage());
+            };
+            NeoForge.EVENT_BUS.addListener(count);
+            NeoForge.EVENT_BUS.addListener(hurt);
+            int[] first = {0};
+            sea.run(1400, tick -> {
+                now[0] = tick;
+                helper.assertTrue(player.getHealth() == 20 && player.getRemainingFireTicks() <= 0, "hurts its owner");
+                if (tick == 400) {
+                    DevTest.LOG.info("CREATE ordinary: shots at {}, hits {}", shots, hits);
+                    helper.assertTrue(shots.size() >= 5 && shots.size() <= 7, shots.size() + " shots in 400 ticks");
+                    helper.assertTrue(hits.size() >= shots.size() - 1 && hits.stream().allMatch(hit -> hit == 5), "hits " + hits);
+                    helper.assertTrue(isOpen(sea, pos) && far.getHealth() == 900 && cow.getHealth() == cow.getMaxHealth(), "hits a cow, or somebody too far away");
+                    near.discard();
+                }
+                if (tick == 480) {
+                    helper.assertTrue(!isOpen(sea, pos), "does not come to rest");
+                    shots.clear();
+                    hits.clear();
+                    fill(sea, pos, Fluids.LAVA, 1000);
+                }
+                if (tick == 880) {
+                    DevTest.LOG.info("CREATE ordinary with fuel: shots at {}, hits {}, far {}", shots, hits, far.getHealth());
+                    helper.assertTrue(shots.size() >= 21 && shots.size() <= 25, shots.size() + " shots in 400 ticks with fuel");
+                    helper.assertTrue(hits.size() >= shots.size() - 5 && hits.stream().allMatch(hit -> hit == 5) && far.getHealth() < 900, "hits " + hits);
+                    helper.assertTrue(cow.getHealth() == cow.getMaxHealth(), "hits a cow");
+                    set(sea, pos, TargetMode.ALL);
+                    cube.discard();
+                }
+                if (tick > 880 && first[0] == 0 && cow.getHealth() < cow.getMaxHealth()) {
+                    first[0] = tick;
+                    signal(sea, pos, false);
+                    shots.clear();
+                }
+                if (first[0] == 0 || tick < first[0] + 60) return false;
+                NeoForge.EVENT_BUS.unregister(count);
+                NeoForge.EVENT_BUS.unregister(hurt);
+                helper.assertTrue(shots.isEmpty() && !isOpen(sea, pos), "goes on without a signal");
+                return true;
             });
         }
 

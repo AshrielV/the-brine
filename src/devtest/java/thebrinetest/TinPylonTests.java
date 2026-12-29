@@ -370,7 +370,7 @@ public final class TinPylonTests {
                 for (int i = 0; i < 6; i++) yard.drop(Items.APPLE, 4, -2.5 - i % 3 * 0.8, 0, i < 3 ? 2 : -2);
             };
             more.run();
-            int[] stage = {0, 0, 24};
+            int[] stage = {0, 0, 24}, busy = {0};
             yard.sea.run(2400, tick -> {
                 if (stage[0] < 7) yard.expect(Items.APPLE, stage[2]);
                 int since = tick - stage[1];
@@ -392,7 +392,9 @@ public final class TinPylonTests {
                         }
                     }
                     case 1 -> {
-                        if (!yard.allHome() || yard.carried(Items.APPLE) > 0 || since < 40) {
+                        if (!yard.allHome() || yard.carried(Items.APPLE) > 0) busy[0] = tick;
+                        // The cage shuts a little later than the last one comes home.
+                        if (tick - busy[0] < 20 || since < 40) {
                             helper.assertTrue(since < 200, "does not stop");
                             return false;
                         }

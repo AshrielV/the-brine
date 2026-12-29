@@ -10,6 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -35,6 +36,12 @@ public final class ShipTests {
     @GameTest(template = "pad", batch = "ships", timeoutTicks = 700)
     public static void shipShots(GameTestHelper helper) {
         Inside.shots(helper);
+    }
+
+    /** Fire charges as well, from the ground and from a ship. */
+    @GameTest(template = "pad", batch = "ships", timeoutTicks = 500)
+    public static void shipCharges(GameTestHelper helper) {
+        Inside.charges(helper);
     }
 
     /** Blazes fly as high above a ship as they do above the ground. */
@@ -126,6 +133,29 @@ public final class ShipTests {
                 DevTest.LOG.info("SHIP shots: the rod got to {}, the light did {} damage", stuck[0], 800 - husk.getHealth());
                 helper.assertTrue(stuck[0] > 4 && stuck[0] < 6.5, "the rod is at " + stuck[0]);
                 helper.assertTrue(husk.getHealth() < 780, "the light goes past its target");
+                return true;
+            });
+        }
+
+        static void charges(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 11, 30);
+            ServerPlayer player = sea.player(-10, YARD, 5);
+            BlockPos ground = CreateTests.Inside.pylon(sea, player, PylonTests.give(player, sea.add(EntityType.BLAZE, 0, YARD, 3)), 0, 0), deck = at(sea, -2, 0, 17), aboard = at(sea, 0, 1, 20);
+            build(sea, at(sea, 11, 0, -3), at(sea, 14, 4, 3));
+            build(sea, deck, at(sea, 14, 0, 23));
+            build(sea, at(sea, 12, 1, 17), at(sea, 14, 5, 23));
+            sea.level.setBlockAndUpdate(aboard.below(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+            PylonTests.place(player, CreateTests.Inside.packed(sea, player, PylonTests.give(player, sea.add(EntityType.BLAZE, 0, YARD, 10))), aboard.below());
+            // Right in front of the walls of both ships.
+            Mob[] husks = {husk(sea, 10.6, 0, 0.5), husk(sea, 11.6, 1, 20.5)};
+            sea.run(450, tick -> {
+                if (tick == 5) {
+                    CreateTests.Inside.assemble(sea, at(sea, 11, 0, -3), at(sea, 14, 4, 3));
+                    CreateTests.Inside.assemble(sea, deck, at(sea, 14, 5, 23));
+                }
+                if (tick < 400) return false;
+                DevTest.LOG.info("SHIP charges: {} damage from the ground, {} on board", 800 - husks[0].getHealth(), 800 - husks[1].getHealth());
+                for (Mob husk : husks) helper.assertTrue(husk.getHealth() <= 775, "they go past their target");
                 return true;
             });
         }

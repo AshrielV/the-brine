@@ -141,6 +141,7 @@ The brass plaques in the front and in the back show how the pylon is set. On a w
 | Copper | [Carries fluids](#copper-pylons) from one container to any number of others, a bucket at a time, up to 16 blocks away. | Up to three inputs at the same time, and 32 blocks. |
 | Tin | [Picks up items](#tin-pylons) within 5 blocks and brings them to one place. | Within 15 blocks. It tosses its rods most of the way, and they sprint. |
 | Gold | Sends sparks to whoever needs them within 15 blocks, like a Gold Flicker. | Ties itself to up to three friends within 15 blocks. Each of them has regeneration, fire resistance and resistance for as long as the tether holds. |
+| Ordinary | A fire charge grows above its cage, and it shoots it at somebody within 15 blocks. It hurts and burns like that of a free blaze. | Three of them side by side, a little more often, and up to 48 blocks away. |
 | Platinum | Its head comes up as soon as there is somebody to shoot at within 15 blocks. It flashes at them like a Platinum Flicker until they are all dead. | All four rods circle around its head, and it burns them with the beam of the free blaze. |
 | Zinc | [Covers all blocks](#zinc-pylons) within 10 blocks with something that takes the first blow. It needs 10 seconds to put that back. | Within 15 blocks and in 5 seconds. It also fills holes. |
 | Invar | [Builds schematics](#invar-pylons) like a schematicannon, only faster and without gunpowder. It also pours the fluids. | Keeps the place around it as it was, and puts back whatever breaks there. |
@@ -149,9 +150,11 @@ The brass plaques in the front and in the back show how the pylon is set. On a w
 
 ![A nickel pylon carries three things at once, a platinum one burns a husk with its beam, and lead ones whirl their rods and heat one of them up](docs/pylon_work.png)
 
-The plaque of platinum and lead says whom they go for: hostile mobs only, or everybody. Lead also has **Always attack**: then its rods whirl at full speed all the time and hit everybody. With fuel it also hurls them at everybody. On a sub-level of Sable the whirl works like a small gyroscope, and with fuel like a stronger one. The ship tilts more slowly, but still turns freely around the axis of the whirl. It does not straighten a ship that is tilted already, and the heavier and wider a ship is, the more pylons it takes.
+![An ordinary blaze lets a fire charge grow above its cage, and with fuel three of them in a fan](docs/pylon_ordinary.png)
 
-"Everybody" includes players, except for the owner and their team. It never includes the pets, Flickers and blazes of the owner. The owner is whoever has put the pylon down, no matter whose blaze is in it. If the server does not allow PvP, players are safe. Both also fight from the sub-levels of Sable, and hit those who stand on one.
+The plaque of an ordinary blaze, platinum and lead says whom they go for: hostile mobs only, or everybody. Lead also has **Always attack**: then its rods whirl at full speed all the time and hit everybody. With fuel it also hurls them at everybody. On a sub-level of Sable the whirl works like a small gyroscope, and with fuel like a stronger one. The ship tilts more slowly, but still turns freely around the axis of the whirl. It does not straighten a ship that is tilted already, and the heavier and wider a ship is, the more pylons it takes.
+
+"Everybody" includes players, except for the owner and their team. It never includes the pets, Flickers and blazes of the owner. The owner is whoever has put the pylon down, no matter whose blaze is in it. If the server does not allow PvP, players are safe. All three also fight from the sub-levels of Sable, and hit those who stand on one.
 
 ![A gold pylon has tied itself to three villagers](docs/pylon_gold.png)
 

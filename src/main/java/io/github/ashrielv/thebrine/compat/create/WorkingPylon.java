@@ -12,6 +12,7 @@ import io.github.ashrielv.thebrine.Config;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.metal.Bastion;
+import io.github.ashrielv.thebrine.metal.ChargeTurret;
 import io.github.ashrielv.thebrine.metal.Cupbearers;
 import io.github.ashrielv.thebrine.metal.GoldTender;
 import io.github.ashrielv.thebrine.metal.LeadTurret;
@@ -124,7 +125,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         if (this.level instanceof ServerLevel server && this.pylon.job() != null) this.pylon.job().end(server);
         Soul soul = this.pylon.soul();
         Metal metal = soul == null ? null : soul.metal();
-        PylonJob job = metal == null ? null : switch (metal) {
+        PylonJob job = soul == null ? null : metal == null ? new ChargeTurret(this.pylon) : switch (metal) {
             case NICKEL -> new NickelArm(this);
             case PLATINUM -> new PlatinumTurret(this.pylon);
             case LEAD -> new LeadTurret(this.pylon);
