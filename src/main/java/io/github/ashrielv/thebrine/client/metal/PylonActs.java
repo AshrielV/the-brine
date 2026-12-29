@@ -22,6 +22,7 @@ import io.github.ashrielv.thebrine.metal.Mason;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.PlatinumBlaze;
 import io.github.ashrielv.thebrine.metal.PlatinumFlicker;
+import io.github.ashrielv.thebrine.metal.Patrol;
 import io.github.ashrielv.thebrine.metal.PlatinumTurret;
 import io.github.ashrielv.thebrine.metal.Plating;
 import io.github.ashrielv.thebrine.metal.Reactor;
@@ -142,6 +143,7 @@ final class PylonActs {
         else if (caged instanceof ChargeTurret turret) ordinary(turret, now, t);
         else if (caged instanceof SilverTurret turret) silver(turret, now, t);
         else if (caged instanceof Blower blower) aluminum(blower, now);
+        else if (caged instanceof Patrol patrol) bronze(patrol, now, t);
         else if (caged instanceof GoldTender tender) gold(tender, now, t);
         else if (caged instanceof Bastion bastion) constantan(bastion, now, t);
         else if (caged instanceof Reactor reactor) uranium(reactor, now, t);
@@ -158,6 +160,7 @@ final class PylonActs {
         if (job instanceof PlatinumTurret turret) platinum(turret, mount, age, partialTick, poseStack, buffers);
         else if (job instanceof LeadTurret turret) lead(turret, mount, age, partialTick, poseStack, buffers);
         else if (job instanceof ChargeTurret turret) ordinary(turret, mount, age, partialTick, poseStack, buffers);
+        else if (job instanceof Patrol patrol) bronze(patrol, mount, partialTick, poseStack, buffers);
         else if (job instanceof Blower blower) aluminum(blower, mount, age, partialTick, poseStack, buffers);
         else if (job instanceof SilverTurret turret) silver(turret, mount, age, partialTick, poseStack, buffers);
         else if (job instanceof GoldTender tender) gold(tender, age, partialTick, poseStack, buffers);
@@ -435,6 +438,38 @@ final class PylonActs {
             if (i < turret.fired() || since <= 0 || size <= 0) continue;
             Vec3 fan = turret.fan(i, aim), at = turret.spot(i, aim).subtract(fan.scale((1 - Mth.clamp(size, 0, 1)) * 0.35)).subtract(aim.scale(aims * 0.14)).add(0, Mth.sin(age * 0.14F + i) * 0.02, 0);
             Extras.spike(poseStack, buffers, at, fan.lerp(aim, aims).normalize(), size * 0.8F);
+        }
+    }
+
+    // Bronze
+
+    /** Its rods stand up like horns around the head that glares from between them. Now and then they strike above it, and while it leads its guards, two of them beat time. */
+    private static void bronze(Patrol patrol, Scene now, float t) {
+        float up = Ease.smooth(patrol.menace(now.partialTick)), command = Ease.smooth(patrol.command(now.partialTick)), draw = Ease.smooth(t, 0, Patrol.STRIKE - 5), clap = Ease.in(t, Patrol.STRIKE - 5, Patrol.STRIKE) * (1 - Ease.smooth(t, Patrol.STRIKE + 6, Patrol.STRIKE + 20)), hit = Ease.hit(t, Patrol.STRIKE, 12);
+        if (up <= 0) return;
+        draw *= 1 - Ease.part(t, Patrol.STRIKE - 5, Patrol.STRIKE);
+        for (int i = 0; i < RODS; i++) {
+            float around = i * Mth.HALF_PI + Mth.HALF_PI / 2, x = Mth.cos(around), z = Mth.sin(around), beat = i % 2 == 0 ? command * (1 - clap) * Mth.sin(now.age * 0.16F + i * Mth.HALF_PI) : 0;
+            float away = Mth.lerp(clap, 0.42F + draw * 0.12F, 0.13F) + hit * 0.05F, lean = Mth.lerp(clap, 0.55F + draw * 0.35F, -0.3F);
+            Vector3f at = now.placeHere(new Vec3(0.5 + x * away, 1.02 + clap * 0.3 + beat * 0.1, 0.5 + z * away)), way = now.wayHere(new Vec3(x * lean + z * beat * 0.5F, 1, z * lean - x * beat * 0.5F));
+            Pose.Part horn = part().at(at.x + Mth.sin(now.age * 5.3F + i) * hit * 0.8F, at.y, at.z).point(way.x, way.y, way.z);
+            horn.heat = Math.max(hit, draw * 0.4F);
+            now.pose.rod(i).mix(horn, up);
+        }
+        Pose.Part head = now.pose.head();
+        head.move(Mth.sin(now.age * 2.7F) * hit * 0.5F, (-0.5F - draw * 0.9F + hit * 1.3F) * up, 0).turn.mul(new Quaternionf().rotationX((0.22F + draw * 0.12F - hit * 0.3F) * up));
+        head.heat = Math.max(head.heat, hit * 0.5F);
+    }
+
+    /** What everybody runs from flies out in rings. */
+    private static void bronze(Patrol patrol, Mount mount, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
+        float t = patrol.ticks(partialTick);
+        if (t < Patrol.STRIKE) return;
+        Vec3 up = Vec3.atLowerCornerOf(mount.top().getNormal()), at = mount.place(new Vec3(0.5, 1.35, 0.5));
+        Light.glow(poseStack, buffers, at, 1.8F, Metal.BRONZE.flame, Ease.hit(t, Patrol.STRIKE, 9));
+        for (int i = 0; i < 3; i++) {
+            float since = Ease.part(t, Patrol.STRIKE + i * 6, Patrol.STRIKE + 26 + i * 6);
+            if (since > 0 && since < 1) Light.ring(poseStack, buffers, at.subtract(up.scale(0.35 + since * 0.4)), up, 0.4F + since * 5, 0.12F + since * 0.3F, Metal.BRONZE.flame, (1 - since) * (1 - since) * (0.8F - i * 0.2F));
         }
     }
 

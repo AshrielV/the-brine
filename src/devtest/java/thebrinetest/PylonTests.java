@@ -568,7 +568,11 @@ public final class PylonTests {
     }
 
     static void place(ServerPlayer player, ItemStack stack, BlockPos floor) {
+        // A bronze one is only for planning its patrol otherwise.
+        boolean sneaks = io.github.ashrielv.thebrine.compat.CreateMod.isPlacedSneaking(stack);
+        if (sneaks) player.setShiftKeyDown(true);
         useOn(player, stack, floor, Direction.UP);
+        if (sneaks) player.setShiftKeyDown(false);
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
     }
 

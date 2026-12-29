@@ -10,6 +10,7 @@ import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.compat.create.ArmPlacement.Kind;
 import io.github.ashrielv.thebrine.metal.Cupbearers;
 import io.github.ashrielv.thebrine.metal.LinkedBlaze;
+import io.github.ashrielv.thebrine.metal.Patrol;
 import io.github.ashrielv.thebrine.metal.Stoker;
 import io.github.ashrielv.thebrine.pet.Pylon;
 import net.createmod.catnip.outliner.Outliner;
@@ -38,7 +39,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Which inputs and outputs a player has chosen for the nickel blaze in their hand. Clicks, outlines and messages are those of a mechanical arm. If it is a copper one, {@link PipeChoice} knows about them, {@link ChestChoice} if it is one of tin, {@link BurnerChoice} if it is one of uranium, {@link HearthChoice} if it is one of iron, and {@link LinkChoice} for those of dawnstone and electrum. */
+/** Which inputs and outputs a player has chosen for the nickel blaze in their hand. Clicks, outlines and messages are those of a mechanical arm. If it is a copper one, {@link PipeChoice} knows about them, {@link ChestChoice} if it is one of tin, {@link BurnerChoice} if it is one of uranium, {@link HearthChoice} if it is one of iron, {@link LinkChoice} for those of dawnstone and electrum, and {@link PatrolChoice} if it is one of bronze. */
 public final class ArmChoice {
     private static final List<ArmInteractionPoint> CHOSEN = new ArrayList<>();
     private static ItemStack held = ItemStack.EMPTY;
@@ -77,6 +78,7 @@ public final class ArmChoice {
                 case BURNERS -> BurnerChoice.click(player, event.getLevel(), pos);
                 case HEARTHS -> HearthChoice.click(player, event.getLevel(), pos);
                 case RECEIVERS, BATTERIES -> LinkChoice.click(kind, player, event.getLevel(), pos);
+                case PATROL -> ArmPlacement.isPlanning(player, held, event.getLevel(), pos) && PatrolChoice.click(player, event.getLevel(), pos, event.getFace());
                 case ITEMS -> false;
             }) return;
             event.setCanceled(true);
@@ -106,6 +108,7 @@ public final class ArmChoice {
             case BURNERS -> BurnerChoice.drop(event.getPos());
             case HEARTHS -> HearthChoice.drop(event.getLevel(), event.getPos());
             case RECEIVERS, BATTERIES -> LinkChoice.drop(event.getPos());
+            case PATROL -> PatrolChoice.drop(event.getPos());
         }) event.setCanceled(true);
     }
 
@@ -124,6 +127,7 @@ public final class ArmChoice {
             case BURNERS -> BurnerChoice.settle(pos);
             case HEARTHS -> HearthChoice.settle(pos);
             case RECEIVERS, BATTERIES -> LinkChoice.settle(kind, pos);
+            case PATROL -> PatrolChoice.settle(pos);
         };
         notes = lines;
         noteTicks = lines.isEmpty() ? 0 : NOTES;
@@ -139,6 +143,7 @@ public final class ArmChoice {
         BurnerChoice.clear();
         HearthChoice.clear();
         LinkChoice.clear();
+        PatrolChoice.clear();
         held = ItemStack.EMPTY;
     }
 
@@ -180,6 +185,7 @@ public final class ArmChoice {
             if (kind == Kind.BURNERS) BurnerChoice.show(minecraft.level);
             if (kind == Kind.HEARTHS) HearthChoice.show(minecraft.level);
             if (kind == Kind.RECEIVERS || kind == Kind.BATTERIES) LinkChoice.show(kind, minecraft.level);
+            if (kind == Kind.PATROL) PatrolChoice.show(minecraft.level);
             CHOSEN.removeIf(point -> point.getLevel() != minecraft.level || !point.isValid());
             CHOSEN.forEach(ArmChoice::outline);
         }
@@ -194,6 +200,7 @@ public final class ArmChoice {
         if (pylon != null && pylon.job() instanceof BurnerReactor reactor) BurnerChoice.show(minecraft.level, pos, reactor.burners());
         if (pylon != null && pylon.job() instanceof Stoker stoker) HearthChoice.show(minecraft.level, pos, stoker.hearths());
         if (pylon != null && pylon.job() instanceof LinkedBlaze linked) LinkChoice.show(minecraft.level, pos, linked);
+        if (pylon != null && pylon.job() instanceof Patrol patrol) PatrolChoice.show(minecraft.level, patrol.route().points().stream().map(pos::offset).toList());
         if (pylon == null || !(pylon.job() instanceof NickelArm arm)) {
             inspected = null;
             return;

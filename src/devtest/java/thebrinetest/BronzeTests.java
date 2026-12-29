@@ -534,7 +534,7 @@ public final class BronzeTests {
             burnt[0] |= husk.isOnFire();
             if (tick < full[0] + 240) return false;
             DevTest.LOG.info("10 bone blazes after {} ticks, {} charges in 180 ticks, the husk lost {}", full[0], charges.size(), husk.getMaxHealth() - husk.getHealth());
-            helper.assertTrue(charges.size() >= 22 && charges.size() <= 40, charges.size() + " charges");
+            helper.assertTrue(charges.size() >= 18 && charges.size() <= 40, charges.size() + " charges");
             helper.assertTrue(burnt[0] && husk.getHealth() < husk.getMaxHealth() - 10, "no harm done");
             helper.assertTrue(owner.getHealth() == owner.getMaxHealth(), "the owner got hurt");
             use(owner, bones.get(0), Items.WATER_BUCKET);

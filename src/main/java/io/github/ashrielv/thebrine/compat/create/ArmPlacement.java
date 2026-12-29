@@ -8,6 +8,7 @@ import io.github.ashrielv.thebrine.compat.EmberLinks;
 import io.github.ashrielv.thebrine.metal.Dynamo;
 import io.github.ashrielv.thebrine.metal.LinkedBlaze;
 import io.github.ashrielv.thebrine.metal.Metal;
+import io.github.ashrielv.thebrine.metal.Patrol;
 import io.github.ashrielv.thebrine.metal.Pipework;
 import io.github.ashrielv.thebrine.metal.Stoker;
 import io.github.ashrielv.thebrine.metal.Vessel;
@@ -28,6 +29,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -42,7 +44,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Whoever holds a pylon with a nickel or copper blaze chooses its inputs and outputs by clicking on them, and then puts it down, like a mechanical arm. For tin it is one chest, for uranium any number of blaze burners, for iron anything that makes heat, for dawnstone whatever receives ember, and for electrum whatever takes energy.
+ * Whoever holds a pylon with a nickel or copper blaze chooses its inputs and outputs by clicking on them, and then puts it down, like a mechanical arm. For tin it is one chest, for uranium any number of blaze burners, for iron anything that makes heat, for dawnstone whatever receives ember, for electrum whatever takes energy, and for bronze the route of a patrol, see {@link PatrolChoice}.
  * The choice is only known to their game until then, so the server asks for it.
  */
 public final class ArmPlacement {
@@ -55,7 +57,7 @@ public final class ArmPlacement {
 
     /** What the blaze in a pylon reaches for. */
     public enum Kind {
-        ITEMS, FLUIDS, CHEST, BURNERS, HEARTHS, RECEIVERS, BATTERIES;
+        ITEMS, FLUIDS, CHEST, BURNERS, HEARTHS, RECEIVERS, BATTERIES, PATROL;
 
         static final StreamCodec<ByteBuf, Kind> STREAM_CODEC = ByteBufCodecs.idMapper(i -> values()[i], Kind::ordinal);
 
@@ -72,6 +74,7 @@ public final class ArmPlacement {
                 case IRON -> HEARTHS;
                 case DAWNSTONE -> RECEIVERS;
                 case ELECTRUM -> BATTERIES;
+                case BRONZE -> PATROL;
                 default -> null;
             };
         }
@@ -85,6 +88,8 @@ public final class ArmPlacement {
                 case HEARTHS -> Stoker.hearth(level, pos) != null;
                 case RECEIVERS -> EmberLinks.isReceiver(level, pos);
                 case BATTERIES -> Dynamo.isCell(level, pos);
+                // Any ground will do, but not whenever somebody clicks on it.
+                case PATROL -> false;
             };
         }
     }
@@ -152,7 +157,7 @@ public final class ArmPlacement {
     public static void listen(IEventBus bus) {
         // The other half of this is in ArmChoice. Without it a depot, for example, would hand over what is on it.
         bus.addListener((PlayerInteractEvent.RightClickBlock event) -> {
-            if (event.getLevel().isClientSide || event.getEntity().isSpectator() || !isChoosing(event.getEntity().getMainHandItem(), event.getLevel(), event.getPos())) return;
+            if (event.getLevel().isClientSide || event.getEntity().isSpectator() || !isChoosing(event.getEntity().getMainHandItem(), event.getLevel(), event.getPos()) && !isPlanning(event.getEntity(), event.getEntity().getMainHandItem(), event.getLevel(), event.getPos())) return;
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.SUCCESS);
         });
@@ -163,6 +168,16 @@ public final class ArmPlacement {
     public static boolean isChoosing(ItemStack stack, Level level, BlockPos pos) {
         Kind kind = Kind.of(stack);
         return kind != null && kind.takes(level, pos);
+    }
+
+    /** Whether a click there chooses a point of a patrol. Whoever sneaks puts the pylon down instead, and machines never plan anything. */
+    static boolean isPlanning(Player player, ItemStack stack, Level level, BlockPos pos) {
+        return Kind.of(stack) == Kind.PATROL && !player.isSecondaryUseActive() && !(player instanceof FakePlayer) && level.getBlockState(pos).getMenuProvider(level, pos) == null;
+    }
+
+    /** Whether sneaking is the way to put this one down, and not to let the blaze out. */
+    public static boolean isPlaced(ItemStack stack) {
+        return Kind.of(stack) == Kind.PATROL;
     }
 
     /** Only if there is something to ask for. */
@@ -187,6 +202,7 @@ public final class ArmPlacement {
         else if (pylon.job() instanceof TinGatherer gatherer) gatherer.setChest(NbtUtils.readBlockPos(list.getCompound(0), CHEST).orElse(null));
         else if (pylon.job() instanceof BurnerReactor reactor) reactor.setBurners(Arrays.stream(points.getLongArray(BURNERS)).mapToObj(BlockPos::of).toList());
         else if (pylon.job() instanceof Stoker stoker) stoker.setHearths(Arrays.stream(points.getLongArray(BURNERS)).mapToObj(BlockPos::of).toList());
+        else if (pylon.job() instanceof Patrol patrol) patrol.setRoute(Arrays.stream(points.getLongArray(BURNERS)).mapToObj(BlockPos::of).toList());
         else if (pylon.job() instanceof LinkedBlaze linked) linked.setLinks(Arrays.stream(points.getLongArray(BURNERS)).mapToObj(BlockPos::of).toList());
         // So that whoever looks at it with a wrench sees them.
         if (level.getBlockEntity(pos) instanceof WorkingPylon working) working.notifyUpdate();

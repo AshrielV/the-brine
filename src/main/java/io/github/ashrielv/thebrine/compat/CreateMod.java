@@ -52,6 +52,11 @@ public final class CreateMod {
         return LOADED && ArmPlacement.isChoosing(stack, level, pos);
     }
 
+    /** Whether somebody has to sneak to put this one down, as a click plans the patrol of a bronze blaze. */
+    public static boolean isPlacedSneaking(ItemStack stack) {
+        return LOADED && ArmPlacement.isPlaced(stack);
+    }
+
     /** On clients: a pylon does not fit there. Returns false if there is no Create to say so. */
     public static boolean showFootprint(Player player, BlockPos pos, Direction top, int color) {
         if (LOADED) Footprint.show(player, pos, top, color);

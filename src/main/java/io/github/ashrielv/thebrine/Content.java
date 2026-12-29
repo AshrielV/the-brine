@@ -92,6 +92,7 @@ import io.github.ashrielv.thebrine.metal.UraniumFlicker;
 import io.github.ashrielv.thebrine.metal.ZincBlaze;
 import io.github.ashrielv.thebrine.metal.ZincFlicker;
 import io.github.ashrielv.thebrine.pet.BlazePylon;
+import io.github.ashrielv.thebrine.pet.PatrolCard;
 import io.github.ashrielv.thebrine.pet.Bond;
 import io.github.ashrielv.thebrine.pet.BrisingrHeart;
 import io.github.ashrielv.thebrine.pet.PylonItem;
@@ -316,6 +317,12 @@ public final class Content {
     /** On both of these: which blaze is in there. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Soul>> SOUL = COMPONENTS.registerComponentType("soul", builder ->
             builder.persistent(Soul.CODEC).networkSynchronized(Soul.STREAM_CODEC).cacheEncoding());
+
+    /** What the config cards of Modular Golems show of the patrol of a bronze pylon. Nobody can hold it. */
+    public static final DeferredItem<PatrolCard> BRONZE_BLAZE_FACE = ITEMS.register("bronze_blaze_face", () -> new PatrolCard(new Item.Properties().stacksTo(1)));
+    /** On that: where the patrol goes. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<PatrolCard.Rounds>> ROUNDS = COMPONENTS.registerComponentType("rounds", builder ->
+            builder.persistent(PatrolCard.Rounds.CODEC).networkSynchronized(PatrolCard.Rounds.STREAM_CODEC).cacheEncoding());
 
     /** On the item of such a pile: who it was. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> REMAINS = COMPONENTS.registerComponentType("remains", builder ->

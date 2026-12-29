@@ -426,6 +426,33 @@ public final class Shots {
             this.series(scene, 60, 1, nothing, "setblock 0 62 0 redstone_block");
             this.series(scene + "_pull", 40, 1, level -> ((com.simibubi.create.foundation.blockEntity.SmartBlockEntity) level.getBlockEntity(new net.minecraft.core.BlockPos(0, 63, 0))).getBehaviour(com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour.TYPE).setValue(1));
         }
+        if (has.test("work_fear")) {
+            clean.run();
+            this.add(null, 40, "tp @s -2.2 65.2 -4.2 -28 18", "setblock 0 62 0 stone", "setblock 0 63 0 " + pylon.apply("bronze", 0));
+            this.series("work_fear", 70, 1, nothing, "setblock 0 62 0 redstone_block");
+        }
+        if (has.test("work_patrol")) {
+            clean.run();
+            int[][] square = {{-7, 63, -5}, {7, 63, -5}, {7, 63, 9}, {-7, 63, 9}};
+            this.add(null, 20, "gamemode spectator", "tp @s 0.5 72 -11 0 40", "setblock 0 62 0 redstone_block", "setblock 0 63 0 " + pylon.apply("bronze", 1000));
+            this.add(null, 8, level -> io.github.ashrielv.thebrine.compat.create.ArmPlacement.assignBurners(level, new net.minecraft.core.BlockPos(0, 63, 0), java.util.Arrays.stream(square).map(at -> new net.minecraft.core.BlockPos(at[0], at[1] - 63, at[2])).map(at -> at.above(63)).toList()));
+            this.series("work_patrol", 48, 4, nothing);
+            this.series("work_patrol_fight", 24, 4, nothing, foe.formatted("1.5", "3.5", "180"));
+            this.add(null, 10, "kill @e[type=husk]");
+        }
+        if (has.test("patrol_plan")) {
+            clean.run();
+            this.add(null, 30, "gamemode creative", "clear @s", "tp @s 0.5 63 -2.2 0 38", "setblock 0 62 0 redstone_block", "item replace entity @s weapon.mainhand with the_brine:blaze_pylon[the_brine:soul={id:\"the_brine:bronze_blaze\"}]");
+            int[][] route = {{-5, 1}, {-3, 9}, {5, 10}, {6, 2}};
+            for (int i = 0; i < 4; i++) {
+                int[] at = route[i];
+                this.add("patrol_plan_" + i, 8, level -> MC.execute(() -> Work.click(new net.minecraft.core.BlockPos(at[0], 62, at[1]))));
+            }
+            this.add("patrol_plan_far", 8, level -> MC.execute(() -> Work.click(new net.minecraft.core.BlockPos(-14, 62, 9))));
+            this.add(null, 4, level -> MC.execute(() -> MC.options.keyShift.setDown(true)));
+            this.add("patrol_plan_placed", 12, level -> MC.execute(() -> Work.click(new net.minecraft.core.BlockPos(0, 62, 0))));
+            this.add("patrol_plan_wrench", 12, level -> MC.execute(() -> MC.options.keyShift.setDown(false)), "item replace entity @s weapon.mainhand with create:wrench");
+        }
         if (has.test("work_discs")) {
             clean.run();
             List<net.minecraft.world.item.Item> discs = net.minecraft.core.registries.BuiltInRegistries.ITEM.stream().filter(item -> item.components().has(net.minecraft.core.component.DataComponents.JUKEBOX_PLAYABLE)).limit(21).toList();
@@ -2813,7 +2840,7 @@ String shown = "summon item_display %s 64.6 0.5 {item:{id:\"the_brine:%s\",count
         }
         Scene scene = this.scenes.get(this.next++);
         MC.options.setCameraType(scene.name != null && scene.name.startsWith("third_person") ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
-        MC.options.hideGui = scene.name == null || java.util.stream.Stream.of("work_panel", "work_notes", "work_pipes", "work_jade").noneMatch(scene.name::startsWith) && !scene.name.startsWith("zinc_first") && !scene.name.startsWith("blood_sword") && !scene.name.startsWith("pylon_hand") && !scene.name.startsWith("pet_items") && !scene.name.startsWith("mithril_victim") && !Set.of("egg", "flicker_egg", "eggs_flicker", "eggs_blaze", "bubbled_all", "inside").contains(scene.name);
+        MC.options.hideGui = scene.name == null || java.util.stream.Stream.of("work_panel", "patrol_plan", "work_notes", "work_pipes", "work_jade").noneMatch(scene.name::startsWith) && !scene.name.startsWith("zinc_first") && !scene.name.startsWith("blood_sword") && !scene.name.startsWith("pylon_hand") && !scene.name.startsWith("pet_items") && !scene.name.startsWith("mithril_victim") && !Set.of("egg", "flicker_egg", "eggs_flicker", "eggs_blaze", "bubbled_all", "inside").contains(scene.name);
         // Nobody wants to read what the commands have to say.
         if (scene.name != null && scene.name.startsWith("work_")) MC.gui.getChat().clearMessages(false);
         for (String command : scene.commands) MC.player.connection.sendCommand(command);

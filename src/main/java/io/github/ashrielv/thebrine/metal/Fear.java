@@ -39,16 +39,27 @@ final class Fear extends Goal {
             level.sendParticles(ParticleTypes.SMOKE, mob.getX(), mob.getY() + mob.getBbHeight() + 0.2, mob.getZ(), 6, 0.15, 0.05, 0.15, 0.01);
             return false;
         }
-        mob.setData(Content.AFRAID, level.getGameTime() + SHORTEST + mob.getRandom().nextInt(LONGEST - SHORTEST));
+        scare(level, mob, from, SHORTEST + mob.getRandom().nextInt(LONGEST - SHORTEST));
+        return true;
+    }
+
+    /** Keeps somebody afraid for so many ticks. Nobody gets used to a pylon. */
+    static void shun(ServerLevel level, Mob mob, Vec3 from, int ticks) {
+        if (!mob.getType().is(Content.CANNOT_BE_COMMANDED) && !(mob instanceof CopperMob)) scare(level, mob, from, ticks);
+    }
+
+    private static void scare(ServerLevel level, Mob mob, Vec3 from, int ticks) {
+        boolean before = isAfraid(mob);
+        mob.setData(Content.AFRAID, Math.max(level.getGameTime() + ticks, before ? mob.getData(Content.AFRAID) : 0));
         Fear fear = mob.goalSelector.getAvailableGoals().stream().map(WrappedGoal::getGoal).filter(Fear.class::isInstance).map(Fear.class::cast).findAny().orElse(null);
         // It comes before everything else that this mob may want to do.
         if (fear == null) mob.goalSelector.addGoal(-1, fear = new Fear(mob));
         fear.from = from;
+        if (before) return;
         mob.setTarget(null);
         mob.getNavigation().stop();
         if (mob.getBrain().checkMemory(MemoryModuleType.ATTACK_TARGET, MemoryStatus.REGISTERED)) mob.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
         level.sendParticles(Glint.glow(Metal.BRONZE, 1), mob.getX(), mob.getY() + mob.getBbHeight() + 0.2, mob.getZ(), 8, 0.2, 0.1, 0.2, 0.1);
-        return true;
     }
 
     @Override
@@ -66,6 +77,8 @@ final class Fear extends Goal {
         if (this.mob.getTarget() != null) this.mob.setTarget(null);
         // Its own goal would do that, but does not get to it any more.
         if (this.mob instanceof Creeper creeper) creeper.setSwellDir(-1);
+        // Villagers and piglins would go on with whatever they had in mind.
+        if (this.mob.getBrain().checkMemory(MemoryModuleType.WALK_TARGET, MemoryStatus.VALUE_PRESENT)) this.mob.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
         if (this.mob instanceof PathfinderMob runner) Footwork.flee(runner, this.from, 1.35);
     }
 

@@ -18,6 +18,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Blaze;
@@ -28,10 +29,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -89,9 +92,22 @@ public class PylonItem extends BlockItem {
         if (CreateMod.isChoosing(context.getItemInHand(), context.getLevel(), context.getClickedPos())) return InteractionResult.SUCCESS;
         Player player = context.getPlayer();
         Soul soul = context.getItemInHand().get(Content.SOUL.get());
-        if (soul == null || player == null || !player.isSecondaryUseActive()) return super.useOn(context);
-        if (context.getLevel() instanceof ServerLevel level) release(level, player, soul, context);
+        if (soul == null || player == null || !player.isSecondaryUseActive() || CreateMod.isPlacedSneaking(context.getItemInHand())) return super.useOn(context);
+        BlockPos clicked = context.getClickedPos();
+        // Grass is no ground.
+        BlockPos pos = context.getLevel().getBlockState(clicked).getCollisionShape(context.getLevel(), clicked).isEmpty() ? clicked : clicked.relative(context.getClickedFace());
+        if (context.getLevel() instanceof ServerLevel level) release(level, player, soul, pos, context.getHand());
         return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
+    }
+
+    /** One that is put down while sneaking lets the blaze out into the air instead. */
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        Soul soul = stack.get(Content.SOUL.get());
+        if (soul == null || !player.isSecondaryUseActive() || !CreateMod.isPlacedSneaking(stack) || getPlayerPOVHitResult(level, player, ClipContext.Fluid.NONE).getType() != HitResult.Type.MISS) return super.use(level, player, hand);
+        if (level instanceof ServerLevel server) release(server, player, soul, player.blockPosition().relative(player.getDirection(), 2), hand);
+        return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
     }
 
     /** Its cage opens into the block at its top, so there has to be room for that, although the pylon does not take it up. Create does the same with its large water wheels. */
@@ -105,20 +121,17 @@ public class PylonItem extends BlockItem {
         return InteractionResult.FAIL;
     }
 
-    private static void release(ServerLevel level, Player player, Soul soul, UseOnContext context) {
-        BlockPos clicked = context.getClickedPos();
-        // Grass is no ground.
-        BlockPos pos = level.getBlockState(clicked).getCollisionShape(level, clicked).isEmpty() ? clicked : clicked.relative(context.getClickedFace());
-        Direction front = context.getHorizontalDirection().getOpposite();
+    private static void release(ServerLevel level, Player player, Soul soul, BlockPos pos, InteractionHand hand) {
+        Direction front = player.getDirection().getOpposite();
         // Under a low ceiling it gets out further down, or to one of the sides.
         Vec3 there = Vec3.atBottomCenterOf(pos), at = soul.kind().map(type -> Soul.room(level, type, there, there.subtract(0, 1, 0), beside(pos, front), beside(pos, front.getClockWise()), beside(pos, front.getCounterClockWise()), beside(pos, front.getOpposite()))).orElse(there);
         Blaze blaze = soul.release(level, at, front.toYRot());
         if (blaze == null) return;
-        ItemStack stack = context.getItemInHand(), empty = stack.copyWithCount(1);
+        ItemStack stack = player.getItemInHand(hand), empty = stack.copyWithCount(1);
         empty.remove(Content.SOUL.get());
         // There is only one of it, also in creative mode.
         if (stack.getCount() == 1) {
-            player.setItemInHand(context.getHand(), empty);
+            player.setItemInHand(hand, empty);
         } else {
             stack.shrink(1);
             player.getInventory().placeItemBackInInventory(empty);
@@ -148,7 +161,7 @@ public class PylonItem extends BlockItem {
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
         SoulItem.describe(stack, context, lines);
-        if (stack.has(Content.SOUL.get())) lines.add(Component.translatable("the_brine.pylon.let_out").withStyle(ChatFormatting.DARK_GRAY));
+        if (stack.has(Content.SOUL.get())) lines.add(Component.translatable(CreateMod.isPlacedSneaking(stack) ? "the_brine.pylon.let_out_air" : "the_brine.pylon.let_out").withStyle(ChatFormatting.DARK_GRAY));
     }
 
     @Override

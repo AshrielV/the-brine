@@ -72,13 +72,14 @@ neoForge {
         // runPlatingTests needs the same as runBastionTests in run/plating-tests/mods, and Copycats+ as well for what changes with that.
         // runMasonTests needs the same as runPlatingTests in run/mason-tests/mods.
         // runHearthTests needs Create, Embers Re-Ignited, Sable, Castbound, More Burners, its addon for Embers, and Create Crafts & Additions in run/hearth-tests/mods. Aetherworks does not start on servers.
-        ['behavior', 'land', 'ocean', 'rarity', 'flicker', 'lavarity', 'metal', 'metalmore', 'fluids', 'pets', 'copper', 'tin', 'zinc', 'aluminum', 'electrum', 'nickel', 'bronze', 'brass', 'constantan', 'invar', 'runes', 'mithril', 'uranium', 'kindle', 'pylons', 'trials', 'alloys', 'alloymore', 'alexscaves', 'survival', 'embers', 'beyond', 'create', 'bastion', 'reactor', 'plating', 'mason', 'hearth'].each { group ->
+        // runGolemTests needs Create, Modular Golems, L2 Library, Sable and Sable: Pathfinder in run/golem-tests/mods.
+        ['behavior', 'land', 'ocean', 'rarity', 'flicker', 'lavarity', 'metal', 'metalmore', 'fluids', 'pets', 'copper', 'tin', 'zinc', 'aluminum', 'electrum', 'nickel', 'bronze', 'brass', 'constantan', 'invar', 'runes', 'mithril', 'uranium', 'kindle', 'pylons', 'trials', 'alloys', 'alloymore', 'alexscaves', 'survival', 'embers', 'beyond', 'create', 'bastion', 'reactor', 'plating', 'mason', 'hearth', 'golem'].each { group ->
             create("${group}Tests") {
                 type = 'gameTestServer'
                 loadedMods = [mods.the_brine, mods.the_brine_devtest]
                 systemProperty 'neoforge.enabledGameTestNamespaces', "the_brine_${group}"
                 gameDirectory = file("run/${group}-tests")
-                jvmArguments.addAll group == 'create' ? '-Xmx3000M' : group in ['alexscaves', 'survival', 'embers', 'beyond', 'create', 'bastion', 'reactor', 'plating', 'mason', 'hearth'] ? '-Xmx1800M' : '-Xmx1100M', '-XX:+UseSerialGC'
+                jvmArguments.addAll group == 'create' ? '-Xmx3000M' : group in ['alexscaves', 'survival', 'embers', 'beyond', 'create', 'bastion', 'reactor', 'plating', 'mason', 'hearth', 'golem'] ? '-Xmx1800M' : '-Xmx1100M', '-XX:+UseSerialGC'
             }
         }
         // ./gradlew runShots: opens a world, takes screenshots of the Brine, then exits. runFlickerShots does that for the Flicker. runAlexscavesShots only looks at the bubbles, or at scenes of runMetalShots,
@@ -124,12 +125,14 @@ dependencies {
     compileOnly("maven.modrinth:rpl:${cannons_library_version}") { transitive = false }
     // The jars of Supplementaries, see Jars.
     compileOnly("maven.modrinth:moonlight:${moonlight_version}") { transitive = false }
+    // Its golems join the patrol of a bronze pylon, see Golems.
+    compileOnly("maven.modrinth:modular-golems:${golems_version}") { transitive = false }
     // Shows who is in a pylon, see Tooltips.
     compileOnly "maven.modrinth:jade:${jade_version}"
 }
 
 // A test must not trip over what the last run left behind.
-['Behavior', 'Land', 'Ocean', 'Rarity', 'Flicker', 'Lavarity', 'Metal', 'Metalmore', 'Fluids', 'Pets', 'Copper', 'Tin', 'Zinc', 'Aluminum', 'Electrum', 'Nickel', 'Bronze', 'Brass', 'Constantan', 'Invar', 'Runes', 'Mithril', 'Uranium', 'Kindle', 'Pylons', 'Trials', 'Alloys', 'Alloymore', 'Alexscaves', 'Survival', 'Embers', 'Beyond', 'Create', 'Bastion', 'Plating', 'Hearth'].each { group ->
+['Behavior', 'Land', 'Ocean', 'Rarity', 'Flicker', 'Lavarity', 'Metal', 'Metalmore', 'Fluids', 'Pets', 'Copper', 'Tin', 'Zinc', 'Aluminum', 'Electrum', 'Nickel', 'Bronze', 'Brass', 'Constantan', 'Invar', 'Runes', 'Mithril', 'Uranium', 'Kindle', 'Pylons', 'Trials', 'Alloys', 'Alloymore', 'Alexscaves', 'Survival', 'Embers', 'Beyond', 'Create', 'Bastion', 'Plating', 'Hearth', 'Golem'].each { group ->
     tasks.matching { it.name == "run${group}Tests".toString() }.configureEach {
         def world = file("run/${group.toLowerCase()}-tests/world")
         doFirst { world.deleteDir() }

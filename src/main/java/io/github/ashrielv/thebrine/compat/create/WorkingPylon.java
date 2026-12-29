@@ -22,6 +22,7 @@ import io.github.ashrielv.thebrine.metal.EmberCaster;
 import io.github.ashrielv.thebrine.metal.GoldTender;
 import io.github.ashrielv.thebrine.metal.LeadTurret;
 import io.github.ashrielv.thebrine.metal.Metal;
+import io.github.ashrielv.thebrine.metal.Patrol;
 import io.github.ashrielv.thebrine.metal.Plating;
 import io.github.ashrielv.thebrine.metal.PlatinumTurret;
 import io.github.ashrielv.thebrine.metal.Stoker;
@@ -150,6 +151,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
             case BRASS -> new DiscPlayer(this.pylon);
             case SILVER -> new SilverTurret(this.pylon);
             case ALUMINUM -> new Blower(this.pylon);
+            case BRONZE -> new Patrol(this.pylon);
             default -> null;
         };
         this.pylon.setJob(job);
@@ -164,6 +166,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
             if (!(job instanceof LeadTurret)) panel.between(0, TargetMode.ALL.ordinal());
         }
         if (job instanceof GoldTender) panel = new Options<>(AidMode.class, Component.translatable("the_brine.pylon.helps"), this);
+        if (job instanceof Patrol) panel = new Options<>(FearMode.class, Component.translatable("the_brine.pylon.scares"), this);
         if (job instanceof Blower) panel = new Options<>(BlowMode.class, Component.translatable("the_brine.pylon.blows"), this);
         if (job instanceof DiscPlayer) panel = new Options<>(PlayMode.class, Component.translatable("the_brine.pylon.plays"), this);
         if (job instanceof Bastion) {
@@ -221,6 +224,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         } else if (job instanceof Turret turret) turret.setEveryone(this.setting(TargetMode.class) != TargetMode.HOSTILE);
         if (job instanceof LeadTurret turret) turret.setAlways(this.setting(TargetMode.class) == TargetMode.ALWAYS);
         if (job instanceof GoldTender tender) tender.setEveryone(this.setting(AidMode.class) == AidMode.EVERYONE);
+        if (job instanceof Patrol patrol) patrol.setEveryone(this.setting(FearMode.class) == FearMode.ALL);
         if (job instanceof Blower blower) blower.set(this.setting(BlowMode.class) == BlowMode.PULL, AllConfigs.server().kinetics.fanPushDistance.get(), AllConfigs.server().kinetics.fanPullDistance.get());
         if (job instanceof DiscPlayer player) player.setEndless(this.setting(PlayMode.class) == PlayMode.LOOP);
         if (job instanceof Cupbearers bearers) bearers.setMode(Cupbearers.Mode.values()[this.setting(SelectionMode.class).ordinal()]);
