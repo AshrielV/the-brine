@@ -115,6 +115,10 @@ The base of a pylon goes on whatever you click: the ground, a wall or the ceilin
 
 The cage opens into the block at its top, so you can only put a pylon down where there is air. If there is not, a red frame shows how much room it needs, as for a large water wheel. The pylon does not take that room up, and nothing stops you from putting a block there later. Only the blaze has something against that: it bumps its head into the lid until the cage rattles, and complains loudly. It does so again when it gets a redstone signal or you tell it to stay open.
 
+An empty pylon can be a fireplace. An empty hand opens and shuts its cage, flint and steel lights a fire in it, and soul sand or soul soil turns that fire blue, without being used up. A shovel puts it out. The fire pokes out of an open cage. A closed one cuts it off, but more sparks drift out of it. Open or shut, it heats the cooking pot and the skillet of [Farmer's Delight](https://www.curseforge.com/minecraft/mc-mods/farmers-delight), and a blue one gives blue air with Thick Air. To catch a blaze with it, you have to take it down first.
+
+![Four empty pylons with an orange and a blue fire, each with an open and a shut cage](docs/pylons_lit.png)
+
 | | | |
 |:-:|:-:|:-:|
 | Flickering Rod | Brass Plate | Flickering Rod |

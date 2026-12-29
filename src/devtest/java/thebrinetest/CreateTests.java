@@ -64,6 +64,12 @@ public final class CreateTests {
     private CreateTests() {
     }
 
+    /** Empty ones with a fire are the same as without Create, and a schematic knows what they need. */
+    @GameTest(template = "pad", timeoutTicks = 200)
+    public static void emptyFires(GameTestHelper helper) {
+        Inside.fires(helper);
+    }
+
     /** Only its own metal goes in, only from below, and never out again. A sip every five seconds keeps it going, and the cage opens for as long. Without a redstone signal it burns nothing. */
     @GameTest(template = "pad", timeoutTicks = 700)
     public static void tank(GameTestHelper helper) {
@@ -228,6 +234,15 @@ public final class CreateTests {
         }
 
         /** For a pylon that hangs or stands anywhere. */
+        /** The same as without Create, and a schematic knows what it needs for one. */
+        static void fires(GameTestHelper helper) {
+            for (var block : List.of(io.github.ashrielv.thebrine.Content.LIT_PYLON, io.github.ashrielv.thebrine.Content.SOUL_LIT_PYLON)) {
+                var needs = com.simibubi.create.content.schematics.requirement.ItemRequirement.of(block.get().defaultBlockState(), null);
+                helper.assertTrue(!needs.isInvalid() && needs.getRequiredItems().size() == 1 && needs.getRequiredItems().get(0).stack.is(io.github.ashrielv.thebrine.Content.BLAZE_PYLON_ITEM.get()), "a schematic cannot have it");
+            }
+            PylonTests.lights(helper, sea(helper, 57, 12));
+        }
+
         static void fuel(Sea sea, BlockPos pos, String metal) {
             for (Direction side : Direction.values()) {
                 IFluidHandler tank = sea.level.getCapability(Capabilities.FluidHandler.BLOCK, pos, side);

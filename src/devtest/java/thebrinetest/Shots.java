@@ -379,6 +379,25 @@ public final class Shots {
             this.add("work_row_side", 5, "tp @s -5 64 -2.4 -50 22");
             this.add("work_row_night", 10, "time set 18000", "tp @s 0.5 63.6 -3.6 0 12");
         }
+        if (has.test("lit_row")) {
+            clean.run();
+            List<String> blocks = new ArrayList<>(List.of("tp @s 0.5 63.9 -3.9 0 14", "fill -6 62 0 6 62 0 smooth_stone"));
+            for (int i = 0; i < 4; i++) blocks.add("setblock %d 63 0 the_brine:%s[open=%s]".formatted(3 - i * 2, i < 2 ? "lit_blaze_pylon" : "soul_lit_blaze_pylon", i % 2 == 0));
+            this.add(null, 80, blocks.toArray(String[]::new));
+            this.series("lit_row", 24, 2, nothing);
+            this.add("lit_row_near", 20, "tp @s 2 63.4 -1.7 -10 12");
+            this.add("lit_row_blue", 20, "tp @s -2 63.4 -1.7 10 12");
+            this.add("lit_row_night", 40, "time set 18000", "tp @s 0.5 64.6 -3.6 0 24");
+        }
+        if (has.test("lit_sides")) {
+            clean.run();
+            this.add(null, 4, "fill -6 62 0 6 62 0 smooth_stone", "fill -6 66 0 6 66 0 smooth_stone", "fill -6 63 2 6 66 2 smooth_stone", "tp @s 0.5 63.6 -2.8 0 4");
+            this.add("lit_sides", 80, "setblock 3 65 0 the_brine:lit_blaze_pylon[face=ceiling,open=true]", "setblock 1 65 0 the_brine:soul_lit_blaze_pylon[face=ceiling,open=false]", "setblock -1 64 1 the_brine:lit_blaze_pylon[face=wall,facing=north,open=true]", "setblock -3 64 1 the_brine:soul_lit_blaze_pylon[face=wall,facing=north,open=false]");
+        }
+        if (has.test("lit_pot")) {
+            clean.run();
+            this.add("lit_pot", 80, "fill -6 62 0 6 62 0 smooth_stone", "setblock 1 63 0 the_brine:lit_blaze_pylon[open=true]", "setblock -1 63 0 the_brine:soul_lit_blaze_pylon[open=false]", "setblock 1 64 0 farmersdelight:cooking_pot[support=tray]", "setblock -1 64 0 farmersdelight:cooking_pot[support=tray]", "tp @s 0.5 63.9 -3 0 14");
+        }
         if (has.test("work_fuel")) {
             clean.run();
             this.add(null, 40, "setblock 0 63 0 " + pylon.apply("lead", 0), "tp @s 0.5 62.9 -1.7 0 12");

@@ -144,7 +144,9 @@ public class BlazePylon extends BaseEntityBlock {
         if (pylon == null) return;
         boolean covered = pylon.lookUp(level);
         BlockState right = state.setValue(OCCUPIED, pylon.soul() != null);
-        if (pylon.soul() == null || !CreateMod.isLoaded()) right = right.setValue(OPEN, pylon.soul() == null || pylon.isKeptOpen() && !covered);
+        // An empty one stays the way that somebody has left it.
+        if (pylon.soul() == null) right = right.setValue(OPEN, state.getValue(OPEN) || state.getValue(OCCUPIED));
+        else if (!CreateMod.isLoaded()) right = right.setValue(OPEN, pylon.isKeptOpen() && !covered);
         if (right != state) move(level, pos, state, right);
     }
 
@@ -166,7 +168,7 @@ public class BlazePylon extends BaseEntityBlock {
     public static void move(ServerLevel level, BlockPos pos, BlockState state, BlockState next) {
         level.setBlock(pos, next, UPDATE_ALL);
         boolean open = next.getValue(OPEN);
-        if (open == state.getValue(OPEN) || !next.getValue(OCCUPIED)) return;
+        if (open == state.getValue(OPEN) || state.getValue(OCCUPIED) && !next.getValue(OCCUPIED)) return;
         level.playSound(null, pos, open ? SoundEvents.IRON_TRAPDOOR_OPEN : SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.9F, 0.75F);
         level.playSound(null, pos, open ? SoundEvents.CHAIN_FALL : SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 0.7F, 0.9F);
     }
@@ -194,13 +196,18 @@ public class BlazePylon extends BaseEntityBlock {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (level.getBlockEntity(pos) instanceof Pylon.Holder holder && holder.feed(player, hand)) return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        if (!(this instanceof LitPylon) && !state.getValue(OCCUPIED) && LitPylon.light(stack, state, level, pos, player, hand)) return ItemInteractionResult.sidedSuccess(level.isClientSide);
         return super.useItemOn(stack, state, level, pos, player, hand, hit);
     }
 
-    /** An empty hand decides whether the cage stays open while the blaze is idle. */
+    /** An empty hand decides whether the cage stays open while the blaze is idle. If nobody is in there, it opens and shuts it. */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!player.getMainHandItem().isEmpty() || !state.getValue(OCCUPIED)) return InteractionResult.PASS;
+        if (!player.getMainHandItem().isEmpty()) return InteractionResult.PASS;
+        if (!state.getValue(OCCUPIED)) {
+            if (level instanceof ServerLevel server) move(server, pos, state, state.cycle(OPEN));
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (level instanceof ServerLevel server && Pylon.at(level, pos) instanceof Pylon pylon) {
             boolean open = !pylon.isKeptOpen();
             pylon.setKeptOpen(open);
@@ -238,7 +245,7 @@ public class BlazePylon extends BaseEntityBlock {
     // The block
 
     @Override
-    protected MapCodec<BlazePylon> codec() {
+    protected MapCodec<? extends BlazePylon> codec() {
         return CODEC;
     }
 

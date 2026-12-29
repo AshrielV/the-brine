@@ -345,6 +345,7 @@ public final class Pylon {
         this.fire = Mth.approach(this.fire, this.fueled && this.soul != null ? 1 : 0, 0.07F);
         if (this.job != null) this.job.watch(this.fueled);
         this.rage(level, pos);
+        if (state.getBlock() instanceof LitPylon lit) lit.burn(level, pos, state);
         if (this.soul == null) return;
         // While it is fueled it looks straight ahead.
         Vec3 middle = SubLevels.outside(level, pos, Vec3.atCenterOf(pos));

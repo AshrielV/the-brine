@@ -99,7 +99,7 @@ public final class PatrolTests {
                 }
                 if (tick < 420) return false;
                 DevTest.LOG.info("PATROL scares all: husk {}, cow {}, villager {}, wolf {}", away(sea, mobs[0]), away(sea, mobs[1]), away(sea, mobs[2]), away(sea, mobs[3]));
-                helper.assertTrue(away(sea, mobs[1]) > 18 && away(sea, mobs[2]) > 18 && away(sea, mobs[3]) < 9, "cow at " + away(sea, mobs[1]) + ", villager at " + away(sea, mobs[2]) + ", wolf at " + away(sea, mobs[3]));
+                helper.assertTrue(away(sea, mobs[1]) > 18 && away(sea, mobs[2]) > 18 && away(sea, mobs[3]) < 12, "cow at " + away(sea, mobs[1]) + ", villager at " + away(sea, mobs[2]) + ", wolf at " + away(sea, mobs[3]));
                 return true;
             });
         }

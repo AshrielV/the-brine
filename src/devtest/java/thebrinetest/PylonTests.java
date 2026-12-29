@@ -399,6 +399,119 @@ public final class PylonTests {
         });
     }
 
+    /** An empty one opens and shuts by hand, and takes a fire, which can turn blue and be put out again. */
+    @GameTest(template = "pad", timeoutTicks = 200)
+    public static void fires(GameTestHelper helper) {
+        lights(helper, sea(helper, 9, 0));
+    }
+
+    /** What other mods see in it is only checked if they are there. */
+    static void lights(GameTestHelper helper, Sea sea) {
+        ServerPlayer player = sea.player(4, YARD, 4);
+        BlockPos floor = BlockPos.containing(sea.origin.add(0, YARD - 1, 0)), pos = floor.above();
+        place(player, new ItemStack(Content.BLAZE_PYLON_ITEM.get()), floor);
+        ItemStack flint = new ItemStack(Items.FLINT_AND_STEEL), shovel = new ItemStack(Items.IRON_SHOVEL), sand = new ItemStack(Items.SOUL_SAND);
+        java.util.function.Supplier<net.minecraft.world.level.block.state.BlockState> state = () -> sea.level.getBlockState(pos);
+        java.util.function.BiConsumer<net.minecraft.world.level.block.Block, Boolean> is = (block, open) -> helper.assertTrue(state.get().is(block) && state.get().getValue(BlazePylon.OPEN) == open && !state.get().getValue(BlazePylon.OCCUPIED), "is " + state.get() + " instead of " + block + (open ? ", open" : ", shut"));
+        sea.run(150, tick -> {
+            if (tick == 3) {
+                is.accept(Content.BLAZE_PYLON.get(), true);
+                click(player, pos, ItemStack.EMPTY);
+                is.accept(Content.BLAZE_PYLON.get(), false);
+                click(player, pos, new ItemStack(Items.SOUL_SAND));
+                is.accept(Content.BLAZE_PYLON.get(), false);
+                sea.level.setBlockAndUpdate(pos.above(), Blocks.AIR.defaultBlockState());
+            } else if (tick == 10) {
+                // Something on top of it comes and goes, which makes no difference.
+                sea.level.setBlockAndUpdate(pos.above(), Blocks.STONE.defaultBlockState());
+            } else if (tick == 14) {
+                sea.level.setBlockAndUpdate(pos.above(), Blocks.AIR.defaultBlockState());
+            } else if (tick == 20) {
+                is.accept(Content.BLAZE_PYLON.get(), false);
+                click(player, pos, flint);
+                is.accept(Content.LIT_PYLON.get(), false);
+                helper.assertTrue(flint.getDamageValue() == 1 && sea.level.getMaxLocalRawBrightness(pos.above()) >= 0 && state.get().getLightEmission() == 13, "the flint is as new, or it is dark");
+                cooks(helper, sea, pos, true);
+                click(player, pos, ItemStack.EMPTY);
+                is.accept(Content.LIT_PYLON.get(), true);
+                cooks(helper, sea, pos, true);
+                breathes(helper, sea, pos, false);
+            } else if (tick == 30) {
+                is.accept(Content.LIT_PYLON.get(), true);
+                int before = sand.getCount();
+                click(player, pos, sand);
+                is.accept(Content.SOUL_LIT_PYLON.get(), true);
+                helper.assertTrue(sand.getCount() == before && state.get().getLightEmission() == 10, "used up the sand");
+                cooks(helper, sea, pos, true);
+                breathes(helper, sea, pos, true);
+                click(player, pos, ItemStack.EMPTY);
+                is.accept(Content.SOUL_LIT_PYLON.get(), false);
+                cooks(helper, sea, pos, true);
+                breathes(helper, sea, pos, true);
+                helper.assertTrue(cell(sea, pos) != null && cell(sea, pos).soul() == null, "somebody is in there");
+                click(player, pos, flint);
+                is.accept(Content.SOUL_LIT_PYLON.get(), false);
+                sea.level.getEntitiesOfClass(ItemEntity.class, around(sea)).forEach(ItemEntity::discard);
+                for (BlockPos near : BlockPos.betweenClosed(pos.offset(-1, 0, -1), pos.offset(1, 1, 1))) if (sea.level.getBlockState(near).is(Blocks.FIRE) || sea.level.getBlockState(near).is(Blocks.SOUL_SAND)) sea.level.removeBlock(near, false);
+            } else if (tick == 40) {
+                click(player, pos, shovel);
+                is.accept(Content.BLAZE_PYLON.get(), false);
+                helper.assertTrue(shovel.getDamageValue() == 1, "the shovel is as new");
+                cooks(helper, sea, pos, false);
+                breathes(helper, sea, pos, false);
+                ItemStack charge = new ItemStack(Items.FIRE_CHARGE, 2);
+                player.setGameMode(GameType.SURVIVAL);
+                click(player, pos, charge);
+                is.accept(Content.LIT_PYLON.get(), false);
+                helper.assertTrue(charge.getCount() == 1, "charges " + charge.getCount());
+                ItemStack down = unscrew(player, pos);
+                helper.assertTrue(down.is(Content.BLAZE_PYLON_ITEM.get()) && !down.has(Content.SOUL.get()), "the wrench gives " + down);
+                place(player, down, floor);
+                click(player, pos, flint);
+                click(player, pos, sand);
+                sea.level.destroyBlock(pos, true, player);
+            } else if (tick == 42) {
+                helper.assertTrue(items(sea, Content.BLAZE_PYLON_ITEM.get()).size() == 1, "drops " + items(sea, Content.BLAZE_PYLON_ITEM.get()).size());
+                breathes(helper, sea, pos, false);
+            }
+            return tick > 45;
+        });
+    }
+
+    private static net.minecraft.resources.ResourceLocation id(String mod, String name) {
+        return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(mod, name);
+    }
+
+    /** Whether the cooking pot of Farmer's Delight gets warm on top of it. */
+    private static void cooks(GameTestHelper helper, Sea sea, BlockPos pos, boolean warm) {
+        var tag = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, id("farmersdelight", "tray_heat_sources"));
+        helper.assertTrue(sea.level.getBlockState(pos).is(tag) == warm, "wrong tag for heat on " + sea.level.getBlockState(pos));
+        if (!net.neoforged.fml.ModList.get().isLoaded("farmersdelight")) return;
+        try {
+            sea.level.setBlockAndUpdate(pos.above(), net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(id("farmersdelight", "cooking_pot")).defaultBlockState());
+            var pot = sea.level.getBlockEntity(pos.above());
+            helper.assertTrue((boolean) pot.getClass().getMethod("isHeated").invoke(pot) == warm, "the pot is wrong about " + sea.level.getBlockState(pos));
+            sea.level.removeBlock(pos.above(), false);
+            DevTest.LOG.info("PYLONS a cooking pot on {}: {}", sea.level.getBlockState(pos), warm);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Whether there is the blue air of Thick Air around it. */
+    private static void breathes(GameTestHelper helper, Sea sea, BlockPos pos, boolean blue) {
+        var tag = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, id("thick_air", "blue_air_providers"));
+        helper.assertTrue(sea.level.getBlockState(pos).is(tag) == blue, "wrong tag for air on " + sea.level.getBlockState(pos));
+        if (!net.neoforged.fml.ModList.get().isLoaded("thick_air")) return;
+        try {
+            Object air = Class.forName("com.leclowndu93150.thick_air.api.AirQualityHelper").getMethod("getAirQualityAtLocation", net.minecraft.world.level.Level.class, Vec3.class).invoke(null, sea.level, Vec3.atCenterOf(pos.above(2)));
+            helper.assertTrue(air.toString().equals("BLUE") == blue, "the air is " + air + " over " + sea.level.getBlockState(pos));
+            DevTest.LOG.info("PYLONS the air over {}: {}", sea.level.getBlockState(pos), air);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     /** It does not go under a block. If there is one later, its cage shuts, and whoever is in there gets upset. */
     @GameTest(template = "pad", timeoutTicks = 400)
     public static void underBlock(GameTestHelper helper) {

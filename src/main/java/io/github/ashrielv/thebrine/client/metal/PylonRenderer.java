@@ -11,6 +11,7 @@ import io.github.ashrielv.thebrine.compat.create.FilterSlot;
 import io.github.ashrielv.thebrine.metal.Bastion;
 import io.github.ashrielv.thebrine.metal.Mason;
 import io.github.ashrielv.thebrine.metal.MetalBlaze;
+import io.github.ashrielv.thebrine.pet.LitPylon;
 import io.github.ashrielv.thebrine.pet.Mount;
 import io.github.ashrielv.thebrine.pet.Pylon;
 import io.github.ashrielv.thebrine.pet.PylonJob;
@@ -24,6 +25,8 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -56,6 +59,8 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
     private static final ResourceLocation ORDINARY = ResourceLocation.withDefaultNamespace("textures/entity/blaze.png");
     private static final RenderType EYES = RenderType.beaconBeam(TheBrine.id("textures/entity/pylon_eyes.png"), true), GLARE = RenderType.eyes(TheBrine.id("textures/entity/pylon_glare.png")), JETS = RenderType.entityTranslucentEmissive(TheBrine.id("textures/entity/pylon_jets.png"));
     private static final RenderType FLAMES = RenderType.entityTranslucentEmissive(TheBrine.id("textures/entity/pylon_flames.png")), EMBERS = RenderType.entityTranslucentEmissive(TheBrine.id("textures/entity/pylon_embers.png"));
+    private static final RenderType CAMPFIRE = RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS);
+    private static final ResourceLocation FIRE = ResourceLocation.withDefaultNamespace("block/campfire_fire"), SOUL_FIRE = ResourceLocation.withDefaultNamespace("block/soul_campfire_fire");
     /** How far the halves lean outwards when it is open, in degrees, and the height of their hinges, in pixels. */
     private static final float OPEN = 34, HINGE = 3;
     private static final int RODS = 4, FRAMES = 16;
@@ -120,6 +125,10 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
         poseStack.mulPose(mount.turn());
         poseStack.translate(-0.5F, -0.5F, -0.5F);
         this.draw(pylon.soul(), job, mount, open, pylon.yaw(partialTick), pylon.pitch(partialTick), pylon.fire(partialTick), pylon.fit(partialTick), age, partialTick, poseStack, buffers, light, overlay);
+        if (entity.getBlockState().getBlock() instanceof LitPylon lit) {
+            boolean free = entity.getLevel() == null || entity.getLevel().getBlockState(pos.above()).isAir();
+            burn(lit, mount, free ? Mth.clamp(open, 0, 1) : 0, age, poseStack, buffers);
+        }
         poseStack.popPose();
         if (job != null) LATER.add(poseStack, buffers, (turned, to) -> PylonActs.light(job, mount, age, partialTick, turned, to, pos, light));
         if (CreateMod.isLoaded()) FilterSlot.render(entity, partialTick, poseStack, buffers, light, overlay);
@@ -290,14 +299,7 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
     /** Fire in its color comes up all around it from glowing coals, lower in front of its face. It burns upwards no matter where the coals are. */
     private static void flames(Soul soul, Mount mount, Vector3f up, float fire, float age, PoseStack poseStack, MultiBufferSource buffers) {
         int flame = FastColor.ARGB32.opaque(soul.flame()), core = FastColor.ARGB32.opaque(soul.core());
-        VertexConsumer embers = buffers.getBuffer(EMBERS);
-        PoseStack.Pose ground = poseStack.last();
-        int glow = FastColor.ARGB32.color((int) (205 + 50 * Mth.sin(age * 0.13F)), flame);
-        float near = 3 / 16F, far = 13 / 16F, top = 4.05F / 16, end = 10 / 16F;
-        vertex(embers, ground, up, near, top, near, 0, 0, glow);
-        vertex(embers, ground, up, near, top, far, 0, end, glow);
-        vertex(embers, ground, up, far, top, far, end, end, glow);
-        vertex(embers, ground, up, far, top, near, end, 0, glow);
+        coals(flame, up, age, poseStack, buffers);
         VertexConsumer buffer = buffers.getBuffer(FLAMES);
         // As much room as there is for it, from the middle of the block.
         float low = mount.top() == Direction.UP ? -4 : -6.5F, stretch = 1 + fire * (mount.top() == Direction.UP ? 0.3F : mount.isOnWall() ? 0.1F : 0);
@@ -311,6 +313,43 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
             sheet(buffer, poseStack.last(), up, frame, kind + 1, -4.6F, low, stretch, core);
             poseStack.popPose();
         }
+    }
+
+    /** What the fire burns on. */
+    private static void coals(int flame, Vector3f up, float age, PoseStack poseStack, MultiBufferSource buffers) {
+        VertexConsumer embers = buffers.getBuffer(EMBERS);
+        PoseStack.Pose ground = poseStack.last();
+        int glow = FastColor.ARGB32.color((int) (205 + 50 * Mth.sin(age * 0.13F)), flame);
+        float near = 3 / 16F, far = 13 / 16F, top = 4.05F / 16, end = 10 / 16F;
+        vertex(embers, ground, up, near, top, near, 0, 0, glow);
+        vertex(embers, ground, up, near, top, far, 0, end, glow);
+        vertex(embers, ground, up, far, top, far, end, end, glow);
+        vertex(embers, ground, up, far, top, near, end, 0, glow);
+    }
+
+    /**
+     * The fire in an empty one is that of a campfire, which Create also uses in its burners.
+     *
+     * @param open from 0 to 1, how far it may reach out of the block. The cage cuts it off otherwise.
+     */
+    private static void burn(LitPylon lit, Mount mount, float open, float age, PoseStack poseStack, MultiBufferSource buffers) {
+        Vector3f up = poseStack.last().transformNormal(mount.level().transform(new Vector3f(0, 1, 0)), new Vector3f());
+        coals(FastColor.ARGB32.opaque(lit.color()), up, age, poseStack, buffers);
+        TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(lit.isSoul() ? SOUL_FIRE : FIRE);
+        VertexConsumer buffer = buffers.getBuffer(CAMPFIRE);
+        // In pixels, from the middle of the block. Under a ceiling the brazier is in the way.
+        float low = mount.top() == Direction.UP ? -4 : -5.5F, lid = 4.9F, high = mount.top() == Direction.DOWN ? lid : Mth.lerp(open, lid, low + 16), wide = 4.8F / 16;
+        float top = sprite.getV(1 - (high - low) / 16), bottom = sprite.getV1(), left = sprite.getU0(), right = sprite.getU1();
+        poseStack.pushPose();
+        poseStack.translate(0.5F, 0.5F, 0.5F);
+        poseStack.mulPose(mount.level());
+        for (int side = -1; side <= 1; side += 2) {
+            vertex(buffer, poseStack.last(), up, -wide, low / 16, -wide * side, left, bottom, -1);
+            vertex(buffer, poseStack.last(), up, wide, low / 16, wide * side, right, bottom, -1);
+            vertex(buffer, poseStack.last(), up, wide, high / 16, wide * side, right, top, -1);
+            vertex(buffer, poseStack.last(), up, -wide, high / 16, -wide * side, left, top, -1);
+        }
+        poseStack.popPose();
     }
 
     /** @param kind the column of the texture: tall flames, the hot part of them, and the same for low ones */

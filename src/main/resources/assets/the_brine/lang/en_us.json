@@ -11,6 +11,8 @@
   "item.the_brine.brine_rod": "Brine Rod",
   "item.the_brine.brisingr_heart": "Brisingr Heart",
   "block.the_brine.blaze_pylon": "Blaze Pylon",
+  "block.the_brine.lit_blaze_pylon": "Lit Blaze Pylon",
+  "block.the_brine.soul_lit_blaze_pylon": "Soul-Lit Blaze Pylon",
   "block.the_brine.copycat_block": "Copycat Block",
   "subtitles.the_brine.blaze_pylon.zinc_char": "Char cracks off",
   "subtitles.the_brine.blaze_pylon.invar_cry": "Invar blaze cries out",

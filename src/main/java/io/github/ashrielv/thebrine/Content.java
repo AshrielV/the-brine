@@ -92,6 +92,7 @@ import io.github.ashrielv.thebrine.metal.UraniumFlicker;
 import io.github.ashrielv.thebrine.metal.ZincBlaze;
 import io.github.ashrielv.thebrine.metal.ZincFlicker;
 import io.github.ashrielv.thebrine.pet.BlazePylon;
+import io.github.ashrielv.thebrine.pet.LitPylon;
 import io.github.ashrielv.thebrine.pet.PatrolCard;
 import io.github.ashrielv.thebrine.pet.Bond;
 import io.github.ashrielv.thebrine.pet.BrisingrHeart;
@@ -292,6 +293,14 @@ public final class Content {
     /** Holds a blaze, and lets it out again. */
     public static final DeferredBlock<BlazePylon> BLAZE_PYLON = BLOCKS.registerBlock("blaze_pylon", BlazePylon::new, BlockBehaviour.Properties.of()
             .mapColor(MapColor.TERRACOTTA_YELLOW).strength(3, 12).sound(SoundType.NETHERITE_BLOCK).noOcclusion().lightLevel(state -> state.getValue(BlazePylon.OCCUPIED) ? BlazePylon.LIGHT : 0));
+    /** An empty one with a fire in it, and with a blue one. There are no items for them. */
+    public static final DeferredBlock<LitPylon> LIT_PYLON = lit("lit_blaze_pylon", false), SOUL_LIT_PYLON = lit("soul_lit_blaze_pylon", true);
+
+    private static DeferredBlock<LitPylon> lit(String name, boolean soul) {
+        return BLOCKS.registerBlock(name, properties -> new LitPylon(properties, soul), BlockBehaviour.Properties.of()
+                .mapColor(MapColor.TERRACOTTA_YELLOW).strength(3, 12).sound(SoundType.NETHERITE_BLOCK).noOcclusion().lightLevel(state -> soul ? LitPylon.SOUL_LIGHT : LitPylon.LIGHT).lootFrom(BLAZE_PYLON));
+    }
+
     /** Copycats+ has the real one. Then that takes the place of this one, also where it has been in the world before. */
     @Nullable
     private static final DeferredBlock<Block> COPYCAT = ModList.get().isLoaded("copycats") ? null : BLOCKS.registerSimpleBlock("copycat_block", BlockBehaviour.Properties.of()
@@ -311,7 +320,7 @@ public final class Content {
     public static final DeferredHolder<MenuType<?>, MenuType<MasonMenu>> MASON_MENU = MENUS.register("invar_pylon", () -> IMenuTypeExtension.create(MasonMenu::new));
     public static final DeferredItem<PylonItem> BLAZE_PYLON_ITEM = ITEMS.register("blaze_pylon", () -> new PylonItem(BLAZE_PYLON.get(), new Item.Properties().fireResistant()));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BlockEntity>> PYLON_ENTITY = BLOCK_ENTITIES.register("blaze_pylon", () ->
-            BlockEntityType.Builder.of((pos, state) -> BLAZE_PYLON.get().newBlockEntity(pos, state), BLAZE_PYLON.get()).build(null));
+            BlockEntityType.Builder.of((pos, state) -> BLAZE_PYLON.get().newBlockEntity(pos, state), BLAZE_PYLON.get(), LIT_PYLON.get(), SOUL_LIT_PYLON.get()).build(null));
     /** All that is left of a blaze with a totem. */
     public static final DeferredItem<BrisingrHeart> BRISINGR_HEART = ITEMS.register("brisingr_heart", () -> new BrisingrHeart(new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.UNCOMMON)));
     /** On both of these: which blaze is in there. */
