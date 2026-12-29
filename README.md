@@ -145,6 +145,7 @@ The brass plaques in the front and in the back show how the pylon is set. On a w
 | Platinum | Its head comes up as soon as there is somebody to shoot at within 15 blocks. It flashes at them like a Platinum Flicker until they are all dead. | All four rods circle around its head, and it burns them with the beam of the free blaze. |
 | Zinc | [Covers all blocks](#zinc-pylons) within 10 blocks with something that takes the first blow. It needs 10 seconds to put that back. | Within 15 blocks and in 5 seconds. It also fills holes. |
 | Invar | [Builds schematics](#invar-pylons) like a schematicannon, only faster and without gunpowder. It also pours the fluids. | Keeps the place around it as it was, and puts back whatever breaks there. |
+| Iron | [Halves the fuel](#iron-pylons) that one furnace, blaze burner or other machine needs. | Up to nine of them. |
 | Constantan | [Keeps a cube of force up](#constantan-pylons) around itself, 9 blocks wide. | 17 blocks wide, and joined with others of its kind. |
 | Lead | When somebody comes within 5 blocks, its rods whirl around the pylon and hit as hard as those of the free blaze. On a wall they whirl up and down along it. Whoever dies of it drops the same as if a player had done it. | It raises a rod out of the cage until it glows, and hurls it at somebody up to 72 blocks away. The rod pins them like that of the free blaze. |
 
@@ -218,6 +219,19 @@ The uranium makes everybody within 5 blocks ill, or 12 blocks and much worse wit
 With fuel, the blaze also superheats blaze burners. Before you place the pylon, right-click the blaze burners with it, as with a mechanical arm. A left click removes one again, and a wrench shows them later. They have to be within 15 blocks.
 
 Every 3 seconds its beam hits the next one, which then burns green and is superheated for 60 seconds. After that it leaves the burner alone until less than 10 seconds of the heat are left. So it keeps 18 blaze burners hot for as long as it has fuel. You can choose more, but then some of them cool down in between. The beam goes through blocks and hurts nobody. A blaze burner saves the fuel that it had, and goes on with it afterwards.
+
+### Iron pylons
+
+![The rods of an iron pylon clash, a spark jumps to a furnace and a band of heat climbs up on it, and with fuel that happens to nine of them](docs/pylon_iron.png)
+
+Fuel lasts twice as long in whatever an iron pylon looks after: a coal smelts 16 things instead of 8, a blaze burner stays lit for twice the time, a machine of Embers Re-Ignited needs half the ember, and one that burns lava half the lava. Everything else about them stays the same, also how fast they are.
+
+Before you place the pylon, right-click the machines with it, as with a mechanical arm. A left click removes one again, and a wrench shows them later. They have to be within 9 blocks. Without fuel, only the first one has help. With fuel, the first nine have. You can choose more, and if one is gone, the next one takes its place.
+
+- **What works:** furnaces of all kinds, blaze burners, other pylons, the machines of [Embers Re-Ignited](https://www.curseforge.com/minecraft/mc-mods/embers-re-ignited), the forge of Aetherworks with everything on it, the smeltery and the melter of Castbound, and the burners of More Burners and Create Crafts & Additions that run on ember or on liquids. From other mods, it takes every machine that holds items and can be lit.
+- Packs can add more with the block tag `#the_brine:heat_producers`. Which fluids count as fuel is up to the fluid tag `#the_brine:heating_fuels`, which is only lava.
+- Several pylons on one machine do not add up.
+- A machine that makes lava itself saves none, or it could make more out of nothing.
 
 ### Zinc pylons
 

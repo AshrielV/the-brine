@@ -125,6 +125,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.storage.loot.entries.LootPoolEntryType;
@@ -683,6 +684,10 @@ public final class Content {
     public static final TagKey<Item> KEEPS_RADIATION_OUT = TagKey.create(Registries.ITEM, TheBrine.id("keeps_radiation_out"));
     /** What a nuclear explosion leaves standing, besides everything that is as tough as obsidian. */
     public static final TagKey<Block> SURVIVES_MELTDOWNS = TagKey.create(Registries.BLOCK, TheBrine.id("survives_meltdowns"));
+
+    /** What iron blazes in pylons can help, besides all that they find out by themselves, and what of it counts as fuel if it is a fluid. */
+    public static final TagKey<Block> HEAT_PRODUCERS = TagKey.create(Registries.BLOCK, TheBrine.id("heat_producers"));
+    public static final TagKey<Fluid> HEATING_FUELS = TagKey.create(Registries.FLUID, TheBrine.id("heating_fuels"));
 
     /** On whom no zinc Flicker sits, whom no zinc blaze carries off, and which shots its rods cannot do anything about. */
     public static final TagKey<EntityType<?>> TOO_BIG_TO_GUARD = TagKey.create(Registries.ENTITY_TYPE, TheBrine.id("too_big_to_guard"));

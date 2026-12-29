@@ -392,6 +392,15 @@ public final class Shots {
             this.add(null, 40, "setblock 0 63 0 " + pylon.apply(turret[1], turret[2].isEmpty() ? 0 : 1000), turret[3]);
             this.series(turret[0], Integer.parseInt(turret[5]), 1, nothing, foe.formatted(turret[4], "0.5", "90"));
         }
+        for (String[] shot : new String[][]{{"work_iron", "0", "tp @s -1.6 63.9 -4.6 -20 12"}, {"work_irons", "1000", "tp @s 0.5 65.6 -7.6 0 20"}}) {
+            if (!has.test(shot[0])) continue;
+            clean.run();
+            int[][] places = {{3, 63, 0}, {-3, 63, 1}, {4, 63, 3}, {-4, 63, 4}, {1, 63, 5}, {-2, 63, 6}, {3, 63, 6}, {5, 63, -1}, {-5, 63, -1}};
+            List<String> blocks = new ArrayList<>(List.of(shot[2], "setblock 0 63 0 " + pylon.apply("iron", Integer.parseInt(shot[1]))));
+            for (int i = 0; i < places.length; i++) blocks.add("setblock %s %s %s %s".formatted(places[i][0], places[i][1], places[i][2], i == 1 ? "create:blaze_burner[blaze=kindled]" : (i % 3 == 0 ? "furnace" : i % 3 == 1 ? "blast_furnace" : "smoker") + "[lit=true]"));
+            this.add(null, 40, blocks.toArray(String[]::new));
+            this.series(shot[0], 90, 1, level -> Work.shoot(level, 0, places));
+        }
         if (has.test("work_nickel")) {
             clean.run();
             List<String> blocks = new ArrayList<>(List.of("tp @s 0.5 65.4 -6.2 0 24", "setblock 0 63 0 " + pylon.apply("nickel", 1000), "fill 3 63 1 3 65 1 smooth_stone", "summon item 0 50 0 {Item:{id:\"stone\",count:1}}"));
@@ -702,6 +711,19 @@ public final class Shots {
             this.add(null, 20, blocks.toArray(String[]::new));
             this.add("work_notes_burners", 6, level -> MC.execute(() -> burners.forEach(Work::click)));
             this.add("work_notes_burners_placed", 12, level -> MC.execute(() -> Work.click(new net.minecraft.core.BlockPos(0, 62, -2))));
+            this.add(null, 5, "clear @s", "gamemode spectator");
+        }
+        if (has.test("work_notes_hearths")) {
+            clean.run();
+            List<String> blocks = new ArrayList<>(List.of("tp @s 0.5 65 -5.5 0 24", "gamemode creative", "item replace entity @s weapon.mainhand with the_brine:blaze_pylon[the_brine:soul={id:\"the_brine:iron_blaze\"}]"));
+            // One is too far away, two are more than it can help, and a chest is none.
+            List<net.minecraft.core.BlockPos> hearths = new ArrayList<>(List.of(new net.minecraft.core.BlockPos(0, 63, 11)));
+            for (int i = 0; i < 11; i++) hearths.add(new net.minecraft.core.BlockPos(5 - i % 6 * 2, 63, 1 + i / 6 * 2));
+            for (int i = 0; i < hearths.size(); i++) blocks.add("setblock %d 63 %d ".formatted(hearths.get(i).getX(), hearths.get(i).getZ()) + new String[]{"furnace", "smoker", "create:blaze_burner[blaze=smouldering]"}[i % 3]);
+            this.add(null, 20, blocks.toArray(String[]::new));
+            this.add("work_notes_hearths", 6, level -> MC.execute(() -> hearths.forEach(Work::click)));
+            this.add("work_notes_hearths_placed", 12, level -> MC.execute(() -> Work.click(new net.minecraft.core.BlockPos(0, 62, -2))));
+            this.add("work_notes_hearths_wrench", 20, "item replace entity @s weapon.mainhand with create:wrench", "tp @s 0.5 64 -4.5 0 32");
             this.add(null, 5, "clear @s", "gamemode spectator");
         }
         // On a wall that looks to the south, and under a ceiling. Whoever takes the pictures stands in front of the wall.

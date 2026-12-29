@@ -9,6 +9,7 @@ import com.simibubi.create.foundation.utility.CreateLang;
 import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.compat.create.ArmPlacement.Kind;
 import io.github.ashrielv.thebrine.metal.Cupbearers;
+import io.github.ashrielv.thebrine.metal.Stoker;
 import io.github.ashrielv.thebrine.pet.Pylon;
 import net.createmod.catnip.outliner.Outliner;
 import net.minecraft.ChatFormatting;
@@ -36,7 +37,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Which inputs and outputs a player has chosen for the nickel blaze in their hand. Clicks, outlines and messages are those of a mechanical arm. If it is a copper one, {@link PipeChoice} knows about them, {@link ChestChoice} if it is one of tin, and {@link BurnerChoice} if it is one of uranium. */
+/** Which inputs and outputs a player has chosen for the nickel blaze in their hand. Clicks, outlines and messages are those of a mechanical arm. If it is a copper one, {@link PipeChoice} knows about them, {@link ChestChoice} if it is one of tin, {@link BurnerChoice} if it is one of uranium, and {@link HearthChoice} if it is one of iron. */
 public final class ArmChoice {
     private static final List<ArmInteractionPoint> CHOSEN = new ArrayList<>();
     private static ItemStack held = ItemStack.EMPTY;
@@ -73,6 +74,7 @@ public final class ArmChoice {
                 case FLUIDS -> PipeChoice.click(player, event.getLevel(), pos);
                 case CHEST -> ChestChoice.click(player, event.getLevel(), pos);
                 case BURNERS -> BurnerChoice.click(player, event.getLevel(), pos);
+                case HEARTHS -> HearthChoice.click(player, event.getLevel(), pos);
                 case ITEMS -> false;
             }) return;
             event.setCanceled(true);
@@ -100,6 +102,7 @@ public final class ArmChoice {
             case FLUIDS -> PipeChoice.drop(event.getPos());
             case CHEST -> ChestChoice.drop(event.getPos());
             case BURNERS -> BurnerChoice.drop(event.getPos());
+            case HEARTHS -> HearthChoice.drop(event.getLevel(), event.getPos());
         }) event.setCanceled(true);
     }
 
@@ -116,6 +119,7 @@ public final class ArmChoice {
             case FLUIDS -> PipeChoice.settle(pos);
             case CHEST -> ChestChoice.settle(pos);
             case BURNERS -> BurnerChoice.settle(pos);
+            case HEARTHS -> HearthChoice.settle(pos);
         };
         notes = lines;
         noteTicks = lines.isEmpty() ? 0 : NOTES;
@@ -129,6 +133,7 @@ public final class ArmChoice {
         PipeChoice.clear();
         ChestChoice.clear();
         BurnerChoice.clear();
+        HearthChoice.clear();
         held = ItemStack.EMPTY;
     }
 
@@ -168,6 +173,7 @@ public final class ArmChoice {
             if (kind == Kind.FLUIDS) PipeChoice.show(minecraft.level);
             if (kind == Kind.CHEST) ChestChoice.show(minecraft.level);
             if (kind == Kind.BURNERS) BurnerChoice.show(minecraft.level);
+            if (kind == Kind.HEARTHS) HearthChoice.show(minecraft.level);
             CHOSEN.removeIf(point -> point.getLevel() != minecraft.level || !point.isValid());
             CHOSEN.forEach(ArmChoice::outline);
         }
@@ -180,6 +186,7 @@ public final class ArmChoice {
         if (pylon != null && pylon.job() instanceof Cupbearers bearers) PipeChoice.show(minecraft.level, pos, bearers.pipes());
         if (pylon != null && pylon.job() instanceof TinGatherer gatherer) ChestChoice.show(minecraft.level, gatherer.target());
         if (pylon != null && pylon.job() instanceof BurnerReactor reactor) BurnerChoice.show(minecraft.level, pos, reactor.burners());
+        if (pylon != null && pylon.job() instanceof Stoker stoker) HearthChoice.show(minecraft.level, pos, stoker.hearths());
         if (pylon == null || !(pylon.job() instanceof NickelArm arm)) {
             inspected = null;
             return;

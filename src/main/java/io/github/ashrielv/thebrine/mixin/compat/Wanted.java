@@ -31,6 +31,8 @@ public final class Wanted implements IMixinConfigPlugin {
         if (isLoaded("legendarysurvivaloverhaul")) wanted.addAll(List.of("WetnessMixin", "HotBlockMixin"));
         if (isLoaded("create")) wanted.addAll(List.of("ContraptionMixin", "ArmPointInvoker", "BlazePylonMixin", "BoilerMixin", "BasinMixin", "BurnerMixin", "MachineBreakageMixin"));
         if (isLoaded("create") && client) wanted.addAll(List.of("BurnerRendererMixin", "BurnerVisualMixin", "SchematicHandlerMixin"));
+        if (isLoaded("embers")) wanted.add("EmberCellMixin");
+        if (isLoaded("createaddition")) wanted.add("LiquidBurnerMixin");
         if (isLoaded("create_connected")) wanted.add("VesselBoilerMixin");
         if (isLoaded("createbigcannons")) wanted.addAll(List.of("CannonExplosionMixin", "ShellMixin"));
         if (isLoaded("alexscaves")) wanted.addAll(List.of("NuclearExplosionMixin", "CaveExplosionMixin", "TremorzillaMixin", "LuxtructosaurusMixin", "SauropodMixin"));

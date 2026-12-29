@@ -19,6 +19,8 @@ import io.github.ashrielv.thebrine.metal.LeadTurret;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.Plating;
 import io.github.ashrielv.thebrine.metal.PlatinumTurret;
+import io.github.ashrielv.thebrine.metal.Stoker;
+import io.github.ashrielv.thebrine.metal.Thrift;
 import io.github.ashrielv.thebrine.metal.Turret;
 import io.github.ashrielv.thebrine.pet.BlazePylon;
 import io.github.ashrielv.thebrine.pet.Pylon;
@@ -52,7 +54,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /** A pylon whose blaze works while there is a redstone signal, and gets more done if there is molten metal of its kind, or lava, coming in from below. */
-public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, TransformableBlockEntity, Clearable {
+public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, TransformableBlockEntity, Clearable, Thrift.Own {
     private static final String TANK = "Tank", BURNING = "Burning", JOB = "Job";
     private static final int CAPACITY = 1000;
     /** How long each of the meals from {@link Config#PYLON_FUEL} lasts. */
@@ -136,6 +138,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
             case URANIUM -> new BurnerReactor(this);
             case ZINC -> new Plating(this.pylon);
             case INVAR -> new InvarMason(this);
+            case IRON -> new Stoker(this.pylon);
             default -> null;
         };
         this.pylon.setJob(job);
@@ -215,7 +218,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
     /** Takes a sip every few seconds. Returns whether there is something burning. */
     private boolean burn() {
         if (this.burning > 0) {
-            this.burning--;
+            if (!Thrift.rests(this)) this.burning--;
             return true;
         }
         int meal = Config.PYLON_FUEL.get(), drunk = this.tank.drain(meal, IFluidHandler.FluidAction.EXECUTE).getAmount();

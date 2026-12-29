@@ -6,6 +6,7 @@ import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.metal.Cupbearers;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.Pipework;
+import io.github.ashrielv.thebrine.metal.Stoker;
 import io.github.ashrielv.thebrine.metal.Vessel;
 import io.github.ashrielv.thebrine.pet.Pylon;
 import io.github.ashrielv.thebrine.pet.PylonItem;
@@ -38,7 +39,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Whoever holds a pylon with a nickel or copper blaze chooses its inputs and outputs by clicking on them, and then puts it down, like a mechanical arm. For tin it is one chest, and for uranium any number of blaze burners.
+ * Whoever holds a pylon with a nickel or copper blaze chooses its inputs and outputs by clicking on them, and then puts it down, like a mechanical arm. For tin it is one chest, for uranium any number of blaze burners, and for iron anything that makes heat.
  * The choice is only known to their game until then, so the server asks for it.
  */
 public final class ArmPlacement {
@@ -51,7 +52,7 @@ public final class ArmPlacement {
 
     /** What the blaze in a pylon reaches for. */
     public enum Kind {
-        ITEMS, FLUIDS, CHEST, BURNERS;
+        ITEMS, FLUIDS, CHEST, BURNERS, HEARTHS;
 
         static final StreamCodec<ByteBuf, Kind> STREAM_CODEC = ByteBufCodecs.idMapper(i -> values()[i], Kind::ordinal);
 
@@ -65,6 +66,7 @@ public final class ArmPlacement {
                 case COPPER -> FLUIDS;
                 case TIN -> CHEST;
                 case URANIUM -> BURNERS;
+                case IRON -> HEARTHS;
                 default -> null;
             };
         }
@@ -75,6 +77,7 @@ public final class ArmPlacement {
                 case FLUIDS -> Vessel.isOne(level, pos);
                 case CHEST -> TinGatherer.isChest(level, pos);
                 case BURNERS -> BurnerReactor.isBurner(level, pos);
+                case HEARTHS -> Stoker.hearth(level, pos) != null;
             };
         }
     }
@@ -176,6 +179,7 @@ public final class ArmPlacement {
         else if (pylon.job() instanceof Cupbearers bearers) bearers.setPipes(Pipework.load(list));
         else if (pylon.job() instanceof TinGatherer gatherer) gatherer.setChest(NbtUtils.readBlockPos(list.getCompound(0), CHEST).orElse(null));
         else if (pylon.job() instanceof BurnerReactor reactor) reactor.setBurners(Arrays.stream(points.getLongArray(BURNERS)).mapToObj(BlockPos::of).toList());
+        else if (pylon.job() instanceof Stoker stoker) stoker.setHearths(Arrays.stream(points.getLongArray(BURNERS)).mapToObj(BlockPos::of).toList());
         // So that whoever looks at it with a wrench sees them.
         if (level.getBlockEntity(pos) instanceof WorkingPylon working) working.notifyUpdate();
     }
@@ -190,7 +194,7 @@ public final class ArmPlacement {
         assign(level, pos, Reply.of(pos, chest.subtract(pos)).points());
     }
 
-    /** @param burners where they are in the world */
+    /** @param burners where they are in the world, or the furnaces for iron */
     public static void assignBurners(Level level, BlockPos pos, List<BlockPos> burners) {
         assign(level, pos, Reply.ofBurners(pos, burners.stream().map(burner -> burner.subtract(pos)).toList()).points());
     }

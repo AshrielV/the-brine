@@ -7,6 +7,7 @@ import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import io.github.ashrielv.thebrine.compat.create.Irradiated;
 import io.github.ashrielv.thebrine.metal.Glint;
 import io.github.ashrielv.thebrine.metal.Metal;
+import io.github.ashrielv.thebrine.metal.Thrift;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleOptions;
@@ -24,11 +25,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** A blaze burner that the beam of a uranium blaze has hit is superheated for a while. After that it goes on with its own fuel where it has stopped. */
 @Mixin(value = BlazeBurnerBlockEntity.class, remap = false)
-abstract class BurnerMixin extends SmartBlockEntity implements Irradiated {
+abstract class BurnerMixin extends SmartBlockEntity implements Irradiated, Thrift.Own {
     @Unique
     private static final String THE_BRINE$TICKS = "TheBrineIrradiated", THE_BRINE$BEFORE = "TheBrineHeatBefore";
     @Shadow
     public boolean isCreative;
+    @Shadow
+    protected int remainingBurnTime;
     /** How much longer that lasts. Clients only know whether there is anything left. */
     @Unique
     private int theBrine$irradiated;
@@ -80,6 +83,12 @@ abstract class BurnerMixin extends SmartBlockEntity implements Irradiated {
         }
         this.setBlockHeat(this.isCreative ? this.theBrine$before : this.getHeatLevel());
         this.notifyUpdate();
+    }
+
+    /** An iron blaze makes its fuel last longer. */
+    @Inject(method = "tick", require = 0, at = @At("HEAD"))
+    private void theBrine$rest(CallbackInfo info) {
+        if (this.remainingBurnTime > 0 && this.theBrine$irradiated <= 0 && Thrift.rests(this)) this.remainingBurnTime++;
     }
 
     /** New fuel makes no difference for now. */

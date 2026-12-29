@@ -27,6 +27,7 @@ import io.github.ashrielv.thebrine.metal.Raised;
 import io.github.ashrielv.thebrine.metal.Strength;
 import io.github.ashrielv.thebrine.metal.TinRod;
 import io.github.ashrielv.thebrine.metal.Truce;
+import io.github.ashrielv.thebrine.metal.Thrift;
 import io.github.ashrielv.thebrine.metal.Turret;
 import io.github.ashrielv.thebrine.metal.ZincBlaze;
 import io.github.ashrielv.thebrine.metal.ZincFlicker;
@@ -119,6 +120,7 @@ public final class TheBrine {
         Forged.listen(NeoForge.EVENT_BUS);
         Lookout.listen(NeoForge.EVENT_BUS);
         Turret.listen(NeoForge.EVENT_BUS);
+        Thrift.listen(NeoForge.EVENT_BUS);
         Bastion.listen(NeoForge.EVENT_BUS);
         Breakage.listen(NeoForge.EVENT_BUS);
         BlazePylon.listen(NeoForge.EVENT_BUS);

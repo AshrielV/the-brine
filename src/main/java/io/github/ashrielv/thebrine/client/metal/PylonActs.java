@@ -22,6 +22,7 @@ import io.github.ashrielv.thebrine.metal.Plating;
 import io.github.ashrielv.thebrine.metal.Reactor;
 import io.github.ashrielv.thebrine.metal.Rods;
 import io.github.ashrielv.thebrine.metal.Scavengers;
+import io.github.ashrielv.thebrine.metal.Stoker;
 import io.github.ashrielv.thebrine.pet.Mount;
 import io.github.ashrielv.thebrine.pet.PylonJob;
 import net.minecraft.client.Minecraft;
@@ -135,6 +136,7 @@ final class PylonActs {
         else if (caged instanceof GoldTender tender) gold(tender, now, t);
         else if (caged instanceof Bastion bastion) constantan(bastion, now, t);
         else if (caged instanceof Reactor reactor) uranium(reactor, now, t);
+        else if (caged instanceof Stoker) iron(now, t);
         else if (caged instanceof Plating plating) zinc(plating, now, t);
         else if (caged instanceof Mason mason) MasonActs.pose(mason, now, t);
     }
@@ -147,6 +149,7 @@ final class PylonActs {
         else if (job instanceof GoldTender tender) gold(tender, age, partialTick, poseStack, buffers);
         else if (job instanceof Bastion bastion) constantan(bastion, mount, age, partialTick, poseStack, buffers);
         else if (job instanceof Reactor reactor) uranium(reactor, mount, age, partialTick, poseStack, buffers);
+        else if (job instanceof Stoker stoker) iron(stoker, mount, age, partialTick, poseStack, buffers);
         else if (job instanceof Plating plating) zinc(plating, age, partialTick, poseStack, buffers);
         else if (job instanceof Mason mason) MasonActs.light(mason, age, partialTick, poseStack, buffers, light);
         else if (job instanceof Couriers couriers) nickel(couriers, mount, age, partialTick, poseStack, buffers, pos, light);
@@ -395,6 +398,68 @@ final class PylonActs {
         Light.glow(poseStack, buffers, middle, 1.2F + glow, Metal.CONSTANTAN.flame, glow * 0.8F);
         Light.glow(poseStack, buffers, middle, 1 + 3 * burst, Metal.CONSTANTAN.core, burst);
         FieldPanes.draw(bastion, age, partialTick, poseStack, buffers);
+    }
+
+    // Iron
+
+    /** Its rods swing out above its head, two against two, and clash. They come away from that red-hot. */
+    private static void iron(Scene now, float t) {
+        if (t < 0) return;
+        float raise = Ease.smooth(t, 0, 11), swing = Ease.in(t, 13, Stoker.STRIKE), hit = Ease.hit(t, Stoker.STRIKE, 9), back = Ease.smooth(t, Stoker.STRIKE + 6, Stoker.STRIKE + 20);
+        float hot = t < Stoker.STRIKE ? 0 : 1 - Ease.smooth(t, Stoker.STRIKE, Stoker.STRIKE + 26);
+        for (int i = 0; i < RODS; i++) {
+            Pose.Part usual = part();
+            usual.set(now.pose.rod(i));
+            float around = now.around(i), x = Mth.cos(around), z = Mth.sin(around), out = 12.5F - swing * 9.8F + hit * 3.2F;
+            Pose.Part held = part().at(x * out, -20.8F + hit * 1.2F, z * out).lean(around, 0.75F - swing * 0.75F + hit * 0.35F);
+            held.size = 0.85F;
+            now.pose.rod(i).mix(held, raise).mix(usual, back).heat = Math.max(hit, hot * 0.9F);
+        }
+        Pose.Part head = now.pose.head();
+        head.move(0, (Ease.smooth(t, 4, 13) * (1 - swing) * -0.8F + hit * 1.7F) * (1 - back), 0);
+        head.heat = hit * 0.5F;
+    }
+
+    /** From the blow a spark jumps to everything that has help, and a band of heat goes up around it. */
+    private static void iron(Stoker stoker, Mount mount, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
+        float t = stoker.ticks(partialTick), since = t - Stoker.STRIKE;
+        if (since < 0) return;
+        int flame = Metal.IRON.flame, core = Metal.IRON.core;
+        Vec3 anvil = mount.place(Stoker.ANVIL);
+        float flash = Ease.hit(since, 0, 9);
+        Light.glow(poseStack, buffers, anvil, 2.4F, flame, flash);
+        Light.star(poseStack, buffers, anvil, 3 + (int) (flash * 5), flame, 0xFFFFFF, flash);
+        for (BlockPos place : stoker.warm()) {
+            Vec3 goal = Vec3.atLowerCornerOf(place).add(0.5, 1, 0.5);
+            float flight = stoker.arrival(place) - Stoker.STRIKE, gone = since / flight, landed = since - flight;
+            if (gone < 1) {
+                Vec3 at = arc(anvil, goal, gone);
+                for (int i = 1; i <= 4; i++) {
+                    float before = gone - i * 0.05F;
+                    if (before > 0) Light.streak(poseStack, buffers, arc(anvil, goal, Math.max(before - 0.05F, 0)), arc(anvil, goal, before + 0.001F), 0.05F, flame, 0.9F - i * 0.2F);
+                }
+                Light.glow(poseStack, buffers, at, 0.75F, flame, 0.9F);
+                Light.star(poseStack, buffers, at, 2 + ((int) (age * 0.5F) & 1), flame, 0xFFFFFF, 1);
+                continue;
+            }
+            float strength = 1 - Ease.smooth(landed, 5, 14);
+            if (strength <= 0) continue;
+            // In steps of a pixel.
+            double low = -0.03, high = 1.03, y = Mth.floor(Ease.out(landed, 0, 12) * 16) / 16.0;
+            Vec3 corner = Vec3.atLowerCornerOf(place);
+            for (int band = 0; band < 3; band++) {
+                double height = y - band * 0.0625;
+                if (height < 0) continue;
+                int color = band == 0 ? core : flame;
+                float power = strength * (1 - band * 0.3F);
+                Vec3[] corners = {corner.add(low, height, low), corner.add(high, height, low), corner.add(high, height, high), corner.add(low, height, high)};
+                for (int i = 0; i < 4; i++) Light.bar(poseStack, buffers, corners[i], corners[(i + 1) % 4], 0.0625F, color, power, true);
+            }
+        }
+    }
+
+    private static Vec3 arc(Vec3 from, Vec3 to, float along) {
+        return from.lerp(to, along).add(0, Mth.sin(along * Mth.PI) * (0.3 + from.distanceTo(to) * 0.13), 0);
     }
 
     // Uranium
