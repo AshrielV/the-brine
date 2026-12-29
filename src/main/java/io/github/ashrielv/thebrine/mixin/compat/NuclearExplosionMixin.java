@@ -2,6 +2,7 @@ package io.github.ashrielv.thebrine.mixin.compat;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
+import io.github.ashrielv.thebrine.metal.Breakage;
 import io.github.ashrielv.thebrine.metal.Cover;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -25,6 +26,6 @@ abstract class NuclearExplosionMixin {
         Entity self = (Entity) (Object) this;
         if (!fragile || !(self.level() instanceof ServerLevel level)) return fragile;
         if (this.theBrine$cover == null) this.theBrine$cover = new Cover(level, self.position(), radius, false);
-        return !this.theBrine$cover.covers(carve);
+        return !this.theBrine$cover.covers(carve) && !Breakage.prevent(level, carve);
     }
 }

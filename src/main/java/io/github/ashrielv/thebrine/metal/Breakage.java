@@ -1,0 +1,105 @@
+package io.github.ashrielv.thebrine.metal;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Explosion;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.BaseFireBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.piston.PistonHeadBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.living.LivingDestroyBlockEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.ExplosionEvent;
+
+/**
+ * Blocks that are about to break, no matter what does that to them: tools, explosions, fire, machines, shells or somebody large. Those who look after them have a say
+ * in it. The game has no single place for this, so everything that breaks blocks has to ask here, before it drops anything: whoever has handed out the drops already
+ * must not be stopped any more, or there would be two of them.
+ */
+public final class Breakage {
+    /**
+     * For how many ticks something goes on that breaks blocks. All of that is one blow: a shell hits a block before it explodes, bombs often are several explosions, and water comes from many sides.
+     * Only players break blocks one by one.
+     */
+    static final int ONCE = 0, BLAST = 10, FLOOD = Integer.MAX_VALUE;
+
+    private Breakage() {
+    }
+
+    public static void listen(IEventBus bus) {
+        // Whoever protects land comes first, and what they do not allow is no reason to wear anything down.
+        bus.addListener(EventPriority.LOWEST, (BlockEvent.BreakEvent event) -> {
+            if (prevent(event.getLevel(), event.getPos(), ONCE)) event.setCanceled(true);
+        });
+        // After the walls of force, which keep some of them safe already.
+        bus.addListener(EventPriority.LOW, (ExplosionEvent.Detonate event) -> {
+            Explosion.BlockInteraction interaction = event.getExplosion().getBlockInteraction();
+            if (interaction == Explosion.BlockInteraction.DESTROY || interaction == Explosion.BlockInteraction.DESTROY_WITH_DECAY) event.getAffectedBlocks().removeIf(pos -> prevent(event.getLevel(), pos));
+        });
+        // All others that ask this either do not mean it yet, or break the block in a way that comes through here anyway.
+        bus.addListener(EventPriority.LOWEST, (LivingDestroyBlockEvent event) -> {
+            if (event.getEntity() instanceof EnderDragon && prevent(event.getEntity().level(), event.getPos())) event.setCanceled(true);
+        });
+        Plating.listen(bus);
+    }
+
+    /** Whether this is something that can break at all. */
+    public static boolean isBreakable(BlockState state) {
+        return !state.isAir() && !(state.getBlock() instanceof LiquidBlock) && !(state.getBlock() instanceof BaseFireBlock) && !(state.getBlock() instanceof Stain) && !(state.getBlock() instanceof InvarRune)
+                && !state.is(Blocks.BUBBLE_COLUMN) && !state.is(Blocks.MOVING_PISTON);
+    }
+
+    /** Doors, beds, tall plants and pistons are in two places, but they are one block. This is where that is. */
+    public static BlockPos root(BlockState state, BlockPos pos) {
+        if (state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) && state.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER) return pos.below();
+        if (state.hasProperty(BlockStateProperties.BED_PART) && state.getValue(BlockStateProperties.BED_PART) == BedPart.HEAD && state.hasProperty(BlockStateProperties.HORIZONTAL_FACING))
+            return pos.relative(state.getValue(BlockStateProperties.HORIZONTAL_FACING), -1);
+        if (state.getBlock() instanceof PistonHeadBlock) return pos.relative(state.getValue(PistonHeadBlock.FACING), -1);
+        return pos.immutable();
+    }
+
+    /**
+     * Somebody is just about to break this block, and nothing has dropped yet. This counts, so nobody may ask who does not mean it.
+     *
+     * @return whether they must leave it alone
+     */
+    public static boolean prevent(LevelAccessor world, BlockPos pos) {
+        return prevent(world, pos, BLAST);
+    }
+
+    /** The same for a fluid that would wash it away. */
+    public static boolean holdsBack(LevelAccessor world, BlockPos pos) {
+        return prevent(world, pos, FLOOD);
+    }
+
+    private static boolean prevent(LevelAccessor world, BlockPos pos, int ticks) {
+        if (!(world instanceof ServerLevel level) || Plating.all(level).isEmpty()) return false;
+        BlockState state = level.getBlockState(pos);
+        // What has nothing left to hold on to falls off.
+        if (!isBreakable(state) || !state.canSurvive(level, pos)) return false;
+        return Plating.save(level, pos.immutable(), state, ticks);
+    }
+
+    /** Whether something that would get out of the way of a piston, and break from that, has to stay. */
+    public static boolean blocksPiston(LevelAccessor level, Iterable<BlockPos> crushed) {
+        boolean blocks = false;
+        for (BlockPos pos : crushed) blocks |= prevent(level, pos);
+        return blocks;
+    }
+
+    /** The sides of a block that somebody could see. */
+    public static boolean isExposed(BlockGetter level, BlockPos pos, Direction side) {
+        BlockPos next = pos.relative(side);
+        return !level.getBlockState(next).isSolidRender(level, next);
+    }
+}

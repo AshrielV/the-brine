@@ -24,6 +24,7 @@ import io.github.ashrielv.thebrine.client.metal.Rainbow;
 import io.github.ashrielv.thebrine.client.metal.Shock;
 import io.github.ashrielv.thebrine.client.metal.TuneParticle;
 import io.github.ashrielv.thebrine.client.music.Jukeboxes;
+import io.github.ashrielv.thebrine.metal.CharNews;
 import io.github.ashrielv.thebrine.metal.ForceField;
 import io.github.ashrielv.thebrine.metal.UraniumBlaze;
 import io.github.ashrielv.thebrine.metal.ZincFlicker;
@@ -87,6 +88,7 @@ public final class TheBrineClient {
         Shock.listen(NeoForge.EVENT_BUS);
         ForceField.viewer = () -> Minecraft.getInstance().player;
         UraniumBlaze.listener = DoomSound::begin;
+        CharNews.painter = CharParticle::peel;
     }
 
     /** Players cannot click on what sits on them, as they would get in the way of it all the time. So this is what looking up is for. */
@@ -146,6 +148,7 @@ public final class TheBrineClient {
     private static void registerParticles(RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(Content.BUBBLE.get(), BubbleParticle.Provider::new);
         event.registerSpriteSet(Content.FOAM.get(), FoamParticle.Provider::new);
+        event.registerSpriteSet(Content.CHAR.get(), CharParticle.Provider::new);
         event.registerSpriteSet(Content.METAL_FLAME.get(), sprites -> new GlintParticle.Provider(sprites, GlintParticle.Kind.FLAME));
         event.registerSpriteSet(Content.GLOW.get(), sprites -> new GlintParticle.Provider(sprites, GlintParticle.Kind.GLOW));
         event.registerSpriteSet(Content.FIRE_BREATH.get(), sprites -> new GlintParticle.Provider(sprites, GlintParticle.Kind.BREATH));

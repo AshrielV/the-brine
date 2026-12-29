@@ -6,15 +6,19 @@
   "mixins": [
     "BlazeMixin",
     "BoatMixin",
+    "BreakDoorGoalMixin",
     "ContainerOpenersCounterMixin",
+    "EndermanTakeBlockGoalMixin",
     "EntityMixin",
     "FireBlockMixin",
     "FireworkRocketInvoker",
+    "FlowingFluidMixin",
     "LevelMixin",
     "LivingEntityAccessor",
     "LivingEntityMixin",
     "MobMixin",
     "MonsterMixin",
+    "PistonBaseBlockMixin",
     "PlayerMixin",
     "PoisonMobEffectMixin",
     "ProjectileInvoker",
@@ -27,6 +31,7 @@
   "client": [
     "ItemInHandRendererMixin",
     "LivingEntityRendererMixin",
+    "MultiPlayerGameModeMixin",
     "SoundManagerMixin"
   ],
   "injectors": {

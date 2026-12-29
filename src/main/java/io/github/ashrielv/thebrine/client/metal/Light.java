@@ -268,6 +268,11 @@ final class Light extends RenderStateShard {
         return buffers.getBuffer(SOLID);
     }
 
+    /** The same with what only adds to it. */
+    static VertexConsumer bright(MultiBufferSource buffers) {
+        return buffers.getBuffer(BRIGHT);
+    }
+
     /** A little cube around this point. */
     private static void cube(VertexConsumer buffer, PoseStack.Pose pose, float x, float y, float z, float half, int color) {
         for (int axis = 0; axis < 3; axis++) {

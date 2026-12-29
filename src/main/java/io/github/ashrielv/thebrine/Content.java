@@ -99,6 +99,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.ResourceKey;
@@ -119,11 +120,13 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.storage.loot.entries.LootPoolEntryType;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -131,6 +134,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumMap;
 import java.util.List;
@@ -278,6 +282,21 @@ public final class Content {
     /** Holds a blaze, and lets it out again. */
     public static final DeferredBlock<BlazePylon> BLAZE_PYLON = BLOCKS.registerBlock("blaze_pylon", BlazePylon::new, BlockBehaviour.Properties.of()
             .mapColor(MapColor.TERRACOTTA_YELLOW).strength(3, 12).sound(SoundType.NETHERITE_BLOCK).noOcclusion().lightLevel(state -> state.getValue(BlazePylon.OCCUPIED) ? BlazePylon.LIGHT : 0));
+    /** Copycats+ has the real one. Then that takes the place of this one, also where it has been in the world before. */
+    @Nullable
+    private static final DeferredBlock<Block> COPYCAT = ModList.get().isLoaded("copycats") ? null : BLOCKS.registerSimpleBlock("copycat_block", BlockBehaviour.Properties.of()
+            .mapColor(MapColor.GLOW_LICHEN).strength(1.5F, 6).sound(SoundType.COPPER).noLootTable());
+    private static final ResourceLocation REAL_COPYCAT = ResourceLocation.fromNamespaceAndPath("copycats", "copycat_block");
+
+    static {
+        if (COPYCAT == null) BLOCKS.addAlias(TheBrine.id("copycat_block"), REAL_COPYCAT);
+    }
+
+    /** What zinc blazes in pylons put into holes. */
+    public static BlockState copycat() {
+        return (COPYCAT == null ? BuiltInRegistries.BLOCK.get(REAL_COPYCAT) : COPYCAT.get()).defaultBlockState();
+    }
+
     public static final DeferredItem<PylonItem> BLAZE_PYLON_ITEM = ITEMS.register("blaze_pylon", () -> new PylonItem(BLAZE_PYLON.get(), new Item.Properties().fireResistant()));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BlockEntity>> PYLON_ENTITY = BLOCK_ENTITIES.register("blaze_pylon", () ->
             BlockEntityType.Builder.of((pos, state) -> BLAZE_PYLON.get().newBlockEntity(pos, state), BLAZE_PYLON.get()).build(null));
@@ -384,6 +403,7 @@ public final class Content {
     public static final DeferredHolder<SoundEvent, SoundEvent> ZINC_CAGE = sound("entity.metal_flicker.zinc_cage");
     public static final DeferredHolder<SoundEvent, SoundEvent> ZINC_SWING = sound("entity.metal_flicker.zinc_swing");
     public static final DeferredHolder<SoundEvent, SoundEvent> ZINC_TOSS = sound("entity.metal_flicker.zinc_toss");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ZINC_CHAR = sound("block.blaze_pylon.zinc_char");
     public static final DeferredHolder<SoundEvent, SoundEvent> ALUMINUM_WIND = sound("entity.metal_flicker.aluminum_wind");
     public static final DeferredHolder<SoundEvent, SoundEvent> ALUMINUM_DART = sound("entity.metal_flicker.aluminum_dart");
     public static final DeferredHolder<SoundEvent, SoundEvent> ALUMINUM_LAND = sound("entity.metal_flicker.aluminum_land");
@@ -519,6 +539,8 @@ public final class Content {
     /** A bubble that also survives out of the water, unlike vanilla's. */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> BUBBLE = PARTICLES.register("bubble", () -> new SimpleParticleType(false));
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> FOAM = PARTICLES.register("foam", () -> new SimpleParticleType(false));
+    /** Only here to have its pictures loaded. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> CHAR = PARTICLES.register("char", () -> new SimpleParticleType(false));
 
     /** In the colors of a metal: licks of fire, points of light, and the flames of a long breath. */
     public static final DeferredHolder<ParticleType<?>, Glint.Type> METAL_FLAME = PARTICLES.register("metal_flame", Glint.Type::new);

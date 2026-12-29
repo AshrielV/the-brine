@@ -50,6 +50,8 @@ import java.util.Optional;
 /** What moves on a pylon: the two halves of its cage, and the blaze between them. The brazier itself is an ordinary block. */
 public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
     private static final ModelResourceLocation LEFT = ModelResourceLocation.standalone(TheBrine.id("block/blaze_pylon_cage_left")), RIGHT = ModelResourceLocation.standalone(TheBrine.id("block/blaze_pylon_cage_right"));
+    /** What grows into holes near zinc blazes. It is only there with Create. */
+    static final ModelResourceLocation COPYCAT = ModelResourceLocation.standalone(TheBrine.id("block/copycat_block"));
     private static final ResourceLocation ORDINARY = ResourceLocation.withDefaultNamespace("textures/entity/blaze.png");
     private static final RenderType EYES = RenderType.beaconBeam(TheBrine.id("textures/entity/pylon_eyes.png"), true), GLARE = RenderType.eyes(TheBrine.id("textures/entity/pylon_glare.png")), JETS = RenderType.entityTranslucentEmissive(TheBrine.id("textures/entity/pylon_jets.png"));
     private static final RenderType FLAMES = RenderType.entityTranslucentEmissive(TheBrine.id("textures/entity/pylon_flames.png")), EMBERS = RenderType.entityTranslucentEmissive(TheBrine.id("textures/entity/pylon_embers.png"));
@@ -84,6 +86,7 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
     static void registerModels(ModelEvent.RegisterAdditional event) {
         event.register(LEFT);
         event.register(RIGHT);
+        if (CreateMod.isLoaded()) event.register(COPYCAT);
     }
 
     static void forgetAll() {

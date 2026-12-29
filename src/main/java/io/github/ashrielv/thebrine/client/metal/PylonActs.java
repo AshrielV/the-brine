@@ -16,6 +16,7 @@ import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.PlatinumBlaze;
 import io.github.ashrielv.thebrine.metal.PlatinumFlicker;
 import io.github.ashrielv.thebrine.metal.PlatinumTurret;
+import io.github.ashrielv.thebrine.metal.Plating;
 import io.github.ashrielv.thebrine.metal.Reactor;
 import io.github.ashrielv.thebrine.metal.Rods;
 import io.github.ashrielv.thebrine.metal.Scavengers;
@@ -25,13 +26,16 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.model.data.ModelData;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
@@ -127,6 +131,7 @@ final class PylonActs {
         else if (caged instanceof GoldTender tender) gold(tender, now, t);
         else if (caged instanceof Bastion bastion) constantan(bastion, now, t);
         else if (caged instanceof Reactor reactor) uranium(reactor, now, t);
+        else if (caged instanceof Plating plating) zinc(plating, now, t);
     }
 
     /** What glows. The origin is the corner of the block, and nothing is turned. */
@@ -136,6 +141,7 @@ final class PylonActs {
         else if (job instanceof GoldTender tender) gold(tender, age, partialTick, poseStack, buffers);
         else if (job instanceof Bastion bastion) constantan(bastion, mount, age, partialTick, poseStack, buffers);
         else if (job instanceof Reactor reactor) uranium(reactor, mount, age, partialTick, poseStack, buffers);
+        else if (job instanceof Plating plating) zinc(plating, age, partialTick, poseStack, buffers);
         else if (job instanceof Couriers couriers) nickel(couriers, mount, age, partialTick, poseStack, buffers, pos, light);
         else if (job instanceof Cupbearers bearers) copper(bearers, age, partialTick, poseStack, buffers, pos);
         else if (job instanceof Scavengers crew) tin(crew, mount, age, partialTick, poseStack, buffers, pos, light);
@@ -471,6 +477,73 @@ final class PylonActs {
         Vec3 crown = tender.place(GoldTender.CROWN);
         if (t < GoldFlicker.RELEASE) Light.flare(poseStack, buffers, crown, gather * 0.5F, Metal.GOLD.flame, 0xFFFFE8, age);
         else Light.glow(poseStack, buffers, crown, 1.2F + (1 - flash), Metal.GOLD.core, flash);
+    }
+
+    // Zinc
+
+    /** Its rods are a hoop above the cage. That closes around its head while it gathers its strength, and bursts open for each shine. If there is something to fill, they strike together after that. */
+    private static void zinc(Plating plating, Scene now, float t) {
+        float held = Ease.smooth(plating.held(now.partialTick));
+        if (held <= 0) return;
+        float since = plating.sinceShine(now.partialTick), struck = plating.sinceStrike(now.partialTick), length = Plating.length(plating.range() == Plating.FAR);
+        float charge = t < 0 ? 1 - Ease.out(since, 0, 4) : Ease.smooth(t, 0, length), burst = Ease.out(since, 0, 4) * (1 - Ease.smooth(since, 9, 26)), flash = Ease.hit(since, 0, 12);
+        float raised = plating.isMending() ? Ease.smooth(since, 13, Plating.STRIKE - 6) : 1 - Ease.smooth(struck, 5, 20), slam = plating.isMending() ? Ease.in(since, Plating.STRIKE - 5, Plating.STRIKE - 1) : 1, bounce = Ease.hit(struck, 0, 8);
+        float radius = 5.6F - charge * 1.5F + burst * 7, height = -19.5F + charge * 5.5F - burst * 2, wound = t < 0 ? 0 : charge * charge * charge * Mth.TWO_PI * 2;
+        for (int i = 0; i < RODS; i++) {
+            float around = i * Mth.HALF_PI + now.age * 0.05F + wound, x = Mth.cos(around), z = Mth.sin(around), shake = charge * charge * 0.35F;
+            Pose.Part hoop = part().at(x * radius + Mth.sin(now.age * 4.7F + i) * shake, height + Mth.sin(now.age * 0.12F + i * Mth.HALF_PI) * 0.35F + Mth.sin(now.age * 5.9F + i * 2) * shake, z * radius + Mth.cos(now.age * 5.3F + i) * shake)
+                    .point(-z * (1 - burst * 0.7F) + x * burst, -burst * 0.8F, x * (1 - burst * 0.7F) + z * burst);
+            hoop.size = 0.85F;
+            Pose.Part rod = now.pose.rod(i).mix(hoop, held);
+            rod.heat = Math.max((0.12F + charge * charge * 0.75F) * held, flash);
+            if (raised <= 0) continue;
+            // Two on each side, like cymbals.
+            float side = i < 2 ? 1 : -1, apart = 1.3F + (1 - slam) * 9 + bounce * 3.2F;
+            Vector3f way = now.wayHere(new Vec3(1, 0, 0));
+            Pose.Part cymbal = part().at(way.x * side * apart, -21 + (1 - slam) * 2.5F - bounce, (i % 2 == 0 ? 1.4F : -1.4F)).point(way.x * side * (1 - slam) * 0.6F, -1, 0);
+            cymbal.size = 0.95F;
+            rod.mix(cymbal, raised * held);
+            rod.heat = Math.max(rod.heat, bounce);
+        }
+        Pose.Part head = now.pose.head();
+        head.move(Mth.sin(now.age * 5.1F) * charge * charge * 0.25F, charge * 0.9F - burst * 1.6F + bounce * 1.2F, Mth.cos(now.age * 4.3F) * charge * charge * 0.25F);
+        head.heat = Math.max(charge * charge * 0.4F * held, flash * 0.6F);
+    }
+
+    private static void zinc(Plating plating, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
+        Level level = plating.pylon().level();
+        if (level == null) return;
+        float t = plating.ticks(partialTick), since = plating.sinceShine(partialTick), struck = plating.sinceStrike(partialTick), flash = Ease.hit(since, 0, 9), hit = Ease.hit(struck, 0, 9);
+        Vec3 heart = plating.heart();
+        if (t >= 0) {
+            float charge = Ease.part(t, 0, Plating.length(plating.range() == Plating.FAR));
+            Light.flare(poseStack, buffers, heart, charge * charge * 0.45F, 0xC4D4DA, 0xFFFFFF, age);
+        }
+        Light.glow(poseStack, buffers, heart, 1 + (1 - flash) * 2.5F, 0xDCE8EC, flash);
+        if (hit > 0) {
+            Vec3 clash = plating.place(new Vec3(0.5, 1.32, 0.5));
+            Light.star(poseStack, buffers, clash, 3 + (int) (hit * 7), 0xC4D4DA, 0xFFFFFF, hit);
+            Light.pixelRing(poseStack, buffers, clash, 0.3F + struck * 0.17F, 0.7F, 0xC4D4DA, 0xFFFFFF, hit);
+        }
+        Sheen.render(plating, level, partialTick, poseStack, buffers);
+        plating.growing().forEach((pos, ticks) -> grow(level, plating.pylon().pos(), pos, ticks + partialTick, partialTick, poseStack, buffers));
+    }
+
+    /** Something fills a hole from its middle, and shines until it is done. */
+    private static void grow(Level level, BlockPos home, BlockPos pos, float t, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
+        Minecraft minecraft = Minecraft.getInstance();
+        float size = 0.06F + 0.94F * Ease.out(t, 0, Plating.GROWTH - 3), shine = 1 - Ease.part(t, 2, Plating.GROWTH + 2);
+        poseStack.pushPose();
+        Sheen.enter(poseStack, level, home, pos, partialTick);
+        poseStack.translate(0.5, 0.5, 0.5);
+        poseStack.scale(size, size, size);
+        poseStack.translate(-0.5, -0.5, -0.5);
+        minecraft.getBlockRenderer().getModelRenderer().renderModel(poseStack.last(), buffers.getBuffer(Light.CAGE), null, minecraft.getModelManager().getModel(PylonRenderer.COPYCAT), 1, 1, 1, LevelRenderer.getLightColor(level, pos), OverlayTexture.NO_OVERLAY, ModelData.EMPTY, RenderType.solid());
+        for (Direction side : Direction.values()) {
+            Vec3 out = Vec3.atLowerCornerOf(side.getNormal()), up = side.getAxis() == Direction.Axis.Y ? new Vec3(0, 0, 0.5) : new Vec3(0, 0.5, 0);
+            Light.shine(poseStack, buffers, new Vec3(0.5, 0.5, 0.5).add(out.scale(0.506)), up.cross(out), up, 0xDCE8EC, shine * 0.6F);
+        }
+        poseStack.popPose();
     }
 
     // Copper

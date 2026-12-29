@@ -72,6 +72,10 @@ public abstract class CagedBlaze implements PylonJob {
 
     // Where things are
 
+    public Pylon pylon() {
+        return this.pylon;
+    }
+
     protected BlockPos pos() {
         return this.pylon.pos();
     }

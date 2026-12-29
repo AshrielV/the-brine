@@ -11,6 +11,8 @@
   "item.the_brine.brine_rod": "Brine Rod",
   "item.the_brine.brisingr_heart": "Brisingr Heart",
   "block.the_brine.blaze_pylon": "Blaze Pylon",
+  "block.the_brine.copycat_block": "Copycat Block",
+  "subtitles.the_brine.blaze_pylon.zinc_char": "Char cracks off",
   "the_brine.pylon.small": "%s is too small for that",
   "the_brine.pylon.empty": "Empty",
   "the_brine.pylon.let_out": "Sneak and right-click the ground to let it out",

@@ -3,6 +3,7 @@ package io.github.ashrielv.thebrine.compat;
 import dev.ryanhcode.sable.companion.ClientSubLevelAccess;
 import dev.ryanhcode.sable.companion.SableCompanion;
 import dev.ryanhcode.sable.companion.SubLevelAccess;
+import dev.ryanhcode.sable.companion.math.BoundingBox3d;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.Entity;
@@ -10,6 +11,7 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -17,6 +19,8 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.ModList;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Predicate;
 
 /** The blocks of the sub-levels of Sable are far away from where everybody sees them, while the mobs that stand on them are really there. This goes back and forth between the two. */
@@ -48,6 +52,18 @@ public final class SubLevels {
     /** The same for clients, where it is drawn in this frame. */
     public static Vec3 insideShown(Level level, BlockPos block, Vec3 at, float partialTick) {
         return LOADED ? Sable.insideShown(level, block, at, partialTick) : at;
+    }
+
+    /** The same as {@link #outside} for clients, where it is drawn in this frame. */
+    public static Vec3 outsideShown(Level level, BlockPos block, Vec3 at, float partialTick) {
+        return LOADED ? Sable.outsideShown(level, block, at, partialTick) : at;
+    }
+
+    /** Everywhere that this real place would be: in the world itself, and on each sub-level that is not further away than this. */
+    public static List<Vec3> everywhere(Level level, Vec3 at, double range) {
+        List<Vec3> places = new ArrayList<>(List.of(at));
+        if (LOADED) Sable.addPlaces(level, at, range, places);
+        return places;
     }
 
     /** The same for a direction. */
@@ -94,6 +110,15 @@ public final class SubLevels {
         static Vec3 insideShown(Level level, BlockPos block, Vec3 at, float partialTick) {
             SubLevelAccess sub = at(level, block);
             return sub == null ? at : (sub instanceof ClientSubLevelAccess shown ? shown.renderPose(partialTick) : sub.logicalPose()).transformPositionInverse(at);
+        }
+
+        static Vec3 outsideShown(Level level, BlockPos block, Vec3 at, float partialTick) {
+            SubLevelAccess sub = at(level, block);
+            return sub == null ? at : (sub instanceof ClientSubLevelAccess shown ? shown.renderPose(partialTick) : sub.logicalPose()).transformPosition(at);
+        }
+
+        static void addPlaces(Level level, Vec3 at, double range, List<Vec3> places) {
+            for (SubLevelAccess sub : SableCompanion.INSTANCE.getAllIntersecting(level, new BoundingBox3d(AABB.ofSize(at, range * 2, range * 2, range * 2)))) places.add(sub.logicalPose().transformPositionInverse(at));
         }
 
         static BlockHitResult real(Level level, BlockHitResult hit) {

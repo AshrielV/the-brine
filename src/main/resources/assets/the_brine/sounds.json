@@ -707,6 +707,17 @@
       }
     ]
   },
+  "block.blaze_pylon.zinc_char": {
+    "subtitle": "subtitles.the_brine.blaze_pylon.zinc_char",
+    "sounds": [
+      {
+        "name": "minecraft:block.copper_bulb.break",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 1.5
+      }
+    ]
+  },
   "entity.metal_flicker.aluminum_wind": {
     "subtitle": "subtitles.the_brine.metal_flicker.aluminum_wind",
     "sounds": [

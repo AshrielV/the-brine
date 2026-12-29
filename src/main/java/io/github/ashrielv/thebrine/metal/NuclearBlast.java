@@ -133,7 +133,7 @@ public class NuclearBlast extends Entity {
             BlockPos pos = BlockPos.of(this.left.removeLong(this.left.size() - 1));
             if (!level.isLoaded(pos)) continue;
             BlockState state = level.getBlockState(pos);
-            if (state.isAir() || !isFragile(level, pos, state)) continue;
+            if (state.isAir() || !isFragile(level, pos, state) || Breakage.prevent(level, pos)) continue;
             if (drops && state.getFluidState().isEmpty() && this.random.nextFloat() < SHARE_OF_DROPS) level.destroyBlock(pos, true);
             else state.onBlockExploded(level, pos, explosion);
             BlockPos below = pos.below();

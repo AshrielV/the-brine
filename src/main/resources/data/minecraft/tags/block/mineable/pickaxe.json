@@ -1,6 +1,10 @@
 {
   "values": [
     "the_brine:oxidized_copper_pile",
-    "the_brine:blaze_pylon"
+    "the_brine:blaze_pylon",
+    {
+      "id": "the_brine:copycat_block",
+      "required": false
+    }
   ]
 }

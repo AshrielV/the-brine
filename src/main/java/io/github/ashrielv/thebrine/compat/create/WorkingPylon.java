@@ -17,6 +17,7 @@ import io.github.ashrielv.thebrine.metal.Cupbearers;
 import io.github.ashrielv.thebrine.metal.GoldTender;
 import io.github.ashrielv.thebrine.metal.LeadTurret;
 import io.github.ashrielv.thebrine.metal.Metal;
+import io.github.ashrielv.thebrine.metal.Plating;
 import io.github.ashrielv.thebrine.metal.PlatinumTurret;
 import io.github.ashrielv.thebrine.metal.Turret;
 import io.github.ashrielv.thebrine.pet.BlazePylon;
@@ -114,6 +115,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
             case TIN -> new TinGatherer(this);
             case CONSTANTAN -> new Bastion(this.pylon);
             case URANIUM -> new BurnerReactor(this);
+            case ZINC -> new Plating(this.pylon);
             default -> null;
         };
         this.pylon.setJob(job);

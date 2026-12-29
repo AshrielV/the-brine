@@ -10,6 +10,8 @@ import io.github.ashrielv.thebrine.kindle.Kindle;
 import io.github.ashrielv.thebrine.kindle.Scorchling;
 import io.github.ashrielv.thebrine.kindle.Sparkling;
 import io.github.ashrielv.thebrine.metal.Bastion;
+import io.github.ashrielv.thebrine.metal.Breakage;
+import io.github.ashrielv.thebrine.metal.CharNews;
 import io.github.ashrielv.thebrine.metal.AluminumBlaze;
 import io.github.ashrielv.thebrine.metal.BoneBlaze;
 import io.github.ashrielv.thebrine.metal.CopperBlaze;
@@ -96,7 +98,8 @@ public final class TheBrine {
             }
         });
 
-        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("1").optional().playToClient(PylonNews.TYPE, PylonNews.STREAM_CODEC, (news, context) -> news.handle(context.player())));
+        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("1").optional().playToClient(PylonNews.TYPE, PylonNews.STREAM_CODEC, (news, context) -> news.handle(context.player()))
+                .playToClient(CharNews.TYPE, CharNews.STREAM_CODEC, (news, context) -> news.handle(context.player())));
         CreateMod.listen(modBus, NeoForge.EVENT_BUS);
 
         Allegiance.listen(NeoForge.EVENT_BUS);
@@ -117,6 +120,7 @@ public final class TheBrine {
         Lookout.listen(NeoForge.EVENT_BUS);
         Turret.listen(NeoForge.EVENT_BUS);
         Bastion.listen(NeoForge.EVENT_BUS);
+        Breakage.listen(NeoForge.EVENT_BUS);
         BlazePylon.listen(NeoForge.EVENT_BUS);
     }
 

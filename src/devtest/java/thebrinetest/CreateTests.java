@@ -152,9 +152,19 @@ public final class CreateTests {
             return BlockPos.containing(sea.origin.add(x, YARD, z));
         }
 
-        static BlockPos pylon(Sea sea, ServerPlayer player, Blaze blaze, int x, int z) {
+        /** One with a tame blaze of this metal in it, to be put down. */
+        static ItemStack packed(Sea sea, ServerPlayer player, Metal metal) {
+            return packed(sea, player, PylonTests.give(player, MetalTests.blaze(sea, metal, 0, 0)));
+        }
+
+        static ItemStack packed(Sea sea, ServerPlayer player, Blaze blaze) {
             ItemStack full = MetalTests.use(player, blaze, Content.BLAZE_PYLON_ITEM.get());
             sea.helper.assertTrue(full.has(Content.SOUL.get()), blaze + " did not go in");
+            return full;
+        }
+
+        static BlockPos pylon(Sea sea, ServerPlayer player, Blaze blaze, int x, int z) {
+            ItemStack full = packed(sea, player, blaze);
             BlockPos pos = at(sea, x, z);
             signal(sea, pos, true);
             PylonTests.place(player, full, pos.below());
