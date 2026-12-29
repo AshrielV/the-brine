@@ -772,6 +772,10 @@ public final class Shots {
             this.add(null, 96, level -> Work.miss(level, new net.minecraft.core.BlockPos(3, 63, 0), new net.minecraft.core.BlockPos(2, 63, 3)));
             this.series("mason_grip", 110, 1, nothing);
         }
+        if (has.test("summaries")) for (int page = 0; page < 11; page++) {
+            int first = page * 2;
+            this.add("summaries_" + page, 15, level -> MC.execute(() -> MC.setScreen(new Summaries(first))));
+        }
         if (has.test("work_panel_mason")) {
             clean.run();
             this.add(null, 20, hut, "gamemode creative", box, "setblock 0 63 0 " + pylon.apply("invar", 1000), "tp @s 0.5 63 -1.9 0 38");

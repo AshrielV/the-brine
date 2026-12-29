@@ -6,6 +6,7 @@ import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.compat.CreateMod;
 import io.github.ashrielv.thebrine.compat.create.ArmChoice;
 import io.github.ashrielv.thebrine.compat.create.MasonScreen;
+import io.github.ashrielv.thebrine.compat.create.PylonSummary;
 import io.github.ashrielv.thebrine.client.kindle.KindleRenderer;
 import io.github.ashrielv.thebrine.client.kindle.ScorchlingRenderer;
 import io.github.ashrielv.thebrine.client.kindle.SparklingRenderer;
@@ -46,6 +47,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
@@ -73,6 +75,7 @@ public final class TheBrineClient {
         if (CreateMod.isLoaded()) {
             ArmChoice.listen(modBus, NeoForge.EVENT_BUS);
             MasonScreen.listen(modBus, NeoForge.EVENT_BUS);
+            modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(PylonSummary::register));
         }
         modBus.addListener((RegisterGuiLayersEvent event) -> {
             event.registerBelowAll(TheBrine.id("inside_bubble"), BubbleOverlay::render);

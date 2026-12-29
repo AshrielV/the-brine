@@ -123,6 +123,10 @@ The cage opens into the block at its top, so you can only put a pylon down where
 
 With [Create](https://www.curseforge.com/minecraft/mc-mods/create), blazes [work](#working-pylons) in there. Without it, they only sit in their open cage and look at you.
 
+Hold Shift over a pylon to read what the blaze in it does, with and without fuel.
+
+![The tooltips of a bronze and a brass pylon while Shift is held](docs/pylon_summary.png)
+
 The plates are those of Create. Without any brass plates, it takes dawnstone plates from Embers Re-Ignited, and without those, gold ingots. The anchor is from [Better Respawn (The Death of Mindthemoods)](https://www.curseforge.com/minecraft/mc-mods/better-respawn-the-death-of-mindthemoods). Without that mod, it takes a netherite ingot.
 
 ### Working pylons

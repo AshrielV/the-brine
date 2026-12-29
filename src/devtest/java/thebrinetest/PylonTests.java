@@ -1,5 +1,6 @@
 package thebrinetest;
 
+import com.google.gson.JsonObject;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.entity.Flicker;
 import io.github.ashrielv.thebrine.metal.CopperBlaze;
@@ -22,6 +23,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.GsonHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -42,6 +44,12 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -489,6 +497,25 @@ public final class PylonTests {
             }
             return tick > 105;
         });
+    }
+
+    /** Every kind of pylon has something to say behind the shift key. */
+    @GameTest(template = "pad", timeoutTicks = 100)
+    public static void summaries(GameTestHelper helper) {
+        JsonObject lang;
+        try (Reader file = new InputStreamReader(Pylon.class.getResourceAsStream("/assets/the_brine/lang/en_us.json"), StandardCharsets.UTF_8)) {
+            lang = GsonHelper.parse(file);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        List<String> kinds = new ArrayList<>(List.of("empty", "ordinary"));
+        for (Metal metal : Metal.values()) kinds.add(metal.getSerializedName());
+        for (String kind : kinds) for (String part : List.of("summary", "condition1", "behaviour1")) {
+            String key = "the_brine.pylon.summary." + kind + "." + part;
+            helper.assertTrue(lang.has(key), "there is no " + key);
+            helper.assertTrue(lang.get(key).getAsString().chars().filter(letter -> letter == '_').count() % 2 == 0, "a highlight never ends in " + key);
+        }
+        helper.succeed();
     }
 
     /** What the clicks with a copper pylon in the hand come to. */
