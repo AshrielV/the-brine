@@ -186,6 +186,11 @@ public abstract class Mason extends CagedBlaze {
         return false;
     }
 
+    /** A block has gone from here, no matter why. On a sub-level something has to take its place at once, or whatever hangs on it falls off. */
+    public static void bridge(ServerLevel level, BlockPos pos) {
+        if (!all(level).isEmpty() && SubLevels.isOn(level, pos) && claimant(level, pos) != null) level.setBlock(pos, Content.STAND_IN.get().defaultBlockState(), Block.UPDATE_ALL);
+    }
+
     /** Whoever wants to fill this hole with something of its own, or null. */
     @Nullable
     static Mason claimant(ServerLevel level, BlockPos pos) {

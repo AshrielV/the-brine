@@ -5,6 +5,7 @@ import io.github.ashrielv.thebrine.compat.CreateMod;
 import io.github.ashrielv.thebrine.metal.Glint;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.netty.buffer.Unpooled;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.RegistryAccess;
@@ -47,6 +48,11 @@ public final class Pylon {
 
         /** There is somebody else in it now, or nobody. */
         default void changed() {
+        }
+
+        /** Somebody clicks on it with this hand. Returns whether that is fuel. */
+        default boolean feed(Player player, InteractionHand hand) {
+            return false;
         }
 
         /** The block is gone. */

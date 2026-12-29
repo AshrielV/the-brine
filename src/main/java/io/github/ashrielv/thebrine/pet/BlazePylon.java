@@ -12,7 +12,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -186,6 +188,13 @@ public class BlazePylon extends BaseEntityBlock {
             level.addFreshEntity(item);
         }
         return super.playerWillDestroy(level, pos, state, player);
+    }
+
+    /** With Create, it also takes its fuel out of a bucket. */
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (level.getBlockEntity(pos) instanceof Pylon.Holder holder && holder.feed(player, hand)) return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        return super.useItemOn(stack, state, level, pos, player, hand, hit);
     }
 
     /** An empty hand decides whether the cage stays open while the blaze is idle. */

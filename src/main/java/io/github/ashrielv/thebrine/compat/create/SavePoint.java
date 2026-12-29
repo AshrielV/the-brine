@@ -183,8 +183,13 @@ final class SavePoint {
                 this.wrong.remove(cell);
                 this.lacking.remove(cell);
                 this.doomed.remove(cell);
-                if (there != null && !there.is(Blocks.MOVING_PISTON)) this.straighten(level, cell, pos, there);
-            } else this.wrong.putIfAbsent(cell, now);
+                // Create has it, and may want to put it back.
+                if (there != null && there.is(Content.STAND_IN) && this.away.contains(cell)) level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                else if (there != null && !there.is(Blocks.MOVING_PISTON)) this.straighten(level, cell, pos, there);
+            } else {
+                this.wrong.putIfAbsent(cell, now);
+                if (there.isAir()) Mason.bridge(level, pos);
+            }
         }
         if (this.cursor >= plan.cells()) this.cursor = 0;
     }
@@ -360,7 +365,7 @@ final class SavePoint {
             return;
         }
         boolean wet = level.getFluidState(pos).isSourceOfType(Fluids.WATER);
-        if (!there.isAir() && !there.liquid()) level.destroyBlock(pos, false);
+        if (!there.isAir() && !there.liquid() && !there.is(Content.STAND_IN)) level.destroyBlock(pos, false);
         List<StackRequirement> needs = this.needs(level, cell);
         ItemStack stack = !credit.kept.isEmpty() ? credit.kept.copy() : needs.isEmpty() ? ItemStack.EMPTY : needs.getFirst().stack.copy();
         BlockHelper.placeSchematicBlock(level, asked, pos, stack, credit.whole ? this.plan.data(cell) : null);
@@ -417,9 +422,25 @@ final class SavePoint {
         for (ItemStack stack : stacks) this.mason.giveBack(level, supplies, stack);
     }
 
+    /** Whether it has a place to look after. */
+    boolean hasPlan() {
+        return this.plan != null;
+    }
+
     void refundAll(ServerLevel level, Supplies supplies) {
+        this.mason.guard(false);
+        this.clearStandIns(level);
         if (this.plan != null) this.credits.forEach((cell, credit) -> this.refund(level, supplies, cell, credit));
         this.forget();
+    }
+
+    /** Nobody holds the ship together any more. */
+    private void clearStandIns(ServerLevel level) {
+        if (this.plan == null) return;
+        for (int cell = 0; cell < this.plan.cells(); cell++) {
+            BlockPos pos = this.plan.asks(cell) ? this.plan.place(cell, this.home()) : null;
+            if (pos != null && level.isLoaded(pos) && level.getBlockState(pos).is(Content.STAND_IN)) level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        }
     }
 
     /** Without giving anything back. */
@@ -630,7 +651,13 @@ final class SavePoint {
         List<Mason.Rune> runes = new ArrayList<>();
         this.doomed.forEach((cell, ticks) -> runes.add(new Mason.Rune(this.plan.place(cell, this.home()), true, ticks)));
         this.lacking.removeIf(cell -> !this.wrong.containsKey(cell) || this.credits.containsKey(cell));
-        for (int cell : this.lacking) if (runes.size() < RED) runes.add(new Mason.Rune(this.plan.place(cell, this.home()), false, 0));
+        for (int cell : this.lacking) {
+            if (runes.size() >= RED) break;
+            BlockPos pos = this.plan.place(cell, this.home());
+            runes.add(new Mason.Rune(pos, false, 0));
+            // Something that one can point at, and put the right block into.
+            if (level.isLoaded(pos) && level.getBlockState(pos).isAir()) level.setBlock(pos, Content.STAND_IN.get().defaultBlockState(), Block.UPDATE_ALL);
+        }
         this.mason.showRunes(runes);
         if (!this.lacking.isEmpty()) {
             List<StackRequirement> needs = this.needs(level, this.lacking.first());

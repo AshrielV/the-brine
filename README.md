@@ -131,7 +131,7 @@ These need Create, a redstone signal, and air at the top of the cage. Without a 
 
 ![A nickel, platinum, lead, copper and ordinary blaze in their pylons, without fuel and with it](docs/pylons.png)
 
-**Fuel:** pump lava through the base into a pylon with an ordinary blaze, or its own molten metal into one with a metal blaze. Nothing else goes in. It holds 1000 mB and takes 5 mB every 5 seconds, so an ingot of 90 mB lasts for 90 seconds. If the ingots of your pack are 144 mB, set `pylonFuel` to 8 in the [settings](#settings). While there is fuel, the blaze looks straight ahead, its eyes glow, and rings of its fire shoot up around it.
+**Fuel:** pump lava through the base into a pylon with an ordinary blaze, or its own molten metal into one with a metal blaze. Nothing else goes in. You can also right-click it with a bucket of that, and so can a deployer. A whole bucket only fits if it is empty. It holds 1000 mB and takes 5 mB every 5 seconds, so an ingot of 90 mB lasts for 90 seconds. If the ingots of your pack are 144 mB, set `pylonFuel` to 8 in the [settings](#settings). While there is fuel, the blaze looks straight ahead, its eyes glow, and rings of its fire shoot up around it.
 
 The brass plaques in the front and in the back show how the pylon is set. On a wall they are on its upper and on its lower side. Hold right click on one of them to change that, like on any machine of Create.
 
@@ -241,12 +241,12 @@ Click on one of the plaques to open the window of the pylon. It has a slot for a
 
 **With fuel** it is a save point. Put the pylon down, take a schematic of the place around it with a Schematic and Quill, and put that into the slot. You do not have to deploy it. The pylon has to be on it, and it can be 24 blocks long, wide and high.
 
-- Whatever breaks in there leaves a white spark and does not drop. The blaze puts it back at once, also if it would not have dropped at all, such as in the beam of a Tremorzilla. Only if another mod removes a block in a way of its own does the blaze not get hold of it. Then it needs a new one out of a container. Belts go back on, pipes have their connections again, and a shulker box still has everything in it. What was in a chest drops as usual.
-- What has gone while the pylon was off has to come out of a container next to it. If it is not in there, a red rune floats where it is missing.
+- Whatever breaks in there leaves a white spark and does not drop. The blaze puts it back at once, also if it would not have dropped at all, such as in the beam of a Tremorzilla. Only if another mod removes a block in a way of its own does the blaze not get hold of it. Then it needs a new one out of a container. That also goes for tools that put a block right into your inventory before it breaks, so nothing is ever there twice. Belts go back on, pipes have their connections again, and a shulker box still has everything in it. What was in a chest drops as usual.
+- As soon as it runs out of fuel, or has no redstone signal, the schematic pops out and the blaze forgets the place. What it had not put back yet goes into a container next to it, or drops. Put the schematic back in to go on. Whatever has gone in the meantime has to come out of a container. If it is not in there, a red rune floats where it is missing. Put the block there yourself if you like: click on the rune with it.
 - If there is another block where something belongs, and the blaze has what belongs there, it gives a little cry and puts a rune on that block. A few seconds later the rune flares up and the block breaks. It goes into a container next to the pylon, or drops.
 - When a fueled zinc blaze is about to fill a hole that the invar blaze wants to fill, that burbles, sends two of its rods over and holds the cage of the zinc blaze shut.
 - To change something in there, turn the pylon off first. If you take the schematic out, the blaze gives back what it has not put back yet.
-- This works on sub-levels of Sable as well.
+- This works on sub-levels of Sable as well, and they do not come apart in there. Wherever a block is missing, something takes its place at once that holds the ship together until the real one is back. You can walk through it, and build in its place. Without it, for example when the pylon goes off, everything that hangs on it falls off.
 
 The other blazes have no work yet, but take fuel all the same.
 

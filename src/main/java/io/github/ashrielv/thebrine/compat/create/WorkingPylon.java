@@ -6,7 +6,6 @@ import com.simibubi.create.content.kinetics.mechanicalArm.ArmBlockEntity.Selecti
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
-import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollOptionBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour;
 import com.simibubi.create.foundation.utility.CreateLang;
 import io.github.ashrielv.thebrine.Config;
@@ -34,11 +33,15 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Clearable;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidUtil;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import org.jetbrains.annotations.Nullable;
@@ -98,6 +101,19 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         return soul != null && soul.burns(fluid.getFluid().defaultFluidState());
     }
 
+    /** Whether there is some of what it burns in this. */
+    boolean isFuel(ItemStack stack) {
+        return FluidUtil.getFluidContained(stack).filter(this::burns).isPresent();
+    }
+
+    /** If there is no room for a whole bucket, it stays full, and nothing is spilled either. */
+    @Override
+    public boolean feed(Player player, InteractionHand hand) {
+        if (!this.isFuel(player.getItemInHand(hand))) return false;
+        if (!player.level().isClientSide) FluidUtil.interactWithFluidHandler(player, hand, this.inlet);
+        return true;
+    }
+
     // Who works here
 
     /** The panel belongs to the job, so both are new. */
@@ -124,17 +140,22 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         this.burning = 0;
         this.removeBehaviour(ScrollValueBehaviour.TYPE);
         ScrollValueBehaviour panel = null;
-        if (job instanceof NickelArm || job instanceof Cupbearers) panel = new ScrollOptionBehaviour<>(SelectionMode.class, CreateLang.translateDirect("logistics.when_multiple_outputs_available"), this, new Plaque());
-        if (job instanceof Turret) panel = new ScrollOptionBehaviour<>(TargetMode.class, Component.translatable("the_brine.pylon.targets"), this, new Plaque());
-        if (job instanceof GoldTender) panel = new ScrollOptionBehaviour<>(AidMode.class, Component.translatable("the_brine.pylon.helps"), this, new Plaque());
+        if (job instanceof NickelArm || job instanceof Cupbearers) panel = new Options<>(SelectionMode.class, CreateLang.translateDirect("logistics.when_multiple_outputs_available"), this);
+        if (job instanceof Turret) panel = new Options<>(TargetMode.class, Component.translatable("the_brine.pylon.targets"), this);
+        if (job instanceof GoldTender) panel = new Options<>(AidMode.class, Component.translatable("the_brine.pylon.helps"), this);
         if (job instanceof Bastion) {
-            panel = new ScrollOptionBehaviour<>(ShieldMode.class, Component.translatable("the_brine.pylon.blocks"), this, new Plaque());
+            panel = new Options<>(ShieldMode.class, Component.translatable("the_brine.pylon.blocks"), this);
             if (!SubLevels.isLoaded()) panel.between(0, ShieldMode.ENTITIES.ordinal());
         }
         if (job instanceof InvarMason) panel = new MasonPanel(this);
         if (panel != null) this.attachBehaviourLate(panel);
         this.removeBehaviour(FilteringBehaviour.TYPE);
-        if (job instanceof TinGatherer) this.attachBehaviourLate(new FilteringBehaviour(this, new Plaque()));
+        if (job instanceof TinGatherer) this.attachBehaviourLate(new FilteringBehaviour(this, new Plaque()) {
+            @Override
+            public boolean bypassesInput(ItemStack held) {
+                return super.bypassesInput(held) || WorkingPylon.this.isFuel(held);
+            }
+        });
     }
 
     /** What the panel says. */

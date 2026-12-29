@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "BlazeMixin",
+    "BlockStateBaseMixin",
     "BoatMixin",
     "BreakDoorGoalMixin",
     "ContainerOpenersCounterMixin",

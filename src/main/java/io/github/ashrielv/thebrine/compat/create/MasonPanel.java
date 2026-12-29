@@ -1,6 +1,5 @@
 package io.github.ashrielv.thebrine.compat.create;
 
-import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollOptionBehaviour;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -9,11 +8,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** The plaque of a pylon with an invar blaze. There is more to choose than fits on it, and a slot, so a click opens a window. */
-final class MasonPanel extends ScrollOptionBehaviour<ReplaceMode> {
+final class MasonPanel extends Options<ReplaceMode> {
     private final WorkingPylon pylon;
 
     MasonPanel(WorkingPylon pylon) {
-        super(ReplaceMode.class, Component.translatable("the_brine.pylon.schematic"), pylon, new Plaque());
+        super(ReplaceMode.class, Component.translatable("the_brine.pylon.schematic"), pylon);
         this.pylon = pylon;
         this.value = ReplaceMode.ANY.ordinal();
     }

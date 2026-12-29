@@ -428,6 +428,7 @@
   "entity.the_brine.rune_burst": "Invar Rune",
   "block.the_brine.invar_rune": "Invar Rune",
   "block.the_brine.stain": "Stain",
+  "block.the_brine.stand_in": "Missing Block",
   "entity.the_brine.force_field": "Force Field",
   "block.the_brine.oxidized_copper_pile": "Oxidized Copper Pile",
   "the_brine.oxidized": "%s has oxidized and fallen to pieces at %s, %s, %s. An axe can bring it back",

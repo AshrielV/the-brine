@@ -31,6 +31,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Blaze;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -65,6 +66,11 @@ public final class CreateTests {
     @GameTest(template = "pad", timeoutTicks = 700)
     public static void tank(GameTestHelper helper) {
         Inside.tank(helper);
+    }
+
+    @GameTest(template = "pad", timeoutTicks = 700)
+    public static void drinksFromBuckets(GameTestHelper helper) {
+        Inside.buckets(helper);
     }
 
     /** A pump below it, as a player would have it. */
@@ -207,6 +213,59 @@ public final class CreateTests {
         }
 
         // Fuel
+
+        /** By hand and by deployer, from the side with the plaque as well. */
+        static void buckets(GameTestHelper helper) {
+            Sea sea = sea(helper, 48, 12);
+            ServerPlayer player = sea.player(6, YARD, 6);
+            Metal[] metals = {Metal.LEAD, Metal.TIN, Metal.INVAR};
+            BlockPos hand = pylon(sea, player, Metal.GOLD, -6, 0), plain = pylon(sea, player, PylonTests.give(player, sea.add(EntityType.BLAZE, -6, YARD, 5)), -6, 5);
+            BlockPos[] fed = new BlockPos[3], arms = new BlockPos[3];
+            int[] settings = new int[1];
+            for (int i = 0; i < 3; i++) {
+                fed[i] = pylon(sea, player, metals[i], i * 4, 0);
+                Direction front = io.github.ashrielv.thebrine.pet.Mount.of(sea.level.getBlockState(fed[i])).front();
+                arms[i] = fed[i].relative(front, 2);
+                command(sea, "setblock %d %d %d create:deployer[facing=%s]".formatted(arms[i].getX(), arms[i].getY(), arms[i].getZ(), front.getOpposite()));
+                for (Direction side : Direction.values()) {
+                    if (side.getAxis() == front.getAxis() || side == Direction.UP) continue;
+                    BlockPos motor = arms[i].relative(side);
+                    command(sea, "setblock %d %d %d create:creative_motor[facing=%s]".formatted(motor.getX(), motor.getY(), motor.getZ(), side.getOpposite()));
+                    if (side == Direction.DOWN) continue;
+                    break;
+                }
+            }
+            sea.run(400, tick -> {
+                if (tick == 5) {
+                    ItemStack gold = new ItemStack(molten("gold").getBucket()), lead = new ItemStack(molten("lead").getBucket());
+                    PylonTests.useOn(player, lead, hand, Direction.UP);
+                    helper.assertTrue(working(sea, hand).fuel().isEmpty(), "takes lead");
+                    for (int x = -2; x < 3; x++) for (int y = 0; y < 3; y++) for (int z = -2; z < 3; z++) if (!sea.level.getBlockState(hand.offset(x, y, z)).getFluidState().isEmpty()) sea.level.removeBlock(hand.offset(x, y, z), false);
+                    PylonTests.useOn(player, gold.copy(), hand, Direction.NORTH);
+                    helper.assertTrue(working(sea, hand).fuel().getAmount() == 1000 && player.getMainHandItem().is(Items.BUCKET), "does not drink: " + working(sea, hand).fuel().getAmount() + player.getMainHandItem());
+                    // No room, so nothing happens at all.
+                    PylonTests.useOn(player, gold.copy(), hand, Direction.NORTH);
+                    helper.assertTrue(player.getMainHandItem().is(gold.getItem()) && sea.level.getFluidState(hand.north()).isEmpty() && working(sea, hand).fuel().getAmount() == 1000, "spills it");
+                    PylonTests.useOn(player, new ItemStack(Items.BUCKET), hand, Direction.NORTH);
+                    helper.assertTrue(player.getMainHandItem().is(Items.BUCKET) && working(sea, hand).fuel().getAmount() == 1000, "gives it back");
+                    PylonTests.useOn(player, new ItemStack(Items.LAVA_BUCKET), plain, Direction.UP);
+                    helper.assertTrue(working(sea, plain).fuel().getAmount() == 1000 && player.getMainHandItem().is(Items.BUCKET), "does not drink lava");
+                    player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                    settings[0] = ((SmartBlockEntity) sea.level.getBlockEntity(fed[0])).getBehaviour(ScrollValueBehaviour.TYPE).getValue();
+                    for (int i = 0; i < 3; i++) {
+                        ItemStack rest = sea.level.getCapability(Capabilities.ItemHandler.BLOCK, arms[i], null).insertItem(0, new ItemStack(molten(metals[i].getSerializedName()).getBucket()), false);
+                        helper.assertTrue(rest.isEmpty(), "the deployer does not take a bucket");
+                    }
+                }
+                if (tick < 300) return false;
+                for (int i = 0; i < 3; i++) {
+                    DevTest.LOG.info("CREATE deployer, {}: {}, filter {}", metals[i], working(sea, fed[i]).fuel(), i == 1 ? ((SmartBlockEntity) sea.level.getBlockEntity(fed[1])).getBehaviour(com.simibubi.create.foundation.blockEntity.behaviour.filtering.FilteringBehaviour.TYPE).getFilter() : "-");
+                    helper.assertTrue(working(sea, fed[i]).fuel().getAmount() > 900, "the deployer does not feed " + metals[i]);
+                }
+                helper.assertTrue(((SmartBlockEntity) sea.level.getBlockEntity(fed[0])).getBehaviour(ScrollValueBehaviour.TYPE).getValue() == settings[0], "it changes the settings");
+                return true;
+            });
+        }
 
         static void tank(GameTestHelper helper) {
             Sea sea = sea(helper, 0, 12);

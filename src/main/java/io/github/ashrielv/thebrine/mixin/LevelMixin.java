@@ -2,6 +2,7 @@ package io.github.ashrielv.thebrine.mixin;
 
 import io.github.ashrielv.thebrine.entity.ai.flicker.LavaPools;
 import io.github.ashrielv.thebrine.metal.Breakage;
+import io.github.ashrielv.thebrine.metal.Mason;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
@@ -22,6 +23,11 @@ abstract class LevelMixin {
     private void theBrine$rememberPlacedLava(BlockPos pos, BlockState state, int flags, int recursionLeft, CallbackInfoReturnable<Boolean> info) {
         FluidState fluid = state.getFluidState();
         if (fluid.isSource() && fluid.is(FluidTags.LAVA) && info.getReturnValueZ() && (Object) this instanceof ServerLevel level) LavaPools.rememberPlaced(level, pos);
+    }
+
+    @Inject(method = "setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;II)Z", at = @At("RETURN"))
+    private void theBrine$bridgeGap(BlockPos pos, BlockState state, int flags, int recursionLeft, CallbackInfoReturnable<Boolean> info) {
+        if (state.isAir() && info.getReturnValueZ() && (Object) this instanceof ServerLevel level && level.getBlockState(pos).isAir()) Mason.bridge(level, pos.immutable());
     }
 
     /** Whoever does not want any drops has handed them out already, and with less than 512 it only follows from another block that has changed, which cannot be helped. */

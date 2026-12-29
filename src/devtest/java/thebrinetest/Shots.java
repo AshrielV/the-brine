@@ -595,6 +595,12 @@ public final class Shots {
             this.series("armor_holes", 80, 1, level -> level.explode(null, -1.5, 65, 2.2, 3, net.minecraft.world.level.Level.ExplosionInteraction.TNT));
             this.series("armor_grow", 90, 1, nothing);
         }
+        // On the left, the one of Create.
+        if (has.test("copycats")) {
+            clean.run();
+            this.add(null, 30, "fill -4 63 4 5 66 4 red_wool", "tp @s 0.5 64.2 -2.4 0 12", "setblock 2 63 1 create:copycat_base", "setblock -1 63 1 the_brine:copycat_block", "setblock -1 64 1 the_brine:copycat_block");
+            this.series("copycats", 10, 5, nothing);
+        }
         // Invar: a hut out of a schematic.
         java.util.function.Consumer<ServerLevel> hut = level -> Work.hut(level, new net.minecraft.core.BlockPos(4, 63, 1));
         net.minecraft.core.BlockPos hutFrom = new net.minecraft.core.BlockPos(4, 63, 1), hutTo = new net.minecraft.core.BlockPos(8, 67, 5);

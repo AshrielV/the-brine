@@ -15,11 +15,19 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingDestroyBlockEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
+
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 /**
  * Blocks that are about to break, no matter what does that to them: tools, explosions, fire, machines, shells or somebody large. Those who look after them have a say
@@ -32,6 +40,12 @@ public final class Breakage {
      * Only players break blocks one by one.
      */
     static final int ONCE = 0, BLAST = 10, FLOOD = Integer.MAX_VALUE;
+
+    /** Blocks whose drops somebody has asked for in this tick, before they break. Some tools put these right into an inventory. */
+    private static final Map<ServerLevel, Handed> HANDED = new WeakHashMap<>();
+
+    private record Handed(long time, Set<BlockPos> blocks) {
+    }
 
     private Breakage() {
     }
@@ -54,9 +68,28 @@ public final class Breakage {
         Mason.listen(bus);
     }
 
+    /** Somebody has got what drops out of this block, so it would be there twice if it stayed. */
+    public static void noteDrops(LootParams.Builder params) {
+        ServerLevel level = params.getLevel();
+        Vec3 at = params.getOptionalParameter(LootContextParams.ORIGIN);
+        if (at == null || !level.getServer().isSameThread() || isUnattended(level)) return;
+        Handed handed = HANDED.get(level);
+        if (handed == null || handed.time != level.getGameTime()) HANDED.put(level, handed = new Handed(level.getGameTime(), new HashSet<>()));
+        handed.blocks.add(BlockPos.containing(at));
+    }
+
+    private static boolean isHandedOut(ServerLevel level, BlockPos pos, BlockState state) {
+        Handed handed = HANDED.get(level);
+        return handed != null && handed.time == level.getGameTime() && (handed.blocks.contains(pos) || handed.blocks.contains(root(state, pos)));
+    }
+
+    private static boolean isUnattended(ServerLevel level) {
+        return Plating.all(level).isEmpty() && Mason.all(level).isEmpty();
+    }
+
     /** Whether this is something that can break at all. */
     public static boolean isBreakable(BlockState state) {
-        return !state.isAir() && !(state.getBlock() instanceof LiquidBlock) && !(state.getBlock() instanceof BaseFireBlock) && !(state.getBlock() instanceof Stain) && !(state.getBlock() instanceof InvarRune)
+        return !state.isAir() && !(state.getBlock() instanceof LiquidBlock) && !(state.getBlock() instanceof BaseFireBlock) && !(state.getBlock() instanceof Stain) && !(state.getBlock() instanceof InvarRune) && !(state.getBlock() instanceof StandIn)
                 && !state.is(Blocks.BUBBLE_COLUMN) && !state.is(Blocks.MOVING_PISTON);
     }
 
@@ -84,9 +117,9 @@ public final class Breakage {
     }
 
     private static boolean prevent(LevelAccessor world, BlockPos pos, int ticks) {
-        if (!(world instanceof ServerLevel level) || Plating.all(level).isEmpty() && Mason.all(level).isEmpty()) return false;
+        if (!(world instanceof ServerLevel level) || isUnattended(level)) return false;
         BlockState state = level.getBlockState(pos);
-        if (!isBreakable(state)) return false;
+        if (!isBreakable(state) || isHandedOut(level, pos, state)) return false;
         // What has nothing left to hold on to falls off.
         return state.canSurvive(level, pos) && Plating.save(level, pos.immutable(), state, ticks) || Mason.save(level, pos.immutable(), state);
     }
@@ -95,7 +128,7 @@ public final class Breakage {
     public static boolean collect(LevelAccessor world, BlockPos pos) {
         if (!(world instanceof ServerLevel level) || Mason.all(level).isEmpty()) return false;
         BlockState state = level.getBlockState(pos);
-        return isBreakable(state) && Mason.save(level, pos.immutable(), state);
+        return isBreakable(state) && !isHandedOut(level, pos, state) && Mason.save(level, pos.immutable(), state);
     }
 
     /** Whether something that would get out of the way of a piston, and break from that, has to stay. */

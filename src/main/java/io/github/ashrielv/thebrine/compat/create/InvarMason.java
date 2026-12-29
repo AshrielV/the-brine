@@ -11,6 +11,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -53,6 +54,7 @@ public final class InvarMason extends Mason {
 
     @Override
     public boolean work(ServerLevel level, boolean fueled) {
+        if (!fueled) this.eject(level);
         this.supplies.look(level, this.pos());
         this.land(level);
         this.hold(level);
@@ -72,6 +74,7 @@ public final class InvarMason extends Mason {
 
     @Override
     public boolean pause(ServerLevel level, boolean free) {
+        this.eject(level);
         // Most of them do nothing at all for most of the time.
         if (this.flights().isEmpty() && this.captive() == null && this.runes().isEmpty() && this.ticks < 0) {
             this.guard(false);
@@ -83,6 +86,18 @@ public final class InvarMason extends Mason {
         boolean busy = this.hold(level);
         busy |= this.savePoint.rest();
         return this.cannon.rest() | busy;
+    }
+
+    /**
+     * As soon as it cannot watch over its place any more, it forgets all about it, and the schematic pops out. Otherwise somebody could take the place apart in the meantime,
+     * and it would know nothing of that. While it only builds, it keeps the schematic.
+     */
+    private void eject(ServerLevel level) {
+        if (!this.savePoint.hasPlan()) return;
+        ItemStack stack = this.schematic;
+        this.setSchematic(ItemStack.EMPTY);
+        this.giveBack(level, null, stack);
+        this.sound(level, this.heart(level), SoundEvents.ITEM_FRAME_REMOVE_ITEM, 1, 1);
     }
 
     private void land(ServerLevel level) {

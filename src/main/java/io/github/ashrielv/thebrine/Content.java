@@ -81,6 +81,7 @@ import io.github.ashrielv.thebrine.metal.SilverFlicker;
 import io.github.ashrielv.thebrine.metal.SilverSpike;
 import io.github.ashrielv.thebrine.metal.SoulCharge;
 import io.github.ashrielv.thebrine.metal.Stain;
+import io.github.ashrielv.thebrine.metal.StandIn;
 import io.github.ashrielv.thebrine.metal.TinBlaze;
 import io.github.ashrielv.thebrine.metal.TinFlicker;
 import io.github.ashrielv.thebrine.metal.TinRod;
@@ -283,6 +284,9 @@ public final class Content {
     /** All that is left of somebody whom a uranium blaze has hit. There is no item for it, it is only good for a piece of coal. */
     public static final DeferredBlock<Stain> STAIN = BLOCKS.registerBlock("stain", Stain::new, BlockBehaviour.Properties.of()
             .mapColor(MapColor.NONE).noCollission().instabreak().replaceable().noOcclusion().sound(SoundType.SCULK_VEIN).pushReaction(PushReaction.DESTROY));
+    /** Holds ships together where a block is missing. There is no item for it. */
+    public static final DeferredBlock<StandIn> STAND_IN = BLOCKS.registerBlock("stand_in", StandIn::new, BlockBehaviour.Properties.of()
+            .mapColor(MapColor.NONE).noCollission().instabreak().replaceable().noLootTable().noOcclusion().noTerrainParticles().sound(SoundType.EMPTY).pushReaction(PushReaction.DESTROY));
     /** Holds a blaze, and lets it out again. */
     public static final DeferredBlock<BlazePylon> BLAZE_PYLON = BLOCKS.registerBlock("blaze_pylon", BlazePylon::new, BlockBehaviour.Properties.of()
             .mapColor(MapColor.TERRACOTTA_YELLOW).strength(3, 12).sound(SoundType.NETHERITE_BLOCK).noOcclusion().lightLevel(state -> state.getValue(BlazePylon.OCCUPIED) ? BlazePylon.LIGHT : 0));

@@ -8,6 +8,7 @@ import com.simibubi.create.content.kinetics.belt.item.BeltConnectorItem;
 import com.simibubi.create.content.kinetics.simpleRelays.ShaftBlock;
 import com.simibubi.create.content.schematics.SchematicItem;
 import com.simibubi.create.foundation.utility.CreatePaths;
+import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.metal.Mason;
 import io.github.ashrielv.thebrine.metal.MasonMenu;
@@ -23,6 +24,7 @@ import net.minecraft.nbt.NbtIo;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -45,8 +47,13 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.BlockDropsEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
@@ -59,6 +66,8 @@ import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
+import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
 import static thebrinetest.Sea.YARD;
@@ -122,6 +131,25 @@ public final class MasonTests {
         else helper.succeed();
     }
 
+    /** No matter how somebody gets hold of a block, there is never one more than before. */
+    @GameTest(template = "pad", timeoutTicks = 700)
+    public static void neverTwice(GameTestHelper helper) {
+        Inside.tools(helper);
+    }
+
+    /** With its fuel, it also loses its schematic and all that it knows. */
+    @GameTest(template = "pad", timeoutTicks = 900)
+    public static void runsDry(GameTestHelper helper) {
+        Inside.dry(helper);
+    }
+
+    /** A wing stays where it is without the block that holds it, until the pylon goes off. */
+    @GameTest(template = "pad", timeoutTicks = 700, batch = "wings")
+    public static void holdsWings(GameTestHelper helper) {
+        if (ModList.get().isLoaded("sable")) Inside.wings(helper);
+        else helper.succeed();
+    }
+
     /** The game goes through all classes with tests in them, also without Create, so nothing above may mention it. */
     private static final class Inside {
         static BlockPos at(Sea sea, int x, int y, int z) {
@@ -175,6 +203,15 @@ public final class MasonTests {
                 throw new IllegalStateException(e);
             }
             return SchematicItem.create(sea.level, name + ".nbt", "tester");
+        }
+
+        /** It has let go of its schematic, and only of one. */
+        static ItemStack popped(Sea sea, BlockPos pos) {
+            List<ItemEntity> found = items(sea).stream().filter(item -> item.getItem().getItem() instanceof SchematicItem).toList();
+            sea.helper.assertTrue(found.size() == 1 && mason(sea, pos).schematic().isEmpty(), found.size() + " schematics on the ground, in it " + mason(sea, pos).schematic());
+            ItemStack stack = found.getFirst().getItem().copy();
+            found.getFirst().discard();
+            return stack;
         }
 
         static ItemStack deployed(ItemStack schematic, BlockPos anchor) {
@@ -383,6 +420,7 @@ public final class MasonTests {
             Map<BlockPos, BlockState> before = new HashMap<>();
             Vec3 bomb = Vec3.atCenterOf(corner.offset(2, 2, 2));
             int[] lost = {0};
+            ItemStack[] popped = new ItemStack[1];
             Plan plan = new Plan();
             plan.then(20, () -> {
                 before.putAll(look(sea, from, to));
@@ -422,10 +460,12 @@ public final class MasonTests {
                 CreateTests.Inside.signal(sea, pos, false);
             });
             plan.then(20, () -> {
+                popped[0] = popped(sea, pos);
                 player.gameMode.destroyBlock(corner.offset(4, 4, 4));
                 helper.assertTrue(items(sea).stream().anyMatch(item -> item.getItem().is(Items.OAK_STAIRS)), "keeps it while it is off");
                 items(sea).forEach(ItemEntity::discard);
                 CreateTests.Inside.signal(sea, pos, true);
+                mason(sea, pos).setSchematic(popped[0]);
             });
             plan.then(80, () -> {
                 Mason mason = mason(sea, pos);
@@ -476,7 +516,7 @@ public final class MasonTests {
             plan.then(5, () -> sea.level.setBlockAndUpdate(gone, Blocks.AIR.defaultBlockState()));
             plan.then(60, () -> {
                 DevTest.LOG.info("MASON without a trace: {}, {} runes", mason(sea, pos).status(), mason(sea, pos).runes().size());
-                helper.assertTrue(sea.level.getBlockState(gone).isAir() && mason(sea, pos).status() == Mason.Status.LACKING && mason(sea, pos).runes().size() == 1 && !mason(sea, pos).runes().getFirst().doom, "no red rune: " + mason(sea, pos).status());
+                helper.assertTrue(sea.level.getBlockState(gone).is(Content.STAND_IN) && mason(sea, pos).status() == Mason.Status.LACKING && mason(sea, pos).runes().size() == 1 && !mason(sea, pos).runes().getFirst().doom, "no red rune: " + mason(sea, pos).status());
                 barrel(sea, at(sea, -1, 0, 0), new ItemStack(Items.OAK_PLANKS, 3));
             });
             plan.then(80, () -> helper.assertTrue(sea.level.getBlockState(gone).is(Blocks.OAK_PLANKS), "it does not take it from the barrel"));
@@ -616,18 +656,20 @@ public final class MasonTests {
             plan.then(5, () -> {
                 for (int i = 0; i < 2; i++) player.gameMode.destroyBlock(wall);
                 helper.assertTrue(sea.level.getBlockState(wall).isAir(), "still there");
+                ItemStack schematic = popped(sea, pos);
                 items(sea).forEach(ItemEntity::discard);
                 CreateTests.Inside.signal(sea, pos, true);
+                mason(sea, pos).setSchematic(schematic);
             });
             plan.then(Plating.QUICK + Plating.STRIKE + Plating.GROWTH + Mason.BACK + 40, () -> {
                 DevTest.LOG.info("MASON zinc: grabbed {}, shut {}, back {}, at the wall {}", seen[0], seen[1], seen[2], sea.level.getBlockState(wall));
                 helper.assertTrue(seen[0] && seen[1] && mason(sea, pos).captive() == null, "does not hold it");
-                helper.assertTrue(sea.level.getBlockState(wall).isAir(), "the zinc blaze has filled it anyway");
+                helper.assertTrue(sea.level.getBlockState(wall).is(Content.STAND_IN), "the zinc blaze has filled it anyway");
                 helper.assertTrue(CreateTests.Inside.isOpen(sea, zinc), "still shut");
                 for (int i = 0; i < 2; i++) player.gameMode.destroyBlock(free);
                 helper.assertTrue(sea.level.getBlockState(free).isAir(), "still there as well");
             });
-            plan.then(Plating.QUICK + Plating.STRIKE + Plating.GROWTH + 30, () -> helper.assertTrue(!sea.level.getBlockState(free).isAir() && sea.level.getBlockState(wall).isAir(), "does not fill the others any more"));
+            plan.then(Plating.QUICK + Plating.STRIKE + Plating.GROWTH + 30, () -> helper.assertTrue(!sea.level.getBlockState(free).isAir() && sea.level.getBlockState(wall).is(Content.STAND_IN), "does not fill the others any more"));
             sea.run(690, tick -> {
                 Mason mason = mason(sea, pos);
                 if (mason != null && zinc.equals(mason.captive())) {
@@ -636,6 +678,143 @@ public final class MasonTests {
                 } else if (seen[0]) seen[2] = true;
                 return plan.run(tick) && plating.get() != null;
             });
+        }
+
+        static void tools(GameTestHelper helper) {
+            Sea sea = sea(helper, 11);
+            ServerPlayer player = sea.player(-8, YARD, -8);
+            BlockPos from = at(sea, -2, 0, -2), to = at(sea, 7, 3, 2);
+            for (int x = 3; x < 8; x++) put(sea, at(sea, x, 0, 0), Blocks.BRICKS.defaultBlockState());
+            BlockPos pos = CreateTests.Inside.pylon(sea, player, Metal.INVAR, 0, 0);
+            fuel(sea, pos);
+            IntSupplier there = () -> (int) BlockPos.betweenClosedStream(at(sea, 3, 0, 0), at(sea, 7, 0, 0)).filter(at -> sea.level.getBlockState(at).is(Blocks.BRICKS)).count();
+            // Everything that a tool with a magnet or the like would have in its inventory now.
+            int[] had = {0};
+            Consumer<BlockDropsEvent> magnet = event -> {
+                if (event.getLevel() != sea.level || !event.getPos().closerThan(pos, 12)) return;
+                event.getDrops().forEach(drop -> had[0] += drop.getItem().getCount());
+                event.getDrops().clear();
+            };
+            Consumer<BlockEvent.BreakEvent> greedy = event -> {
+                if (!event.getPos().equals(at(sea, 4, 0, 0))) return;
+                Block.getDrops(event.getState(), sea.level, event.getPos(), null).forEach(drop -> had[0] += drop.getCount());
+            };
+            Plan plan = new Plan();
+            plan.then(20, () -> {
+                items(sea).forEach(ItemEntity::discard);
+                mason(sea, pos).setSchematic(schematic(sea, "tools", from, to));
+            });
+            plan.then(30, () -> {
+                NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, magnet);
+                NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, greedy);
+                // One that picks up all that drops, one that takes it before anything is broken, one that asks nobody, and one that breaks it afterwards.
+                player.gameMode.destroyBlock(at(sea, 3, 0, 0));
+                player.gameMode.destroyBlock(at(sea, 4, 0, 0));
+                for (int x = 5; x < 7; x++) Block.getDrops(sea.level.getBlockState(at(sea, x, 0, 0)), sea.level, at(sea, x, 0, 0), null).forEach(drop -> had[0] += drop.getCount());
+                sea.level.removeBlock(at(sea, 5, 0, 0), false);
+                sea.level.destroyBlock(at(sea, 6, 0, 0), false);
+                NeoForge.EVENT_BUS.unregister(magnet);
+                NeoForge.EVENT_BUS.unregister(greedy);
+            });
+            plan.then(100, () -> {
+                DevTest.LOG.info("MASON tools: {} there, {} taken, {}, {} runes, {}", there.getAsInt(), had[0], items(sea), mason(sea, pos).runes().size(), sea.level.getBlockState(at(sea, 4, 0, 0)));
+                helper.assertTrue(items(sea).isEmpty() && had[0] >= 3 && mason(sea, pos).runes().size() == 5 - there.getAsInt() && sea.level.getBlockState(at(sea, 3, 0, 0)).is(Blocks.BRICKS), "not as it should be: " + had[0]);
+                helper.assertTrue(there.getAsInt() + had[0] <= 5 + 1, "there are more than before: " + there.getAsInt() + " " + had[0]);
+                // By hand, right into the rune.
+                BlockPos hole = at(sea, 5, 0, 0);
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BRICKS));
+                player.gameMode.useItemOn(player, sea.level, player.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(hole).add(0, 0.375, 0), Direction.UP, hole, false));
+                helper.assertTrue(sea.level.getBlockState(hole).is(Blocks.BRICKS) && sea.level.getBlockState(hole.above()).isAir(), "it goes next to it: " + sea.level.getBlockState(hole));
+            });
+            sea.run(690, plan::run);
+        }
+
+        static void dry(GameTestHelper helper) {
+            Sea sea = sea(helper, 10);
+            BlockPos wall = at(sea, 4, 0, 0);
+            put(sea, wall, Blocks.BRICKS.defaultBlockState());
+            BlockPos pos = CreateTests.Inside.pylon(sea, sea.player(-8, YARD, -8), Metal.INVAR, 0, 0);
+            // One sip is all it gets.
+            CreateTests.Inside.fill(sea, pos, CreateTests.Inside.molten("invar"), 1);
+            int[] seen = {0, 0};
+            sea.run(890, tick -> {
+                if (tick == 5) {
+                    items(sea).forEach(ItemEntity::discard);
+                    mason(sea, pos).setSchematic(schematic(sea, "dry", at(sea, -1, 0, -1), at(sea, 5, 2, 1)));
+                }
+                if (tick > 8 && seen[0] == 0 && mason(sea, pos).status() == Mason.Status.WATCHING) seen[0] = tick;
+                if (seen[0] == 0 || CreateTests.Inside.working(sea, pos).pylon().isFueled()) return false;
+                if (seen[1] == 0) {
+                    seen[1] = tick;
+                    return false;
+                }
+                if (tick < seen[1] + 5) return false;
+                DevTest.LOG.info("MASON dry after {} ticks: {}", seen[1], mason(sea, pos).status());
+                popped(sea, pos);
+                helper.assertTrue(mason(sea, pos).status() == Mason.Status.EMPTY, "still at it: " + mason(sea, pos).status());
+                return true;
+            });
+        }
+
+        static void wings(GameTestHelper helper) {
+            Sea sea = sea(helper, 9);
+            ServerPlayer player = sea.player(0, YARD, -16);
+            // The hull, one block, and the wing behind it.
+            BlockPos first = at(sea, -2, 0, -2), last = at(sea, 7, 3, 2), start = at(sea, 0, 1, 0);
+            for (BlockPos pos : BlockPos.betweenClosed(first, at(sea, 2, 0, 2))) put(sea, pos, Blocks.OAK_PLANKS.defaultBlockState());
+            for (BlockPos pos : BlockPos.betweenClosed(at(sea, 4, 0, -2), at(sea, 7, 0, 2))) put(sea, pos, Blocks.BRICKS.defaultBlockState());
+            put(sea, at(sea, 3, 0, 0), Blocks.IRON_BLOCK.defaultBlockState());
+            put(sea, start.below(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+            put(sea, start.west(), Blocks.BARREL.defaultBlockState());
+            PylonTests.place(player, CreateTests.Inside.packed(sea, player, Metal.INVAR), start.below());
+            BlockPos[] ship = new BlockPos[4];
+            Vec3 around = Vec3.atCenterOf(at(sea, 0, 0, 0));
+            Plan plan = new Plan();
+            plan.then(5, () -> Wrecks.scrap(sea.level, around, 40));
+            plan.then(10, () -> {
+                ship[0] = CreateTests.Inside.assemble(sea, first, last);
+                ship[1] = ship[0].offset(start.subtract(first));
+                ship[2] = ship[0].offset(5, 0, 2);
+                ship[3] = ship[1].west();
+            });
+            plan.then(20, () -> {
+                CreateTests.Inside.fill(sea, ship[1], CreateTests.Inside.molten("invar"), 1000);
+                items(sea).forEach(ItemEntity::discard);
+                mason(sea, ship[1]).setSchematic(schematic(sea, "wing", ship[0], ship[0].offset(last.subtract(first))));
+            });
+            plan.then(30, () -> {
+                helper.assertTrue(mason(sea, ship[1]).status() == Mason.Status.WATCHING && sea.level.getBlockState(ship[2]).is(Blocks.IRON_BLOCK), "does not watch: " + mason(sea, ship[1]).status());
+                // Broken, so it has it and puts it back.
+                player.gameMode.destroyBlock(ship[2]);
+                if (!sea.level.getBlockState(ship[2]).is(Content.STAND_IN)) sea.level.destroyBlock(ship[2], true);
+                helper.assertTrue(sea.level.getBlockState(ship[2]).is(Content.STAND_IN), "nothing holds it: " + sea.level.getBlockState(ship[2]));
+            });
+            plan.then(60, () -> {
+                helper.assertTrue(sea.level.getBlockState(ship[2]).is(Blocks.IRON_BLOCK) && Wrecks.near(sea.level, around, 40).size() == 1, "not back, " + Wrecks.near(sea.level, around, 40).size() + " parts");
+                // Gone without a word, so it needs a new one.
+                sea.level.setBlockAndUpdate(ship[2], Blocks.AIR.defaultBlockState());
+            });
+            plan.then(100, () -> {
+                int parts = Wrecks.near(sea.level, around, 40).size();
+                DevTest.LOG.info("MASON wing: {} parts, {}, {}", parts, mason(sea, ship[1]).status(), sea.level.getBlockState(ship[2]));
+                helper.assertTrue(parts == 1 && mason(sea, ship[1]).status() == Mason.Status.LACKING && sea.level.getBlockState(ship[2]).is(Content.STAND_IN), "falls apart: " + parts);
+                sea.level.destroyBlock(ship[2], true);
+                helper.assertTrue(sea.level.getBlockState(ship[2]).is(Content.STAND_IN), "somebody can take it away");
+                ((BarrelBlockEntity) sea.level.getBlockEntity(ship[3])).setItem(0, new ItemStack(Items.IRON_BLOCK));
+            });
+            plan.then(60, () -> {
+                helper.assertTrue(sea.level.getBlockState(ship[2]).is(Blocks.IRON_BLOCK) && count(sea, ship[3], Items.IRON_BLOCK) == 0, "does not take the new one");
+                sea.level.setBlockAndUpdate(ship[2], Blocks.AIR.defaultBlockState());
+                sea.level.setBlockAndUpdate(ship[1].below(), Blocks.OAK_PLANKS.defaultBlockState());
+            });
+            plan.then(40, () -> {
+                int parts = Wrecks.near(sea.level, around, 40).size();
+                List<ItemStack> dropped = sea.level.getEntitiesOfClass(ItemEntity.class, new AABB(at(sea, 0, 0, 0)).inflate(40)).stream().map(ItemEntity::getItem).toList();
+                DevTest.LOG.info("MASON wing, off: {} parts, {}, {}", parts, sea.level.getBlockState(ship[2]), dropped);
+                helper.assertTrue(parts == 2 && sea.level.getBlockState(ship[2]).isAir() && mason(sea, ship[1]).schematic().isEmpty(), "still held: " + parts);
+                helper.assertTrue(dropped.size() == 1 && dropped.getFirst().getItem() instanceof SchematicItem, "drops " + dropped);
+            });
+            sea.run(690, plan::run);
         }
 
         static void aboard(GameTestHelper helper) {
