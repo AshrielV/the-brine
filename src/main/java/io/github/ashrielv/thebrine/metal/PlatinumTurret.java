@@ -24,8 +24,8 @@ public final class PlatinumTurret extends Turret {
     public static final int RISE = 14;
     private static final int LINGER = 40;
     private static final int REST = 40;
-    /** Where its head is then, seen from the corner of the block. */
-    public static final Vec3 HEAD = new Vec3(0.5, 1.5, 0.5);
+    /** Where its head is then, if the pylon stands on the ground. */
+    private static final Vec3 HEAD = new Vec3(0.5, 1.5, 0.5);
     /** When the beam is over, and when its rods are back. */
     private static final int DONE = PlatinumBlaze.FIRE + PlatinumBlaze.SHINE, FOLDED = DONE + PlatinumBlaze.FOLD;
 
@@ -43,7 +43,7 @@ public final class PlatinumTurret extends Turret {
 
     @Override
     public boolean work(ServerLevel level, boolean fueled) {
-        Vec3 head = this.outside(level, HEAD);
+        Vec3 head = this.outside(level, this.head());
         PlatinumBlaze self = this.self(level, PlatinumBlaze.class, head);
         if (self == null) return false;
         this.look(level, head, RANGE);
@@ -101,7 +101,7 @@ public final class PlatinumTurret extends Turret {
         HitResult hit = Combat.ray(self, head, this.direction, RANGE + 1);
         boolean someone = hit instanceof EntityHitResult;
         Vec3 end = someone ? head.add(this.direction.scale(Combat.center(((EntityHitResult) hit).getEntity()).distanceTo(head))) : hit.getLocation();
-        this.aim = this.inside(level, end).subtract(HEAD);
+        this.aim = this.inside(level, end).subtract(this.head());
         this.spread();
         if (someone && ((EntityHitResult) hit).getEntity() instanceof LivingEntity entity) entity.hurt(self.damageSources().source(Content.LIGHT, self), damage);
     }
@@ -167,8 +167,13 @@ public final class PlatinumTurret extends Turret {
         this.aim = this.isShining() ? this.told : this.aim.lerp(this.told, 0.4);
         Level level = this.pylonLevel();
         if (level == null || this.beamPower(0) < 0.5F) return;
-        Vec3 at = Vec3.atLowerCornerOf(this.pos()).add(HEAD).add(this.aim), back = this.aim.normalize().scale(-0.12);
+        Vec3 at = Vec3.atLowerCornerOf(this.pos()).add(this.head()).add(this.aim), back = this.aim.normalize().scale(-0.12);
         for (int i = 0; i < 4; i++) level.addParticle(Glint.glow(Metal.PLATINUM, 0.8F), at.x, at.y, at.z, back.x + level.random.nextGaussian() * 0.09, back.y + level.random.nextGaussian() * 0.09, back.z + level.random.nextGaussian() * 0.09);
+    }
+
+    /** Where its head is when it has come out, seen from the corner of the block. */
+    public Vec3 head() {
+        return this.place(HEAD);
     }
 
     /** How far its head has come up, from 0 to 1. */
@@ -197,7 +202,7 @@ public final class PlatinumTurret extends Turret {
 
     @Override
     public AABB extent() {
-        AABB box = new AABB(-1, 0, -1, 2, 3, 2);
+        AABB box = this.mount().box(new AABB(-1, 0, -1, 2, 3, 2));
         return this.beamPower(0) > 0 ? box.expandTowards(this.aim) : box;
     }
 }

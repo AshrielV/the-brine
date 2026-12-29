@@ -109,7 +109,11 @@ These are for your own blazes, of any [metal](#metal-flickers-and-blazes) or of 
 
 A brazier with a cage that carries one blaze. Click on a grown blaze with it, wild or your own, and the cage snaps shut around it. Click on the ground to put the pylon down with the blaze inside. Sneak while you click, and the blaze is free again. The block never lets it out. An empty hand makes the cage stay open even when the blaze has nothing to do, so that you see who is in there with its hat on, and another click undoes that. Break it, or sneak and click on it with a wrench, and the blaze comes along in the item. Nothing about it changes in there. That is also true on contraptions of Create and on the sub-levels of Sable.
 
-The cage opens into the block above, so you can only put a pylon down where there is air above it. If there is not, a red frame shows how much room it needs, as for a large water wheel. The pylon does not take that room up, and nothing stops you from putting a block there later. Only the blaze has something against that: it bumps its head into the lid until the cage rattles, and complains loudly. It does so again when it gets a redstone signal or you tell it to stay open.
+The base of a pylon goes on whatever you click: the ground, a wall or the ceiling. The top of the cage points away from it, and the blaze keeps its head upright.
+
+![Pylons under a ceiling and on a wall, with their cages open](docs/pylons_hanging.png)
+
+The cage opens into the block at its top, so you can only put a pylon down where there is air. If there is not, a red frame shows how much room it needs, as for a large water wheel. The pylon does not take that room up, and nothing stops you from putting a block there later. Only the blaze has something against that: it bumps its head into the lid until the cage rattles, and complains loudly. It does so again when it gets a redstone signal or you tell it to stay open.
 
 | | | |
 |:-:|:-:|:-:|
@@ -123,13 +127,13 @@ The plates are those of Create. Without any brass plates, it takes dawnstone pla
 
 ### Working pylons
 
-These need Create, a redstone signal, and air above the pylon. Without a signal the blaze is idle: it does nothing, burns no fuel, and the cage is shut unless you have told it to stay open. When the signal goes out in the middle of something, the rods come home first.
+These need Create, a redstone signal, and air at the top of the cage. Without a signal the blaze is idle: it does nothing, burns no fuel, and the cage is shut unless you have told it to stay open. When the signal goes out in the middle of something, the rods come home first.
 
 ![A nickel, platinum, lead, copper and ordinary blaze in their pylons, without fuel and with it](docs/pylons.png)
 
-**Fuel:** pump lava into a pylon with an ordinary blaze from below, or its own molten metal into one with a metal blaze. Nothing else goes in. It holds 1000 mB and takes 5 mB every 5 seconds, so an ingot of 90 mB lasts for 90 seconds. If the ingots of your pack are 144 mB, set `pylonFuel` to 8 in the [settings](#settings). While there is fuel, the blaze looks straight ahead, its eyes glow, and rings of its fire shoot up around it.
+**Fuel:** pump lava through the base into a pylon with an ordinary blaze, or its own molten metal into one with a metal blaze. Nothing else goes in. It holds 1000 mB and takes 5 mB every 5 seconds, so an ingot of 90 mB lasts for 90 seconds. If the ingots of your pack are 144 mB, set `pylonFuel` to 8 in the [settings](#settings). While there is fuel, the blaze looks straight ahead, its eyes glow, and rings of its fire shoot up around it.
 
-The brass plaques in the front and in the back show how the pylon is set. Hold right click on one of them to change that, like on any machine of Create.
+The brass plaques in the front and in the back show how the pylon is set. On a wall they are on its upper and on its lower side. Hold right click on one of them to change that, like on any machine of Create.
 
 | Blaze | Without fuel | With fuel |
 |---|---|---|
@@ -138,7 +142,7 @@ The brass plaques in the front and in the back show how the pylon is set. Hold r
 | Tin | [Picks up items](#tin-pylons) within 5 blocks and brings them to one place. | Within 15 blocks. It tosses its rods most of the way, and they sprint. |
 | Gold | Sends sparks to whoever needs them within 15 blocks, like a Gold Flicker. | Ties itself to up to three friends within 15 blocks. Each of them has regeneration, fire resistance and resistance for as long as the tether holds. |
 | Platinum | Its head comes up as soon as there is somebody to shoot at within 15 blocks. It flashes at them like a Platinum Flicker until they are all dead. | All four rods circle around its head, and it burns them with the beam of the free blaze. |
-| Lead | When somebody comes within 5 blocks, its rods whirl around the pylon and hit as hard as those of the free blaze. Whoever dies of it drops the same as if a player had done it. | It raises a rod above the pylon until it glows, and hurls it at somebody up to 72 blocks away. The rod pins them like that of the free blaze. |
+| Lead | When somebody comes within 5 blocks, its rods whirl around the pylon and hit as hard as those of the free blaze. On a wall they whirl up and down along it. Whoever dies of it drops the same as if a player had done it. | It raises a rod out of the cage until it glows, and hurls it at somebody up to 72 blocks away. The rod pins them like that of the free blaze. |
 
 ![A nickel pylon carries three things at once, a platinum one burns a husk with its beam, and lead ones whirl their rods and heat one of them up](docs/pylon_work.png)
 
@@ -161,7 +165,7 @@ Before you put it down, click on containers with the pylon in your hand. The fir
 
 It fills tanks, basins and spouts of Create, the containers of Embers, jars of Supplementaries, cauldrons, and everything else that holds fluids. The plaque has the same settings as that of a mechanical arm. A container with several tanks, such as the mixer centrifuge of Embers, gets each fluid in a tank of its own.
 
-What does not fit into the outputs goes back into the input. If the input does not take it, the rod waits above the pylon until there is room for it. The only way to lose fluid is to turn off the redstone signal while neither the input nor any output has room for it.
+What does not fit into the outputs goes back into the input. If the input does not take it, the rod waits outside the cage until there is room for it. The only way to lose fluid is to turn off the redstone signal while neither the input nor any output has room for it.
 
 ### Tin pylons
 

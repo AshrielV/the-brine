@@ -76,7 +76,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
 
     public static void registerTank(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, Content.PYLON_ENTITY.get(), (entity, side) ->
-                entity instanceof WorkingPylon pylon ? side == Direction.DOWN ? pylon.inlet : side == null ? pylon.window : null : null);
+                entity instanceof WorkingPylon pylon ? side == pylon.pylon.mount().base() ? pylon.inlet : side == null ? pylon.window : null : null);
     }
 
     @Override

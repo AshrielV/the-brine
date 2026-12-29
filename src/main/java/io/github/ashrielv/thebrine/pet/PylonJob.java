@@ -17,7 +17,7 @@ public interface PylonJob {
     /**
      * Every tick on servers instead of the above while it must not work. Returns whether it is still busy with coming to an end, which keeps the cage open.
      *
-     * @param free whether there is only air on top of the pylon, so that all it lacks is a redstone signal
+     * @param free whether there is only air at the top of the pylon, so that all it lacks is a redstone signal
      */
     boolean pause(ServerLevel level, boolean free);
 

@@ -19,7 +19,7 @@ public final class LeadTurret extends Turret {
     public static final int ARMS = 4;
     /** How close they have to come for the whirl, and how far away the rods find them. */
     private static final double NEAR = 5, RANGE = 72;
-    /** Where the middle of the whirl is, and where the rod that it throws, seen from the corner of the block. */
+    /** Where the middle of the whirl is, and where the rod that it throws, if the pylon stands on the ground. */
     private static final Vec3 MIDDLE = new Vec3(0.5, 0.55, 0.5);
     public static final Vec3 ROD = new Vec3(0.5, 1.6, 0.5);
     /** All of the pylon is closer to its middle than this, at the height of the whirl. */
@@ -45,7 +45,7 @@ public final class LeadTurret extends Turret {
 
     @Override
     public boolean work(ServerLevel level, boolean fueled) {
-        Vec3 from = this.outside(level, fueled || this.ticks >= 0 ? ROD : MIDDLE);
+        Vec3 from = this.outside(level, this.place(fueled || this.ticks >= 0 ? ROD : MIDDLE));
         LeadBlaze self = this.self(level, LeadBlaze.class, from);
         if (self == null) return false;
         if (fueled || this.ticks >= 0) {
@@ -54,7 +54,8 @@ public final class LeadTurret extends Turret {
             this.hurl(level, self, from, fueled);
         } else {
             // The brazier is in the way of its eyes, so it does not look, but feels who is there.
-            if (level.getGameTime() % 4 == 0) this.unseen = level.getEntitiesOfClass(LivingEntity.class, new AABB(from, from).inflate(NEAR, 2.5, NEAR), this::isAfter).stream().anyMatch(one -> one.distanceToSqr(from) < NEAR * NEAR && this.reaches(level, one)) ? 0 : this.unseen + 4;
+            Vec3 near = this.mount().way(new Vec3(NEAR, 2.5, NEAR));
+            if (level.getGameTime() % 4 == 0) this.unseen = level.getEntitiesOfClass(LivingEntity.class, new AABB(from, from).inflate(Math.abs(near.x), Math.abs(near.y), Math.abs(near.z)), this::isAfter).stream().anyMatch(one -> one.distanceToSqr(from) < NEAR * NEAR && this.reaches(level, one)) ? 0 : this.unseen + 4;
             this.spin(this.unseen < LINGER && (this.unseen == 0 || this.spinning));
         }
         this.spinner.tick(this.spinning);
@@ -68,10 +69,15 @@ public final class LeadTurret extends Turret {
         this.spread();
     }
 
+    /** Where somebody is, seen from the middle of the whirl, as if the pylon stood on the ground. */
+    private Vec3 around(ServerLevel level, LivingEntity entity) {
+        return this.mount().placeBack(this.inside(level, Combat.center(entity))).subtract(MIDDLE);
+    }
+
     /** Whether there is no wall between the edge of the pylon and somebody. */
     private boolean reaches(ServerLevel level, LivingEntity entity) {
-        Vec3 way = this.inside(level, Combat.center(entity)).subtract(MIDDLE).multiply(1, 0, 1);
-        return way.length() < EDGE || this.sees(level, this.outside(level, MIDDLE.add(way.normalize().scale(EDGE))), Combat.center(entity));
+        Vec3 way = this.around(level, entity).multiply(1, 0, 1);
+        return way.length() < EDGE || this.sees(level, this.outside(level, this.place(MIDDLE.add(way.normalize().scale(EDGE)))), Combat.center(entity));
     }
 
     /** How far from the middle its rods are, in pixels. They have to get past the open cage. */
@@ -82,35 +88,38 @@ public final class LeadTurret extends Turret {
     /** Like the whirl of one that is free, only around a block, which does not have to be upright. */
     private void whirl(ServerLevel level, LeadBlaze self) {
         float pace = this.spinner.pace();
-        Vec3 middle = this.outside(level, MIDDLE);
+        Vec3 middle = this.outside(level, this.place(MIDDLE));
         if ((int) (this.spinner.angle(1) / Mth.PI) != (int) (this.spinner.angle(0) / Mth.PI)) play(level, middle, Content.LEAD_WHIRL.get(), 0.35F + pace * 0.5F, 0.6F + pace * 0.6F);
         // The rods have to be out first.
         if (pace < 0.12F) return;
         float damage = (float) self.getAttributeValue(Attributes.ATTACK_DAMAGE);
         double reach = (armRadius(pace) + 4) / 16 + 0.15;
         for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, new AABB(middle, middle).inflate(reach + 0.5), this::isAfter)) {
-            Vec3 at = this.inside(level, Combat.center(entity)).subtract(MIDDLE);
-            double distance = at.horizontalDistance(), radius = entity.getBbWidth() / 2;
-            if (distance - radius > reach || Math.abs(at.y) > entity.getBbHeight() / 2 + 0.4) continue;
-            double bearing = Mth.atan2(at.z, at.x), half = distance <= radius ? Math.PI : Math.asin(radius / distance);
+            Vec3 at = this.around(level, entity), half = this.mount().wayBack(new Vec3(entity.getBbWidth() / 2, entity.getBbHeight() / 2, entity.getBbWidth() / 2));
+            // On a wall it meets them from the side.
+            double distance = at.horizontalDistance(), radius = distance < 0.01 ? Math.abs(half.x) : distance / Math.hypot(at.x / half.x, at.z / half.z);
+            if (distance - radius > reach || Math.abs(at.y) > Math.abs(half.y) + 0.4) continue;
+            double bearing = Mth.atan2(at.z, at.x), wide = distance <= radius ? Math.PI : Math.asin(radius / distance);
             for (int arm = 0; arm < ARMS; arm++) {
-                double ahead = Mth.positiveModulo(bearing - this.spinner.from() - arm * Mth.TWO_PI / ARMS + half, Mth.TWO_PI) - half;
-                if (ahead > this.spinner.speed() + half) continue;
-                if (this.reaches(level, entity)) this.smack(level, self, entity, middle, damage);
+                double ahead = Mth.positiveModulo(bearing - this.spinner.from() - arm * Mth.TWO_PI / ARMS + wide, Mth.TWO_PI) - wide;
+                if (ahead > this.spinner.speed() + wide) continue;
+                if (this.reaches(level, entity)) this.smack(level, self, entity, damage);
                 break;
             }
         }
     }
 
-    private void smack(ServerLevel level, LeadBlaze self, LivingEntity entity, Vec3 middle, float damage) {
-        Vec3 movement = entity.getDeltaMovement(), away = entity.position().subtract(middle).multiply(1, 0, 1).normalize();
+    private void smack(ServerLevel level, LeadBlaze self, LivingEntity entity, float damage) {
+        Vec3 movement = entity.getDeltaMovement(), away = this.around(level, entity).multiply(1, 0, 1).normalize();
+        // Along with the rod that hits them.
+        Vec3 along = this.outside(level, this.place(MIDDLE.add(-away.z, 0, away.x))).subtract(this.outside(level, this.place(MIDDLE)));
         // Mobs that die of it leave the same as if a player had done it.
         if (entity instanceof Mob) {
             entity.setLastHurtByPlayer(FakePlayerFactory.getMinecraft(level));
             ((LivingEntityAccessor) entity).theBrine$setLastHurtByPlayerTime(100);
         }
         if (!entity.hurt(self.damageSources().mobAttack(self), damage)) return;
-        entity.setDeltaMovement(movement.multiply(0.5, 1, 0.5).add(-away.z * 0.16, 0.04, away.x * 0.16));
+        entity.setDeltaMovement(movement.multiply(0.5, 1, 0.5).add(along.scale(0.16)).add(0, 0.04, 0));
         entity.hurtMarked = true;
         play(level, Combat.center(entity), Content.LEAD_SMACK.get(), 0.9F, 0.9F + level.random.nextFloat() * 0.2F);
     }
@@ -239,6 +248,6 @@ public final class LeadTurret extends Turret {
 
     @Override
     public AABB extent() {
-        return new AABB(-1.6, -0.2, -1.6, 2.6, 2.6, 2.6);
+        return this.mount().box(new AABB(-1.6, -0.2, -1.6, 2.6, 2.6, 2.6));
     }
 }

@@ -31,9 +31,11 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -46,10 +48,18 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.UnaryOperator;
+
 /** A brazier with a cage that opens like a mouth, for one blaze. Whoever breaks the block or takes it down with a wrench has the blaze in the item, and only from there it gets out, see {@link PylonItem}. */
 public class BlazePylon extends BaseEntityBlock {
     public static final MapCodec<BlazePylon> CODEC = simpleCodec(BlazePylon::new);
+    /** Where the blaze looks. If the pylon is on a wall, that is away from it. */
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    /** What its base is on. All that depends on it asks {@link Mount}. */
+    public static final EnumProperty<AttachFace> FACE = BlockStateProperties.ATTACH_FACE;
     /** Only for the light. Who is in there is up to the block entity, see {@link #tick}. */
     public static final BooleanProperty OCCUPIED = BooleanProperty.create("occupied");
     public static final int LIGHT = 13;
@@ -59,25 +69,55 @@ public class BlazePylon extends BaseEntityBlock {
     private static final ResourceLocation WRENCH_SOUND = ResourceLocation.fromNamespaceAndPath("create", "wrench_remove");
     /** The event that tells clients that the blaze in there cannot get out. */
     static final int COMPLAINT = 1;
-    private static final VoxelShape SHAPE = Shapes.or(Block.box(0, 0, 0, 16, 3, 16), Block.box(2, 3, 2, 14, 13, 14));
-    /** With the plaques in the front and in the back, which stand out a little. */
-    private static final VoxelShape NORTH_SOUTH = Shapes.or(SHAPE, Block.box(4, 0, -1, 12, 6, 1), Block.box(4, 0, 15, 12, 6, 17)), EAST_WEST = Shapes.or(SHAPE, Block.box(-1, 0, 4, 1, 6, 12), Block.box(15, 0, 4, 17, 6, 12));
+    /** The brazier and the cage, and the plaques in the front and in the back, which stand out a little. */
+    private static final VoxelShape[] BODY = {Block.box(0, 0, 0, 16, 3, 16), Block.box(2, 3, 2, 14, 13, 14)}, PLAQUES = {Block.box(4, 0, -1, 12, 6, 1), Block.box(4, 0, 15, 12, 6, 17)};
+    private static final Map<Mount, VoxelShape> SOLID = new HashMap<>(), OUTLINE = new HashMap<>();
+
+    static {
+        for (AttachFace face : AttachFace.values()) {
+            for (Direction facing : Direction.Plane.HORIZONTAL) {
+                Mount mount = Mount.of(face, facing);
+                VoxelShape solid = turned(mount, BODY);
+                SOLID.put(mount, solid);
+                OUTLINE.put(mount, Shapes.or(solid, turned(mount, PLAQUES)));
+            }
+        }
+    }
 
     public BlazePylon(Properties properties) {
         super(properties);
-        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(OCCUPIED, false).setValue(OPEN, true));
+        this.registerDefaultState(this.stateDefinition.any().setValue(FACE, AttachFace.FLOOR).setValue(FACING, Direction.NORTH).setValue(OCCUPIED, false).setValue(OPEN, true));
     }
 
-    /** Whether there is something on top of it, so that the cage cannot open. */
-    public static boolean isCovered(BlockGetter level, BlockPos pos) {
-        return !level.getBlockState(pos.above()).isAir();
+    private static VoxelShape turned(Mount mount, VoxelShape[] parts) {
+        return Arrays.stream(parts).map(part -> Shapes.create(mount.box(part.bounds()))).reduce(Shapes.empty(), Shapes::or);
+    }
+
+    /** Whether there is something at the top of its cage, so that it cannot open. */
+    public static boolean isCovered(BlockGetter level, BlockPos pos, BlockState state) {
+        return !level.getBlockState(pos.relative(Mount.of(state).top())).isAir();
+    }
+
+    /** Turned in any way, also onto its side. */
+    public static BlockState turn(BlockState state, UnaryOperator<Direction> turned) {
+        Mount mount = Mount.of(state);
+        Direction top = turned.apply(mount.top());
+        return point(state, top, turned.apply(mount.front()));
+    }
+
+    /** @param front where the blaze looks if the top of the cage points up or down */
+    private static BlockState point(BlockState state, Direction top, Direction front) {
+        AttachFace face = top == Direction.UP ? AttachFace.FLOOR : top == Direction.DOWN ? AttachFace.CEILING : AttachFace.WALL;
+        return state.setValue(FACE, face).setValue(FACING, face == AttachFace.WALL ? top : front);
     }
 
     // Putting it down and picking it up
 
+    /** Its base is on whatever has been clicked, unless that was grass or the like, which is gone then. */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return this.defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite()).setValue(OCCUPIED, context.getItemInHand().has(Content.SOUL.get())).setValue(OPEN, !context.getItemInHand().has(Content.SOUL.get()));
+        Direction top = context.replacingClickedOnBlock() ? Direction.UP : context.getClickedFace();
+        return point(this.defaultBlockState(), top, context.getHorizontalDirection().getOpposite()).setValue(OCCUPIED, context.getItemInHand().has(Content.SOUL.get())).setValue(OPEN, !context.getItemInHand().has(Content.SOUL.get()));
     }
 
     @Override
@@ -108,7 +148,7 @@ public class BlazePylon extends BaseEntityBlock {
 
     @Override
     protected BlockState updateShape(BlockState state, Direction side, BlockState there, LevelAccessor level, BlockPos pos, BlockPos near) {
-        if (side == Direction.UP) level.scheduleTick(pos, this, 1);
+        if (side == Mount.of(state).top()) level.scheduleTick(pos, this, 1);
         return super.updateShape(state, side, there, level, pos, near);
     }
 
@@ -195,7 +235,7 @@ public class BlazePylon extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, OCCUPIED, OPEN);
+        builder.add(FACE, FACING, OCCUPIED, OPEN);
     }
 
     @Override
@@ -217,12 +257,12 @@ public class BlazePylon extends BaseEntityBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return state.getValue(FACING).getAxis() == Direction.Axis.Z ? NORTH_SOUTH : EAST_WEST;
+        return OUTLINE.get(Mount.of(state));
     }
 
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPE;
+        return SOLID.get(Mount.of(state));
     }
 
     @Override

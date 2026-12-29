@@ -94,13 +94,14 @@ public class PylonItem extends BlockItem {
         return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
     }
 
-    /** Its cage opens into the block above it, so there has to be room for that, although the pylon does not take it up. Create does the same with its large water wheels. */
+    /** Its cage opens into the block at its top, so there has to be room for that, although the pylon does not take it up. Create does the same with its large water wheels. */
     @Override
     public InteractionResult place(BlockPlaceContext context) {
         BlockPos pos = context.getClickedPos();
-        if (!context.canPlace() || !BlazePylon.isCovered(context.getLevel(), pos)) return super.place(context);
+        BlockState state = this.getBlock().getStateForPlacement(context);
+        if (state == null || !context.canPlace() || !BlazePylon.isCovered(context.getLevel(), pos, state)) return super.place(context);
         Player player = context.getPlayer();
-        if (player != null && context.getLevel().isClientSide && !CreateMod.showFootprint(player, pos, RED)) player.displayClientMessage(Component.translatable("the_brine.pylon.no_room").withColor(RED), true);
+        if (player != null && context.getLevel().isClientSide && !CreateMod.showFootprint(player, pos, Mount.of(state).top(), RED)) player.displayClientMessage(Component.translatable("the_brine.pylon.no_room").withColor(RED), true);
         return InteractionResult.FAIL;
     }
 

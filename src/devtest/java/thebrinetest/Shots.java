@@ -513,6 +513,87 @@ public final class Shots {
             this.add("work_notes_room_fades", 8, nothing);
             this.add(null, 5, "clear @s");
         }
+        // On a wall that looks to the south, and under a ceiling. Whoever takes the pictures stands in front of the wall.
+        java.util.function.BiFunction<String, String, String> hung = (block, how) -> block.replace("[occupied", "[" + how + ",occupied");
+        String onWall = "face=wall,facing=north", under = "face=ceiling,facing=north";
+        for (String scene : List.of("hang_row", "hang_fueled")) {
+            if (!has.test(scene)) continue;
+            clean.run();
+            List<String> who = List.of("nickel", "platinum", "lead", "copper", "gold"), blocks = new ArrayList<>(List.of("tp @s 0.5 64.4 -4.6 0 4", "fill -6 63 1 6 66 1 smooth_stone", "fill -6 67 -1 6 67 1 smooth_stone", "fill -4 64 1 4 64 1 redstone_block", "fill -4 67 0 4 67 0 redstone_block"));
+            for (int i = 0; i < 5; i++) {
+                blocks.add("setblock %d 64 0 ".formatted(4 - i * 2) + hung.apply(pylon.apply(who.get(i), scene.equals("hang_row") ? 0 : 1000), onWall));
+                blocks.add("setblock %d 66 0 ".formatted(4 - i * 2) + hung.apply(pylon.apply(who.get(i), scene.equals("hang_row") ? 0 : 1000), under));
+            }
+            blocks.add("setblock 5 64 0 the_brine:blaze_pylon[face=wall,facing=north]");
+            blocks.add("setblock 5 66 0 the_brine:blaze_pylon[face=ceiling,facing=north]");
+            this.add(scene, 50, blocks.toArray(String[]::new));
+            this.add(scene + "_near", 8, "tp @s 2.6 63.6 -1.9 -14 8");
+            this.add(scene + "_side", 8, "tp @s -3.4 64.2 -2.6 -60 2");
+            this.add(scene + "_high", 8, "tp @s 1.5 65.3 -2 0 -10");
+            this.add(scene + "_above", 8, "tp @s 1.6 64.6 -1.4 -20 50");
+        }
+        // Each of them at work: the metal, whether it has fuel, how long, and where the camera is.
+        for (String[] work : new String[][]{{"hang_beam", "platinum", "x", "150", "tp @s -3.4 64 -3.6 -42 6"}, {"hang_flash", "platinum", "", "80", "tp @s -3.4 64 -3.6 -42 6"}, {"hang_whirl", "lead", "", "90", "tp @s -3 65.4 -3.8 -35 18"}, {"hang_rod", "lead", "x", "100", "tp @s -3 65 -3.8 -35 12"},
+                {"hang_tethers", "gold", "x", "60", "tp @s -3.6 65 -5.4 -30 10"}, {"hang_spark", "gold", "", "70", "tp @s -3.6 65 -5.4 -30 10"}, {"hang_nickel", "nickel", "x", "60", "tp @s 0.5 66 -6.4 0 20"}, {"hang_copper", "copper", "x", "120", "tp @s 0.5 66 -6.4 0 20"}, {"hang_tin", "tin", "x", "130", "tp @s 0.5 66 -6.4 0 20"}}) {
+            for (boolean wall : new boolean[]{true, false}) {
+                String name = work[0] + (wall ? "_wall" : "_under");
+                if (!has.test(work[0]) && !has.test(name)) continue;
+                clean.run();
+                int y = work[1].equals("lead") && work[2].isEmpty() ? 64 : wall ? 65 : 66;
+                net.minecraft.core.BlockPos pos = new net.minecraft.core.BlockPos(0, y, 0), base = wall ? pos.south() : pos.above();
+                String at = "setblock %d %d %d ".formatted(base.getX(), base.getY(), base.getZ());
+                List<String> blocks = new ArrayList<>(List.of(work[4], "setblock 0 62 0 stone", wall ? "fill -5 63 1 5 68 1 smooth_stone" : "fill -5 %d -1 5 %d 2 smooth_stone".formatted(y + 1, y + 1), "setblock 0 %d 0 ".formatted(y) + hung.apply(pylon.apply(work[1], work[2].isEmpty() ? 0 : 1000), wall ? onWall : under)));
+                int[][] in = {{3, -2}, {4, 0}}, out = {{-3, -2}, {-4, 0}};
+                List<String> start = new ArrayList<>(List.of(at + "redstone_block"));
+                java.util.function.Consumer<ServerLevel> then = nothing;
+                switch (work[1]) {
+                    case "platinum", "lead" -> start.add(work[2].isEmpty() && work[1].equals("lead") ? foe.formatted(wall ? "2.1" : "2.2", "0.3", "90") : foe.formatted("4.5", "-3.5", "50"));
+                    case "gold" -> {
+                        for (String[] one : new String[][]{{"4.5", "-2.5", "60"}, {"-2.5", "-1.5", "215"}, {"1.5", "-4.5", "20"}}) blocks.add("summon villager %s 63 %s {NoAI:1b,Silent:1b,Rotation:[%sf,0f],Health:9f}".formatted((Object[]) one));
+                        then = level -> level.getBlockState(pos).getBlock().setPlacedBy(level, pos, level.getBlockState(pos), level.players().get(0), net.minecraft.world.item.ItemStack.EMPTY);
+                    }
+                    case "nickel" -> {
+                        for (int[][] side : new int[][][]{in, out}) for (int[] one : side) blocks.add("setblock %d 63 %d create:depot".formatted(one[0], one[1]));
+                        then = level -> Work.start(level, pos, in, out);
+                    }
+                    case "copper" -> {
+                        for (int[] one : in) blocks.add("setblock %d 63 %d create:fluid_tank".formatted(one[0], one[1]));
+                        for (int[] one : out) blocks.add("setblock %d 63 %d create:spout".formatted(one[0], one[1]));
+                        then = level -> Work.pour(level, pos, in, out, "minecraft:water", "embers:molten_copper");
+                    }
+                    case "tin" -> {
+                        blocks.add("setblock -3 63 -1 chest");
+                        for (String[] one : new String[][]{{"3.5", "-1.5", "apple"}, {"4", "-3.5", "iron_ingot"}, {"2.5", "-4", "oak_log"}, {"0.5", "-3", "diamond"}}) start.add("summon item %s 63.2 %s {Item:{id:\"%s\",count:3},Motion:[0.0,0.0,0.0]}".formatted((Object[]) one));
+                        then = level -> io.github.ashrielv.thebrine.compat.create.ArmPlacement.assign(level, pos, new net.minecraft.core.BlockPos(-3, 63, -1));
+                    }
+                    default -> {
+                    }
+                }
+                this.add(null, 30, blocks.toArray(String[]::new));
+                this.series(name, Integer.parseInt(work[3]), 1, then, start.toArray(String[]::new));
+            }
+        }
+        if (has.test("hang_lid")) {
+            clean.run();
+            this.add(null, 40, "tp @s -1.3 63.3 -0.5 -78 12", "fill -3 63 1 3 68 1 smooth_stone", "setblock 0 64 1 redstone_block", "setblock 0 64 0 " + hung.apply(pylon.apply("zinc", 0), onWall));
+            this.series("hang_lid_wall", 60, 1, nothing, "setblock 0 64 -1 glass");
+            this.add(null, 30, "setblock 0 64 -1 air", "setblock 0 64 0 air", "tp @s -1.1 63.5 -1.5 -36 -2", "setblock 0 66 0 redstone_block", "setblock 0 65 0 " + hung.apply(pylon.apply("zinc", 0), under));
+            this.series("hang_lid_under", 60, 1, nothing, "setblock 0 64 0 smooth_stone");
+            clean.run();
+            this.add(null, 30, "gamemode creative", "tp @s 0.5 63 -3.4 0 6", "fill -3 63 1 3 68 1 smooth_stone", "setblock 0 64 -1 smooth_stone", "setblock 2 66 0 smooth_stone", "setblock 2 64 0 smooth_stone", "item replace entity @s weapon.mainhand with the_brine:blaze_pylon[the_brine:soul={id:\"the_brine:gold_blaze\"}]");
+            this.add("hang_room_wall", 4, level -> MC.execute(() -> Work.click(new net.minecraft.core.BlockPos(0, 64, 1), net.minecraft.core.Direction.NORTH)));
+            this.add(null, 30, nothing);
+            this.add("hang_room_under", 4, level -> MC.execute(() -> Work.click(new net.minecraft.core.BlockPos(2, 66, 0), net.minecraft.core.Direction.DOWN)));
+            this.add(null, 5, "clear @s");
+        }
+        if (has.test("hang_panel")) {
+            clean.run();
+            this.add("hang_panel_wall", 30, "gamemode creative", "fill -3 63 1 3 68 1 smooth_stone", "setblock 0 63 0 " + hung.apply(pylon.apply("tin", 0), onWall), "setblock 0 63 -2 smooth_stone", "item replace entity @s weapon.mainhand with golden_apple", "tp @s 0.5 64 -1.1 0 40");
+            this.add("hang_panel_wall_set", 20, level -> MC.execute(() -> Work.hold(true)));
+            this.add(null, 10, level -> MC.execute(() -> Work.hold(false)), "clear @s");
+            this.add("hang_panel_under", 30, "fill -3 66 0 3 66 0 smooth_stone", "setblock 0 65 0 " + hung.apply(pylon.apply("lead", 0), under), "tp @s 0.5 63 -1.6 0 -37", "setblock 0 63 -2 air");
+            this.add("hang_panel_high", 30, "setblock 0 65 0 air", "setblock 0 66 0 " + hung.apply(pylon.apply("lead", 0), onWall), "tp @s 0.5 63 -0.9 0 -38");
+        }
         if (has.test("work_jade")) {
             clean.run();
             this.add("work_jade_lead", 40, "gamemode creative", "setblock 0 63 0 " + pylon.apply("lead", 640), "tp @s 0.5 63 -2 0 25");
@@ -523,29 +604,44 @@ public final class Shots {
 
     /** Only touched if there is Create. */
     private static final class Work {
+        private static final net.minecraft.core.BlockPos USUAL = new net.minecraft.core.BlockPos(0, 63, 0);
+
         static void start(ServerLevel level, int[][] in, int[][] out) {
+            start(level, USUAL, in, out);
+        }
+
+        static void start(ServerLevel level, net.minecraft.core.BlockPos pylon, int[][] in, int[][] out) {
             List<com.simibubi.create.content.kinetics.mechanicalArm.ArmInteractionPoint> points = new ArrayList<>();
             String[] things = {"iron_ingot", "apple", "oak_log"};
-            for (int i = 0; i < 6; i++) {
-                int[] at = (i < 3 ? in : out)[i % 3];
+            int half = in.length;
+            for (int i = 0; i < 2 * half; i++) {
+                int[] at = (i < half ? in : out)[i % half];
                 var pos = new net.minecraft.core.BlockPos(at[0], 63, at[1]);
                 var items = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, pos, net.minecraft.core.Direction.UP);
                 items.extractItem(0, 64, false);
-                if (i < 3) items.insertItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.withDefaultNamespace(things[i])), 16), false);
+                if (i < half) items.insertItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.withDefaultNamespace(things[i])), 16), false);
                 var point = com.simibubi.create.content.kinetics.mechanicalArm.ArmInteractionPoint.create(level, pos, level.getBlockState(pos));
-                if (i < 3) point.cycleMode();
+                if (i < half) point.cycleMode();
                 points.add(point);
             }
-            io.github.ashrielv.thebrine.compat.create.ArmPlacement.assign(level, new net.minecraft.core.BlockPos(0, 63, 0), points);
+            io.github.ashrielv.thebrine.compat.create.ArmPlacement.assign(level, pylon, points);
         }
 
         static void click(net.minecraft.core.BlockPos pos) {
-            var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos).add(0, 0.4, 0), net.minecraft.core.Direction.UP, pos, false);
+            click(pos, net.minecraft.core.Direction.UP);
+        }
+
+        static void click(net.minecraft.core.BlockPos pos, net.minecraft.core.Direction side) {
+            var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos).relative(side, side == net.minecraft.core.Direction.UP ? 0.4 : 0.5), side, pos, false);
             DevTest.LOG.info("CLICKED {}: {}", pos, MC.gameMode.useItemOn(MC.player, net.minecraft.world.InteractionHand.MAIN_HAND, hit));
         }
 
         /** The first ones are inputs and are full of these fluids, and all of them go to all the others. */
         static void pour(ServerLevel level, int[][] in, int[][] out, String... fluids) {
+            pour(level, USUAL, in, out, fluids);
+        }
+
+        static void pour(ServerLevel level, net.minecraft.core.BlockPos pylon, int[][] in, int[][] out, String... fluids) {
             var pipes = new io.github.ashrielv.thebrine.metal.Pipework();
             for (int i = 0; i < in.length; i++) {
                 var pos = new net.minecraft.core.BlockPos(in[i][0], 63, in[i][1]);
@@ -557,7 +653,7 @@ public final class Shots {
             }
             if (fluids[0].isEmpty()) level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, new net.minecraft.core.BlockPos(out[0][0], 63, out[0][1]), net.minecraft.core.Direction.NORTH)
                     .fill(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.LAVA, 500), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
-            io.github.ashrielv.thebrine.compat.create.ArmPlacement.assign(level, new net.minecraft.core.BlockPos(0, 63, 0), pipes);
+            io.github.ashrielv.thebrine.compat.create.ArmPlacement.assign(level, pylon, pipes);
         }
 
         static void click(int... places) {

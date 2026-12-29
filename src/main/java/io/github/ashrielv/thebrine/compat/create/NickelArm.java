@@ -296,8 +296,13 @@ public final class NickelArm extends Couriers {
         return busy;
     }
 
+    @Override
+    public Vec3 home() {
+        return this.pylon.pylon().mount().place(HOME);
+    }
+
     private void putDown(ServerLevel level, Rod rod) {
-        Vec3 at = Vec3.atLowerCornerOf(this.pylon.getBlockPos()).add(0.5, 0.85, 0.5);
+        Vec3 at = Vec3.atLowerCornerOf(this.pylon.getBlockPos()).add(this.pylon.pylon().mount().place(ON_TOP)).subtract(0, 0.125, 0);
         ItemEntity item = new ItemEntity(level, at.x, at.y, at.z, rod.load(), 0, 0, 0);
         item.setDefaultPickUpDelay();
         level.addFreshEntity(item);

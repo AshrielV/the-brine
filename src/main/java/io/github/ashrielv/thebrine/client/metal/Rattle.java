@@ -1,9 +1,10 @@
 package io.github.ashrielv.thebrine.client.metal;
 
 import io.github.ashrielv.thebrine.pet.Pylon;
+import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 
-/** The blaze in a pylon wants to get its cage open, but there is a block on top of it, so it bumps its head into the lid until everything rattles. All times are ticks since it has begun. */
+/** The blaze in a pylon wants to get its cage open, but there is a block in front of that, so it bumps its head into the lid until everything rattles. All times are ticks since it has begun. */
 final class Rattle {
     /** How far its head goes down before and up to the lid, in pixels, and how long both take. */
     private static final float DIP = 1.4F, JUMP = 1.9F, SINK = 6, RUSH = 2;
@@ -17,8 +18,8 @@ final class Rattle {
         return ticks >= Pylon.FIT;
     }
 
-    /** What its head and rods do. */
-    static void pose(Pose pose, float ticks) {
+    /** What its head and rods do. The lid is at the top of the cage, wherever that is. */
+    static void pose(Pose pose, Direction top, float ticks) {
         if (isOver(ticks)) return;
         float lift = 0, close = 0, hit = 0;
         for (int bump : Pylon.BUMPS) {
@@ -33,11 +34,11 @@ final class Rattle {
                 hit += left;
             }
         }
-        // It looks up at what is in its way, and shakes its head when it has had enough.
+        // It looks at what is in its way, unless that is right in front of its face, and shakes its head when it has had enough.
         float up = Ease.smooth(ticks, 1, 6) * (1 - Ease.smooth(ticks, 40, 45)) * (1 - close), no = Ease.smooth(ticks, 41, 44) * (1 - Ease.smooth(ticks, 49, Pylon.FIT));
         Pose.Part head = pose.head().move(no * Mth.sin(ticks * 1.7F) * 0.3F, -lift, 0);
-        head.turn.rotateY(no * Mth.sin(ticks * 1.7F) * 0.35F).rotateX(-0.42F * up);
-        head.stretch = 1 - 0.14F * Math.min(hit, 1);
+        head.turn.rotateY(no * Mth.sin(ticks * 1.7F) * 0.35F).rotateX(-0.42F * up * top.getStepY());
+        if (top.getAxis().isVertical()) head.stretch = 1 - 0.14F * Math.min(hit, 1);
         for (int i = 0; i < pose.rods; i++) {
             Pose.Part rod = pose.rod(i);
             float shake = Math.min(hit, 1) * Mth.sin(ticks * 2.3F + i * 1.9F), around = (float) Mth.atan2(rod.at.z, rod.at.x);

@@ -4,6 +4,7 @@ import io.github.ashrielv.thebrine.compat.create.ArmPlacement;
 import io.github.ashrielv.thebrine.compat.create.Footprint;
 import io.github.ashrielv.thebrine.compat.create.WorkingPylon;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -43,8 +44,8 @@ public final class CreateMod {
     }
 
     /** On clients: a pylon does not fit there. Returns false if there is no Create to say so. */
-    public static boolean showFootprint(Player player, BlockPos pos, int color) {
-        if (LOADED) Footprint.show(player, pos, color);
+    public static boolean showFootprint(Player player, BlockPos pos, Direction top, int color) {
+        if (LOADED) Footprint.show(player, pos, top, color);
         return LOADED;
     }
 

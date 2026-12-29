@@ -3,6 +3,7 @@ package io.github.ashrielv.thebrine.metal;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.pet.Bond;
+import io.github.ashrielv.thebrine.pet.Mount;
 import io.github.ashrielv.thebrine.pet.Pylon;
 import io.github.ashrielv.thebrine.pet.PylonJob;
 import io.github.ashrielv.thebrine.pet.Soul;
@@ -77,6 +78,15 @@ public abstract class CagedBlaze implements PylonJob {
     @Nullable
     protected Level pylonLevel() {
         return this.pylon.level();
+    }
+
+    protected Mount mount() {
+        return this.pylon.mount();
+    }
+
+    /** From a place in a pylon that stands on the ground to one in this pylon, both seen from the corner of the block. */
+    public Vec3 place(Vec3 at) {
+        return this.mount().place(at);
     }
 
     /** From a place seen from the corner of the block to a real one. */

@@ -47,7 +47,7 @@ final class GoldenFire {
             float tied = Ease.smooth(tender.tied(i, partialTick));
             Vec3 end = tied <= 0 ? null : tender.end(i, partialTick);
             if (end == null) continue;
-            Vec3 hand = PylonActs.hand(i), way = end.subtract(hand).normalize();
+            Vec3 hand = PylonActs.hand(tender, i), way = end.subtract(hand).normalize();
             tie(licks, poseStack, buffers, hand.add(way.scale(0.2)), end, tied, age + i * 31);
         }
         burn(licks, poseStack, buffers);

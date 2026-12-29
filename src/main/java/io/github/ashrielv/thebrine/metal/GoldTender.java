@@ -36,7 +36,7 @@ import java.util.UUID;
 public final class GoldTender extends CagedBlaze {
     public static final int TETHERS = 3;
     private static final double RANGE = 15;
-    /** Where the mote gathers, seen from the corner of the block. */
+    /** Where the mote gathers, if the pylon stands on the ground. */
     public static final Vec3 CROWN = new Vec3(0.5, 1.5, 0.5);
     /** Ticks between two looks around, and for how many looks somebody may be out of sight before their tether breaks. */
     private static final int LOOK = 10, PATIENCE = 3;
@@ -65,7 +65,7 @@ public final class GoldTender extends CagedBlaze {
 
     @Override
     public boolean work(ServerLevel level, boolean fueled) {
-        Vec3 crown = this.outside(level, CROWN);
+        Vec3 crown = this.outside(level, this.place(CROWN));
         GoldBlaze self = this.self(level, GoldBlaze.class, crown);
         // Without an owner it is nobody's friend.
         if (self == null || Bond.of(self) == null) return false;
@@ -292,7 +292,7 @@ public final class GoldTender extends CagedBlaze {
 
     @Override
     public AABB extent() {
-        AABB box = new AABB(-1, 0, -1, 2, 3, 2);
+        AABB box = this.mount().box(new AABB(-1, 0, -1, 2, 3, 2));
         for (int i = 0; i < TETHERS; i++) {
             Vec3 end = this.tied(i, 1) > 0 ? this.end(i, 1) : null;
             if (end != null) box = box.minmax(new AABB(end, end).inflate(1));

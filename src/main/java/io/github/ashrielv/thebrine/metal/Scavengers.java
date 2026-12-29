@@ -49,7 +49,7 @@ public abstract class Scavengers implements PylonJob {
     /** How far away from a rod that is out already the next thing may be. For anything further away they get thrown again, if there is fuel for that. */
     private static final double DETOUR = 6;
     /** Where they belong, and where they fly off, seen from the corner of the block. */
-    private static final Vec3 TOP = new Vec3(0.5, 0.95, 0.5), ABOVE = new Vec3(0.5, 1.3, 0.5);
+    private static final Vec3 TOP = new Vec3(0.5, 0.95, 0.5), GATE = new Vec3(0.5, 1.15, 0.5), ABOVE = new Vec3(0.5, 1.3, 0.5);
     private static final String LOADS = "Loads", ROD = "Rod", ITEM = "Item";
 
     public enum State {
@@ -307,7 +307,7 @@ public abstract class Scavengers implements PylonJob {
     private void raise(ServerLevel level, Slot slot, @Nullable ItemEntity prey) {
         slot.prey = prey;
         Vec3 way = (prey == null ? this.mouth(level) : prey.position()).subtract(this.middle(level));
-        way = SubLevels.turnInside(level, this.pylon.pos(), way);
+        way = this.pylon.mount().wayBack(SubLevels.turnInside(level, this.pylon.pos(), way));
         slot.bearing = (float) Mth.atan2(way.z, way.x);
         this.change(slot, State.RAISED);
     }
@@ -426,13 +426,18 @@ public abstract class Scavengers implements PylonJob {
 
     // Around the pylon
 
-    /** From a place seen from the corner of the block to where that really is. */
+    /** From a place in a pylon that stands on the ground, seen from the corner of the block, to where that really is. */
     private Vec3 outside(Level level, Vec3 place) {
-        return SubLevels.outside(level, this.pylon.pos(), Vec3.atLowerCornerOf(this.pylon.pos()).add(place));
+        return SubLevels.outside(level, this.pylon.pos(), Vec3.atLowerCornerOf(this.pylon.pos()).add(this.pylon.mount().place(place)));
     }
 
     Vec3 top(Level level) {
         return this.outside(level, TOP);
+    }
+
+    /** From where they can see that there is nothing in their way to that. */
+    Vec3 gate(Level level) {
+        return this.outside(level, GATE);
     }
 
     private Vec3 middle(Level level) {
@@ -444,7 +449,7 @@ public abstract class Scavengers implements PylonJob {
     }
 
     private void putDown(ServerLevel level, Slot slot) {
-        Vec3 at = this.outside(level, new Vec3(0.5, 0.85, 0.5));
+        Vec3 at = this.outside(level, Couriers.ON_TOP).subtract(0, 0.125, 0);
         ItemEntity item = new ItemEntity(level, at.x, at.y, at.z, slot.load, 0, 0, 0);
         item.setDefaultPickUpDelay();
         level.addFreshEntity(item);

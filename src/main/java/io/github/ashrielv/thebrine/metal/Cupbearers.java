@@ -46,8 +46,8 @@ public final class Cupbearers implements PylonJob {
     public static final int NEAR = 16, FAR = 32;
     /** How long it takes to draw something and to pour it out, and at which tick of that the fluid changes hands. */
     public static final int SCOOP = 26, SCOOPED = 9, POUR = 24, POURED = 11, SPILL = 12;
-    /** Where they belong, seen from the corner of the block. */
-    public static final Vec3 HOME = new Vec3(0.5, 0.8, 0.5);
+    /** Where they belong, and where those wait that cannot get rid of something, if the pylon stands on the ground. */
+    private static final Vec3 HOME = new Vec3(0.5, 0.8, 0.5), WAITS = new Vec3(0.5, 1.35, 0.5);
     /** From the middle of a rod to its end, and to the middle of what it carries. */
     public static final double HALF = 0.25, TIP = 0.4;
     /** How far away from a block they float, and how far they keep away from each other. */
@@ -74,10 +74,10 @@ public final class Cupbearers implements PylonJob {
     }
 
     /** One of the rods. Everything about how it moves is the same on both sides. */
-    public static final class Rod {
+    public final class Rod {
         private final int index;
         private Stage stage = Stage.HOME;
-        private Vec3 from = HOME, to = HOME;
+        private Vec3 from = Cupbearers.this.home(), to = this.from;
         /** On which side of a block it is when it has arrived. */
         private Direction face = Direction.UP;
         /** Since when it has been at this stage, and how long a flight takes. */
@@ -138,10 +138,13 @@ public final class Cupbearers implements PylonJob {
         }
 
         private Vec3 base(float partialTick) {
+            // The pylon may have been turned.
+            if (this.stage == Stage.HOME) return Cupbearers.this.home();
             if (this.stage != Stage.FLY) return this.to;
             float share = this.share(partialTick);
-            // Over a hill rather than along a string.
-            return this.from.lerp(this.to, share).add(0, Mth.sin(share * Mth.PI) * Math.min(0.7, this.from.distanceTo(this.to) * 0.09), 0);
+            // Over a hill rather than along a string, away from what the pylon is on.
+            Vec3 away = Vec3.atLowerCornerOf(Cupbearers.this.pylon.mount().top().getNormal());
+            return this.from.lerp(this.to, share).add(away.scale(Mth.sin(share * Mth.PI) * Math.min(0.7, this.from.distanceTo(this.to) * 0.09)));
         }
 
         /** How much it is stirring, from 0 to 1. */
@@ -198,7 +201,7 @@ public final class Cupbearers implements PylonJob {
 
         /** From 0 if it is where it belongs to 1 if it is anywhere else. */
         public float out(float partialTick) {
-            return Mth.clamp((float) this.at(partialTick).distanceTo(HOME) / 0.6F, 0, 1);
+            return Mth.clamp((float) this.at(partialTick).distanceTo(Cupbearers.this.home()) / 0.6F, 0, 1);
         }
 
         private static float smooth(float t) {
@@ -246,6 +249,11 @@ public final class Cupbearers implements PylonJob {
     public Cupbearers(Pylon pylon) {
         this.pylon = pylon;
         for (int i = 0; i < RODS; i++) this.rods[i] = new Rod(i);
+    }
+
+    /** Where they belong, seen from the corner of the block. */
+    private Vec3 home() {
+        return this.pylon.mount().place(HOME);
     }
 
     public Rod rod(int i) {
@@ -304,7 +312,7 @@ public final class Cupbearers implements PylonJob {
                 // On its way back it can turn around at any time.
                 if (!rod.hasArrived()) return rod.place == null && (rod.load.isEmpty() || rod.ticks % PAUSE == 0);
                 if (rod.place == null) {
-                    this.begin(rod, rod.to.equals(HOME) ? Stage.HOME : Stage.HOLD);
+                    this.begin(rod, rod.to.equals(this.home()) ? Stage.HOME : Stage.HOLD);
                     return true;
                 }
                 if (rod.aim != Aim.FETCH) return this.arrive(level, rod, on);
@@ -364,7 +372,7 @@ public final class Cupbearers implements PylonJob {
         if (!rod.stuck && this.giveBack(level, rod)) return;
         // Until one of the outputs needs it.
         rod.stuck = true;
-        Vec3 perch = new Vec3(0.5, 1.35, 0.5).add(apart(rod.index, Direction.UP).scale(1.7));
+        Vec3 perch = this.pylon.mount().place(WAITS).add(apart(rod.index, Direction.UP).scale(1.7));
         if (!rod.to.equals(perch)) this.send(rod, null, perch, Direction.UP);
     }
 
@@ -380,7 +388,8 @@ public final class Cupbearers implements PylonJob {
     }
 
     private void goHome(Rod rod) {
-        if (!rod.to.equals(HOME)) this.send(rod, null, HOME, Direction.UP);
+        Vec3 home = this.home();
+        if (!rod.to.equals(home)) this.send(rod, null, home, Direction.UP);
     }
 
     // Where to go

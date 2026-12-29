@@ -10,15 +10,22 @@ import net.minecraft.world.phys.Vec3;
 /** The rods of a nickel blaze that fetch and carry things for its pylon, each of them on its own, right through whatever is in the way. This is what they look like. Where they go is up to others. */
 public abstract class Couriers implements PylonJob {
     public static final int RODS = 3;
-    /** Where they belong, seen from the corner of the block. */
-    public static final Vec3 HOME = new Vec3(0.5, 0.8, 0.5);
+    /** Where they belong, if the pylon stands on the ground. For the rods it stands for where that really is, see {@link #home}. */
+    protected static final Vec3 HOME = new Vec3(0.5, 0.8, 0.5);
+
+    /** Where the middle of something is that they have put down there. */
+    public static final Vec3 ON_TOP = new Vec3(0.5, 0.975, 0.5);
 
     /** One of the rods, on its way from one place to another. */
-    public static final class Rod {
+    public final class Rod {
         private Vec3 from = HOME, to = HOME;
         /** Since when it has been on its way, and how long that takes. */
         private int ticks, length;
         private ItemStack load = ItemStack.EMPTY;
+
+        private Vec3 place(Vec3 at) {
+            return at == HOME ? Couriers.this.home() : at;
+        }
 
         public ItemStack load() {
             return this.load;
@@ -32,7 +39,7 @@ public abstract class Couriers implements PylonJob {
             this.from = this.at(0);
             this.to = to;
             this.ticks = 0;
-            this.length = 6 + (int) (this.from.distanceTo(to) * 1.1);
+            this.length = 6 + (int) (this.from.distanceTo(this.place(to)) * 1.1);
         }
 
         public boolean hasArrived() {
@@ -58,12 +65,12 @@ public abstract class Couriers implements PylonJob {
         }
 
         public Vec3 at(float partialTick) {
-            return this.from.lerp(this.to, this.share(partialTick));
+            return this.place(this.from).lerp(this.place(this.to), this.share(partialTick));
         }
 
         /** From 0 if it is where it belongs to 1 if it is anywhere else. */
         public float out(float partialTick) {
-            return Mth.clamp((float) this.at(partialTick).distanceTo(HOME) / 0.8F, 0, 1);
+            return Mth.clamp((float) this.at(partialTick).distanceTo(Couriers.this.home()) / 0.8F, 0, 1);
         }
 
         /** How fast it is, from 0 to 1. */
@@ -79,8 +86,8 @@ public abstract class Couriers implements PylonJob {
 
         private void write(RegistryFriendlyByteBuf buffer) {
             buffer.writeBoolean(this.to == HOME);
-            buffer.writeVector3f(this.from.toVector3f());
-            buffer.writeVector3f(this.to.toVector3f());
+            buffer.writeVector3f(this.place(this.from).toVector3f());
+            buffer.writeVector3f(this.place(this.to).toVector3f());
             buffer.writeVarInt(this.ticks);
             buffer.writeVarInt(this.length);
             ItemStack.OPTIONAL_STREAM_CODEC.encode(buffer, this.load);
@@ -89,7 +96,7 @@ public abstract class Couriers implements PylonJob {
         private void read(RegistryFriendlyByteBuf buffer) {
             boolean home = buffer.readBoolean();
             Vec3 from = new Vec3(buffer.readVector3f()), to = new Vec3(buffer.readVector3f());
-            this.from = from.distanceToSqr(HOME) < 0.0001 ? HOME : from;
+            this.from = from.distanceToSqr(Couriers.this.home()) < 0.0001 ? HOME : from;
             this.to = home ? HOME : to;
             this.ticks = buffer.readVarInt();
             this.length = buffer.readVarInt();
@@ -103,6 +110,9 @@ public abstract class Couriers implements PylonJob {
     protected Couriers() {
         for (int i = 0; i < RODS; i++) this.rods[i] = new Rod();
     }
+
+    /** Where they belong, seen from the corner of the block. */
+    public abstract Vec3 home();
 
     public Rod rod(int i) {
         return this.rods[i];
@@ -137,7 +147,7 @@ public abstract class Couriers implements PylonJob {
     @Override
     public AABB extent() {
         AABB box = new AABB(0, 0, 0, 1, 1, 1);
-        for (Rod rod : this.rods) box = box.minmax(new AABB(rod.from, rod.from)).minmax(new AABB(rod.to, rod.to));
+        for (Rod rod : this.rods) box = box.minmax(new AABB(rod.place(rod.from), rod.place(rod.to)));
         return box.inflate(1);
     }
 }

@@ -9,6 +9,7 @@ import io.github.ashrielv.thebrine.metal.OxidizedPile;
 import io.github.ashrielv.thebrine.metal.Pipework;
 import io.github.ashrielv.thebrine.metal.UraniumBlaze;
 import io.github.ashrielv.thebrine.pet.BlazePylon;
+import io.github.ashrielv.thebrine.pet.Mount;
 import io.github.ashrielv.thebrine.pet.Bond;
 import io.github.ashrielv.thebrine.pet.BrisingrHeart;
 import io.github.ashrielv.thebrine.pet.Outfit;
@@ -442,6 +443,54 @@ public final class PylonTests {
         });
     }
 
+    /** Its base is on whatever has been clicked, and the block at the top of its cage is the one that is in the way. */
+    @GameTest(template = "pad", timeoutTicks = 200)
+    public static void allSides(GameTestHelper helper) {
+        Sea sea = sea(helper, 8, 0);
+        ServerPlayer player = sea.player(0, YARD, -8);
+        // Looks to the south.
+        player.setYRot(0);
+        BlockPos middle = BlockPos.containing(sea.origin.add(0.5, YARD + 4, 0.5));
+        Map<Direction, BlockPos> all = new java.util.EnumMap<>(Direction.class);
+        sea.level.setBlockAndUpdate(middle, Blocks.STONE.defaultBlockState());
+        for (Direction top : Direction.values()) {
+            BlockPos pos = middle.relative(top), lid = pos.relative(top);
+            ItemStack full = use(player, blaze(sea, Metal.ZINC, 5, 5), Content.BLAZE_PYLON_ITEM.get());
+            sea.level.setBlockAndUpdate(lid, Blocks.STONE.defaultBlockState());
+            useOn(player, full, middle, top);
+            helper.assertTrue(sea.level.getBlockState(pos).isAir(), "fits between two blocks, " + top);
+            sea.level.removeBlock(lid, false);
+            // Whatever is next to it does not matter.
+            Direction next = top.getAxis().isVertical() ? Direction.WEST : Direction.UP;
+            sea.level.setBlockAndUpdate(pos.relative(next), Blocks.STONE.defaultBlockState());
+            useOn(player, full, middle, top);
+            var state = sea.level.getBlockState(pos);
+            helper.assertTrue(state.is(Content.BLAZE_PYLON.get()), "does not fit there, " + top);
+            Mount mount = Mount.of(state);
+            helper.assertTrue(mount.top() == top && state.getValue(BlazePylon.FACING) == (top.getAxis().isVertical() ? Direction.NORTH : top), "points to " + mount.top() + " instead of " + top + " and looks to " + state.getValue(BlazePylon.FACING));
+            var shape = state.getCollisionShape(sea.level, pos);
+            double end = top.getAxisDirection() == Direction.AxisDirection.POSITIVE ? shape.max(top.getAxis()) : 1 - shape.min(top.getAxis());
+            helper.assertTrue(state.isFaceSturdy(sea.level, pos, top.getOpposite()) && !state.isFaceSturdy(sea.level, pos, top) && Math.abs(end - 13 / 16.0) < 0.001, "has another shape, " + top + " " + shape.bounds());
+            Vec3 some = new Vec3(0.1, 0.9, 0.3);
+            helper.assertTrue(mount.placeBack(mount.place(some)).distanceTo(some) < 0.0001 && mount.place(new Vec3(0.5, 1.5, 0.5)).distanceTo(Vec3.atCenterOf(BlockPos.ZERO.relative(top))) < 0.0001, "turns places in a wrong way, " + top);
+            var turned = mount.turn().transform(some.toVector3f());
+            helper.assertTrue(new Vec3(turned).distanceTo(mount.way(some)) < 0.0001, "turns pictures in another way than places, " + top);
+            all.put(top, pos);
+        }
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        sea.run(150, tick -> {
+            for (var one : all.entrySet()) {
+                boolean open = sea.level.getBlockState(one.getValue()).getValue(BlazePylon.OPEN), upset = cell(sea, one.getValue()).isUpset(sea.level);
+                if (tick == 20) helper.assertTrue(open && !upset, "is shut or upset without a reason, " + one.getKey());
+                if (tick == 25) sea.level.setBlockAndUpdate(one.getValue().relative(one.getKey()), Blocks.STONE.defaultBlockState());
+                if (tick == 30) helper.assertTrue(!open && upset, "does not mind a block at its top, " + one.getKey());
+                if (tick == 100) sea.level.removeBlock(one.getValue().relative(one.getKey()), false);
+                if (tick == 105) helper.assertTrue(open && !upset, "does not open again, " + one.getKey());
+            }
+            return tick > 105;
+        });
+    }
+
     /** What the clicks with a copper pylon in the hand come to. */
     @GameTest(template = "pad", timeoutTicks = 100)
     public static void pipework(GameTestHelper helper) {
@@ -553,7 +602,7 @@ public final class PylonTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
     }
 
-    private static void useOn(ServerPlayer player, ItemStack stack, BlockPos pos, Direction side) {
+    static void useOn(ServerPlayer player, ItemStack stack, BlockPos pos, Direction side) {
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
         player.gameMode.useItemOn(player, player.level(), stack, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos).relative(side, 0.5), side, pos, false));
     }

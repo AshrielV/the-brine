@@ -16,6 +16,7 @@ import io.github.ashrielv.thebrine.metal.PlatinumFlicker;
 import io.github.ashrielv.thebrine.metal.PlatinumTurret;
 import io.github.ashrielv.thebrine.metal.Rods;
 import io.github.ashrielv.thebrine.metal.Scavengers;
+import io.github.ashrielv.thebrine.pet.Mount;
 import io.github.ashrielv.thebrine.pet.PylonJob;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -45,29 +46,43 @@ final class PylonActs {
     /**
      * One of them in this frame.
      *
-     * @param front how far its front is turned away from the north, in radians
+     * @param mount which way the pylon points. The model belongs to one that stands on the ground, with its front in the north.
      */
-    record Scene(Pose pose, float front, float age, float partialTick, float fire) {
+    record Scene(Pose pose, Mount mount, float age, float partialTick, float fire) {
         /** From a direction in the block to one of the model. */
         Vector3f way(Vec3 way) {
-            Vector3f turned = way.toVector3f().rotateY(-this.front);
-            return turned.set(-turned.x, -turned.y, turned.z);
+            return this.wayHere(this.mount.wayBack(way));
+        }
+
+        /** The same if the direction is in a pylon that stands on the ground. */
+        Vector3f wayHere(Vec3 way) {
+            return new Vector3f((float) -way.x, (float) -way.y, (float) way.z);
         }
 
         /** From a place in the block to one of the model, in pixels. */
         Vector3f place(Vec3 at) {
-            return this.way(at.subtract(0.5, 0, 0.5)).mul(16);
+            return this.placeHere(this.mount.placeBack(at));
+        }
+
+        /** The same if the place is in a pylon that stands on the ground. */
+        Vector3f placeHere(Vec3 at) {
+            return this.wayHere(at.subtract(0.5, 0, 0.5)).mul(16);
         }
 
         /** From a place in the model to one in the block. */
         Vec3 real(Vector3f at) {
-            Vector3f turned = new Vector3f(-at.x, -at.y, at.z).div(16).rotateY(this.front);
-            return new Vec3(turned.x + 0.5, turned.y, turned.z + 0.5);
+            return this.mount.place(new Vec3(0.5 - at.x / 16, -at.y / 16, 0.5 + at.z / 16));
         }
 
         /** Turns the model into the block. */
         Quaternionf turn() {
-            return new Quaternionf().rotationY(this.front).rotateZ(Mth.PI);
+            return this.mount.turn().rotateZ(Mth.PI);
+        }
+
+        /** Turns a head so that it looks this way in the block, and is upright in there. */
+        Quaternionf looking(Vec3 way) {
+            Quaternionf upright = this.mount.upright();
+            return upright.mul(PylonActs.looking(new Quaternionf(upright).conjugate().transform(this.way(way))), new Quaternionf());
         }
 
         /** How a rod floats around while it does nothing. */
@@ -110,13 +125,13 @@ final class PylonActs {
     }
 
     /** What glows. The origin is the corner of the block, and nothing is turned. */
-    static void light(PylonJob job, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers, BlockPos pos, int light) {
-        if (job instanceof PlatinumTurret turret) platinum(turret, age, partialTick, poseStack, buffers);
-        else if (job instanceof LeadTurret turret) lead(turret, age, partialTick, poseStack, buffers);
+    static void light(PylonJob job, Mount mount, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers, BlockPos pos, int light) {
+        if (job instanceof PlatinumTurret turret) platinum(turret, mount, age, partialTick, poseStack, buffers);
+        else if (job instanceof LeadTurret turret) lead(turret, mount, age, partialTick, poseStack, buffers);
         else if (job instanceof GoldTender tender) gold(tender, age, partialTick, poseStack, buffers);
-        else if (job instanceof Couriers couriers) nickel(couriers, age, partialTick, poseStack, buffers, pos, light);
+        else if (job instanceof Couriers couriers) nickel(couriers, mount, age, partialTick, poseStack, buffers, pos, light);
         else if (job instanceof Cupbearers bearers) copper(bearers, age, partialTick, poseStack, buffers, pos);
-        else if (job instanceof Scavengers crew) tin(crew, age, partialTick, poseStack, buffers, pos, light);
+        else if (job instanceof Scavengers crew) tin(crew, mount, age, partialTick, poseStack, buffers, pos, light);
     }
 
     /** Turns a head so that it looks this way. */
@@ -130,7 +145,7 @@ final class PylonActs {
         float height = Ease.smooth(turret.height(now.partialTick));
         if (height <= 0) return;
         Pose.Part head = now.pose.head();
-        Quaternionf aim = looking(now.way(turret.aim(now.partialTick).normalize()));
+        Quaternionf aim = now.looking(turret.aim(now.partialTick).normalize());
         head.at.y = Mth.lerp(height, head.at.y, -24 + Mth.sin(now.age * 0.09F) * 0.5F);
         head.turn.slerp(aim, height);
         if (turret.isStrong() && t >= 0) strong(now, aim, t, height);
@@ -199,10 +214,10 @@ final class PylonActs {
         head.move(Mth.sin(now.age * 5.1F) * shake, Mth.sin(now.age * 6.3F) * shake, Mth.cos(now.age * 4.3F) * shake);
     }
 
-    private static void platinum(PlatinumTurret turret, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
+    private static void platinum(PlatinumTurret turret, Mount mount, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
         float t = turret.ticks(partialTick), power = turret.beamPower(partialTick);
         if (t < 0) return;
-        Vec3 aim = turret.aim(partialTick), way = aim.normalize(), head = PlatinumTurret.HEAD, eyes = head.add(way.scale(turret.isStrong() ? 0.5 : 0.32)), end = head.add(aim);
+        Vec3 aim = turret.aim(partialTick), way = aim.normalize(), head = turret.head(), eyes = head.add(way.scale(turret.isStrong() ? 0.5 : 0.32)), end = head.add(aim);
         int flame = Metal.PLATINUM.flame;
         if (turret.isStrong()) {
             float charge = Ease.part(t, PlatinumBlaze.SNAP, PlatinumBlaze.FIRE);
@@ -212,11 +227,11 @@ final class PylonActs {
             return;
         }
         float charge = Ease.part(t, PlatinumFlicker.SLAM, PlatinumFlicker.FIRE);
-        Vec3 bundle = new Vec3(0.5, 0.8, 0.5);
+        Vec3 bundle = mount.place(new Vec3(0.5, 0.8, 0.5));
         Light.glow(poseStack, buffers, bundle, Ease.hit(t, PlatinumFlicker.SLAM, 7) * 2.4F, Metal.PLATINUM.core, 0.9F);
         if (t < PlatinumFlicker.FIRE) {
             // From the rods up to the head.
-            Light.beam(poseStack, buffers, bundle, head.subtract(0, 0.2, 0), 0.045F, flame, 0xFFFFFF, charge, age);
+            Light.beam(poseStack, buffers, bundle, head.subtract(mount.way(new Vec3(0, 0.2, 0))), 0.045F, flame, 0xFFFFFF, charge, age);
             Light.glow(poseStack, buffers, eyes, charge * charge * 1.1F, flame, 0.9F);
         }
         Light.beam(poseStack, buffers, eyes, end, 0.11F, flame, 0xFFFFFF, power, age);
@@ -229,7 +244,7 @@ final class PylonActs {
         if (out > 0) {
             for (int arm = 0; arm < LeadTurret.ARMS; arm++) {
                 float around = whirl + arm * Mth.HALF_PI, x = Mth.cos(around), z = Mth.sin(around), radius = LeadTurret.armRadius(pace);
-                Vector3f at = now.place(new Vec3(0.5 + x * radius / 16, 0.55, 0.5 + z * radius / 16)), way = now.way(new Vec3(x + z * pace * 0.22F, -0.1F * (1 - pace), z - x * pace * 0.22F));
+                Vector3f at = now.placeHere(new Vec3(0.5 + x * radius / 16, 0.55, 0.5 + z * radius / 16)), way = now.wayHere(new Vec3(x + z * pace * 0.22F, -0.1F * (1 - pace), z - x * pace * 0.22F));
                 Pose.Part rod = now.pose.rod(arm).mix(part().at(at.x, at.y, at.z).point(way.x, way.y, way.z), out);
                 rod.size = Mth.lerp(out, rod.size, 1.15F);
                 rod.heat = pace * 0.5F * out;
@@ -242,7 +257,7 @@ final class PylonActs {
         if (t < 0) return;
         float rise = Ease.smooth(t, 0, LeadBlaze.RAISED), aim = Ease.smooth(t, 6, 18), hot = Ease.part(t, LeadBlaze.RAISED, LeadBlaze.HOT), pull = Ease.smooth(t, LeadBlaze.HOT - 3, LeadBlaze.HURL - 1), kick = Ease.hit(t, LeadBlaze.HURL, 13);
         if (t < LeadBlaze.HURL) {
-            Vector3f way = now.way(turret.aim(now.partialTick).normalize()), at = now.place(LeadTurret.ROD);
+            Vector3f way = now.way(turret.aim(now.partialTick).normalize()), at = now.placeHere(LeadTurret.ROD);
             float shake = hot * hot * 0.9F;
             Pose.Part held = part().at(at.x - way.x * pull * 5 + Mth.sin(now.age * 4.9F) * shake, at.y - way.y * pull * 5 + Mth.sin(now.age * 6.1F) * shake * 0.7F, at.z - way.z * pull * 5 + Mth.cos(now.age * 5.3F) * shake);
             held.turn.slerp(part().point(way.x, way.y, way.z).turn, aim);
@@ -258,23 +273,26 @@ final class PylonActs {
         now.pose.head().move(0, kick * 1.6F + hot * (1 - kick) * 0.6F, 0).turn.mul(new Quaternionf().rotationX(kick * 0.35F));
     }
 
-    private static void lead(LeadTurret turret, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
+    private static void lead(LeadTurret turret, Mount mount, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
         poseStack.pushPose();
-        poseStack.translate(0.5, 0, 0.5);
+        poseStack.translate(0.5, 0.5, 0.5);
+        poseStack.mulPose(mount.turn());
+        poseStack.translate(0, -0.5, 0);
         Extras.trails(poseStack, buffers, turret.spinner(), LeadTurret.ARMS, LeadTurret.armRadius(turret.spinner().pace()) / 16, 0.55F, partialTick);
         poseStack.popPose();
         float t = turret.ticks(partialTick), hot = Ease.part(t, LeadBlaze.RAISED, LeadBlaze.HOT), flash = Ease.hit(t, LeadBlaze.HURL, 7);
         if (t < 0) return;
-        if (t < LeadBlaze.HURL) Light.glow(poseStack, buffers, LeadTurret.ROD, hot * (1.5F + 0.15F * Mth.sin(age * 1.7F)), Metal.IRON.flame, hot * 0.8F);
-        Light.glow(poseStack, buffers, LeadTurret.ROD, flash * 3, Metal.IRON.core, flash);
+        Vec3 rod = mount.place(LeadTurret.ROD);
+        if (t < LeadBlaze.HURL) Light.glow(poseStack, buffers, rod, hot * (1.5F + 0.15F * Mth.sin(age * 1.7F)), Metal.IRON.flame, hot * 0.8F);
+        Light.glow(poseStack, buffers, rod, flash * 3, Metal.IRON.core, flash);
     }
 
     // Gold
 
     /** Where the middle of the rod is that holds this tether, seen from the corner of the block. */
-    static Vec3 hand(int tether) {
+    static Vec3 hand(GoldTender tender, int tether) {
         float around = tether * Mth.TWO_PI / GoldTender.TETHERS;
-        return GoldTender.CROWN.add(Mth.cos(around) * 0.3, 0, Mth.sin(around) * 0.3);
+        return tender.place(GoldTender.CROWN.add(Mth.cos(around) * 0.3, 0, Mth.sin(around) * 0.3));
     }
 
     private static void gold(GoldTender tender, Scene now, float t) {
@@ -294,7 +312,7 @@ final class PylonActs {
             float tied = tender.tied(i, now.partialTick), out = Ease.smooth(Math.min(tied * 2, 1));
             Vec3 end = tied <= 0 ? null : tender.end(i, now.partialTick);
             if (end == null) continue;
-            Vec3 hand = hand(i);
+            Vec3 hand = hand(tender, i);
             Vector3f at = now.place(hand), way = now.way(end.subtract(hand).normalize());
             Pose.Part rod = now.pose.rod(i).mix(part().at(at.x, at.y + Mth.sin(now.age * 0.11F + i * 2) * 0.4F, at.z).point(way.x, way.y, way.z), out);
             rod.size = Mth.lerp(out, rod.size, 0.8F);
@@ -306,8 +324,9 @@ final class PylonActs {
         GoldenFire.render(tender, partialTick, age, poseStack, buffers);
         float t = tender.ticks(partialTick), gather = Ease.part(t, 4, GoldFlicker.RELEASE), flash = Ease.hit(t, GoldFlicker.RELEASE, 6);
         if (t < 0) return;
-        if (t < GoldFlicker.RELEASE) Light.flare(poseStack, buffers, GoldTender.CROWN, gather * 0.5F, Metal.GOLD.flame, 0xFFFFE8, age);
-        else Light.glow(poseStack, buffers, GoldTender.CROWN, 1.2F + (1 - flash), Metal.GOLD.core, flash);
+        Vec3 crown = tender.place(GoldTender.CROWN);
+        if (t < GoldFlicker.RELEASE) Light.flare(poseStack, buffers, crown, gather * 0.5F, Metal.GOLD.flame, 0xFFFFE8, age);
+        else Light.glow(poseStack, buffers, crown, 1.2F + (1 - flash), Metal.GOLD.core, flash);
     }
 
     // Copper
@@ -357,7 +376,7 @@ final class PylonActs {
         return places == null ? null : places[rod & 3];
     }
 
-    /** Where a rod stands that has something and cannot get rid of it. */
+    /** Where a rod stands that has something and cannot get rid of it, in a pylon that stands on the ground. */
     private static Vec3 perch(int rod, float age) {
         float around = rod * Mth.HALF_PI + age * 0.03F;
         return new Vec3(0.5 + Mth.cos(around) * 0.24, 1.02 + Mth.sin(age * 0.08F + rod * 1.9F) * 0.02, 0.5 + Mth.sin(around) * 0.24);
@@ -377,7 +396,7 @@ final class PylonActs {
                 rod.mix(raised(now, slot.bearing(), t), Ease.smooth(t, 0, Scavengers.RELEASE - 3));
                 rod.heat = Ease.smooth(t, 1, Scavengers.RELEASE) * 0.6F;
             } else if (!out && !slot.load().isEmpty()) {
-                Vector3f at = now.place(perch(i, now.age));
+                Vector3f at = now.placeHere(perch(i, now.age));
                 Pose.Part held = part().at(at.x, at.y, at.z);
                 held.size = 0.8F;
                 rod.mix(held, Ease.smooth(t, 0, 8));
@@ -407,22 +426,23 @@ final class PylonActs {
     /** Up above the cage, back behind the head, and over the top like a javelin. */
     private static Pose.Part raised(Scene now, float bearing, float t) {
         float whip = Ease.in(t, Scavengers.RELEASE - 2.5F, Scavengers.RELEASE), swing = -1.9F * (1 - whip) + 0.35F * whip;
-        Vector3f way = now.way(new Vec3(Mth.cos(bearing), 0, Mth.sin(bearing)));
+        Vector3f way = now.wayHere(new Vec3(Mth.cos(bearing), 0, Mth.sin(bearing)));
         return part().at(way.x * Mth.sin(swing) * 8, -14.5F - Mth.cos(swing) * 7, way.z * Mth.sin(swing) * 8).point(way.x * Mth.cos(swing), Mth.sin(swing), way.z * Mth.cos(swing));
     }
 
     /** What those carry that wait for some room in the chest. */
-    private static void tin(Scavengers crew, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers, BlockPos pos, int light) {
+    private static void tin(Scavengers crew, Mount mount, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers, BlockPos pos, int light) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null) return;
-        int lit = LevelRenderer.getLightColor(minecraft.level, pos.above());
+        int lit = LevelRenderer.getLightColor(minecraft.level, pos.relative(mount.top()));
         for (int i = 0; i < RODS; i++) {
             Scavengers.Slot slot = crew.slot(i);
             if (slot.load().isEmpty() || slot.state() != Scavengers.State.HOME) continue;
-            Vec3 at = perch(i, age);
-            float grown = Ease.over(slot.ticks(partialTick), 0, 8) * 0.8F;
+            float grown = Ease.over(slot.ticks(partialTick), 0, 8) * 0.8F, middle = grown * 0.25F;
+            // At its end, with the lower edge there if that is up.
+            Vec3 at = mount.place(perch(i, age).add(0, 0.24 + middle, 0)).subtract(0, middle, 0);
             poseStack.pushPose();
-            poseStack.translate(at.x, at.y + 0.24, at.z);
+            poseStack.translate(at.x, at.y, at.z);
             poseStack.mulPose(Axis.YP.rotation(age * 0.08F + i * 2));
             poseStack.scale(grown, grown, grown);
             minecraft.getItemRenderer().renderStatic(slot.load(), ItemDisplayContext.GROUND, LightTexture.pack(Math.max(LightTexture.block(lit), 9), LightTexture.sky(lit)), OverlayTexture.NO_OVERLAY, poseStack, buffers, minecraft.level, i);
@@ -437,8 +457,8 @@ final class PylonActs {
             Couriers.Rod rod = couriers.rod(i);
             float out = rod.out(now.partialTick);
             if (out <= 0) continue;
-            Vec3 there = rod.at(now.partialTick), ahead = there.subtract(Couriers.HOME);
-            Vector3f at = now.place(there), way = now.way(ahead.lengthSqr() < 0.0001 ? new Vec3(0, 1, 0) : ahead.normalize());
+            Vec3 there = rod.at(now.partialTick), ahead = there.subtract(couriers.home());
+            Vector3f at = now.place(there), way = ahead.lengthSqr() < 0.0001 ? now.wayHere(new Vec3(0, 1, 0)) : now.way(ahead.normalize());
             float haste = rod.haste(now.partialTick), grip = rod.grip(now.partialTick);
             Pose.Part part = part().at(at.x, at.y, at.z).point(way.x, way.y, way.z);
             part.turn.premul(new Quaternionf().rotationXYZ(Mth.sin(now.age * 0.31F + i) * 0.1F, 0, Mth.cos(now.age * 0.27F + i) * 0.1F));
@@ -447,15 +467,15 @@ final class PylonActs {
         }
     }
 
-    private static void nickel(Couriers couriers, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers, BlockPos pos, int light) {
+    private static void nickel(Couriers couriers, Mount mount, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers, BlockPos pos, int light) {
         Minecraft minecraft = Minecraft.getInstance();
         Level level = minecraft.level;
         for (int i = 0; i < Couriers.RODS; i++) {
             Couriers.Rod rod = couriers.rod(i);
             float out = rod.out(partialTick);
-            Vec3 at = rod.at(partialTick), ahead = at.subtract(Couriers.HOME);
-            Vec3 way = ahead.lengthSqr() < 0.0001 ? new Vec3(0, 1, 0) : ahead.normalize();
-            if (out > 0) Tether.draw(poseStack, buffers, Couriers.HOME.add(way.scale(0.2)), at.subtract(way.scale(0.22)), i + pos.hashCode(), age, 0, out * (0.8F + 0.2F * Mth.sin(age * 0.9F + i)));
+            Vec3 home = couriers.home(), at = rod.at(partialTick), ahead = at.subtract(home);
+            Vec3 way = ahead.lengthSqr() < 0.0001 ? mount.way(new Vec3(0, 1, 0)) : ahead.normalize();
+            if (out > 0) Tether.draw(poseStack, buffers, home.add(way.scale(0.2)), at.subtract(way.scale(0.22)), i + pos.hashCode(), age, 0, out * (0.8F + 0.2F * Mth.sin(age * 0.9F + i)));
             ItemStack load = rod.load();
             if (load.isEmpty() || level == null) continue;
             // At the end of the rod, a little further out.

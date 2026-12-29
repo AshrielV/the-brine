@@ -131,6 +131,11 @@ public final class Pylon {
         return this.entity.getBlockPos();
     }
 
+    /** Which way it points. */
+    public Mount mount() {
+        return Mount.of(this.entity.getBlockState());
+    }
+
     @Nullable
     public Level level() {
         return this.entity.getLevel();
@@ -159,9 +164,9 @@ public final class Pylon {
 
     // Something on top of it
 
-    /** Only on servers. Returns whether there is something above that keeps the cage shut. If that is new, whoever is in there has something to say about it. */
+    /** Only on servers. Returns whether there is something at the top that keeps the cage shut. If that is new, whoever is in there has something to say about it. */
     public boolean lookUp(ServerLevel level) {
-        boolean covered = BlazePylon.isCovered(level, this.pos());
+        boolean covered = BlazePylon.isCovered(level, this.pos(), this.entity.getBlockState());
         if (covered == this.covered) return covered;
         this.covered = covered;
         this.setChanged();
@@ -188,7 +193,7 @@ public final class Pylon {
     private void rage(Level level, BlockPos pos) {
         if (this.fit >= FIT) return;
         // It has been let out in the meantime.
-        if (this.soul == null || !BlazePylon.isCovered(level, pos)) this.fit = FIT;
+        if (this.soul == null || !BlazePylon.isCovered(level, pos, this.entity.getBlockState())) this.fit = FIT;
         this.fit++;
         RandomSource random = level.random;
         for (int i = 0; i < BUMPS.length; i++) {
@@ -200,11 +205,12 @@ public final class Pylon {
             if (i != 2) level.playLocalSound(pos, snort, SoundSource.BLOCKS, 1.6F, 0.82F + random.nextFloat() * 0.12F, false);
             level.playLocalSound(pos, SoundEvents.CHAIN_BREAK, SoundSource.BLOCKS, 1.2F, 0.7F + random.nextFloat() * 0.2F, false);
             level.playLocalSound(pos, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.7F, 1.2F + random.nextFloat() * 0.2F, false);
-            BlockParticleOption dust = new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(pos.above()));
+            BlockParticleOption dust = new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(pos.relative(this.mount().top())));
             for (int n = 0; n < 5; n++) {
                 Direction side = Direction.Plane.HORIZONTAL.getRandomDirection(random);
                 double along = random.nextDouble() - 0.5, x = side.getStepX() * 0.55 + side.getStepZ() * along, z = side.getStepZ() * 0.55 + side.getStepX() * along;
-                level.addParticle(dust, pos.getX() + 0.5 + x, pos.getY() + 1.02, pos.getZ() + 0.5 + z, x * 0.1, 0, z * 0.1);
+                Vec3 at = this.mount().place(new Vec3(0.5 + x, 1.02, 0.5 + z)), way = this.mount().way(new Vec3(x * 0.1, 0, z * 0.1));
+                level.addParticle(dust, pos.getX() + at.x, pos.getY() + at.y, pos.getZ() + at.z, way.x, way.y, way.z);
             }
         }
     }
@@ -323,7 +329,10 @@ public final class Pylon {
         this.pitch += (pitch - this.pitch) * 0.2F;
         RandomSource random = level.random;
         Metal metal = this.soul.metal();
-        if (random.nextInt(this.fueled ? 3 : 9) == 0) level.addParticle(metal == null ? ParticleTypes.SMALL_FLAME : Glint.flame(metal, 0.6F), pos.getX() + 0.25 + random.nextDouble() * 0.5, pos.getY() + 0.5 + random.nextDouble() * 0.4, pos.getZ() + 0.25 + random.nextDouble() * 0.5, 0, this.fueled ? 0.07 : 0.02, 0);
+        if (random.nextInt(this.fueled ? 3 : 9) == 0) {
+            Vec3 at = this.mount().place(new Vec3(0.25 + random.nextDouble() * 0.5, 0.5 + random.nextDouble() * 0.4, 0.25 + random.nextDouble() * 0.5)), rise = this.fueled ? this.mount().way(new Vec3(0, 0.07, 0)) : new Vec3(0, 0.02, 0);
+            level.addParticle(metal == null ? ParticleTypes.SMALL_FLAME : Glint.flame(metal, 0.6F), pos.getX() + at.x, pos.getY() + at.y, pos.getZ() + at.z, rise.x, rise.y, rise.z);
+        }
         if (random.nextInt(this.fueled ? 50 : 160) == 0) level.playLocalSound(pos, SoundEvents.BLAZE_BURN, SoundSource.BLOCKS, 0.35F, (this.fueled ? 0.6F : 0.8F) + random.nextFloat() * 0.4F, false);
     }
 

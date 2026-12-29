@@ -344,7 +344,7 @@ public class TinRod extends PathfinderMob {
         double distance = way.horizontalDistance();
         if (errand == Scavengers.Errand.FETCH) {
             if (this.grab(level, crew, way)) return;
-        } else if (distance < LEAP_FROM && way.y > -2 && way.y < LEAP_HEIGHT && (Combat.isClear(this, Combat.center(this), to.add(0, 0.2, 0)) || way.length() < 1.6)) {
+        } else if (distance < LEAP_FROM && way.y > -2 && way.y < this.leaps() && (Combat.isClear(this, Combat.center(this), errand == Scavengers.Errand.RETURN ? crew.gate(level) : to.add(0, 0.2, 0)) || way.length() < 1.6)) {
             this.setState(State.LEAPING);
             this.setDeltaMovement(way.x * 0.05, 0.3 + Math.max(0, way.y) * 0.06, way.z * 0.05);
             return;
@@ -357,6 +357,11 @@ public class TinRod extends PathfinderMob {
             this.straight = to;
         } else if (this.straight == null && this.getNavigation().isDone() || (this.tickCount + this.getId()) % 8 == 0) this.seek(level, to);
         if (this.straight != null) this.straight = to;
+    }
+
+    /** How high it can jump. Pylons can be on the ceiling. */
+    private double leaps() {
+        return this.isFromPylon() ? Scavengers.FAR + 1 : LEAP_HEIGHT;
     }
 
     private boolean isAboard() {
@@ -599,7 +604,7 @@ public class TinRod extends PathfinderMob {
     /** Along a path if there is one, and otherwise straight on and up whatever is in the way. */
     private void seek(ServerLevel level, Vec3 to) {
         BlockPos ground = BlockPos.containing(to);
-        for (int i = 0; i < LEAP_HEIGHT && level.getBlockState(ground.below()).getCollisionShape(level, ground.below()).isEmpty(); i++) ground = ground.below();
+        for (int i = 0; i < this.leaps() && level.getBlockState(ground.below()).getCollisionShape(level, ground.below()).isEmpty(); i++) ground = ground.below();
         Path path = this.getNavigation().createPath(ground, 1);
         boolean good = path != null && path.getNodeCount() > 0 && (path.canReach() || path.getDistToTarget() < LEAP_FROM);
         if (good && this.getNavigation().moveTo(path, 1)) this.straight = null;

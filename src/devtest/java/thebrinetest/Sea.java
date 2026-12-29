@@ -66,9 +66,13 @@ final class Sea {
         this.level = helper.getLevel();
         this.skipped = !ONLY.contains("") && StackWalker.getInstance().walk(frames -> frames.limit(8).map(StackWalker.StackFrame::getMethodName).noneMatch(ONLY::contains));
         ChunkPos center = new ChunkPos(new BlockPos(index * SPACING, 0, 4096));
-        if (!this.skipped) for (int x = -CHUNKS; x <= CHUNKS; x++) for (int z = -CHUNKS; z <= CHUNKS; z++) this.level.setChunkForced(center.x + x, center.z + z, true);
+        if (!this.skipped) this.keep(center, true);
         this.origin = new Vec3(center.getMiddleBlockX(), 45, center.getMiddleBlockZ());
         NeoForge.EVENT_BUS.addListener(this.recorder);
+    }
+
+    private void keep(ChunkPos center, boolean loaded) {
+        for (int x = -CHUNKS; x <= CHUNKS; x++) for (int z = -CHUNKS; z <= CHUNKS; z++) this.level.setChunkForced(center.x + x, center.z + z, loaded);
     }
 
     static ServerPlayer join(ServerLevel level, String name) {
@@ -214,5 +218,7 @@ final class Sea {
         done[0] = true;
         NeoForge.EVENT_BUS.unregister(this.recorder);
         List.copyOf(this.players).forEach(this::leave);
+        // Makes room for the next batch.
+        this.keep(new ChunkPos(BlockPos.containing(this.origin)), false);
     }
 }
