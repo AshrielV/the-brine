@@ -710,23 +710,13 @@
   "block.blaze_pylon.invar_cry": {
     "subtitle": "subtitles.the_brine.blaze_pylon.invar_cry",
     "sounds": [
-      {
-        "name": "minecraft:entity.allay.hurt",
-        "type": "event",
-        "volume": 0.8,
-        "pitch": 0.7
-      }
+      "the_brine:entity/invar_cry"
     ]
   },
   "block.blaze_pylon.zinc_char": {
     "subtitle": "subtitles.the_brine.blaze_pylon.zinc_char",
     "sounds": [
-      {
-        "name": "minecraft:block.copper_bulb.break",
-        "type": "event",
-        "volume": 0.9,
-        "pitch": 1.5
-      }
+      "the_brine:entity/zinc_char"
     ]
   },
   "entity.metal_flicker.aluminum_wind": {

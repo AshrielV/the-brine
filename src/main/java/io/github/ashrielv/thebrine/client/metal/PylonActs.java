@@ -542,7 +542,7 @@ final class PylonActs {
         poseStack.translate(0.5, 0.5, 0.5);
         poseStack.scale(size, size, size);
         poseStack.translate(-0.5, -0.5, -0.5);
-        minecraft.getBlockRenderer().getModelRenderer().renderModel(poseStack.last(), buffers.getBuffer(Light.CAGE), null, minecraft.getModelManager().getModel(PylonRenderer.COPYCAT), 1, 1, 1, LevelRenderer.getLightColor(level, pos), OverlayTexture.NO_OVERLAY, ModelData.EMPTY, RenderType.solid());
+        minecraft.getBlockRenderer().getModelRenderer().renderModel(poseStack.last(), buffers.getBuffer(Light.CAGE), null, minecraft.getModelManager().getModel(PylonRenderer.COPYCAT), 1, 1, 1, LevelRenderer.getLightColor(level, pos), OverlayTexture.NO_OVERLAY, ModelData.EMPTY, RenderType.cutoutMipped());
         for (Direction side : Direction.values()) {
             Vec3 out = Vec3.atLowerCornerOf(side.getNormal()), up = side.getAxis() == Direction.Axis.Y ? new Vec3(0, 0, 0.5) : new Vec3(0, 0.5, 0);
             Light.shine(poseStack, buffers, new Vec3(0.5, 0.5, 0.5).add(out.scale(0.506)), up.cross(out), up, 0xDCE8EC, shine * 0.6F);

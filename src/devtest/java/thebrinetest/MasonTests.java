@@ -99,6 +99,12 @@ public final class MasonTests {
         Inside.repairs(helper);
     }
 
+    /** Things that are gone without a drop, with Alex's Caves also in the beam of a Tremorzilla. */
+    @GameTest(template = "pad", timeoutTicks = 900)
+    public static void beams(GameTestHelper helper) {
+        Inside.beams(helper);
+    }
+
     /** Pipes, belts, crops, and things that nobody can take along. */
     @GameTest(template = "pad", timeoutTicks = 700)
     public static void special(GameTestHelper helper) {
@@ -437,6 +443,46 @@ public final class MasonTests {
             sea.run(890, plan::run);
         }
 
+        static void beams(GameTestHelper helper) {
+            Sea sea = sea(helper, 8);
+            boolean caves = ModList.get().isLoaded("alexscaves");
+            BlockPos from = at(sea, -2, 0, -2), to = at(sea, 8, 5, 4), corner = at(sea, 3, 0, 0), gone = corner.offset(4, 2, 2);
+            hut(sea, corner);
+            BlockPos pos = CreateTests.Inside.pylon(sea, sea.player(-8, YARD, -8), Metal.INVAR, 0, 0);
+            fuel(sea, pos);
+            Map<BlockPos, BlockState> before = new HashMap<>();
+            Plan plan = new Plan();
+            plan.then(20, () -> {
+                before.putAll(look(sea, from, to));
+                mason(sea, pos).setSchematic(schematic(sea, "beams", from, to));
+                items(sea).forEach(ItemEntity::discard);
+            });
+            for (int i = 0; i < 2; i++) {
+                boolean mine = i == 1;
+                plan.then(30, () -> {
+                    if (!caves) return;
+                    Vec3 middle = Vec3.atCenterOf(corner.offset(2, 2, 2));
+                    if (mine) Caves.mine(sea.level, middle);
+                    else Caves.beam(sea.level, middle);
+                    int lost = different(sea, before, from);
+                    // What is below the hut is not on the schematic.
+                    items(sea).stream().filter(item -> item.getItem().is(Items.DIRT) || item.getItem().is(Items.STONE) || item.getItem().is(Items.COBBLESTONE)).forEach(ItemEntity::discard);
+                    DevTest.LOG.info("MASON {}: {} gone, {} items", mine ? "mine" : "beam", lost, items(sea).size());
+                    helper.assertTrue(lost > 20 && items(sea).isEmpty(), "gone " + lost + ", dropped " + items(sea));
+                });
+                plan.then(200, () -> helper.assertTrue(different(sea, before, from) == 0, "not all of it is back"));
+            }
+            // Nobody has asked about this one, so it does not know where it is.
+            plan.then(5, () -> sea.level.setBlockAndUpdate(gone, Blocks.AIR.defaultBlockState()));
+            plan.then(60, () -> {
+                DevTest.LOG.info("MASON without a trace: {}, {} runes", mason(sea, pos).status(), mason(sea, pos).runes().size());
+                helper.assertTrue(sea.level.getBlockState(gone).isAir() && mason(sea, pos).status() == Mason.Status.LACKING && mason(sea, pos).runes().size() == 1 && !mason(sea, pos).runes().getFirst().doom, "no red rune: " + mason(sea, pos).status());
+                barrel(sea, at(sea, -1, 0, 0), new ItemStack(Items.OAK_PLANKS, 3));
+            });
+            plan.then(80, () -> helper.assertTrue(sea.level.getBlockState(gone).is(Blocks.OAK_PLANKS), "it does not take it from the barrel"));
+            sea.run(880, plan::run);
+        }
+
         static void repairs(GameTestHelper helper) {
             Sea sea = sea(helper, 4);
             ServerPlayer player = sea.player(-8, YARD, -8);
@@ -604,7 +650,8 @@ public final class MasonTests {
             BlockPos[] ship = new BlockPos[2];
             Map<BlockPos, BlockState> before = new HashMap<>();
             Plan plan = new Plan();
-            plan.then(5, () -> {
+            plan.then(5, () -> Wrecks.scrap(sea.level, Vec3.atCenterOf(at(sea, 0, 0, 0)), 40));
+            plan.then(10, () -> {
                 ship[0] = CreateTests.Inside.assemble(sea, first, last);
                 ship[1] = ship[0].offset(start.subtract(first));
             });
@@ -626,7 +673,10 @@ public final class MasonTests {
             });
             plan.then(150, () -> {
                 int left = different(sea, before, ship[0]);
-                helper.assertTrue(left == 0, left + " are not back aboard");
+                // What the blast has cut off from the rest is a ship of its own now, and not broken.
+                int wrecks = Wrecks.near(sea.level, Vec3.atCenterOf(at(sea, 0, 0, 0)), 40).size() - 1;
+                if (left > 0) DevTest.LOG.info("MASON ship: {} not back, {} wrecks, {}", left, wrecks, mason(sea, ship[1]).status());
+                helper.assertTrue(left == 0 || wrecks > 0 && mason(sea, ship[1]).status() == Mason.Status.LACKING && mason(sea, ship[1]).runes().size() == left, left + " are not back aboard");
             });
             sea.run(690, plan::run);
         }

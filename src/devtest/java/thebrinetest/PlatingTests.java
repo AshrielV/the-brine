@@ -38,6 +38,7 @@ import rbasamoyai.createbigcannons.index.CBCEntityTypes;
 
 import java.lang.reflect.Method;
 import java.util.List;
+import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
 import static thebrinetest.Sea.YARD;
@@ -80,6 +81,13 @@ public final class PlatingTests {
     }
 
     /** One aboard looks after the world around the ship as well, and the other way round. */
+    /** The beam of a Tremorzilla and the mines of Alex's Caves ask nobody. */
+    @GameTest(template = "pad", timeoutTicks = 300)
+    public static void takesBeams(GameTestHelper helper) {
+        if (ModList.get().isLoaded("alexscaves")) Inside.beams(helper);
+        else helper.succeed();
+    }
+
     @GameTest(template = "pad", timeoutTicks = 500, batch = "ships")
     public static void platesShips(GameTestHelper helper) {
         if (ModList.get().isLoaded("sable")) Inside.ships(helper);
@@ -336,6 +344,46 @@ public final class PlatingTests {
             sea.run(290, plan::run);
         }
 
+        static int wall(Sea sea, int x) {
+            int count = 0;
+            for (BlockPos pos : BlockPos.betweenClosed(at(sea, x, 0, -2), at(sea, x + 1, 4, 2))) if (sea.level.getBlockState(pos).is(Blocks.OAK_PLANKS)) count++;
+            return count;
+        }
+
+        static void beams(GameTestHelper helper) {
+            Sea sea = sea(helper, 6, 24);
+            pylon(sea, sea.player(-10, YARD, -10), 0, 0);
+            for (int x : new int[]{5, -6}) for (BlockPos pos : BlockPos.betweenClosed(at(sea, x, 0, -2), at(sea, x + 1, 4, 2))) sea.level.setBlockAndUpdate(pos, Blocks.OAK_PLANKS.defaultBlockState());
+            BlockPos low = at(sea, -2, 0, 6), split = at(sea, -4, 5, -7), end = at(sea, 4, 5, -4);
+            for (BlockPos pos : BlockPos.betweenClosed(low, low.offset(4, 1, 2))) sea.level.setBlockAndUpdate(pos, Blocks.OAK_PLANKS.defaultBlockState());
+            for (BlockPos pos : BlockPos.betweenClosed(split.below(3), end)) sea.level.setBlockAndUpdate(pos, Blocks.OAK_PLANKS.defaultBlockState());
+            IntSupplier rubble = () -> (int) BlockPos.betweenClosedStream(low, low.offset(4, 1, 2)).filter(pos -> !sea.level.getBlockState(pos).is(Blocks.OAK_PLANKS)).count(), cracks = () -> (int) BlockPos.betweenClosedStream(split.below(3), end).filter(pos -> !sea.level.getBlockState(pos).is(Blocks.OAK_PLANKS)).count();
+            Runnable shoot = () -> {
+                Caves.stomp(sea.level, low.offset(2, 0, 1));
+                Caves.split(sea.level, split, end);
+                Caves.beam(sea.level, Vec3.atCenterOf(at(sea, 5, 2, 0)));
+                Caves.mine(sea.level, Vec3.atCenterOf(at(sea, -4, 2, 0)));
+            };
+            Plan plan = new Plan();
+            plan.then(20, () -> {
+                items(sea, 24).forEach(ItemEntity::discard);
+                shoot.run();
+                DevTest.LOG.info("PLATING beam: {} left, mine: {} left, {} items", wall(sea, 5), wall(sea, -6), items(sea, 24).size());
+                DevTest.LOG.info("PLATING giants: {} crushed, {} split", rubble.getAsInt(), cracks.getAsInt());
+                helper.assertTrue(rubble.getAsInt() == 0 && cracks.getAsInt() == 0, "giants do not care: " + rubble.getAsInt() + " " + cracks.getAsInt());
+                helper.assertTrue(wall(sea, 5) == 50 && wall(sea, -6) == 50 && items(sea, 24).isEmpty(), "it does not hold: " + wall(sea, 5) + " " + wall(sea, -6));
+                helper.assertTrue(!Plating.isPlated(sea.level, at(sea, 5, 2, 0)) && !Plating.isPlated(sea.level, at(sea, -5, 2, 0)), "nothing comes off");
+            });
+            plan.then(12, () -> {
+                shoot.run();
+                DevTest.LOG.info("PLATING second beam: {} left, mine: {} left", wall(sea, 5), wall(sea, -6));
+                DevTest.LOG.info("PLATING giants again: {} crushed, {} split", rubble.getAsInt(), cracks.getAsInt());
+                helper.assertTrue(rubble.getAsInt() > 0 && cracks.getAsInt() > 0, "giants do nothing: " + rubble.getAsInt() + " " + cracks.getAsInt());
+                helper.assertTrue(wall(sea, 5) < 20 && wall(sea, -6) < 50, "it holds forever: " + wall(sea, 5) + " " + wall(sea, -6));
+            });
+            sea.run(280, plan::run);
+        }
+
         static void nuke(GameTestHelper helper) {
             Sea sea = sea(helper, 5, 24);
             ServerPlayer owner = sea.player(-40, YARD, -40);
@@ -383,7 +431,8 @@ public final class PlatingTests {
                 sea.level.explode(null, real.x, real.y, real.z, 4, Level.ExplosionInteraction.BLOCK);
             };
             Plan plan = new Plan();
-            plan.then(5, () -> {
+            plan.then(5, () -> Wrecks.scrap(sea.level, Vec3.atCenterOf(at(sea, 0, 0, 0)), 40));
+            plan.then(10, () -> {
                 ship[0] = CreateTests.Inside.assemble(sea, start, end);
                 ship[1] = CreateTests.Inside.assemble(sea, second, secondEnd);
             });

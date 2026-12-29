@@ -289,7 +289,7 @@ public final class Content {
     /** Copycats+ has the real one. Then that takes the place of this one, also where it has been in the world before. */
     @Nullable
     private static final DeferredBlock<Block> COPYCAT = ModList.get().isLoaded("copycats") ? null : BLOCKS.registerSimpleBlock("copycat_block", BlockBehaviour.Properties.of()
-            .mapColor(MapColor.GLOW_LICHEN).strength(1.5F, 6).sound(SoundType.COPPER).noLootTable());
+            .mapColor(MapColor.GLOW_LICHEN).strength(1.5F, 6).sound(SoundType.COPPER).noOcclusion().noLootTable());
     private static final ResourceLocation REAL_COPYCAT = ResourceLocation.fromNamespaceAndPath("copycats", "copycat_block");
 
     static {

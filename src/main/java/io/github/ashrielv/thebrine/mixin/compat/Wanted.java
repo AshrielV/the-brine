@@ -33,7 +33,7 @@ public final class Wanted implements IMixinConfigPlugin {
         if (isLoaded("create") && client) wanted.addAll(List.of("BurnerRendererMixin", "BurnerVisualMixin", "SchematicHandlerMixin"));
         if (isLoaded("create_connected")) wanted.add("VesselBoilerMixin");
         if (isLoaded("createbigcannons")) wanted.addAll(List.of("CannonExplosionMixin", "ShellMixin"));
-        if (isLoaded("alexscaves")) wanted.add("NuclearExplosionMixin");
+        if (isLoaded("alexscaves")) wanted.addAll(List.of("NuclearExplosionMixin", "CaveExplosionMixin", "TremorzillaMixin", "LuxtructosaurusMixin", "SauropodMixin"));
         if (isLoaded("cruor") && client) for (String name : CRUOR) wanted.add("cruor." + name + "Mixin");
         return wanted;
     }
