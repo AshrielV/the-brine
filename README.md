@@ -216,6 +216,8 @@ Every 3 seconds its beam hits the next one, which then burns green and is superh
 
 ### Zinc pylons
 
+![A shine runs from a zinc pylon over the blocks around it, char peels off of a wall, an explosion only takes off black flakes, and copycat blocks fill a hole](docs/pylon_zinc.png)
+
 A silvery shine runs from the pylon over all blocks within 10 blocks, or 15 with fuel. From then on they do not break the first time. You mine them as usual, but instead of the block a layer of black char comes off with a crack, floats up and falls apart. That goes for everything that breaks blocks: tools, explosions, fire, water, endermen, zombies, pistons, the drills of Create, the shells of Create Big Cannons and the bombs of Alex's Caves. You do not see on a block whether there is still something on it.
 
 - As soon as one block has lost its layer, the blaze starts to gather its strength for 10 seconds, or 5 with fuel. Then the next shine puts it back on all of them.
@@ -226,6 +228,8 @@ A silvery shine runs from the pylon over all blocks within 10 blocks, or 15 with
 With fuel, it also fills holes. Where a whole block has broken nevertheless, the blaze strikes its rods together after the next shine, and a copycat block grows into the hole. It waits if somebody stands in there. The block looks like that of [Create: Copycats+](https://www.curseforge.com/minecraft/mc-mods/copycats), but does nothing and drops nothing. If you have that mod, it is a real one, and those that are in your world already become real ones as well once you add it.
 
 ### Invar pylons
+
+![An invar pylon builds out of a barrel, marks where water belongs, puts a wall back, marks what is in the way and what it lacks, and holds the cage of a zinc pylon shut](docs/pylon_invar.png)
 
 Click on one of the plaques to open the window of the pylon. It has a slot for a schematic of Create and the buttons of a schematicannon. Everything it builds with comes out of the containers right next to it.
 

@@ -1,5 +1,7 @@
 package io.github.ashrielv.thebrine.compat.create;
 
+import com.simibubi.create.CreateClient;
+import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour;
 import com.simibubi.create.foundation.gui.AllGuiTextures;
 import com.simibubi.create.foundation.gui.AllIcons;
 import com.simibubi.create.foundation.gui.menu.AbstractSimiContainerScreen;
@@ -12,11 +14,16 @@ import io.github.ashrielv.thebrine.metal.Mason;
 import io.github.ashrielv.thebrine.metal.MasonMenu;
 import net.createmod.catnip.lang.FontHelper;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 
 import java.util.ArrayList;
@@ -40,8 +47,16 @@ public final class MasonScreen extends AbstractSimiContainerScreen<MasonMenu> {
         super(menu, inventory, title);
     }
 
-    public static void register(RegisterMenuScreensEvent event) {
-        event.register(Content.MASON_MENU.get(), MasonScreen::new);
+    public static void listen(IEventBus modBus, IEventBus bus) {
+        modBus.addListener((RegisterMenuScreensEvent event) -> event.register(Content.MASON_MENU.get(), MasonScreen::new));
+        // After Create, which says of everything on a plaque that one has to click and hold.
+        bus.addListener(EventPriority.LOW, (ClientTickEvent.Post event) -> hint(Minecraft.getInstance()));
+    }
+
+    private static void hint(Minecraft game) {
+        if (game.level == null || !(game.hitResult instanceof BlockHitResult hit) || !(game.level.getBlockEntity(hit.getBlockPos()) instanceof WorkingPylon pylon)) return;
+        if (pylon.getBehaviour(ScrollValueBehaviour.TYPE) instanceof MasonPanel panel && panel.isActive() && panel.testHit(hit.getLocation()))
+            CreateClient.VALUE_SETTINGS_HANDLER.showHoverTip(List.of(panel.label.copy(), Component.translatable("the_brine.pylon.click_to_open")));
     }
 
     @Override

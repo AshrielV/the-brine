@@ -237,8 +237,8 @@ public abstract class Mason extends CagedBlaze {
         return switch (this.status) {
             case MISSING -> Component.translatable(key, this.wanted.getHoverName());
             case NO_FLUID, POURING -> Component.translatable(key, this.thirst.getHoverName());
-            case BUILDING, REPAIRING -> Component.translatable(key, this.count);
-            case LACKING -> Component.translatable(key, this.count, this.wanted.getHoverName());
+            case BUILDING, REPAIRING -> Component.translatable(this.count == 1 ? key + ".one" : key, this.count);
+            case LACKING -> this.count == 1 ? Component.translatable(key + ".one", this.wanted.getHoverName()) : Component.translatable(key, this.count, this.wanted.getHoverName());
             default -> Component.translatable(key);
         };
     }

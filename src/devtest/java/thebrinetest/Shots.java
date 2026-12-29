@@ -571,6 +571,91 @@ public final class Shots {
             this.add(null, 10, level -> Ship.assemble(level, new net.minecraft.core.BlockPos(-2, 63, -2), new net.minecraft.core.BlockPos(12, 67, 2)));
             this.series("ship_beam", 110, 1, nothing);
         }
+        // Zinc: a few walls to run over, and something that breaks them.
+        String[] walls = {"fill -6 63 3 6 66 3 oak_planks", "fill -3 63 5 3 68 5 bricks", "fill 5 63 -1 6 65 2 stone_bricks", "fill -7 63 0 -6 64 1 spruce_log", "setblock 3 63 1 oak_stairs", "setblock -3 63 1 lantern"};
+        if (has.test("armor_shine")) {
+            clean.run();
+            this.add(null, 20, walls);
+            this.series("armor_shine", 46, 1, nothing, "tp @s 0.5 66.4 -8.4 0 18", "setblock 0 63 0 " + pylon.apply("zinc", 1000));
+        }
+        if (has.test("armor_peel")) {
+            clean.run();
+            this.add(null, 60, walls);
+            this.add(null, 60, "tp @s 0.8 64.4 -0.4 0 2", "setblock -1 63 -1 " + pylon.apply("zinc", 0), "setblock -1 62 -1 redstone_block");
+            this.series("armor_peel", 44, 1, level -> level.destroyBlock(new net.minecraft.core.BlockPos(0, 64, 3), true));
+        }
+        if (has.test("armor_blast")) {
+            clean.run();
+            this.add(null, 20, walls);
+            this.add(null, 60, "tp @s 2.5 65.4 -7.4 14 8", "setblock 0 63 0 " + pylon.apply("zinc", 1000));
+            this.series("armor_blast", 70, 1, level -> level.explode(null, 0.5, 64.8, 2.2, 5, net.minecraft.world.level.Level.ExplosionInteraction.TNT));
+            // Twice, and the second time nothing is left to save them.
+            this.add(null, 40, "setblock 0 63 0 " + pylon.apply("zinc", 1000));
+            this.add(null, 14, level -> level.explode(null, -1.5, 65, 2.2, 3, net.minecraft.world.level.Level.ExplosionInteraction.TNT));
+            this.series("armor_holes", 80, 1, level -> level.explode(null, -1.5, 65, 2.2, 3, net.minecraft.world.level.Level.ExplosionInteraction.TNT));
+            this.series("armor_grow", 90, 1, nothing);
+        }
+        // Invar: a hut out of a schematic.
+        java.util.function.Consumer<ServerLevel> hut = level -> Work.hut(level, new net.minecraft.core.BlockPos(4, 63, 1));
+        net.minecraft.core.BlockPos hutFrom = new net.minecraft.core.BlockPos(4, 63, 1), hutTo = new net.minecraft.core.BlockPos(8, 67, 5);
+        String box = "setblock -1 63 0 barrel[facing=up]{Items:[{Slot:0b,id:\"stone_bricks\",count:64},{Slot:1b,id:\"oak_planks\",count:64},{Slot:2b,id:\"oak_stairs\",count:64},{Slot:3b,id:\"oak_door\",count:4},{Slot:4b,id:\"torch\",count:9},{Slot:5b,id:\"glass_pane\",count:9}]}";
+        for (String[] build : new String[][]{{"mason_build", "tp @s 3.4 65.4 -6.6 -4 14"}, {"mason_beam", "tp @s -0.6 64.7 -2.6 -18 16"}}) {
+            if (!has.test(build[0])) continue;
+            clean.run();
+            this.add(null, 5, hut);
+            this.add(null, 30, level -> Work.clear(level, hutFrom, hutTo, Work.save(level, "hut", hutFrom, hutTo)), build[1], box, "setblock 0 63 0 " + pylon.apply("invar", 0));
+            this.series(build[0], 100, 1, level -> Work.build(level, "hut", hutFrom));
+            if (build[0].equals("mason_build")) this.series("mason_build_later", 40, 6, nothing);
+        }
+        if (has.test("mason_pour")) {
+            clean.run();
+            net.minecraft.core.BlockPos from = new net.minecraft.core.BlockPos(2, 63, 1), to = from.offset(4, 1, 4);
+            this.add(null, 5, "fill 2 63 1 6 64 5 stone_bricks", "fill 3 64 2 5 64 4 water");
+            this.add(null, 20, level -> Work.save(level, "basin", from, to), "tp @s 1.4 66.4 -4.4 -14 27", "setblock 0 63 0 " + pylon.apply("invar", 0), "setblock -1 63 0 create:creative_fluid_tank");
+            this.add(null, 20, "fill 3 64 2 5 64 4 air", "setblock 0 63 1 create:creative_fluid_tank", "setblock -1 63 0 air");
+            this.series("mason_pour", 90, 1, level -> {
+                Work.water(level, new net.minecraft.core.BlockPos(0, 63, 1));
+                Work.build(level, "basin", from);
+            });
+        }
+        net.minecraft.core.BlockPos placeFrom = new net.minecraft.core.BlockPos(-2, 63, -2), placeTo = new net.minecraft.core.BlockPos(8, 68, 6);
+        if (has.test("mason_save")) {
+            clean.run();
+            this.add(null, 30, hut, "tp @s 2.4 66.6 -7.6 -6 17", "setblock 0 63 0 " + pylon.apply("invar", 1000));
+            this.add(null, 60, level -> Work.watch(level, "place", placeFrom, placeTo));
+            this.series("mason_idle", 60, 1, nothing, "tp @s 0.5 65.1 -2.3 0 22");
+            this.series("mason_save", 110, 1, level -> level.explode(null, 5.5, 65, 2, 4, net.minecraft.world.level.Level.ExplosionInteraction.TNT), "tp @s 2.4 66.6 -7.6 -6 17");
+            this.series("mason_save_near", 40, 1, level -> level.explode(null, 5.5, 65, 2, 4, net.minecraft.world.level.Level.ExplosionInteraction.TNT), "tp @s -1.6 65 -2.6 -38 14");
+        }
+        if (has.test("mason_doom")) {
+            clean.run();
+            this.add(null, 30, "fill 2 63 2 5 65 2 bricks", "tp @s 1.9 64.8 -3.4 -10 10", "setblock 0 63 0 " + pylon.apply("invar", 1000), "setblock -1 63 0 barrel[facing=up]{Items:[{Slot:0b,id:\"bricks\",count:9}]}");
+            this.add(null, 40, level -> Work.watch(level, "wall", placeFrom, placeTo));
+            this.series("mason_doom", 120, 1, nothing, "setblock 3 64 2 dirt", "setblock 5 63 2 oak_log");
+            this.add(null, 10, "setblock -1 63 0 barrel[facing=up]");
+            this.series("mason_red", 60, 1, nothing, "setblock 3 64 2 air", "setblock 5 65 2 air", "setblock 2 65 2 air");
+        }
+        if (has.test("mason_hold")) {
+            clean.run();
+            this.add(null, 30, "setblock 2 63 3 bricks", "setblock 3 62 0 redstone_block", "tp @s 1.9 65 -3.6 4 20", "setblock 0 63 0 " + pylon.apply("invar", 1000), "setblock 3 63 0 " + pylon.apply("zinc", 1000));
+            this.add(null, 30, level -> Work.watch(level, "brick", placeFrom, new net.minecraft.core.BlockPos(2, 66, 6)));
+            this.add(null, 40, "setblock 2 63 3 air");
+            this.add(null, 96, level -> Work.miss(level, new net.minecraft.core.BlockPos(3, 63, 0), new net.minecraft.core.BlockPos(2, 63, 3)));
+            this.series("mason_hold", 120, 1, nothing);
+            this.add(null, 60, "tp @s 4.9 64.3 -1.7 38 24");
+            this.add(null, 96, level -> Work.miss(level, new net.minecraft.core.BlockPos(3, 63, 0), new net.minecraft.core.BlockPos(2, 63, 3)));
+            this.series("mason_grip", 110, 1, nothing);
+        }
+        if (has.test("work_panel_mason")) {
+            clean.run();
+            this.add(null, 20, hut, "gamemode creative", box, "setblock 0 63 0 " + pylon.apply("invar", 1000), "tp @s 0.5 63 -1.9 0 38");
+            this.add("work_panel_mason_plaque", 20, level -> Work.watch(level, "place", placeFrom, placeTo));
+            this.add("work_panel_mason_open", 20, level -> Work.open(level));
+            this.add(null, 10, level -> MC.execute(() -> MC.setScreen(null)));
+            this.add("work_panel_mason_side", 10, "tp @s -0.7 63.2 -1.7 -30 50");
+            this.add("work_panel_mason_lacks", 60, level -> Work.open(level), "setblock 5 64 1 air", "setblock -1 63 0 barrel[facing=up]");
+            this.add(null, 5, level -> MC.execute(() -> MC.setScreen(null)), "gamemode spectator");
+        }
         if (has.test("reactor_rods")) {
             clean.run();
             this.add(null, 60, "tp @s 0.5 63.6 -2.6 0 22", "setblock 0 63 0 " + pylon.apply("uranium", 0));
@@ -705,6 +790,75 @@ public final class Shots {
     /** Only touched if there is Create. */
     private static final class Work {
         private static final net.minecraft.core.BlockPos USUAL = new net.minecraft.core.BlockPos(0, 63, 0);
+
+        static io.github.ashrielv.thebrine.metal.Mason mason(ServerLevel level) {
+            return (io.github.ashrielv.thebrine.metal.Mason) io.github.ashrielv.thebrine.pet.Pylon.at(level, USUAL).job();
+        }
+
+        static void hut(ServerLevel level, net.minecraft.core.BlockPos corner) {
+            var stone = net.minecraft.world.level.block.Blocks.STONE_BRICKS.defaultBlockState();
+            var planks = net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState();
+            var stairs = net.minecraft.world.level.block.Blocks.OAK_STAIRS.defaultBlockState();
+            for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) {
+                level.setBlockAndUpdate(corner.offset(x, 0, z), stone);
+                if (x == 0 || x == 4 || z == 0 || z == 4) for (int y = 1; y < 4; y++) level.setBlockAndUpdate(corner.offset(x, y, z), planks);
+                level.setBlockAndUpdate(corner.offset(x, 4, z), stairs);
+            }
+            var door = net.minecraft.world.level.block.Blocks.OAK_DOOR.defaultBlockState().setValue(net.minecraft.world.level.block.DoorBlock.FACING, net.minecraft.core.Direction.NORTH);
+            for (int y = 1; y < 3; y++) level.setBlock(corner.offset(2, y, 0), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
+            level.setBlock(corner.offset(2, 1, 0), door, 2 | 16);
+            level.setBlock(corner.offset(2, 2, 0), door.setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 2 | 16);
+        }
+
+        static net.minecraft.world.item.ItemStack save(ServerLevel level, String name, net.minecraft.core.BlockPos from, net.minecraft.core.BlockPos to) {
+            var template = new net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate();
+            template.fillFromWorld(level, from, to.subtract(from).offset(1, 1, 1), true, net.minecraft.world.level.block.Blocks.AIR);
+            var file = com.simibubi.create.foundation.utility.CreatePaths.UPLOADED_SCHEMATICS_DIR.resolve("tester").resolve(name + ".nbt");
+            try {
+                java.nio.file.Files.createDirectories(file.getParent());
+                net.minecraft.nbt.NbtIo.writeCompressed(template.save(new net.minecraft.nbt.CompoundTag()), file);
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+            return com.simibubi.create.content.schematics.SchematicItem.create(level, name + ".nbt", "tester");
+        }
+
+        static void clear(ServerLevel level, net.minecraft.core.BlockPos from, net.minecraft.core.BlockPos to, net.minecraft.world.item.ItemStack saved) {
+            for (var pos : net.minecraft.core.BlockPos.betweenClosed(from, to)) level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
+        }
+
+        /** What has been saved before, in this place. */
+        static void build(ServerLevel level, String name, net.minecraft.core.BlockPos anchor) {
+            var paper = com.simibubi.create.content.schematics.SchematicItem.create(level, name + ".nbt", "tester");
+            paper.set(com.simibubi.create.AllDataComponents.SCHEMATIC_ANCHOR, anchor);
+            paper.set(com.simibubi.create.AllDataComponents.SCHEMATIC_DEPLOYED, true);
+            mason(level).setSchematic(paper);
+        }
+
+        static void watch(ServerLevel level, String name, net.minecraft.core.BlockPos from, net.minecraft.core.BlockPos to) {
+            mason(level).setSchematic(save(level, name, from, to));
+        }
+
+        static void water(ServerLevel level, net.minecraft.core.BlockPos tank) {
+            ((com.simibubi.create.content.fluids.tank.CreativeFluidTankBlockEntity.CreativeSmartFluidTank) ((com.simibubi.create.content.fluids.tank.FluidTankBlockEntity) level.getBlockEntity(tank)).getTankInventory()).setContainedFluid(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 1000));
+        }
+
+        /** A zinc blaze thinks that a whole block has broken there. */
+        static void miss(ServerLevel level, net.minecraft.core.BlockPos zinc, net.minecraft.core.BlockPos hole) {
+            var job = io.github.ashrielv.thebrine.pet.Pylon.at(level, zinc).job();
+            try {
+                var missing = io.github.ashrielv.thebrine.metal.Plating.class.getDeclaredField("missing");
+                missing.setAccessible(true);
+                @SuppressWarnings("unchecked") var holes = (java.util.Collection<net.minecraft.core.BlockPos>) missing.get(job);
+                holes.add(hole);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+
+        static void open(ServerLevel level) {
+            mason(level).open(level.players().get(0));
+        }
 
         static void start(ServerLevel level, int[][] in, int[][] out) {
             start(level, USUAL, in, out);

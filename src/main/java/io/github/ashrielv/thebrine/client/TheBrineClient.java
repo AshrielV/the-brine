@@ -50,7 +50,6 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
@@ -72,7 +71,7 @@ public final class TheBrineClient {
         MetalRenderer.registerItems(modBus);
         if (CreateMod.isLoaded()) {
             ArmChoice.listen(modBus, NeoForge.EVENT_BUS);
-            modBus.addListener((RegisterMenuScreensEvent event) -> MasonScreen.register(event));
+            MasonScreen.listen(modBus, NeoForge.EVENT_BUS);
         }
         modBus.addListener((RegisterGuiLayersEvent event) -> {
             event.registerBelowAll(TheBrine.id("inside_bubble"), BubbleOverlay::render);

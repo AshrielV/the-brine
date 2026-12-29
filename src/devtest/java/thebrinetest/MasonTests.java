@@ -446,6 +446,8 @@ public final class MasonTests {
             fuel(sea, pos);
             Plan plan = new Plan();
             plan.then(10, () -> {
+                // Those of the last time may only be there now.
+                items(sea).forEach(ItemEntity::discard);
                 mason(sea, pos).setSchematic(schematic(sea, "wall", from, to));
                 CreateTests.Inside.signal(sea, pos, true);
             });
@@ -467,7 +469,7 @@ public final class MasonTests {
             plan.then(Mason.DOOM + 60, () -> {
                 BarrelBlockEntity barrel = (BarrelBlockEntity) sea.level.getBlockEntity(pos.west());
                 int bricks = (sea.level.getBlockState(other).is(Blocks.BRICKS) ? 1 : 0) + (sea.level.getBlockState(wrong).is(Blocks.BRICKS) ? 1 : 0);
-                DevTest.LOG.info("MASON {} replaced, {} dirt, {} chests", bricks, barrel.countItem(Items.DIRT), barrel.countItem(Items.CHEST));
+                DevTest.LOG.info("MASON {} replaced, {} dirt, {} chests, {} bricks, on the ground {}", bricks, barrel.countItem(Items.DIRT), barrel.countItem(Items.CHEST), barrel.countItem(Items.BRICKS), items(sea).stream().map(ItemEntity::getItem).toList());
                 helper.assertTrue(bricks == 1 && barrel.countItem(Items.BRICKS) == 0 && barrel.countItem(Items.DIRT) + barrel.countItem(Items.CHEST) == 1 && items(sea).isEmpty(), "replaced " + bricks);
                 barrel.setItem(7, new ItemStack(Items.BRICKS, 5));
             });
@@ -485,6 +487,7 @@ public final class MasonTests {
             plan.then(5, () -> {
                 sea.level.destroyBlock(at(sea, 5, 2, 0), true);
                 helper.assertTrue(mason(sea, pos).status() == Mason.Status.NOT_INSIDE && items(sea).size() == 1, "watches over something else: " + mason(sea, pos).status());
+                items(sea).forEach(ItemEntity::discard);
             });
             sea.run(890, plan::run);
         }

@@ -150,7 +150,7 @@ final class MasonActs {
         for (int side = 0; side < 2; side++) {
             // They lie across the outside of each half, close to the top, and get pushed away a little whenever the blaze in there tries to get out.
             float pushed = (float) Math.tan(Rattle.gap(fit, side) * Mth.DEG_TO_RAD) * 9 / 16, apart = (1 - Ease.in(t, Mason.REACH - 3, Mason.REACH + 1)) * 0.5F, sign = side == 0 ? -1 : 1;
-            Vec3 at = mount.place(new Vec3(0.5 + sign * (0.44 + pushed + apart), 0.7 + Mth.sin(now.age() * 1.9F + side) * 0.01, 0.5));
+            Vec3 at = mount.place(new Vec3(0.5 + sign * (0.58 + pushed + apart), 0.7 + Mth.sin(now.age() * 1.9F + side) * 0.01, 0.5));
             Vec3 way = mount.way(new Vec3(0, 0, 1));
             Vec3 seen = across(level, mason.pylon().pos(), captive, at, now.partialTick()), ahead = across(level, mason.pylon().pos(), captive, at.add(way), now.partialTick()).subtract(seen);
             Vector3f place = now.place(seen), turn = now.way(ahead.normalize());
