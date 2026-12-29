@@ -2,6 +2,8 @@ package io.github.ashrielv.thebrine.compat.create;
 
 import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.INamedIconOptions;
 import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollOptionBehaviour;
+import io.github.ashrielv.thebrine.metal.DiscPlayer;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
@@ -16,6 +18,6 @@ class Options<E extends Enum<E> & INamedIconOptions> extends ScrollOptionBehavio
 
     @Override
     public boolean bypassesInput(ItemStack held) {
-        return super.bypassesInput(held) || this.pylon.isFuel(held);
+        return super.bypassesInput(held) || this.pylon.isFuel(held) || held.has(DataComponents.JUKEBOX_PLAYABLE) && this.pylon.pylon().job() instanceof DiscPlayer;
     }
 }

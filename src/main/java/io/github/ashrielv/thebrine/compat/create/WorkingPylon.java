@@ -14,6 +14,7 @@ import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.metal.Bastion;
 import io.github.ashrielv.thebrine.metal.ChargeTurret;
 import io.github.ashrielv.thebrine.metal.Cupbearers;
+import io.github.ashrielv.thebrine.metal.DiscPlayer;
 import io.github.ashrielv.thebrine.metal.Dynamo;
 import io.github.ashrielv.thebrine.metal.EmberCaster;
 import io.github.ashrielv.thebrine.metal.GoldTender;
@@ -116,7 +117,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
     /** If there is no room for a whole bucket, it stays full, and nothing is spilled either. */
     @Override
     public boolean feed(Player player, InteractionHand hand) {
-        if (!this.isFuel(player.getItemInHand(hand))) return false;
+        if (!this.isFuel(player.getItemInHand(hand))) return this.pylon.job() != null && this.pylon.job().use(player, hand);
         if (!player.level().isClientSide) FluidUtil.interactWithFluidHandler(player, hand, this.inlet);
         return true;
     }
@@ -143,6 +144,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
             case IRON -> new Stoker(this.pylon);
             case DAWNSTONE -> new EmberCaster(this.pylon);
             case ELECTRUM -> new Dynamo(this.pylon);
+            case BRASS -> new DiscPlayer(this.pylon);
             default -> null;
         };
         this.pylon.setJob(job);
@@ -156,6 +158,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
             if (!(job instanceof LeadTurret)) panel.between(0, TargetMode.ALL.ordinal());
         }
         if (job instanceof GoldTender) panel = new Options<>(AidMode.class, Component.translatable("the_brine.pylon.helps"), this);
+        if (job instanceof DiscPlayer) panel = new Options<>(PlayMode.class, Component.translatable("the_brine.pylon.plays"), this);
         if (job instanceof Bastion) {
             panel = new Options<>(ShieldMode.class, Component.translatable("the_brine.pylon.blocks"), this);
             if (!SubLevels.isLoaded()) panel.between(0, ShieldMode.ENTITIES.ordinal());
@@ -208,6 +211,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         if (job instanceof Turret turret) turret.setEveryone(this.setting(TargetMode.class) != TargetMode.HOSTILE);
         if (job instanceof LeadTurret turret) turret.setAlways(this.setting(TargetMode.class) == TargetMode.ALWAYS);
         if (job instanceof GoldTender tender) tender.setEveryone(this.setting(AidMode.class) == AidMode.EVERYONE);
+        if (job instanceof DiscPlayer player) player.setEndless(this.setting(PlayMode.class) == PlayMode.LOOP);
         if (job instanceof Cupbearers bearers) bearers.setMode(Cupbearers.Mode.values()[this.setting(SelectionMode.class).ordinal()]);
         if (job instanceof Bastion bastion) bastion.setMode(Bastion.Mode.values()[this.setting(ShieldMode.class).ordinal()]);
         if (job != null) busy = active ? job.work(level, fueled) : job.pause(level, free) && free;

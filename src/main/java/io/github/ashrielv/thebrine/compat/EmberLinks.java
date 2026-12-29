@@ -2,10 +2,15 @@ package io.github.ashrielv.thebrine.compat;
 
 import com.rekindled.embers.RegistryManager;
 import com.rekindled.embers.api.capabilities.EmbersCapabilities;
+import com.rekindled.embers.api.power.IEmberCapability;
 import com.rekindled.embers.api.power.IEmberPacketReceiver;
+import com.rekindled.embers.blockentity.EmberRelayBlockEntity;
+import com.rekindled.embers.blockentity.MirrorRelayBlockEntity;
+import com.rekindled.embers.compat.sublevel.SubLevelCompat;
 import com.rekindled.embers.datagen.EmbersSounds;
 import com.rekindled.embers.entity.EmberPacketEntity;
 import com.rekindled.embers.power.DefaultEmberCapability;
+import com.rekindled.embers.util.CapabilityCompat;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.metal.EmberCaster;
 import io.github.ashrielv.thebrine.pet.Pylon;
@@ -18,6 +23,9 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /** The ember that flies from one machine of Embers to another. All of this does nothing without that mod. */
 public final class EmberLinks {
@@ -36,8 +44,9 @@ public final class EmberLinks {
         return LOADED && level.isLoaded(pos) && Inside.isReceiver(level.getBlockEntity(pos));
     }
 
+    /** Whether the receiver takes a packet of this size. What is still on its way there counts as well, and that needs its time. */
     public static boolean hasRoom(Level level, BlockPos pos, double amount) {
-        return isReceiver(level, pos) && Inside.hasRoom(level.getBlockEntity(pos), amount);
+        return isReceiver(level, pos) && Inside.hasRoom(level, level.getBlockEntity(pos), amount);
     }
 
     /**
@@ -71,8 +80,35 @@ public final class EmberLinks {
             return entity instanceof IEmberPacketReceiver;
         }
 
-        static boolean hasRoom(BlockEntity entity, double amount) {
-            return ((IEmberPacketReceiver) entity).hasRoomFor(amount);
+        /** All packets out of pylons that are still flying, and the receivers that those have thrown them at. */
+        private static final Map<EmberPacketEntity, BlockPos> FLYING = new WeakHashMap<>();
+
+        static boolean hasRoom(Level level, BlockEntity entity, double amount) {
+            if (!((IEmberPacketReceiver) entity).hasRoomFor(amount)) return false;
+            BlockEntity last = last(entity);
+            IEmberCapability cell = CapabilityCompat.getCapability(last, EmbersCapabilities.EMBER_CAPABILITY).orElse(null);
+            if (cell == null) return true;
+            double coming = amount;
+            FLYING.keySet().removeIf(Entity::isRemoved);
+            for (Map.Entry<EmberPacketEntity, BlockPos> one : FLYING.entrySet()) {
+                EmberPacketEntity packet = one.getKey();
+                // One that has just arrived stays for another moment.
+                if (packet.level() != level || packet.getEntityData().get(EmberPacketEntity.lifetime) <= 2) continue;
+                BlockEntity goal = level.isLoaded(one.getValue()) ? level.getBlockEntity(one.getValue()) : null;
+                if (goal != null && last(goal) == last) coming += packet.value;
+            }
+            return cell.getEmber() + coming <= cell.getEmberCapacity();
+        }
+
+        /** Where a packet ends up that is thrown at this one: relays only pass it on. */
+        private static BlockEntity last(BlockEntity entity) {
+            for (int i = 0; i < 16; i++) {
+                BlockEntity next = entity instanceof EmberRelayBlockEntity relay ? SubLevelCompat.findReachableLinkedTarget(relay, relay.target, relay.targetSubLevelId, relay.targetPhysicalPosition)
+                        : entity instanceof MirrorRelayBlockEntity mirror ? SubLevelCompat.findReachableLinkedTarget(mirror, mirror.target, mirror.targetSubLevelId, mirror.targetPhysicalPosition) : null;
+                if (next == null) break;
+                entity = next;
+            }
+            return entity;
         }
 
         static Entity send(ServerLevel level, BlockPos pylon, Vec3 from, Vec3 up, BlockPos to, double amount) {
@@ -81,12 +117,16 @@ public final class EmberLinks {
             Vec3 there = SubLevels.outside(level, to, Vec3.atCenterOf(to)), way = there.subtract(from).normalize().scale(0.6).add(up.normalize().scale(0.4)).normalize().scale(0.5);
             packet.initCustom(from, there, way.x, way.y, way.z, amount);
             packet.pos = pylon.immutable();
-            return level.addFreshEntity(packet) ? packet : null;
+            if (!level.addFreshEntity(packet)) return null;
+            FLYING.put(packet, to.immutable());
+            return packet;
         }
 
         /** Packets of Embers can follow a sub-level on their own, but they do not find it on a dedicated server, since they stumble over a class that only clients have. */
         static boolean guide(ServerLevel level, Entity entity, BlockPos to) {
             if (entity.isRemoved() || !level.isLoaded(to) || !(entity instanceof EmberPacketEntity packet)) return false;
+            // A relay has sent it on.
+            if (packet.trackedTarget != null) return false;
             Vec3 there = SubLevels.outside(level, to, Vec3.atCenterOf(to));
             packet.dest = BlockPos.containing(there);
             // It flies to the middle of a block of the world, which may be this far away from the middle of the receiver.

@@ -56,6 +56,12 @@ public final class Jukeboxes {
     /** What this one hears, or null if there is no music. */
     @Nullable
     public static Groove groove(Entity listener) {
+        return groove(listener.position());
+    }
+
+    /** The same for somebody at this place. */
+    @Nullable
+    public static Groove groove(Vec3 listener) {
         Song song = SONGS.isEmpty() ? null : nearest(listener);
         if (song == null) return null;
         Rhythm rhythm = song.rhythm();
@@ -64,12 +70,12 @@ public final class Jukeboxes {
     }
 
     @Nullable
-    private static Song nearest(Entity listener) {
+    private static Song nearest(Vec3 listener) {
         Song nearest = null;
         double least = HEARS * HEARS;
         for (Song song : SONGS) {
             if (!song.isMusic) continue;
-            double distance = listener.position().distanceToSqr(song.place());
+            double distance = listener.distanceToSqr(song.place());
             if (distance >= least) continue;
             least = distance;
             nearest = song;
@@ -131,7 +137,7 @@ public final class Jukeboxes {
         });
         CHOIR.removeIf(singer -> {
             if (!SONGS.contains(singer.song)) singer.leave();
-            else if (nearest(singer.blaze) != singer.song || singer.blaze.distanceTo(minecraft.player) > NEAR + 6) singer.leave();
+            else if (nearest(singer.blaze.position()) != singer.song || singer.blaze.distanceTo(minecraft.player) > NEAR + 6) singer.leave();
             return singer.isStopped();
         });
         if (minecraft.isPaused() || ++ticks % PACE != 0 || SONGS.isEmpty()) return;
@@ -142,7 +148,7 @@ public final class Jukeboxes {
             if (entity instanceof BrassBlaze blaze && blaze.isAlive() && blaze.distanceTo(minecraft.player) < NEAR && CHOIR.stream().noneMatch(singer -> singer.blaze == blaze)) singers.add(blaze);
         singers.sort(Comparator.comparingDouble(blaze -> blaze.distanceTo(minecraft.player)));
         for (BrassBlaze blaze : singers) {
-            Song song = nearest(blaze);
+            Song song = nearest(blaze.position());
             if (song == null || !song.isHeard() || CHOIR.size() >= SINGERS) continue;
             SingAlong singer = new SingAlong(song, blaze);
             minecraft.getSoundManager().play(singer);

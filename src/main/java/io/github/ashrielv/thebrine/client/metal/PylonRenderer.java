@@ -81,6 +81,7 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
     public PylonRenderer(EntityModelSet models, Headgear headgear) {
         this.ordinary = MetalModel.plain(models.bakeLayer(MetalModel.LAYER), RODS);
         this.headgear = headgear;
+        Records.forget();
         current = this;
     }
 
@@ -92,6 +93,7 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
 
     static void forgetAll() {
         FACES.clear();
+        Records.forget();
         level = null;
     }
 

@@ -50,7 +50,7 @@ public final class Pylon {
         default void changed() {
         }
 
-        /** Somebody clicks on it with this hand. Returns whether that is fuel. */
+        /** Somebody clicks on it with this hand. Returns whether that is fuel, or something else that it has a use for. */
         default boolean feed(Player player, InteractionHand hand) {
             return false;
         }

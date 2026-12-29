@@ -6,6 +6,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
@@ -22,6 +24,11 @@ public interface PylonJob {
      * @param free whether there is only air at the top of the pylon, so that all it lacks is a redstone signal
      */
     boolean pause(ServerLevel level, boolean free);
+
+    /** Somebody clicks on the pylon with this hand. Returns whether that has done something. */
+    default boolean use(Player player, InteractionHand hand) {
+        return false;
+    }
 
     /** The pylon is gone, or whoever was in it. */
     default void end(ServerLevel level) {

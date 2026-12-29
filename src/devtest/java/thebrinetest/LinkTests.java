@@ -100,10 +100,15 @@ public final class LinkTests {
                     CreateTests.Inside.fill(sea, pylon, CreateTests.Inside.molten("dawnstone"), 1000);
                     CreateTests.Inside.signal(sea, pylon, true);
                 }
+                if (tick == 421) before[0] = caster(sea, pylon).ember();
+                if (tick == 640) shots[0] = 0;
                 if (tick < 720) return false;
                 for (int i = 0; i < 5; i++) got[i] = HearthTests.Inside.ember(sea, goals[i]);
                 DevTest.LOG.info("LINK powered: {} {} {} far {} {}, largest packet {}, left {}", got[0], got[1], got[2], got[3], got[4], most[1], caster(sea, pylon).ember());
                 helper.assertTrue(got[0] >= 800 && got[1] >= 800 && got[2] >= 800 && got[3] >= 800 && got[4] == 0 && most[1] == 400, "powered is wrong");
+                double spent = before[0] + 4 * 299 - caster(sea, pylon).ember(), arrived = got[0] + got[1] + got[2] + got[3];
+                DevTest.LOG.info("LINK spent {}, arrived {}, packets at the end {}", spent, arrived, shots[0]);
+                helper.assertTrue(Math.abs(spent - arrived) < 100 && shots[0] == 0, "wastes ember on full receivers");
                 return true;
             });
         }

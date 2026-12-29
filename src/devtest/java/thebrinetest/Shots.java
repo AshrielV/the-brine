@@ -412,6 +412,23 @@ public final class Shots {
             this.add(null, 10, level -> Work.shoot(level, 0, places));
             this.series(scene, 50, 1, level -> Work.load(level, 24000), "setblock 0 62 0 redstone_block");
         }
+        for (String scene : List.of("work_brass", "work_brasses")) {
+            if (!has.test(scene)) continue;
+            clean.run();
+            this.add(null, 40, "tp @s -0.9 65 -2.6 -18 24", "setblock 0 62 0 stone", "setblock 0 63 0 " + pylon.apply("brass", scene.endsWith("es") ? 1000 : 0));
+            this.series(scene, 60, 2, level -> Work.play(level, scene.endsWith("es") ? net.minecraft.world.item.Items.MUSIC_DISC_CREATOR : net.minecraft.world.item.Items.MUSIC_DISC_CAT), "setblock 0 62 0 redstone_block");
+            this.series(scene + "_off", 20, 2, nothing, "setblock 0 62 0 stone");
+        }
+        if (has.test("work_discs")) {
+            clean.run();
+            List<net.minecraft.world.item.Item> discs = net.minecraft.core.registries.BuiltInRegistries.ITEM.stream().filter(item -> item.components().has(net.minecraft.core.component.DataComponents.JUKEBOX_PLAYABLE)).limit(21).toList();
+            List<String> blocks = new ArrayList<>(List.of("tp @s 0.5 70.5 -0.2 0 78"));
+            for (int i = 0; i < discs.size(); i++) blocks.add("setblock %d 63 %d ".formatted(6 - i % 7 * 2, i / 7 * 2) + pylon.apply("brass", 0));
+            this.add(null, 40, blocks.toArray(String[]::new));
+            this.add("work_discs", 30, level -> {
+                for (int i = 0; i < discs.size(); i++) Work.play(level, new net.minecraft.core.BlockPos(6 - i % 7 * 2, 63, i / 7 * 2), discs.get(i));
+            });
+        }
         if (has.test("work_electrum")) {
             clean.run();
             int[][] places = {{4, 63, 2}, {-4, 63, 3}, {1, 63, 6}, {-2, 64, 7}, {5, 63, 6}, {-6, 63, 0}};
@@ -957,6 +974,14 @@ public final class Shots {
             if (fluids[0].isEmpty()) level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, new net.minecraft.core.BlockPos(out[0][0], 63, out[0][1]), net.minecraft.core.Direction.NORTH)
                     .fill(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.LAVA, 500), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
             io.github.ashrielv.thebrine.compat.create.ArmPlacement.assign(level, pylon, pipes);
+        }
+
+        static void play(ServerLevel level, net.minecraft.world.item.Item disc) {
+            play(level, new net.minecraft.core.BlockPos(0, 63, 0), disc);
+        }
+
+        static void play(ServerLevel level, net.minecraft.core.BlockPos pos, net.minecraft.world.item.Item disc) {
+            if (io.github.ashrielv.thebrine.pet.Pylon.at(level, pos).job() instanceof io.github.ashrielv.thebrine.metal.DiscPlayer player) player.insertItem(0, new ItemStack(disc), false);
         }
 
         /** Fills what the pylon keeps for others. */

@@ -3,6 +3,7 @@ package io.github.ashrielv.thebrine.client.metal;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.github.ashrielv.thebrine.compat.SubLevels;
+import io.github.ashrielv.thebrine.client.music.Jukeboxes;
 import io.github.ashrielv.thebrine.metal.Bastion;
 import io.github.ashrielv.thebrine.metal.CagedBlaze;
 import io.github.ashrielv.thebrine.metal.ChargeTurret;
@@ -10,6 +11,7 @@ import io.github.ashrielv.thebrine.metal.ConstantanBlaze;
 import io.github.ashrielv.thebrine.metal.Couriers;
 import io.github.ashrielv.thebrine.metal.Cupbearers;
 import io.github.ashrielv.thebrine.metal.GoldFlicker;
+import io.github.ashrielv.thebrine.metal.DiscPlayer;
 import io.github.ashrielv.thebrine.metal.Dynamo;
 import io.github.ashrielv.thebrine.metal.EmberCaster;
 import io.github.ashrielv.thebrine.metal.GoldTender;
@@ -141,6 +143,7 @@ final class PylonActs {
         else if (caged instanceof Stoker) iron(now, t);
         else if (caged instanceof EmberCaster caster) dawnstone(caster, now, t);
         else if (caged instanceof Dynamo dynamo) electrum(dynamo, now);
+        else if (caged instanceof DiscPlayer player) brass(player, now);
         else if (caged instanceof Plating plating) zinc(plating, now, t);
         else if (caged instanceof Mason mason) MasonActs.pose(mason, now, t);
     }
@@ -156,6 +159,7 @@ final class PylonActs {
         else if (job instanceof Stoker stoker) iron(stoker, mount, age, partialTick, poseStack, buffers);
         else if (job instanceof EmberCaster caster) dawnstone(caster, mount, age, partialTick, poseStack, buffers);
         else if (job instanceof Dynamo dynamo) electrum(dynamo, mount, age, partialTick, poseStack, buffers, pos);
+        else if (job instanceof DiscPlayer player) brass(player, mount, age, partialTick, poseStack, buffers, light);
         else if (job instanceof Plating plating) zinc(plating, age, partialTick, poseStack, buffers);
         else if (job instanceof Mason mason) MasonActs.light(mason, age, partialTick, poseStack, buffers, light);
         else if (job instanceof Couriers couriers) nickel(couriers, mount, age, partialTick, poseStack, buffers, pos, light);
@@ -569,6 +573,62 @@ final class PylonActs {
             if (landed > 0 && landed < 1) Light.star(poseStack, buffers, at.add(into.scale(0.18)), 2 + (int) ((1 - landed) * 5), Metal.ELECTRUM.flame, 0xFFFFFF, 1 - landed);
         }
         Light.glow(poseStack, buffers, crown, 0.9F + 0.1F * Mth.sin(age * 0.6F), Metal.ELECTRUM.flame, most * 0.6F);
+    }
+
+    // Brass
+
+    /** Which way the arm of the needle comes from: from the front, on the right of whoever looks at the pylon. */
+    private static final float ARM = -0.95F;
+
+    /** How high its disc is above the ground, in pixels. */
+    private static float discHeight(DiscPlayer player, float partialTick) {
+        return Mth.lerp(Ease.smooth(player.raised(partialTick)), DiscPlayer.LOW, DiscPlayer.HIGH);
+    }
+
+    /** Three of its rods roll along under the disc and carry it, and the end of the last one is the needle. It nods to the music. */
+    private static void brass(DiscPlayer player, Scene now) {
+        float up = player.disc().isEmpty() ? 0 : Ease.smooth(player.raised(now.partialTick));
+        if (up <= 0) return;
+        float high = discHeight(player, now.partialTick), spin = player.spin(now.partialTick), needle = Ease.smooth(player.needle(now.partialTick)), beat = now.age / 10, loud = 0.8F;
+        Level level = player.pylon().level();
+        Jukeboxes.Groove groove = needle <= 0 || level == null ? null : Jukeboxes.groove(SubLevels.outsideShown(level, player.pylon().pos(), Vec3.atCenterOf(player.pylon().pos()), now.partialTick));
+        if (groove != null) {
+            beat = (float) (groove.beat() % 2);
+            loud = 0.35F + 0.65F * groove.loud();
+        }
+        beat *= Mth.PI;
+        for (int i = 1; i < RODS; i++) {
+            float around = spin + i * Mth.TWO_PI / 3, x = Mth.cos(around) * 5.4F, z = Mth.sin(around) * 5.4F;
+            Pose.Part held = part().at(x, -(high - 3.4F), z).lean(around, 0.28F);
+            held.size = 0.62F;
+            now.pose.rod(i).mix(held, up);
+        }
+        // From the edge of the disc towards its middle, and while there is nothing to play it rests next to it.
+        float out = Mth.lerp(player.progress(now.partialTick), 6.3F, 3.3F), lift = (1 - needle) * 3.2F, swing = ARM - (1 - needle) * 0.7F, bump = needle * 0.12F * Mth.sin(now.age * 1.9F);
+        Vec3 tip = new Vec3(0.5 + Mth.cos(ARM) * out / 16, (high + 0.6F + lift + bump) / 16, 0.5 + Mth.sin(ARM) * out / 16);
+        Vec3 back = new Vec3(Mth.cos(swing - 0.5F), 0.42, Mth.sin(swing - 0.5F)).normalize();
+        float size = 1.05F;
+        Vector3f at = now.placeHere(tip.add(back.scale(size * 4 / 16.0))), way = now.wayHere(back.scale(-1));
+        Pose.Part arm = part().at(at.x, at.y, at.z).point(way.x, way.y, way.z);
+        arm.size = size;
+        now.pose.rod(0).mix(arm, up);
+        now.pose.head().move(0, needle * loud * Math.abs(Mth.sin(beat)) * 1.1F * up, 0).turn.mul(new Quaternionf().rotationZ(needle * loud * 0.16F * Mth.sin(beat)));
+    }
+
+    private static void brass(DiscPlayer player, Mount mount, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light) {
+        if (player.disc().isEmpty()) return;
+        float high = discHeight(player, partialTick), needle = Ease.smooth(player.needle(partialTick));
+        poseStack.pushPose();
+        poseStack.translate(0.5, 0.5, 0.5);
+        poseStack.mulPose(mount.turn());
+        poseStack.translate(0, high / 16 - 0.5, 0);
+        poseStack.mulPose(Axis.YN.rotation(player.spin(partialTick)));
+        Records.draw(player.disc(), poseStack, buffers, PylonRenderer.lit(light));
+        poseStack.popPose();
+        if (needle <= 0 || !player.pylon().isFueled()) return;
+        // The music can be seen as it leaves.
+        float t = Mth.frac(age / 30);
+        Light.pixelRing(poseStack, buffers, mount.place(new Vec3(0.5, high / 16, 0.5)), mount.way(new Vec3(0, 1, 0)), 0.6F + t * 1.3F, 0.7F, Metal.BRASS.flame, Metal.BRASS.core, needle * (1 - t) * Math.min(t * 5, 1) * 0.8F);
     }
 
     // Uranium

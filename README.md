@@ -148,6 +148,7 @@ The brass plaques in the front and in the back show how the pylon is set. On a w
 | Iron | [Halves the fuel](#iron-pylons) that one furnace, blaze burner or other machine needs. | Up to nine of them. |
 | Dawnstone | [Throws ember](#dawnstone-pylons) at receivers of Embers Re-Ignited within 16 blocks. | Within 32 blocks, ten times as much at once, and it makes a lot more of it. |
 | Electrum | [A battery](#electrum-pylons) for 54 million FE. | Makes 360 FE per tick, and charges other blocks from a distance. |
+| Brass | [Plays music discs](#brass-pylons), and everybody within 16 blocks gets an effect that depends on the disc. | Within 32 blocks, level II, and it lasts for 90 seconds. |
 | Constantan | [Keeps a cube of force up](#constantan-pylons) around itself, 9 blocks wide. | 17 blocks wide, and joined with others of its kind. |
 | Lead | When somebody comes within 5 blocks, its rods whirl around the pylon and hit as hard as those of the free blaze. On a wall they whirl up and down along it. Whoever dies of it drops the same as if a player had done it. | It raises a rod out of the cage until it glows, and hurls it at somebody up to 72 blocks away. The rod pins them like that of the free blaze. |
 
@@ -241,7 +242,17 @@ Before you place the pylon, right-click the machines with it, as with a mechanic
 
 Needs [Embers Re-Ignited](https://www.curseforge.com/minecraft/mc-mods/embers-re-ignited). The pylon holds 24000 ember, as much as a Copper Cell, and takes it in on every side, for example from an Ember Receiver on its base. It also makes some on its own, with or without a redstone signal: 4 ember per second, or 80 with fuel.
 
-Before you place the pylon, right-click ember receivers, funnels, relays or anything else that ember can be sent to, up to 32 of them. A left click removes one again, and a wrench shows them later. With a redstone signal, the blaze throws a packet at each of them every second, and all packets are the same size: up to 40 ember like those of an Ember Emitter, or up to 400 with fuel, like those of an Ember Ejector. Receivers without room for more are left out. This works from and to sub-levels of Sable.
+Before you place the pylon, right-click ember receivers, funnels, relays or anything else that ember can be sent to, up to 32 of them. A left click removes one again, and a wrench shows them later. With a redstone signal, the blaze throws a packet at each of them every second, and all packets are the same size: up to 40 ember like those of an Ember Emitter, or up to 400 with fuel, like those of an Ember Ejector. It leaves out receivers that are full or will be once everything has arrived that is still flying. This works from and to sub-levels of Sable.
+
+### Brass pylons
+
+![A brass pylon plays a disc with one of its rods as the needle, and 19 pylons with one disc each](docs/pylon_brass.png)
+
+Right-click the pylon with a music disc to put it in, and with an empty hand to take it out again. Sneak to open or shut the cage instead. Hoppers can also put discs in, and take them out when the music has stopped. With a redstone signal, the blaze plays the disc like a jukebox. The plaque says what it does when the disc ends: play it again, or stop until the next signal.
+
+All players within 16 blocks get the effect of the disc for 8 seconds, again and again as long as they stay. With fuel, that is 32 blocks, 90 seconds and level II. Instant effects, such as Instant Health, come once every 8 seconds.
+
+Which disc has which effect depends on the order of the game: 13 is the first disc and gives the first good effect, which is Speed, Cat gives Haste, and so on up to Precipice with Hero of the Village. The good effects of other mods belong to the discs of other mods. If there are more discs than effects, the rest starts again with Speed. The pylon says which effect it is when you put a disc in, and [Jade](https://www.curseforge.com/minecraft/mc-mods/jade) shows it as well.
 
 ### Electrum pylons
 
