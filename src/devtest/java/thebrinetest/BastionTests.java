@@ -138,24 +138,6 @@ public final class BastionTests {
             return text.append("of ").append(bastion.strength()).append(" half ").append(bastion.cube().half()).append(" joined ").append(bastion.joined()).toString();
         }
 
-        /** What happens at which tick, one after the other. */
-        private static final class Plan {
-            private final List<Integer> times = new ArrayList<>();
-            private final List<Runnable> steps = new ArrayList<>();
-            private int last;
-
-            void then(int later, Runnable step) {
-                this.last += later;
-                this.times.add(this.last);
-                this.steps.add(step);
-            }
-
-            boolean run(int tick) {
-                for (int i = 0; i < this.times.size(); i++) if (this.times.get(i) == tick) this.steps.get(i).run();
-                return tick > this.last;
-            }
-        }
-
         static void shots(GameTestHelper helper) {
             Sea sea = sea(helper, 0, 24);
             ServerPlayer owner = sea.player(-14, YARD, -8);
@@ -525,6 +507,8 @@ public final class BastionTests {
                 one.setFuze(new ItemStack(CBCItems.IMPACT_FUZE.get()));
                 return one;
             };
+            // Usually one in three does not, and digs into the ground first.
+            rbasamoyai.createbigcannons.config.CBCConfigs.server().munitions.impactFuzeDetonationChance.set(1.0);
             Plan plan = new Plan();
             plan.then(20, () -> shot[0] = shoot(sea, shell.get(), owner, new Vec3(-18, YARD + 1.5, 0.5), new Vec3(6, 0, 0)));
             plan.then(8, () -> {
