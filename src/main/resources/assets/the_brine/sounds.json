@@ -707,6 +707,17 @@
       }
     ]
   },
+  "block.blaze_pylon.invar_cry": {
+    "subtitle": "subtitles.the_brine.blaze_pylon.invar_cry",
+    "sounds": [
+      {
+        "name": "minecraft:entity.allay.hurt",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.7
+      }
+    ]
+  },
   "block.blaze_pylon.zinc_char": {
     "subtitle": "subtitles.the_brine.blaze_pylon.zinc_char",
     "sounds": [

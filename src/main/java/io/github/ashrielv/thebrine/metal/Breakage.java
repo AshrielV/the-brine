@@ -51,6 +51,7 @@ public final class Breakage {
             if (event.getEntity() instanceof EnderDragon && prevent(event.getEntity().level(), event.getPos())) event.setCanceled(true);
         });
         Plating.listen(bus);
+        Mason.listen(bus);
     }
 
     /** Whether this is something that can break at all. */
@@ -71,7 +72,7 @@ public final class Breakage {
     /**
      * Somebody is just about to break this block, and nothing has dropped yet. This counts, so nobody may ask who does not mean it.
      *
-     * @return whether they must leave it alone
+     * @return whether they must leave it alone. It may also be gone already, if somebody has taken it to put it back later.
      */
     public static boolean prevent(LevelAccessor world, BlockPos pos) {
         return prevent(world, pos, BLAST);
@@ -83,17 +84,24 @@ public final class Breakage {
     }
 
     private static boolean prevent(LevelAccessor world, BlockPos pos, int ticks) {
-        if (!(world instanceof ServerLevel level) || Plating.all(level).isEmpty()) return false;
+        if (!(world instanceof ServerLevel level) || Plating.all(level).isEmpty() && Mason.all(level).isEmpty()) return false;
         BlockState state = level.getBlockState(pos);
+        if (!isBreakable(state)) return false;
         // What has nothing left to hold on to falls off.
-        if (!isBreakable(state) || !state.canSurvive(level, pos)) return false;
-        return Plating.save(level, pos.immutable(), state, ticks);
+        return state.canSurvive(level, pos) && Plating.save(level, pos.immutable(), state, ticks) || Mason.save(level, pos.immutable(), state);
+    }
+
+    /** This falls off because something else has changed, and drops as soon as nobody wants it. Returns whether somebody does. */
+    public static boolean collect(LevelAccessor world, BlockPos pos) {
+        if (!(world instanceof ServerLevel level) || Mason.all(level).isEmpty()) return false;
+        BlockState state = level.getBlockState(pos);
+        return isBreakable(state) && Mason.save(level, pos.immutable(), state);
     }
 
     /** Whether something that would get out of the way of a piston, and break from that, has to stay. */
     public static boolean blocksPiston(LevelAccessor level, Iterable<BlockPos> crushed) {
         boolean blocks = false;
-        for (BlockPos pos : crushed) blocks |= prevent(level, pos);
+        for (BlockPos pos : crushed) blocks |= prevent(level, pos) && isBreakable(level.getBlockState(pos));
         return blocks;
     }
 

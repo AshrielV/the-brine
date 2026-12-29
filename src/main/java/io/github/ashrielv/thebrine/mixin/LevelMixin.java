@@ -27,6 +27,7 @@ abstract class LevelMixin {
     /** Whoever does not want any drops has handed them out already, and with less than 512 it only follows from another block that has changed, which cannot be helped. */
     @Inject(method = "destroyBlock(Lnet/minecraft/core/BlockPos;ZLnet/minecraft/world/entity/Entity;I)Z", at = @At("HEAD"), cancellable = true)
     private void theBrine$spareBlock(BlockPos pos, boolean drops, @Nullable Entity breaker, int recursionLeft, CallbackInfoReturnable<Boolean> info) {
-        if (drops && recursionLeft >= 512 && Breakage.prevent((Level) (Object) this, pos)) info.setReturnValue(false);
+        Level level = (Level) (Object) this;
+        if (drops && (recursionLeft >= 512 ? Breakage.prevent(level, pos) : Breakage.collect(level, pos))) info.setReturnValue(false);
     }
 }

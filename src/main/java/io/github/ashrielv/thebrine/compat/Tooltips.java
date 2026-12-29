@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine.compat;
 
 import io.github.ashrielv.thebrine.TheBrine;
+import io.github.ashrielv.thebrine.metal.Mason;
 import io.github.ashrielv.thebrine.pet.BlazePylon;
 import io.github.ashrielv.thebrine.pet.Pylon;
 import net.minecraft.ChatFormatting;
@@ -31,7 +32,10 @@ public final class Tooltips implements IWailaPlugin {
             Pylon pylon = Pylon.at(accessor.getLevel(), accessor.getPosition());
             if (pylon == null) return;
             if (pylon.soul() == null) tooltip.add(Component.translatable("the_brine.pylon.empty").withStyle(ChatFormatting.GRAY));
-            else tooltip.add(pylon.soul().name(accessor.getLevel().registryAccess()).copy().withColor(FastColor.ARGB32.opaque(pylon.soul().flame()) & 0xFFFFFF));
+            else {
+                tooltip.add(pylon.soul().name(accessor.getLevel().registryAccess()).copy().withColor(FastColor.ARGB32.opaque(pylon.soul().flame()) & 0xFFFFFF));
+                if (pylon.job() instanceof Mason mason) tooltip.add(mason.message().copy().withStyle(mason.needsHelp() ? ChatFormatting.GOLD : ChatFormatting.GRAY));
+            }
         }
 
         @Override

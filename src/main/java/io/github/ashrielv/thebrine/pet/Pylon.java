@@ -80,6 +80,9 @@ public final class Pylon {
     /** Whether there was something on top of it the last time that it has looked, and until when it is upset about that. Only servers know. */
     private boolean covered;
     private long upset;
+    /** Until when somebody holds its cage shut. Only servers know that, and clients only as long as it is upset about it. */
+    private long shut;
+    private boolean held;
     // Only clients keep track of these. Whoever draws it without any ticks, such as Create on its contraptions, gets a cage at rest.
     private boolean open;
     private int sinceMoved = SWING, fit = FIT;
@@ -107,7 +110,7 @@ public final class Pylon {
         return this.placer;
     }
 
-    void setPlacer(UUID placer) {
+    public void setPlacer(UUID placer) {
         this.placer = placer;
         this.setChanged();
     }
@@ -176,24 +179,44 @@ public final class Pylon {
 
     /** Only on servers: it tries to open its cage, and cannot. */
     public void complain(ServerLevel level) {
-        if (this.soul == null || this.isUpset(level)) return;
+        if (!this.isUpset(level)) this.rage(level, false);
+    }
+
+    private void rage(ServerLevel level, boolean held) {
+        if (this.soul == null) return;
         this.upset = level.getGameTime() + FIT;
-        level.blockEvent(this.pos(), this.entity.getBlockState().getBlock(), BlazePylon.COMPLAINT, 0);
+        level.blockEvent(this.pos(), this.entity.getBlockState().getBlock(), BlazePylon.COMPLAINT, held ? 1 : 0);
+    }
+
+    /** Only on servers: somebody else keeps the cage shut for so many ticks, and whoever is in there tries to get out. */
+    public void shut(ServerLevel level, int ticks) {
+        this.shut = level.getGameTime() + ticks;
+        this.rage(level, true);
+    }
+
+    public boolean isShut(ServerLevel level) {
+        return level.getGameTime() < this.shut;
+    }
+
+    /** On clients: whether somebody holds it shut, and it is still upset about that. */
+    public boolean isHeld() {
+        return this.held && this.fit < FIT;
     }
 
     public boolean isUpset(ServerLevel level) {
         return level.getGameTime() < this.upset;
     }
 
-    void begin() {
+    void begin(boolean held) {
         this.fit = 0;
+        this.held = held;
     }
 
     /** Every tick on clients. Those with a snort of their own use that. */
     private void rage(Level level, BlockPos pos) {
         if (this.fit >= FIT) return;
         // It has been let out in the meantime.
-        if (this.soul == null || !BlazePylon.isCovered(level, pos, this.entity.getBlockState())) this.fit = FIT;
+        if (this.soul == null || !this.held && !BlazePylon.isCovered(level, pos, this.entity.getBlockState())) this.fit = FIT;
         this.fit++;
         RandomSource random = level.random;
         for (int i = 0; i < BUMPS.length; i++) {
@@ -206,7 +229,7 @@ public final class Pylon {
             level.playLocalSound(pos, SoundEvents.CHAIN_BREAK, SoundSource.BLOCKS, 1.2F, 0.7F + random.nextFloat() * 0.2F, false);
             level.playLocalSound(pos, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.7F, 1.2F + random.nextFloat() * 0.2F, false);
             BlockParticleOption dust = new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(pos.relative(this.mount().top())));
-            for (int n = 0; n < 5; n++) {
+            for (int n = 0; n < (this.held ? 0 : 5); n++) {
                 Direction side = Direction.Plane.HORIZONTAL.getRandomDirection(random);
                 double along = random.nextDouble() - 0.5, x = side.getStepX() * 0.55 + side.getStepZ() * along, z = side.getStepZ() * 0.55 + side.getStepX() * along;
                 Vec3 at = this.mount().place(new Vec3(0.5 + x, 1.02, 0.5 + z)), way = this.mount().way(new Vec3(x * 0.1, 0, z * 0.1));

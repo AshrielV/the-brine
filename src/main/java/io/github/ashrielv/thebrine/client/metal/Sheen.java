@@ -90,7 +90,7 @@ final class Sheen {
         poseStack.mulPose(new Matrix4f((float) x.x, (float) x.y, (float) x.z, 0, (float) y.x, (float) y.y, (float) y.z, 0, (float) z.x, (float) z.y, (float) z.z, 0, (float) origin.x, (float) origin.y, (float) origin.z, 1));
     }
 
-    private static Vec3 shown(Level level, BlockPos home, BlockPos there, Vec3 at, float partialTick) {
+    static Vec3 shown(Level level, BlockPos home, BlockPos there, Vec3 at, float partialTick) {
         return SubLevels.insideShown(level, home, SubLevels.outsideShown(level, there, at, partialTick), partialTick).subtract(Vec3.atLowerCornerOf(home));
     }
 

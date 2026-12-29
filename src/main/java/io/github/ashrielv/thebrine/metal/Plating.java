@@ -48,6 +48,8 @@ public final class Plating extends CagedBlaze {
     public static final float PACE = 0.55F;
     /** Ticks from the beginning of that until it strikes its rods together, and from there until the holes are filled. */
     public static final int STRIKE = 30, GROWTH = 16;
+    /** When whoever wants to put something else there notices what it is up to. */
+    private static final int NOTICED = 8;
     /** How far away others can see and hear something of it, and how many blocks they hear about at once. */
     private static final double SEEN_FROM = 72;
     static final int MOST = 4096;
@@ -69,12 +71,12 @@ public final class Plating extends CagedBlaze {
     private int mending = -1;
     /** For how many ticks something has been growing. */
     private int grown;
-    /** How often it has let a shine out, and how often it has struck its rods together. */
-    private byte shines, strikes;
+    /** How often it has let a shine out, how often it has struck its rods together, and how often somebody has kept it from that. */
+    private byte shines, strikes, failures;
     // Only on clients: ticks since the last time.
     private boolean heard;
-    private int sinceShine = 1000, sinceStrike = 1000;
-    private final Fade held = new Fade(0.07F, 0);
+    private int sinceShine = 1000, sinceStrike = 1000, sinceFailure = 1000;
+    private final Fade held = new Fade(0.07F, 0), free = new Fade(0.14F, 1);
 
     public Plating(Pylon pylon) {
         super(pylon);
@@ -220,8 +222,14 @@ public final class Plating extends CagedBlaze {
     }
 
     private void mend(ServerLevel level) {
-        if (this.mending >= 0 && ++this.mending >= STRIKE) {
+        if (this.mending >= 0 && ++this.mending == NOTICED) this.giveWay(level);
+        if (this.mending >= STRIKE) {
             this.mending = -1;
+            if (this.pylon().isShut(level)) {
+                this.failures++;
+                this.spread();
+                return;
+            }
             for (BlockPos pos : List.copyOf(this.missing)) {
                 if (!level.isLoaded(pos)) continue;
                 this.missing.remove(pos);
@@ -245,6 +253,23 @@ public final class Plating extends CagedBlaze {
         play(level, middle(level, this.growing.keySet().iterator().next()), filling.getSoundType().getPlaceSound(), 1, 0.8F);
         this.growing.clear();
         this.spread();
+    }
+
+    /** Where an invar blaze is going to put back what was there, it must not. If it tries, that comes and holds its cage shut. */
+    private void giveWay(ServerLevel level) {
+        Mason first = null;
+        for (BlockPos pos : List.copyOf(this.missing)) {
+            Mason other = level.isLoaded(pos) ? Mason.claimant(level, pos) : null;
+            if (other == null) continue;
+            this.missing.remove(pos);
+            if (first == null) first = other;
+        }
+        if (first != null && !first.restrain(level, this.pos()) && this.missing.isEmpty()) {
+            // They are busy with somebody else.
+            this.mending = -1;
+            this.failures++;
+            this.spread();
+        }
     }
 
     @Override
@@ -306,6 +331,7 @@ public final class Plating extends CagedBlaze {
         buffer.writeVarInt(this.range);
         buffer.writeByte(this.shines);
         buffer.writeByte(this.strikes);
+        buffer.writeByte(this.failures);
         buffer.writeBoolean(this.mending >= 0);
         buffer.writeCollection(this.growing.keySet(), (to, pos) -> to.writeBlockPos(pos));
     }
@@ -315,12 +341,14 @@ public final class Plating extends CagedBlaze {
         this.readTicks(buffer);
         this.up = buffer.readBoolean();
         this.range = buffer.readVarInt();
-        byte shines = buffer.readByte(), strikes = buffer.readByte();
+        byte shines = buffer.readByte(), strikes = buffer.readByte(), failures = buffer.readByte();
         if (shines != this.shines) this.bare.clear();
         if (this.heard && this.up && shines != this.shines) this.sinceShine = 0;
         if (this.heard && this.up && strikes != this.strikes) this.sinceStrike = 0;
+        if (this.heard && this.up && failures != this.failures) this.sinceFailure = 0;
         this.shines = shines;
         this.strikes = strikes;
+        this.failures = failures;
         this.mending = buffer.readBoolean() ? 0 : -1;
         List<BlockPos> growing = buffer.readList(from -> from.readBlockPos());
         this.growing.keySet().retainAll(growing);
@@ -338,12 +366,19 @@ public final class Plating extends CagedBlaze {
         this.held.tick(this.up ? 1 : 0);
         this.sinceShine++;
         this.sinceStrike++;
+        this.sinceFailure++;
+        this.free.tick(this.pylon().isHeld() ? 0 : 1);
         this.growing.replaceAll((pos, age) -> age + 1);
     }
 
-    /** From 0 to 1, whether it is at work. */
+    /** From 0 to 1, whether it is at work. While somebody holds its cage shut it has other worries. */
     public float held(float partialTick) {
-        return this.held.get(partialTick);
+        return this.held.get(partialTick) * this.free.get(partialTick);
+    }
+
+    /** Ticks since somebody has kept it from filling a hole. */
+    public float sinceFailure(float partialTick) {
+        return this.sinceFailure + partialTick;
     }
 
     public int range() {

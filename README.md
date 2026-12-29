@@ -143,6 +143,7 @@ The brass plaques in the front and in the back show how the pylon is set. On a w
 | Gold | Sends sparks to whoever needs them within 15 blocks, like a Gold Flicker. | Ties itself to up to three friends within 15 blocks. Each of them has regeneration, fire resistance and resistance for as long as the tether holds. |
 | Platinum | Its head comes up as soon as there is somebody to shoot at within 15 blocks. It flashes at them like a Platinum Flicker until they are all dead. | All four rods circle around its head, and it burns them with the beam of the free blaze. |
 | Zinc | [Covers all blocks](#zinc-pylons) within 10 blocks with something that takes the first blow. It needs 10 seconds to put that back. | Within 15 blocks and in 5 seconds. It also fills holes. |
+| Invar | [Builds schematics](#invar-pylons) like a schematicannon, only faster and without gunpowder. It also pours the fluids. | Keeps the place around it as it was, and puts back whatever breaks there. |
 | Constantan | [Keeps a cube of force up](#constantan-pylons) around itself, 9 blocks wide. | 17 blocks wide, and joined with others of its kind. |
 | Lead | When somebody comes within 5 blocks, its rods whirl around the pylon and hit as hard as those of the free blaze. On a wall they whirl up and down along it. Whoever dies of it drops the same as if a player had done it. | It raises a rod out of the cage until it glows, and hurls it at somebody up to 72 blocks away. The rod pins them like that of the free blaze. |
 
@@ -223,6 +224,25 @@ A silvery shine runs from the pylon over all blocks within 10 blocks, or 15 with
 - Sub-levels of Sable are covered as well if they are close enough, and a pylon aboard also covers the ground around the ship.
 
 With fuel, it also fills holes. Where a whole block has broken nevertheless, the blaze strikes its rods together after the next shine, and a copycat block grows into the hole. It waits if somebody stands in there. The block looks like that of [Create: Copycats+](https://www.curseforge.com/minecraft/mc-mods/copycats), but does nothing and drops nothing. If you have that mod, it is a real one, and those that are in your world already become real ones as well once you add it.
+
+### Invar pylons
+
+Click on one of the plaques to open the window of the pylon. It has a slot for a schematic of Create and the buttons of a schematicannon. Everything it builds with comes out of the containers right next to it.
+
+**Without fuel** it builds. Deploy a schematic as you would for a schematicannon, put it into the slot, and the blaze lifts one block after the other out of the containers and puts it in its place on a thin beam of light.
+
+- You choose what it does with blocks that are in the way, whether it goes on without what is missing, and whether it leaves chests and other blocks with something in them alone.
+- Without a redstone signal it takes a break.
+- Once all blocks are there, it takes care of the fluids. Put a tank next to the pylon. The blaze clangs its rods together, the same rune appears over the tank and wherever the fluid belongs, and when the runes flare up, it is there. If there is not enough of it, it begins at the bottom.
+
+**With fuel** it is a save point. Put the pylon down, take a schematic of the place around it with a Schematic and Quill, and put that into the slot. You do not have to deploy it. The pylon has to be on it, and it can be 24 blocks long, wide and high.
+
+- Whatever breaks in there leaves a white spark and does not drop. The blaze puts it back at once, no matter what broke it. Belts go back on, pipes have their connections again, and a shulker box still has everything in it. What was in a chest drops as usual.
+- What has gone while the pylon was off has to come out of a container next to it. If it is not in there, a red rune floats where it is missing.
+- If there is another block where something belongs, and the blaze has what belongs there, it gives a little cry and puts a rune on that block. A few seconds later the rune flares up and the block breaks. It goes into a container next to the pylon, or drops.
+- When a fueled zinc blaze is about to fill a hole that the invar blaze wants to fill, that burbles, sends two of its rods over and holds the cage of the zinc blaze shut.
+- To change something in there, turn the pylon off first. If you take the schematic out, the blaze gives back what it has not put back yet.
+- This works on sub-levels of Sable as well.
 
 The other blazes have no work yet, but take fuel all the same.
 
@@ -663,7 +683,7 @@ To change what they drop, override the files in `data/the_brine/loot_table/entit
 
 ## Building
 
-`./gradlew build` writes the jar to `build/libs`. `./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests runMetalmoreTests runFluidsTests runPetsTests runCopperTests runTinTests runZincTests runAluminumTests runElectrumTests runNickelTests runBronzeTests runBrassTests runConstantanTests runInvarTests runMithrilTests runUraniumTests runPylonsTests` checks behavior, world generation and spawning on test servers. `./gradlew runAlexscavesTests` checks the game with Alex's Caves, once that mod and Citadel are in `run/alexscaves-tests/mods`, and `./gradlew runSurvivalTests` the one with Legendary Survival Overhaul in `run/survival-tests/mods`. `./gradlew runEmbersTests` needs Embers Re-Ignited, Create, Create Vintage, Create Crafts & Additions, and Soul Fire'd with Prometheus and Cobweb in `run/embers-tests/mods`, `./gradlew runCreateTests` Create, Embers Re-Ignited and Sable in `run/create-tests/mods`, `./gradlew runBastionTests` the same three, Create Big Cannons and Ritchie's Projectile Library in `run/bastion-tests/mods`, `./gradlew runPlatingTests` the same five in `run/plating-tests/mods`, with or without Copycats+, `./gradlew runReactorTests` the first three, Create Connected and Legendary Survival Overhaul in `run/reactor-tests/mods`, and `./gradlew runBeyondTests` The Beyond in `run/beyond-tests/mods`. `./gradlew runShots`, `runFlickerShots` and `runMetalShots` take screenshots in a real client. `art` has the scripts that made the animations, the textures and sounds of the Flicker, the textures of the metal ones, the pile and the bonk of the copper ones, and the sounds of the other metal ones.
+`./gradlew build` writes the jar to `build/libs`. `./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests runMetalmoreTests runFluidsTests runPetsTests runCopperTests runTinTests runZincTests runAluminumTests runElectrumTests runNickelTests runBronzeTests runBrassTests runConstantanTests runInvarTests runMithrilTests runUraniumTests runPylonsTests` checks behavior, world generation and spawning on test servers. `./gradlew runAlexscavesTests` checks the game with Alex's Caves, once that mod and Citadel are in `run/alexscaves-tests/mods`, and `./gradlew runSurvivalTests` the one with Legendary Survival Overhaul in `run/survival-tests/mods`. `./gradlew runEmbersTests` needs Embers Re-Ignited, Create, Create Vintage, Create Crafts & Additions, and Soul Fire'd with Prometheus and Cobweb in `run/embers-tests/mods`, `./gradlew runCreateTests` Create, Embers Re-Ignited and Sable in `run/create-tests/mods`, `./gradlew runBastionTests` the same three, Create Big Cannons and Ritchie's Projectile Library in `run/bastion-tests/mods`, `./gradlew runPlatingTests` the same five in `run/plating-tests/mods`, with or without Copycats+, `./gradlew runMasonTests` the same five in `run/mason-tests/mods`, `./gradlew runReactorTests` the first three, Create Connected and Legendary Survival Overhaul in `run/reactor-tests/mods`, and `./gradlew runBeyondTests` The Beyond in `run/beyond-tests/mods`. `./gradlew runShots`, `runFlickerShots` and `runMetalShots` take screenshots in a real client. `art` has the scripts that made the animations, the textures and sounds of the Flicker, the textures of the metal ones, the pile and the bonk of the copper ones, and the sounds of the other metal ones.
 
 ## Credits and license
 

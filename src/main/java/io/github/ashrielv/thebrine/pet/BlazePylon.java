@@ -156,7 +156,7 @@ public class BlazePylon extends BaseEntityBlock {
     protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int value) {
         Pylon pylon = Pylon.at(level, pos);
         if (id != COMPLAINT || pylon == null) return super.triggerEvent(state, level, pos, id, value);
-        pylon.begin();
+        pylon.begin(value != 0);
         return true;
     }
 

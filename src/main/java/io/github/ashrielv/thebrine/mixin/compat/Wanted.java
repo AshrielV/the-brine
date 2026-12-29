@@ -30,7 +30,7 @@ public final class Wanted implements IMixinConfigPlugin {
         boolean client = FMLLoader.getDist().isClient();
         if (isLoaded("legendarysurvivaloverhaul")) wanted.addAll(List.of("WetnessMixin", "HotBlockMixin"));
         if (isLoaded("create")) wanted.addAll(List.of("ContraptionMixin", "ArmPointInvoker", "BlazePylonMixin", "BoilerMixin", "BasinMixin", "BurnerMixin", "MachineBreakageMixin"));
-        if (isLoaded("create") && client) wanted.addAll(List.of("BurnerRendererMixin", "BurnerVisualMixin"));
+        if (isLoaded("create") && client) wanted.addAll(List.of("BurnerRendererMixin", "BurnerVisualMixin", "SchematicHandlerMixin"));
         if (isLoaded("create_connected")) wanted.add("VesselBoilerMixin");
         if (isLoaded("createbigcannons")) wanted.addAll(List.of("CannonExplosionMixin", "ShellMixin"));
         if (isLoaded("alexscaves")) wanted.add("NuclearExplosionMixin");

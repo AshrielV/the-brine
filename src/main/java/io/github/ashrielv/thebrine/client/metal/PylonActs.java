@@ -12,6 +12,7 @@ import io.github.ashrielv.thebrine.metal.GoldFlicker;
 import io.github.ashrielv.thebrine.metal.GoldTender;
 import io.github.ashrielv.thebrine.metal.LeadBlaze;
 import io.github.ashrielv.thebrine.metal.LeadTurret;
+import io.github.ashrielv.thebrine.metal.Mason;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.PlatinumBlaze;
 import io.github.ashrielv.thebrine.metal.PlatinumFlicker;
@@ -101,7 +102,7 @@ final class PylonActs {
     private PylonActs() {
     }
 
-    private static Pose.Part part() {
+    static Pose.Part part() {
         return new Pose(1, -1).rod(0);
     }
 
@@ -132,6 +133,7 @@ final class PylonActs {
         else if (caged instanceof Bastion bastion) constantan(bastion, now, t);
         else if (caged instanceof Reactor reactor) uranium(reactor, now, t);
         else if (caged instanceof Plating plating) zinc(plating, now, t);
+        else if (caged instanceof Mason mason) MasonActs.pose(mason, now, t);
     }
 
     /** What glows. The origin is the corner of the block, and nothing is turned. */
@@ -142,6 +144,7 @@ final class PylonActs {
         else if (job instanceof Bastion bastion) constantan(bastion, mount, age, partialTick, poseStack, buffers);
         else if (job instanceof Reactor reactor) uranium(reactor, mount, age, partialTick, poseStack, buffers);
         else if (job instanceof Plating plating) zinc(plating, age, partialTick, poseStack, buffers);
+        else if (job instanceof Mason mason) MasonActs.light(mason, age, partialTick, poseStack, buffers, light);
         else if (job instanceof Couriers couriers) nickel(couriers, mount, age, partialTick, poseStack, buffers, pos, light);
         else if (job instanceof Cupbearers bearers) copper(bearers, age, partialTick, poseStack, buffers, pos);
         else if (job instanceof Scavengers crew) tin(crew, mount, age, partialTick, poseStack, buffers, pos, light);
@@ -487,7 +490,8 @@ final class PylonActs {
         if (held <= 0) return;
         float since = plating.sinceShine(now.partialTick), struck = plating.sinceStrike(now.partialTick), length = Plating.length(plating.range() == Plating.FAR);
         float charge = t < 0 ? 1 - Ease.out(since, 0, 4) : Ease.smooth(t, 0, length), burst = Ease.out(since, 0, 4) * (1 - Ease.smooth(since, 9, 26)), flash = Ease.hit(since, 0, 12);
-        float raised = plating.isMending() ? Ease.smooth(since, 13, Plating.STRIKE - 6) : 1 - Ease.smooth(struck, 5, 20), slam = plating.isMending() ? Ease.in(since, Plating.STRIKE - 5, Plating.STRIKE - 1) : 1, bounce = Ease.hit(struck, 0, 8);
+        float failed = plating.sinceFailure(now.partialTick), raised = plating.isMending() ? Ease.smooth(since, 13, Plating.STRIKE - 6) : Math.max(1 - Ease.smooth(struck, 5, 20), 1 - Ease.smooth(failed, 0, 9));
+        float slam = plating.isMending() ? Ease.in(since, Plating.STRIKE - 5, Plating.STRIKE - 1) : failed < struck ? 0 : 1, bounce = Ease.hit(struck, 0, 8);
         float radius = 5.6F - charge * 1.5F + burst * 7, height = -19.5F + charge * 5.5F - burst * 2, wound = t < 0 ? 0 : charge * charge * charge * Mth.TWO_PI * 2;
         for (int i = 0; i < RODS; i++) {
             float around = i * Mth.HALF_PI + now.age * 0.05F + wound, x = Mth.cos(around), z = Mth.sin(around), shake = charge * charge * 0.35F;

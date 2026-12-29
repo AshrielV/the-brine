@@ -55,6 +55,7 @@ import io.github.ashrielv.thebrine.metal.IronFlicker;
 import io.github.ashrielv.thebrine.metal.LeadBlaze;
 import io.github.ashrielv.thebrine.metal.LeadFlicker;
 import io.github.ashrielv.thebrine.metal.LentRod;
+import io.github.ashrielv.thebrine.metal.MasonMenu;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.MetalBlaze;
 import io.github.ashrielv.thebrine.metal.MetalFlicker;
@@ -111,6 +112,7 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
@@ -129,6 +131,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
+import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -153,6 +156,7 @@ public final class Content {
     private static final DeferredRegister<ParticleType<?>> PARTICLES = DeferredRegister.create(Registries.PARTICLE_TYPE, TheBrine.MODID);
     private static final DeferredRegister<MobEffect> EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, TheBrine.MODID);
     private static final DeferredRegister<LootPoolEntryType> LOOT_ENTRIES = DeferredRegister.create(Registries.LOOT_POOL_ENTRY_TYPE, TheBrine.MODID);
+    private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, TheBrine.MODID);
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, TheBrine.MODID);
 
     public static final DeferredHolder<EntityType<?>, EntityType<Brine>> BRINE = ENTITIES.register("brine", id ->
@@ -297,6 +301,8 @@ public final class Content {
         return (COPYCAT == null ? BuiltInRegistries.BLOCK.get(REAL_COPYCAT) : COPYCAT.get()).defaultBlockState();
     }
 
+    /** Only with Create is there something in a pylon that has one. */
+    public static final DeferredHolder<MenuType<?>, MenuType<MasonMenu>> MASON_MENU = MENUS.register("invar_pylon", () -> IMenuTypeExtension.create(MasonMenu::new));
     public static final DeferredItem<PylonItem> BLAZE_PYLON_ITEM = ITEMS.register("blaze_pylon", () -> new PylonItem(BLAZE_PYLON.get(), new Item.Properties().fireResistant()));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BlockEntity>> PYLON_ENTITY = BLOCK_ENTITIES.register("blaze_pylon", () ->
             BlockEntityType.Builder.of((pos, state) -> BLAZE_PYLON.get().newBlockEntity(pos, state), BLAZE_PYLON.get()).build(null));
@@ -479,6 +485,7 @@ public final class Content {
     public static final DeferredHolder<SoundEvent, SoundEvent> CONSTANTAN_RATTLE = sound("entity.metal_flicker.constantan_rattle");
     public static final DeferredHolder<SoundEvent, SoundEvent> CONSTANTAN_SHRINK = sound("entity.metal_flicker.constantan_shrink");
     public static final DeferredHolder<SoundEvent, SoundEvent> CONSTANTAN_SLAM = sound("entity.metal_flicker.constantan_slam");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_CRY = sound("block.blaze_pylon.invar_cry");
     public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_JOIN = sound("entity.metal_flicker.invar_join");
     public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_CARVE_SHORT = sound("entity.metal_flicker.invar_carve_short");
     public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_CARVE = sound("entity.metal_flicker.invar_carve");
@@ -761,5 +768,6 @@ public final class Content {
         EFFECTS.register(modBus);
         LOOT_ENTRIES.register(modBus);
         ATTACHMENTS.register(modBus);
+        MENUS.register(modBus);
     }
 }

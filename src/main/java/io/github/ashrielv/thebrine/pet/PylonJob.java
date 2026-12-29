@@ -49,6 +49,11 @@ public interface PylonJob {
     default void save(CompoundTag tag, HolderLookup.Provider registries) {
     }
 
+    /** What clients get of that when they see it for the first time. */
+    default void saveShown(CompoundTag tag, HolderLookup.Provider registries) {
+        this.save(tag, registries);
+    }
+
     default void load(CompoundTag tag, HolderLookup.Provider registries) {
     }
 }

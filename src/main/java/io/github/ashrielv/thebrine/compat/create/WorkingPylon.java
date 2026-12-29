@@ -116,6 +116,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
             case CONSTANTAN -> new Bastion(this.pylon);
             case URANIUM -> new BurnerReactor(this);
             case ZINC -> new Plating(this.pylon);
+            case INVAR -> new InvarMason(this);
             default -> null;
         };
         this.pylon.setJob(job);
@@ -130,6 +131,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
             panel = new ScrollOptionBehaviour<>(ShieldMode.class, Component.translatable("the_brine.pylon.blocks"), this, new Plaque());
             if (!SubLevels.isLoaded()) panel.between(0, ShieldMode.ENTITIES.ordinal());
         }
+        if (job instanceof InvarMason) panel = new MasonPanel(this);
         if (panel != null) this.attachBehaviourLate(panel);
         this.removeBehaviour(FilteringBehaviour.TYPE);
         if (job instanceof TinGatherer) this.attachBehaviourLate(new FilteringBehaviour(this, new Plaque()));
@@ -171,7 +173,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         if (fueled && !this.pylon.isFueled()) level.playSound(null, this.worldPosition, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.7F, 0.7F);
         this.pylon.announce(fueled);
         this.idle = fueled || busy ? 0 : this.idle + 1;
-        boolean open = free && (this.pylon.isKeptOpen() || this.idle < LINGER && (fueled || busy || this.getBlockState().getValue(BlazePylon.OPEN)));
+        boolean open = free && !this.pylon.isShut(level) && (this.pylon.isKeptOpen() || this.idle < LINGER && (fueled || busy || this.getBlockState().getValue(BlazePylon.OPEN)));
         BlockState state = this.getBlockState();
         if (state.getValue(BlazePylon.OPEN) != open) BlazePylon.move(level, this.worldPosition, state, state.setValue(BlazePylon.OPEN, open));
     }
@@ -204,6 +206,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
     @Override
     public void transform(BlockEntity entity, StructureTransform transform) {
         if (this.pylon.job() instanceof NickelArm arm) arm.transform(transform);
+        else if (this.pylon.job() instanceof InvarMason mason) mason.transform(transform);
         else if (this.pylon.job() != null) this.pylon.job().turn(transform::applyWithoutOffset);
     }
 
@@ -218,7 +221,8 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         tag.put(TANK, this.tank.writeToNBT(registries, new CompoundTag()));
         if (this.pylon.job() == null) return;
         CompoundTag job = new CompoundTag();
-        this.pylon.job().save(job, registries);
+        if (clientPacket) this.pylon.job().saveShown(job, registries);
+        else this.pylon.job().save(job, registries);
         tag.put(JOB, job);
     }
 
