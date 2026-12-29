@@ -27,11 +27,14 @@ public final class Wanted implements IMixinConfigPlugin {
     @Override
     public List<String> getMixins() {
         List<String> wanted = new ArrayList<>();
-        if (isLoaded("legendarysurvivaloverhaul")) wanted.add("WetnessMixin");
-        if (isLoaded("create")) wanted.addAll(List.of("ContraptionMixin", "ArmPointInvoker", "BlazePylonMixin"));
+        boolean client = FMLLoader.getDist().isClient();
+        if (isLoaded("legendarysurvivaloverhaul")) wanted.addAll(List.of("WetnessMixin", "HotBlockMixin"));
+        if (isLoaded("create")) wanted.addAll(List.of("ContraptionMixin", "ArmPointInvoker", "BlazePylonMixin", "BoilerMixin", "BasinMixin", "BurnerMixin"));
+        if (isLoaded("create") && client) wanted.addAll(List.of("BurnerRendererMixin", "BurnerVisualMixin"));
+        if (isLoaded("create_connected")) wanted.add("VesselBoilerMixin");
         if (isLoaded("createbigcannons")) wanted.add("CannonExplosionMixin");
         if (isLoaded("alexscaves")) wanted.add("NuclearExplosionMixin");
-        if (isLoaded("cruor") && FMLLoader.getDist().isClient()) for (String name : CRUOR) wanted.add("cruor." + name + "Mixin");
+        if (isLoaded("cruor") && client) for (String name : CRUOR) wanted.add("cruor." + name + "Mixin");
         return wanted;
     }
 

@@ -31,16 +31,18 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 /**
- * Whoever holds a pylon with a nickel or copper blaze chooses its inputs and outputs by clicking on them, and then puts it down, like a mechanical arm. For tin it is one chest.
+ * Whoever holds a pylon with a nickel or copper blaze chooses its inputs and outputs by clicking on them, and then puts it down, like a mechanical arm. For tin it is one chest, and for uranium any number of blaze burners.
  * The choice is only known to their game until then, so the server asks for it.
  */
 public final class ArmPlacement {
-    private static final String POINTS = "Points", CHEST = "Chest";
+    private static final String POINTS = "Points", CHEST = "Chest", BURNERS = "Burners";
     /** Where players have just put down a pylon, whose points are still on their way. */
     private static final Map<UUID, BlockPos> ASKED = new HashMap<>();
 
@@ -49,7 +51,7 @@ public final class ArmPlacement {
 
     /** What the blaze in a pylon reaches for. */
     public enum Kind {
-        ITEMS, FLUIDS, CHEST;
+        ITEMS, FLUIDS, CHEST, BURNERS;
 
         static final StreamCodec<ByteBuf, Kind> STREAM_CODEC = ByteBufCodecs.idMapper(i -> values()[i], Kind::ordinal);
 
@@ -57,7 +59,14 @@ public final class ArmPlacement {
         @Nullable
         static Kind of(ItemStack stack) {
             Soul soul = stack.getItem() instanceof PylonItem ? stack.get(Content.SOUL.get()) : null;
-            return soul == null ? null : soul.metal() == Metal.NICKEL ? ITEMS : soul.metal() == Metal.COPPER ? FLUIDS : soul.metal() == Metal.TIN ? CHEST : null;
+            Metal metal = soul == null ? null : soul.metal();
+            return metal == null ? null : switch (metal) {
+                case NICKEL -> ITEMS;
+                case COPPER -> FLUIDS;
+                case TIN -> CHEST;
+                case URANIUM -> BURNERS;
+                default -> null;
+            };
         }
 
         boolean takes(Level level, BlockPos pos) {
@@ -65,6 +74,7 @@ public final class ArmPlacement {
                 case ITEMS -> ArmInteractionPoint.isInteractable(level, pos, level.getBlockState(pos));
                 case FLUIDS -> Vessel.isOne(level, pos);
                 case CHEST -> TinGatherer.isChest(level, pos);
+                case BURNERS -> BurnerReactor.isBurner(level, pos);
             };
         }
     }
@@ -103,6 +113,13 @@ public final class ArmPlacement {
             ListTag list = new ListTag();
             list.add(place);
             return of(pos, list);
+        }
+
+        /** @param burners seen from the pylon */
+        static Reply ofBurners(BlockPos pos, List<BlockPos> burners) {
+            CompoundTag tag = new CompoundTag();
+            tag.putLongArray(BURNERS, burners.stream().mapToLong(BlockPos::asLong).toArray());
+            return new Reply(pos, tag);
         }
 
         private static Reply of(BlockPos pos, ListTag list) {
@@ -158,6 +175,7 @@ public final class ArmPlacement {
         if (pylon.job() instanceof NickelArm arm) arm.setPoints(list);
         else if (pylon.job() instanceof Cupbearers bearers) bearers.setPipes(Pipework.load(list));
         else if (pylon.job() instanceof TinGatherer gatherer) gatherer.setChest(NbtUtils.readBlockPos(list.getCompound(0), CHEST).orElse(null));
+        else if (pylon.job() instanceof BurnerReactor reactor) reactor.setBurners(Arrays.stream(points.getLongArray(BURNERS)).mapToObj(BlockPos::of).toList());
         // So that whoever looks at it with a wrench sees them.
         if (level.getBlockEntity(pos) instanceof WorkingPylon working) working.notifyUpdate();
     }
@@ -170,6 +188,11 @@ public final class ArmPlacement {
     /** @param chest where it is in the world */
     public static void assign(Level level, BlockPos pos, BlockPos chest) {
         assign(level, pos, Reply.of(pos, chest.subtract(pos)).points());
+    }
+
+    /** @param burners where they are in the world */
+    public static void assignBurners(Level level, BlockPos pos, List<BlockPos> burners) {
+        assign(level, pos, Reply.ofBurners(pos, burners.stream().map(burner -> burner.subtract(pos)).toList()).points());
     }
 
     /** @param pipes with all places where they are in the world */

@@ -34,9 +34,14 @@ public final class Radiation {
      * @param chance how likely it is that they are poisoned instead, without that mod
      */
     static void contaminate(ServerLevel world, LivingEntity victim, int level, int ticks, float chance) {
+        contaminate(world, victim, level, ticks, chance, 0);
+    }
+
+    /** @param poison how bad that poison is, where 0 is the usual one */
+    static void contaminate(ServerLevel world, LivingEntity victim, int level, int ticks, float chance, int poison) {
         float exposure = exposure(victim);
         if (exposure <= 0 || isOutOfReach(victim)) return;
         if (Content.IRRADIATED.isBound()) victim.addEffect(new MobEffectInstance(Content.IRRADIATED, (int) (ticks * exposure), level));
-        else if (world.random.nextFloat() < chance * exposure) victim.addEffect(new MobEffectInstance(MobEffects.POISON, 100));
+        else if (world.random.nextFloat() < chance * exposure) victim.addEffect(new MobEffectInstance(MobEffects.POISON, 100, poison));
     }
 }

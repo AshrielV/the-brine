@@ -36,7 +36,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Which inputs and outputs a player has chosen for the nickel blaze in their hand. Clicks, outlines and messages are those of a mechanical arm. If it is a copper one, {@link PipeChoice} knows about them, and {@link ChestChoice} if it is one of tin. */
+/** Which inputs and outputs a player has chosen for the nickel blaze in their hand. Clicks, outlines and messages are those of a mechanical arm. If it is a copper one, {@link PipeChoice} knows about them, {@link ChestChoice} if it is one of tin, and {@link BurnerChoice} if it is one of uranium. */
 public final class ArmChoice {
     private static final List<ArmInteractionPoint> CHOSEN = new ArrayList<>();
     private static ItemStack held = ItemStack.EMPTY;
@@ -53,7 +53,10 @@ public final class ArmChoice {
     }
 
     public static void listen(IEventBus modBus, IEventBus bus) {
-        modBus.addListener((RegisterGuiLayersEvent event) -> event.registerAboveAll(TheBrine.id("pylon_notes"), ArmChoice::render));
+        modBus.addListener((RegisterGuiLayersEvent event) -> {
+            event.registerAboveAll(TheBrine.id("pylon_notes"), ArmChoice::render);
+            GreenFire.load();
+        });
         bus.addListener(ArmChoice::click);
         bus.addListener(ArmChoice::drop);
         bus.addListener((ClientTickEvent.Post event) -> tick());
@@ -66,7 +69,12 @@ public final class ArmChoice {
         BlockPos pos = event.getPos();
         BlockState state = event.getLevel().getBlockState(pos);
         if (kind != Kind.ITEMS) {
-            if (!(kind == Kind.FLUIDS ? PipeChoice.click(player, event.getLevel(), pos) : ChestChoice.click(player, event.getLevel(), pos))) return;
+            if (!switch (kind) {
+                case FLUIDS -> PipeChoice.click(player, event.getLevel(), pos);
+                case CHEST -> ChestChoice.click(player, event.getLevel(), pos);
+                case BURNERS -> BurnerChoice.click(player, event.getLevel(), pos);
+                case ITEMS -> false;
+            }) return;
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.SUCCESS);
             return;
@@ -91,6 +99,7 @@ public final class ArmChoice {
             case ITEMS -> CHOSEN.remove(at(event.getPos()));
             case FLUIDS -> PipeChoice.drop(event.getPos());
             case CHEST -> ChestChoice.drop(event.getPos());
+            case BURNERS -> BurnerChoice.drop(event.getPos());
         }) event.setCanceled(true);
     }
 
@@ -106,6 +115,7 @@ public final class ArmChoice {
             case ITEMS -> settle(pos);
             case FLUIDS -> PipeChoice.settle(pos);
             case CHEST -> ChestChoice.settle(pos);
+            case BURNERS -> BurnerChoice.settle(pos);
         };
         notes = lines;
         noteTicks = lines.isEmpty() ? 0 : NOTES;
@@ -118,6 +128,7 @@ public final class ArmChoice {
         CHOSEN.clear();
         PipeChoice.clear();
         ChestChoice.clear();
+        BurnerChoice.clear();
         held = ItemStack.EMPTY;
     }
 
@@ -156,6 +167,7 @@ public final class ArmChoice {
             held = hand;
             if (kind == Kind.FLUIDS) PipeChoice.show(minecraft.level);
             if (kind == Kind.CHEST) ChestChoice.show(minecraft.level);
+            if (kind == Kind.BURNERS) BurnerChoice.show(minecraft.level);
             CHOSEN.removeIf(point -> point.getLevel() != minecraft.level || !point.isValid());
             CHOSEN.forEach(ArmChoice::outline);
         }
@@ -167,6 +179,7 @@ public final class ArmChoice {
         Pylon pylon = pos == null ? null : Pylon.at(minecraft.level, pos);
         if (pylon != null && pylon.job() instanceof Cupbearers bearers) PipeChoice.show(minecraft.level, pos, bearers.pipes());
         if (pylon != null && pylon.job() instanceof TinGatherer gatherer) ChestChoice.show(minecraft.level, gatherer.target());
+        if (pylon != null && pylon.job() instanceof BurnerReactor reactor) BurnerChoice.show(minecraft.level, pos, reactor.burners());
         if (pylon == null || !(pylon.job() instanceof NickelArm arm)) {
             inspected = null;
             return;

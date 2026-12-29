@@ -1,0 +1,46 @@
+package io.github.ashrielv.thebrine.compat.create;
+
+import com.simibubi.create.content.processing.burner.BlazeBurnerBlockEntity;
+import io.github.ashrielv.thebrine.metal.Reactor;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+
+import java.util.List;
+
+/** A uranium blaze in a pylon heats basins, boilers and blaze burners. */
+public final class BurnerReactor extends Reactor {
+    private final WorkingPylon pylon;
+
+    BurnerReactor(WorkingPylon pylon) {
+        super(pylon.pylon());
+        this.pylon = pylon;
+    }
+
+    /** Whether there is a blaze burner at this place that has somebody in it. */
+    static boolean isBurner(Level level, BlockPos pos) {
+        return level.isLoaded(pos) && level.getBlockEntity(pos) instanceof BlazeBurnerBlockEntity;
+    }
+
+    @Override
+    protected boolean isBurner(ServerLevel level, BlockPos pos) {
+        return isBurner((Level) level, pos);
+    }
+
+    @Override
+    protected void superheat(ServerLevel level, BlockPos pos, int ticks) {
+        if (level.getBlockEntity(pos) instanceof Irradiated burner) burner.theBrine$irradiate(ticks);
+    }
+
+    @Override
+    protected void stoke(ServerLevel level, boolean hot) {
+        BlockPos pos = this.pylon.getBlockPos();
+        HeatedBlocks.set(level, pos, pos.relative(this.pylon.pylon().mount().base()), hot);
+    }
+
+    @Override
+    public void setBurners(List<BlockPos> burners) {
+        super.setBurners(burners);
+        this.pylon.setChanged();
+    }
+}

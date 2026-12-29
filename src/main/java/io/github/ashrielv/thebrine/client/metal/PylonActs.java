@@ -16,6 +16,7 @@ import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.PlatinumBlaze;
 import io.github.ashrielv.thebrine.metal.PlatinumFlicker;
 import io.github.ashrielv.thebrine.metal.PlatinumTurret;
+import io.github.ashrielv.thebrine.metal.Reactor;
 import io.github.ashrielv.thebrine.metal.Rods;
 import io.github.ashrielv.thebrine.metal.Scavengers;
 import io.github.ashrielv.thebrine.pet.Mount;
@@ -125,6 +126,7 @@ final class PylonActs {
         else if (caged instanceof LeadTurret turret) lead(turret, now, t);
         else if (caged instanceof GoldTender tender) gold(tender, now, t);
         else if (caged instanceof Bastion bastion) constantan(bastion, now, t);
+        else if (caged instanceof Reactor reactor) uranium(reactor, now, t);
     }
 
     /** What glows. The origin is the corner of the block, and nothing is turned. */
@@ -133,6 +135,7 @@ final class PylonActs {
         else if (job instanceof LeadTurret turret) lead(turret, mount, age, partialTick, poseStack, buffers);
         else if (job instanceof GoldTender tender) gold(tender, age, partialTick, poseStack, buffers);
         else if (job instanceof Bastion bastion) constantan(bastion, mount, age, partialTick, poseStack, buffers);
+        else if (job instanceof Reactor reactor) uranium(reactor, mount, age, partialTick, poseStack, buffers);
         else if (job instanceof Couriers couriers) nickel(couriers, mount, age, partialTick, poseStack, buffers, pos, light);
         else if (job instanceof Cupbearers bearers) copper(bearers, age, partialTick, poseStack, buffers, pos);
         else if (job instanceof Scavengers crew) tin(crew, mount, age, partialTick, poseStack, buffers, pos, light);
@@ -325,6 +328,107 @@ final class PylonActs {
         Light.glow(poseStack, buffers, middle, 1.2F + glow, Metal.CONSTANTAN.flame, glow * 0.8F);
         Light.glow(poseStack, buffers, middle, 1 + 3 * burst, Metal.CONSTANTAN.core, burst);
         FieldPanes.draw(bastion, age, partialTick, poseStack, buffers);
+    }
+
+    // Uranium
+
+    /** Ticks from one pair of its rods dropping into the brazier to the other one, and when they have hit the ground. */
+    private static final float STROKE = 34, LANDED = 5;
+    /** When its rods are back after a beam, and how often each of them gets stuck on its way. */
+    private static final int BACK = Reactor.FIRE + 30, JERKS = 3;
+
+    /** Since one of the pairs has begun to drop. */
+    private static float stroke(float age, int pair) {
+        return Mth.positiveModulo(age - pair * STROKE, 2 * STROKE);
+    }
+
+    /** How deep a pair is in the brazier, from 0 to 1: it drops at once, bounces, stays for a moment, and gets drawn out slowly. */
+    private static float depth(float t) {
+        return t < LANDED ? Ease.in(t, 0, LANDED) : (1 - Ease.smooth(t, STROKE * 0.7F, 2 * STROKE - 6)) * (1 - 0.13F * Mth.sin(Ease.part(t, LANDED, LANDED + 7) * Mth.PI));
+    }
+
+    /** How far a rod has got on its way back after the beam, from 0 to 1: it hardly moves, and then a lot at once. */
+    private static float drawn(int rod, float since) {
+        float from = 5 + rod * 1.3F, step = (BACK - Reactor.FIRE - 3 - from) / JERKS;
+        float part = Mth.clamp((since - from) / step, 0, JERKS);
+        int count = Math.min((int) part, JERKS - 1);
+        float left = part - count;
+        return (count + 0.2F * Math.min(left / 0.65F, 1) + 0.8F * Ease.in(left, 0.65F, 1)) / JERKS;
+    }
+
+    /** Its rods drop into the brazier like those of a reactor. Before a beam they crowd around the light that grows between them, and then that throws them off. */
+    private static void uranium(Reactor reactor, Scene now, float t) {
+        float warm = Ease.smooth(reactor.warmth(now.partialTick)), since = t - Reactor.FIRE, thump = 0;
+        if (warm <= 0) return;
+        float charge = t < 0 || since >= 0 ? 0 : Ease.part(t, 2, Reactor.FIRE - 2), kick = t < 0 ? 0 : Ease.hit(since, 0, 10), wince = 0;
+        // They only do that while there is nothing else to do.
+        float busy = t < 0 ? 0 : Ease.smooth(t, 0, 8) * (1 - Ease.smooth(t, BACK, Reactor.CYCLE - 1) * 0.35F);
+        for (int i = 0; i < RODS; i++) {
+            float around = (i + 0.5F) * Mth.HALF_PI, x = Mth.cos(around), z = Mth.sin(around), stroke = stroke(now.age, i & 1), depth = depth(stroke);
+            Pose.Part control = part().at(x * 6.9F, -17.5F + depth * 11, z * 6.9F);
+            control.size = 0.75F;
+            Pose.Part rod = now.pose.rod(i).mix(control, warm);
+            rod.heat = Math.max(rod.heat, (0.25F + 0.6F * Ease.hit(stroke, LANDED, 12)) * warm);
+            thump = Math.max(thump, Ease.hit(stroke, LANDED, 8) * (1 - busy));
+            if (t < 0) continue;
+            // There is less and less room for them while it gets brighter.
+            float swell = charge * charge, whirl = now.age * 0.05F + i * Mth.HALF_PI + swell * 1.6F, cx = Mth.cos(whirl), cz = Mth.sin(whirl), out = 7 + swell * 3.5F;
+            Pose.Part crowd = part().at(cx * out + Mth.sin(now.age * 5.1F + i) * swell * 0.5F, -11.5F - swell * 1.5F + Mth.sin(now.age * 6.3F + i * 2) * swell * 0.4F, cz * out + Mth.cos(now.age * 4.7F + i) * swell * 0.5F).lean(whirl, -0.5F * swell);
+            crowd.size = 0.8F;
+            rod.mix(crowd, busy);
+            rod.heat = Math.max(rod.heat * (1 - busy), charge * 0.8F);
+            if (since < 0) continue;
+            // Off they go, and each of them has to be dragged back.
+            float back = drawn(i, since), gone = Ease.out(since, 0, 3) * (1 - back), far = 17 + (i * 7 % 4) * 1.8F, bearing = i * Mth.HALF_PI + 0.6F + now.age * 0.004F, fx = Mth.cos(bearing), fz = Mth.sin(bearing);
+            Pose.Part flung = part().at(fx * far, -15 - (i * 5 % 4) * 2.2F + Mth.sin(now.age * 0.12F + i) * 0.6F, fz * far);
+            flung.turn.rotationXYZ(i * 1.7F + since * 0.03F, i * 2.3F, 1.1F - since * 0.02F).slerp(part().lean(bearing, 1.35F).turn, Ease.smooth(since, 6, 16));
+            flung.size = 0.85F;
+            rod.mix(flung, gone);
+            float jerk = Mth.frac(back * JERKS);
+            wince = Math.max(wince, since > 4 && since < BACK - Reactor.FIRE && jerk > 0.25F ? jerk * 0.6F : 0);
+            rod.heat = Math.max(rod.heat, Ease.hit(since, 0, 14));
+        }
+        Pose.Part head = now.pose.head();
+        if (t >= 0 && reactor.end().lengthSqr() > 0) {
+            Vec3 way = reactor.end().subtract(reactor.core()).normalize();
+            head.turn.slerp(now.looking(way), Ease.smooth(t, 0, 9) * (1 - Ease.smooth(t, BACK, Reactor.CYCLE - 1)));
+            Vector3f recoil = now.way(way).mul(-kick * 3);
+            head.move(recoil.x, recoil.y, recoil.z);
+        }
+        float shake = charge * charge * 0.5F;
+        head.move(Mth.sin(now.age * 5.1F) * shake, (thump * 0.9F + wince * 0.9F) * warm - charge * 0.8F, Mth.cos(now.age * 4.3F) * shake);
+        head.heat = Math.max(charge * 0.7F, kick);
+    }
+
+    private static void uranium(Reactor reactor, Mount mount, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
+        float warm = Ease.smooth(reactor.warmth(partialTick)), t = reactor.ticks(partialTick), since = t - Reactor.FIRE;
+        if (warm <= 0) return;
+        int flame = Metal.URANIUM.flame, core = Metal.URANIUM.core;
+        // The heat that comes out of the brazier when rods have dropped into it, and spreads over whatever the pylon is attached to.
+        Vec3 coals = mount.place(new Vec3(0.5, 0.3, 0.5)), up = mount.way(new Vec3(0, 1, 0));
+        for (int pair = 0; pair < 2; pair++) {
+            float stroke = stroke(age, pair) - LANDED, wave = Ease.part(stroke, 0, 15), hit = Ease.hit(stroke, 0, 12);
+            Light.glow(poseStack, buffers, coals, 1.1F + 0.9F * hit, flame, hit * warm * 0.9F);
+            if (wave > 0 && wave < 1) Light.pixelRing(poseStack, buffers, mount.place(new Vec3(0.5, 0.05, 0.5)), up, 0.5F + 0.45F * Ease.out(wave, 0, 1), 0.8F, flame, core, (1 - wave) * warm * 0.9F);
+        }
+        Light.glow(poseStack, buffers, coals, 1.3F + 0.1F * Mth.sin(age * 0.17F), flame, 0.4F * warm);
+        if (t < 0) return;
+        Vec3 heart = reactor.core();
+        if (since < 0) {
+            float charge = Ease.part(t, 2, Reactor.FIRE - 2);
+            Light.glow(poseStack, buffers, heart, 0.4F + charge * 2.1F, flame, 0.6F * charge);
+            Light.glow(poseStack, buffers, heart, charge * charge, core, charge);
+            Light.star(poseStack, buffers, heart, (int) (charge * charge * 7), flame, 0xFFFFFF, charge);
+            return;
+        }
+        float flash = Ease.hit(since, 0, Reactor.BEAM), after = 1 - Ease.smooth(since, 0, 22);
+        Light.glow(poseStack, buffers, heart, 1 + after * 1.2F, flame, after * 0.7F);
+        if (since >= Reactor.BEAM) return;
+        Vec3 end = reactor.end();
+        Light.beam(poseStack, buffers, heart.add(end.subtract(heart).normalize().scale(0.3)), end, 0.05F, 0.24F, 0xB6FF8C, 0xFFFFFF, 1 - Ease.part(since, 2, Reactor.BEAM), age);
+        Light.glow(poseStack, buffers, heart, 3.5F, 0xFFFFFF, flash * 0.8F);
+        Light.star(poseStack, buffers, end, 4 + (int) (flash * 12), flame, 0xFFFFFF, flash);
+        Light.pixelRing(poseStack, buffers, end, 0.4F + since * 0.16F, 0.8F, flame, 0xFFFFFF, flash);
     }
 
     // Gold

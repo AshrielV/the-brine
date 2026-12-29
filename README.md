@@ -195,6 +195,22 @@ The pylon is in the middle of a cube of 9 x 9 x 9 blocks, or 17 x 17 x 17 with f
 
 Large cubes that overlap become one if they belong to the same owner or team. There are no walls where they overlap, and each cube makes the walls of all others 10 points stronger. Those without fuel stay on their own.
 
+### Uranium pylons
+
+![Two uranium pylons on a boiler, the beam on its way to a blaze burner, the rods that it throws off, and normal, superheated and irradiated blaze burners](docs/pylon_uranium.png)
+
+Whatever the base sits on gets hot, with or without fuel:
+
+- **Boilers** of Create have one more level of heat for each uranium pylon on any side of them, no matter how hot they are already. Nine burning blaze burners and one pylon are level 10, and 18 is still the most. This also works with the fluid vessels of [Create Connected](https://www.curseforge.com/minecraft/mc-mods/create-connected).
+- **Basins** are as hot as with a burning blaze burner below them.
+- With Legendary Survival Overhaul, the pylon itself is a very hot block, a little hotter than lava.
+
+The uranium makes everybody within 5 blocks ill, or 12 blocks and much worse with fuel. Walls do not help, and it does not spare its owner. It is the same radiation as that of the [Uranium Blaze](#uranium): poison, or the irradiation of Alex's Caves, against which its hazmat suit helps.
+
+With fuel, the blaze also superheats blaze burners. Before you place the pylon, right-click the blaze burners with it, as with a mechanical arm. A left click removes one again, and a wrench shows them later. They have to be within 15 blocks.
+
+Every 3 seconds its beam hits the next one, which then burns green and is superheated for 60 seconds. It goes around all of them for as long as it has fuel. So it keeps 18 blaze burners hot. You can choose more, but then some of them cool down in between. The beam goes through blocks and hurts nobody. A blaze burner saves the fuel that it had, and goes on with it afterwards.
+
 The other blazes have no work yet, but take fuel all the same.
 
 With [Jade](https://www.curseforge.com/minecraft/mc-mods/jade) you see who is in a pylon and how much fuel it has.
@@ -634,7 +650,7 @@ To change what they drop, override the files in `data/the_brine/loot_table/entit
 
 ## Building
 
-`./gradlew build` writes the jar to `build/libs`. `./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests runMetalmoreTests runFluidsTests runPetsTests runCopperTests runTinTests runZincTests runAluminumTests runElectrumTests runNickelTests runBronzeTests runBrassTests runConstantanTests runInvarTests runMithrilTests runUraniumTests runPylonsTests` checks behavior, world generation and spawning on test servers. `./gradlew runAlexscavesTests` checks the game with Alex's Caves, once that mod and Citadel are in `run/alexscaves-tests/mods`, and `./gradlew runSurvivalTests` the one with Legendary Survival Overhaul in `run/survival-tests/mods`. `./gradlew runEmbersTests` needs Embers Re-Ignited, Create, Create Vintage, Create Crafts & Additions, and Soul Fire'd with Prometheus and Cobweb in `run/embers-tests/mods`, `./gradlew runCreateTests` Create, Embers Re-Ignited and Sable in `run/create-tests/mods`, `./gradlew runBastionTests` the same three, Create Big Cannons and Ritchie's Projectile Library in `run/bastion-tests/mods`, and `./gradlew runBeyondTests` The Beyond in `run/beyond-tests/mods`. `./gradlew runShots`, `runFlickerShots` and `runMetalShots` take screenshots in a real client. `art` has the scripts that made the animations, the textures and sounds of the Flicker, the textures of the metal ones, the pile and the bonk of the copper ones, and the sounds of the other metal ones.
+`./gradlew build` writes the jar to `build/libs`. `./gradlew runBehaviorTests runLandTests runOceanTests runRarityTests runFlickerTests runLavarityTests runMetalTests runMetalmoreTests runFluidsTests runPetsTests runCopperTests runTinTests runZincTests runAluminumTests runElectrumTests runNickelTests runBronzeTests runBrassTests runConstantanTests runInvarTests runMithrilTests runUraniumTests runPylonsTests` checks behavior, world generation and spawning on test servers. `./gradlew runAlexscavesTests` checks the game with Alex's Caves, once that mod and Citadel are in `run/alexscaves-tests/mods`, and `./gradlew runSurvivalTests` the one with Legendary Survival Overhaul in `run/survival-tests/mods`. `./gradlew runEmbersTests` needs Embers Re-Ignited, Create, Create Vintage, Create Crafts & Additions, and Soul Fire'd with Prometheus and Cobweb in `run/embers-tests/mods`, `./gradlew runCreateTests` Create, Embers Re-Ignited and Sable in `run/create-tests/mods`, `./gradlew runBastionTests` the same three, Create Big Cannons and Ritchie's Projectile Library in `run/bastion-tests/mods`, `./gradlew runReactorTests` the first three, Create Connected and Legendary Survival Overhaul in `run/reactor-tests/mods`, and `./gradlew runBeyondTests` The Beyond in `run/beyond-tests/mods`. `./gradlew runShots`, `runFlickerShots` and `runMetalShots` take screenshots in a real client. `art` has the scripts that made the animations, the textures and sounds of the Flicker, the textures of the metal ones, the pile and the bonk of the copper ones, and the sounds of the other metal ones.
 
 ## Credits and license
 

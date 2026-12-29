@@ -113,6 +113,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
             case COPPER -> new Cupbearers(this.pylon);
             case TIN -> new TinGatherer(this);
             case CONSTANTAN -> new Bastion(this.pylon);
+            case URANIUM -> new BurnerReactor(this);
             default -> null;
         };
         this.pylon.setJob(job);

@@ -545,6 +545,49 @@ public final class Shots {
             this.add(null, 10, level -> MC.execute(() -> Work.hold(false)));
             this.add(null, 5, "gamemode spectator");
         }
+        String burner = "setblock %d %d %d create:blaze_burner[blaze=%s]{%s}", cold = "smouldering", creative = "isCreative:1b";
+        if (has.test("reactor_rods")) {
+            clean.run();
+            this.add(null, 60, "tp @s 0.5 63.6 -2.6 0 22", "setblock 0 63 0 " + pylon.apply("uranium", 0));
+            this.series("reactor_rods", 70, 1, nothing);
+            this.series("reactor_cool", 24, 1, nothing, "setblock 0 62 0 stone");
+        }
+        if (has.test("reactor_beam")) {
+            clean.run();
+            this.add(null, 40, "tp @s 0.5 65.6 -7.4 0 18", burner.formatted(5, 63, 1, cold, ""), burner.formatted(-5, 63, 2, cold, ""), burner.formatted(3, 63, -3, cold, ""), "setblock 0 63 0 " + pylon.apply("uranium", 1000));
+            this.series("reactor_beam", 130, 1, level -> Work.shoot(level, 0, new int[][]{{5, 63, 1}, {-5, 63, 2}, {3, 63, -3}}));
+            this.series("reactor_near", 70, 1, nothing, "tp @s 0.5 63.9 -3.4 0 18");
+            this.add("reactor_night", 30, "time set 18000", "tp @s 0.5 65.6 -7.4 0 18");
+        }
+        if (has.test("reactor_burners")) {
+            clean.run();
+            // Usual fire, blue fire, and that of a uranium blaze: without anything on top of them, and below a tank.
+            this.add(null, 20, "tp @s 1.5 64.3 -3.6 0 10", burner.formatted(3, 63, 0, "kindled", creative), burner.formatted(1, 63, 0, "seething", creative), burner.formatted(-1, 63, 0, cold, ""), burner.formatted(3, 63, 3, "kindled", creative), burner.formatted(1, 63, 3, "seething", creative), burner.formatted(-1, 63, 3, cold, ""), "fill -1 64 3 3 64 3 create:basin", "setblock 0 64 3 air", "setblock 2 64 3 air", "setblock 0 62 9 redstone_block", "setblock 0 63 9 " + pylon.apply("uranium", 1000));
+            this.add(null, 130, level -> Work.shoot(level, 9, new int[][]{{-1, 63, 0}, {-1, 63, 3}}));
+            this.series("reactor_burners", 20, 2, nothing);
+            this.series("reactor_flames", 20, 2, nothing, "tp @s 1.5 64 1.2 0 6");
+        }
+        if (has.test("reactor_boiler")) {
+            clean.run();
+            List<String> blocks = new ArrayList<>(List.of("tp @s -4.6 66 -5.4 -38 12", "item replace entity @s armor.head with create:goggles", "gamemode creative", "effect give @s levitation 1 0 true"));
+            for (int x = 0; x < 3; x++) for (int z = 0; z < 3; z++) blocks.add(burner.formatted(x, 63, z, "kindled", creative));
+            blocks.addAll(List.of("fill 0 64 0 2 69 2 create:fluid_tank", "setblock 0 66 -1 create:steam_engine[face=wall,facing=north]", "setblock 1 63 -1 redstone_block", "setblock 1 64 -1 " + pylon.apply("uranium", 0).replace("[occupied", "[face=wall,facing=north,occupied"), "setblock -1 65 1 " + pylon.apply("uranium", 0).replace("[occupied", "[face=wall,facing=west,occupied"), "setblock -1 64 1 redstone_block"));
+            this.add("reactor_boiler", 60, blocks.toArray(String[]::new));
+            this.add("reactor_goggles", 30, "tp @s -2.4 63 -2.4 -45 -5");
+            this.add(null, 5, "gamemode spectator", "item replace entity @s armor.head with air");
+        }
+        if (has.test("work_notes_burners")) {
+            clean.run();
+            List<String> blocks = new ArrayList<>(List.of("tp @s 0.5 65 -5.5 0 24", "gamemode creative", "item replace entity @s weapon.mainhand with the_brine:blaze_pylon[the_brine:soul={id:\"the_brine:uranium_blaze\"}]"));
+            // One is too far away, and there is one more than it can keep hot.
+            List<net.minecraft.core.BlockPos> burners = new ArrayList<>(List.of(new net.minecraft.core.BlockPos(0, 63, 15)));
+            for (int i = 0; i < 19; i++) burners.add(new net.minecraft.core.BlockPos(6 - i % 7 * 2, 63, 1 + i / 7 * 2));
+            for (net.minecraft.core.BlockPos at : burners) blocks.add(burner.formatted(at.getX(), at.getY(), at.getZ(), cold, ""));
+            this.add(null, 20, blocks.toArray(String[]::new));
+            this.add("work_notes_burners", 6, level -> MC.execute(() -> burners.forEach(Work::click)));
+            this.add("work_notes_burners_placed", 12, level -> MC.execute(() -> Work.click(new net.minecraft.core.BlockPos(0, 62, -2))));
+            this.add(null, 5, "clear @s", "gamemode spectator");
+        }
         // On a wall that looks to the south, and under a ceiling. Whoever takes the pictures stands in front of the wall.
         java.util.function.BiFunction<String, String, String> hung = (block, how) -> block.replace("[occupied", "[" + how + ",occupied");
         String onWall = "face=wall,facing=north", under = "face=ceiling,facing=north";
@@ -686,6 +729,11 @@ public final class Shots {
             if (fluids[0].isEmpty()) level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, new net.minecraft.core.BlockPos(out[0][0], 63, out[0][1]), net.minecraft.core.Direction.NORTH)
                     .fill(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.LAVA, 500), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
             io.github.ashrielv.thebrine.compat.create.ArmPlacement.assign(level, pylon, pipes);
+        }
+
+        /** Which blaze burners the uranium blaze shoots at. */
+        static void shoot(ServerLevel level, int z, int[][] burners) {
+            io.github.ashrielv.thebrine.compat.create.ArmPlacement.assignBurners(level, new net.minecraft.core.BlockPos(0, 63, z), java.util.Arrays.stream(burners).map(at -> new net.minecraft.core.BlockPos(at[0], at[1], at[2])).toList());
         }
 
         static void click(int... places) {
