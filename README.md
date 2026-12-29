@@ -151,6 +151,7 @@ The brass plaques in the front and in the back show how the pylon is set. On a w
 | Silver | Shoots one [silver spike](#silver-pylons) at a time, at enemies within 48 blocks. | Three to five in a row, and hides the sub-level that it is on. |
 | Aluminum | [Blows everybody away](#aluminum-pylons), or pulls them in, like a nozzle of Create on a fast fan. It also makes sub-levels hover. | Three times as far and three times as strong. |
 | Bronze | [Scares mobs away](#bronze-pylons) within 24 blocks. | Ten bone blazes walk the patrol you planned and fight whoever they meet. |
+| Mithril | [Sends shots back](#mithril-pylons) before they get within 5 blocks, and washes bad effects off a friend every ten seconds. | 15 blocks, and up to three friends every five seconds. |
 | Brass | [Plays music discs](#brass-pylons), and everybody within 16 blocks gets an effect that depends on the disc. | Within 32 blocks, level II, and it lasts for 90 seconds. |
 | Constantan | [Keeps a cube of force up](#constantan-pylons) around itself, 9 blocks wide. | 17 blocks wide, and joined with others of its kind. |
 | Lead | When somebody comes within 5 blocks, its rods whirl around the pylon and hit as hard as those of the free blaze. On a wall they whirl up and down along it. Whoever dies of it drops the same as if a player had done it. | It raises a rod out of the cage until it glows, and hurls it at somebody up to 72 blocks away. The rod pins them like that of the free blaze. |
@@ -286,6 +287,14 @@ Before you place it, right-click the ground to plan a patrol: up to 64 points, e
 With fuel and a redstone signal, it raises ten bone blazes that spread out along the route and walk it, and stop to shoot at every enemy they meet. It replaces those that die after five seconds. Without fuel or without the signal, all of them fall apart. On a sub-level they move along with it and stay on board.
 
 With [Modular Golems](https://www.curseforge.com/minecraft/mc-mods/modular-golems), right-click the pylon with a config card. That puts the face of a bronze blaze into the card, and golems with that card follow the patrol, with or without fuel in the pylon.
+
+### Mithril pylons
+
+![A mithril pylon beats arrows back, and sends sparks to three golems that are poisoned](docs/pylon_mithril.png)
+
+Whatever somebody shoots, be it an arrow, a potion, a fireball or a shell of [Create Big Cannons](https://modrinth.com/mod/create-big-cannons), turns around 5 blocks from the pylon and flies back the way it came. That goes for the shots of its owner as well. What is shot from the inside gets out. With fuel, nothing gets closer than 15 blocks.
+
+Every ten seconds it looks for friends with bad effects in the same area, and sends one of them a spark that washes those away. With fuel it does so every five seconds, and for three of them at once. The plaque says whether that is for all allies, for the owner and their pets, or for the owner only.
 
 ### Electrum pylons
 

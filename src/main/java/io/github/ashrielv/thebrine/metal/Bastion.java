@@ -537,7 +537,7 @@ public final class Bastion extends CagedBlaze {
     }
 
     /** Not what comes back to its owner, or carries them. */
-    private static boolean isCaught(Projectile shot) {
+    static boolean isCaught(Projectile shot) {
         return !shot.isRemoved() && !shot.getType().is(Content.PASSES_BASTIONS) && !(shot instanceof AbstractArrow arrow && arrow.isNoPhysics()) && !(shot instanceof FireworkRocketEntity rocket && ((FireworkRocketInvoker) rocket).theBrine$isAttached());
     }
 
@@ -576,7 +576,7 @@ public final class Bastion extends CagedBlaze {
     }
 
     /** Whether there is anything on its way. */
-    private static boolean hits(Level level, Projectile shot, Vec3 from, Vec3 to) {
+    static boolean hits(Level level, Projectile shot, Vec3 from, Vec3 to) {
         if (level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, shot)).getType() != HitResult.Type.MISS) return true;
         return ProjectileUtil.getEntityHitResult(level, shot, from, to, new AABB(from, to).inflate(1), ((ProjectileInvoker) shot)::theBrine$canHit) != null;
     }

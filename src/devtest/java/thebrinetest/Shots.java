@@ -453,6 +453,27 @@ public final class Shots {
             this.add("patrol_plan_placed", 12, level -> MC.execute(() -> Work.click(new net.minecraft.core.BlockPos(0, 62, 0))));
             this.add("patrol_plan_wrench", 12, level -> MC.execute(() -> MC.options.keyShift.setDown(false)), "item replace entity @s weapon.mainhand with create:wrench");
         }
+        if (has.test("work_fence")) {
+            clean.run();
+            this.add(null, 40, "gamemode spectator", "tp @s 1.5 66.6 -7.5 6 24", "setblock 0 62 0 stone", "setblock 0 63 0 " + pylon.apply("mithril", 0));
+            this.add(null, 20, level -> io.github.ashrielv.thebrine.pet.Pylon.at(level, new net.minecraft.core.BlockPos(0, 63, 0)).setPlacer(level.players().getFirst().getUUID()), "setblock 0 62 0 redstone_block");
+            this.series("work_fence", 40, 1, level -> {
+                double[][] from = {{-13, 2, -3}, {11, 5, 6}, {2, 9, -9}, {-9, 7, 9}, {13, 1.5, -2}};
+                for (int i = 0; i < from.length; i++) {
+                    var arrow = net.minecraft.world.entity.EntityType.ARROW.create(level);
+                    var at = new net.minecraft.world.phys.Vec3(0.5 + from[i][0] * (1 + i * 0.25), 63.5 + from[i][1] * (1 + i * 0.25), 0.5 + from[i][2] * (1 + i * 0.25));
+                    arrow.moveTo(at);
+                    arrow.setNoGravity(true);
+                    arrow.shoot(0.5 - at.x, 63.6 - at.y, 0.5 - at.z, 1.8F, 0);
+                    level.addFreshEntity(arrow);
+                }
+            });
+            // Somebody who feels unwell.
+            String unwell = "summon iron_golem %s 63 %s {NoAI:1b,PlayerCreated:1b,active_effects:[{id:\"poison\",duration:6000,amplifier:0}]}";
+            this.add(null, 5, "kill @e[type=arrow]", "tp @s 0.5 65.8 -5 0 20", "setblock 0 62 0 stone", "setblock 0 63 0 air", "setblock 0 63 0 " + pylon.apply("mithril", 1000));
+            this.add(null, 5, level -> io.github.ashrielv.thebrine.pet.Pylon.at(level, new net.minecraft.core.BlockPos(0, 63, 0)).setPlacer(level.players().getFirst().getUUID()));
+            this.series("work_fence_spark", 44, 2, nothing, unwell.formatted("4", "3"), unwell.formatted("-3", "3"), unwell.formatted("0.5", "5"), "setblock 0 62 0 redstone_block");
+        }
         if (has.test("work_discs")) {
             clean.run();
             List<net.minecraft.world.item.Item> discs = net.minecraft.core.registries.BuiltInRegistries.ITEM.stream().filter(item -> item.components().has(net.minecraft.core.component.DataComponents.JUKEBOX_PLAYABLE)).limit(21).toList();

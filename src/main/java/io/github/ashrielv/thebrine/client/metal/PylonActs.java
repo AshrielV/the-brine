@@ -15,6 +15,7 @@ import io.github.ashrielv.thebrine.metal.GoldFlicker;
 import io.github.ashrielv.thebrine.metal.DiscPlayer;
 import io.github.ashrielv.thebrine.metal.Dynamo;
 import io.github.ashrielv.thebrine.metal.EmberCaster;
+import io.github.ashrielv.thebrine.metal.Fencer;
 import io.github.ashrielv.thebrine.metal.GoldTender;
 import io.github.ashrielv.thebrine.metal.LeadBlaze;
 import io.github.ashrielv.thebrine.metal.LeadTurret;
@@ -144,6 +145,7 @@ final class PylonActs {
         else if (caged instanceof SilverTurret turret) silver(turret, now, t);
         else if (caged instanceof Blower blower) aluminum(blower, now);
         else if (caged instanceof Patrol patrol) bronze(patrol, now, t);
+        else if (caged instanceof Fencer fencer) mithril(fencer, now, t);
         else if (caged instanceof GoldTender tender) gold(tender, now, t);
         else if (caged instanceof Bastion bastion) constantan(bastion, now, t);
         else if (caged instanceof Reactor reactor) uranium(reactor, now, t);
@@ -163,6 +165,7 @@ final class PylonActs {
         else if (job instanceof Patrol patrol) bronze(patrol, mount, partialTick, poseStack, buffers);
         else if (job instanceof Blower blower) aluminum(blower, mount, age, partialTick, poseStack, buffers);
         else if (job instanceof SilverTurret turret) silver(turret, mount, age, partialTick, poseStack, buffers);
+        else if (job instanceof Fencer fencer) mithril(fencer, mount, age, partialTick, poseStack, buffers);
         else if (job instanceof GoldTender tender) gold(tender, age, partialTick, poseStack, buffers);
         else if (job instanceof Bastion bastion) constantan(bastion, mount, age, partialTick, poseStack, buffers);
         else if (job instanceof Reactor reactor) uranium(reactor, mount, age, partialTick, poseStack, buffers);
@@ -918,6 +921,77 @@ final class PylonActs {
         Vec3 crown = tender.place(GoldTender.CROWN);
         if (t < GoldFlicker.RELEASE) Light.flare(poseStack, buffers, crown, gather * 0.5F, Metal.GOLD.flame, 0xFFFFE8, age);
         else Light.glow(poseStack, buffers, crown, 1.2F + (1 - flash), Metal.GOLD.core, flash);
+    }
+
+    // Mithril
+
+    /** How far one of its rods swings at a shot, in radians. */
+    private static final float SWING = 2.2F;
+
+    /** From the middle of the block to where it has beaten something back. */
+    private static Vec3 outward(Fencer.Parry parry) {
+        return parry.at.subtract(0.5, 0.5, 0.5).normalize();
+    }
+
+    /** Which way the rod at a shot points. It swings across the way of that, and every other one the other way around. */
+    private static Vec3 blade(Fencer.Parry parry, float along) {
+        Vec3 out = outward(parry), side = Math.abs(out.y) > 0.95 ? new Vec3(1, 0, 0) : out.cross(new Vec3(0, 1, 0)).normalize(), up = side.cross(out);
+        double angle = (along - 0.5) * SWING * (parry.number % 2 == 0 ? 1 : -1) + parry.number * 0.9;
+        return up.scale(Math.cos(angle)).add(side.scale(Math.sin(angle)));
+    }
+
+    /** Its rods stand around its head, slanted like the basket on the hilt of a rapier. One of them is at a shot before anybody sees it move, and comes back after that. */
+    private static void mithril(Fencer fencer, Scene now, float t) {
+        float held = Ease.smooth(fencer.held(now.partialTick)), draw = Ease.smooth(t, 0, Fencer.FLICK - 2) * (1 - Ease.smooth(t, Fencer.END - 8, Fencer.END)), flick = 0;
+        for (int i = 0; i < 3; i++) flick = Math.max(flick, Ease.hit(t, Fencer.FLICK + i * Fencer.NEXT, Fencer.NEXT + 1));
+        for (int i = 0; i < RODS; i++) {
+            float around = i * Mth.HALF_PI + now.age * 0.03F, x = Mth.cos(around), z = Mth.sin(around), away = 0.44F - draw * 0.16F + flick * 0.06F, lean = 0.55F - draw * 0.4F;
+            Vector3f at = now.placeHere(new Vec3(0.5 + x * away, 0.98 + draw * 0.22 + Mth.sin(now.age * 0.1F + i * Mth.HALF_PI) * 0.02, 0.5 + z * away)), way = now.wayHere(new Vec3(-z * lean + x * 0.12, 1, x * lean + z * 0.12));
+            Pose.Part guard = part().at(at.x, at.y, at.z).point(way.x, way.y, way.z);
+            guard.size = 0.95F;
+            guard.heat = Math.max(flick, draw * 0.35F);
+            now.pose.rod(i).mix(guard, held);
+        }
+        Pose.Part head = now.pose.head();
+        head.move(0, (-0.6F * draw - 0.8F * flick) * held, 0);
+        head.heat = Math.max(head.heat, flick * 0.4F);
+        Fencer.Parry last = null;
+        for (Fencer.Parry parry : fencer.parries()) {
+            float age = parry.age(now.partialTick), out = Ease.smooth(age, 0, 1.5F) * (1 - Ease.smooth(age, 7, Fencer.PARRY));
+            Vec3 spot = parry.at.subtract(outward(parry).scale(0.25)), blade = blade(parry, Ease.out(age, 0, 5));
+            Vector3f at = now.place(spot), way = now.way(blade);
+            Pose.Part struck = part().at(at.x, at.y, at.z).point(way.x, way.y, way.z);
+            struck.heat = Ease.hit(age, 0, 9);
+            now.pose.rod(Math.floorMod(parry.number, RODS)).mix(struck, out);
+            last = parry;
+        }
+        if (last != null) head.turn.slerp(now.looking(outward(last)), Ease.smooth(fencer.glance(now.partialTick)));
+    }
+
+    /** What the rod draws behind it while it swings, and the light that it leaves on its way there. */
+    private static void mithril(Fencer fencer, Mount mount, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
+        float t = fencer.ticks(partialTick);
+        Vec3 crown = mount.place(Fencer.CROWN);
+        if (t >= 0 && t < Fencer.FLICK) Light.flare(poseStack, buffers, crown, Ease.part(t, 2, Fencer.FLICK) * 0.4F, Metal.MITHRIL.flame, 0xFFFFFF, age);
+        for (int i = 0; i < 3; i++) {
+            float flash = Ease.hit(t, Fencer.FLICK + i * Fencer.NEXT, 5);
+            if (flash > 0 && i == 0) Light.star(poseStack, buffers, crown, 2 + (int) (flash * 5), Metal.MITHRIL.flame, 0xFFFFFF, flash);
+        }
+        for (Fencer.Parry parry : fencer.parries()) {
+            float since = parry.age(partialTick), hit = Ease.hit(since, 0, 9), swung = Ease.out(since, 0, 5);
+            if (hit <= 0) continue;
+            Vec3 out = outward(parry), spot = parry.at.subtract(out.scale(0.2));
+            Light.streak(poseStack, buffers, crown, spot, 0.07F, Metal.MITHRIL.flame, Ease.hit(since, 0, 5) * 0.8F);
+            // A crescent of the places where the rod has just been.
+            for (int i = 1; i <= 7; i++) {
+                float along = swung - i * 0.11F;
+                if (along < 0) break;
+                Vec3 blade = blade(parry, along);
+                for (int end = -1; end <= 1; end += 2) Light.bar(poseStack, buffers, spot.add(blade.scale(end * 0.22)), spot.add(blade.scale(end * 0.4)), 0.07F, Light.mix(0xFFFFFF, Metal.MITHRIL.flame, i / 7F), hit * (1 - i / 8F), true);
+            }
+            Light.star(poseStack, buffers, parry.at, 3 + (int) (hit * 6), Metal.MITHRIL.flame, 0xFFFFFF, hit);
+            Light.pixelRing(poseStack, buffers, parry.at, out, 0.25F + since * 0.13F, 0.7F, Metal.MITHRIL.flame, Metal.MITHRIL.core, hit);
+        }
     }
 
     // Zinc

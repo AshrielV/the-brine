@@ -12,10 +12,6 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.ambient.AmbientCreature;
-import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.animal.WaterAnimal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -24,10 +20,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 
 /**
  * Looks after whoever has put its pylon there and their pets, or after everyone, but never after their enemies. It sends out a mote of light like a Flicker
@@ -42,13 +35,9 @@ public final class GoldTender extends CagedBlaze {
     private static final int LOOK = 10, PATIENCE = 3;
     /** How long its effects last, and in which steps they are made longer: regeneration counts down its ticks, and would get faster if somebody disturbed that. */
     private static final int LASTING = 100, ROUND = 50;
-    /** For how long a blow makes a fight, and makes somebody an enemy. */
-    private static final int FIGHT = 100, GRUDGE = 1200;
 
     // Only on servers.
-    private boolean everyone = true;
-    /** Who has fought with its owner or their pets lately, and until when that counts. */
-    private final Map<UUID, Long> foes = new HashMap<>();
+    private final Friends friends = new Friends();
     private final LivingEntity[] tied = new LivingEntity[TETHERS];
     private final int[] unseen = new int[TETHERS];
     @Nullable
@@ -70,7 +59,7 @@ public final class GoldTender extends CagedBlaze {
         // Without an owner it is nobody's friend.
         if (self == null || Bond.of(self) == null) return false;
         boolean looks = (level.getGameTime() + this.pos().hashCode()) % LOOK == 0;
-        if (looks) this.learn(level, self, crown);
+        if (looks) this.friends.learn(level, self, crown, RANGE);
         if (!fueled) this.cut();
         else if (looks) this.tie(level, self, crown);
         boolean busy = this.nourish(level, self);
@@ -87,52 +76,13 @@ public final class GoldTender extends CagedBlaze {
         return busy || this.ticks >= 0;
     }
 
-    // Whom it helps
-
     /** @param everyone whether it also helps those who are neither its owner nor a pet of theirs */
     public void setEveryone(boolean everyone) {
-        this.everyone = everyone;
+        this.friends.set(everyone ? Friends.Circle.EVERYONE : Friends.Circle.OWN);
     }
 
-    private static boolean isOwn(GoldBlaze self, LivingEntity one) {
-        UUID owner = Bond.of(self).owner();
-        return one.getUUID().equals(owner) || owner.equals(Bond.master(one));
-    }
-
-    /** Everyone are all players and villagers, golems and the like, and the pets of anybody, but not the animals that just happen to be there. */
     private boolean helps(GoldBlaze self, LivingEntity one) {
-        if (one == self || !one.isAlive() || one.isSpectator() || !(one instanceof Player || one instanceof Mob)) return false;
-        if (isOwn(self, one)) return true;
-        boolean stray = (one instanceof Animal || one instanceof WaterAnimal || one instanceof AmbientCreature) && Bond.master(one) == null;
-        return this.everyone && !stray && !this.isFoe(self, one);
-    }
-
-    private boolean isFoe(GoldBlaze self, LivingEntity one) {
-        UUID master = Bond.master(one);
-        if (Turret.isHostile(one) || this.foes.containsKey(one.getUUID()) || master != null && this.foes.containsKey(master) || Bond.opposes(self, one)) return true;
-        return one instanceof Mob mob && mob.getTarget() != null && isOwn(self, mob.getTarget());
-    }
-
-    /** Remembers with whom its owner and their pets fight. */
-    private void learn(ServerLevel level, GoldBlaze self, Vec3 crown) {
-        long now = level.getGameTime();
-        this.foes.values().removeIf(until -> until <= now || until > now + GRUDGE);
-        List<LivingEntity> own = level.getEntitiesOfClass(LivingEntity.class, new AABB(crown, crown).inflate(RANGE), one -> isOwn(self, one));
-        LivingEntity owner = Bond.owner(self);
-        if (owner != null && !own.contains(owner)) own.add(owner);
-        for (LivingEntity one : own) {
-            LivingEntity foe = foe(one);
-            if (foe != null && !isOwn(self, foe)) this.foes.put(foe.getUUID(), now + GRUDGE);
-        }
-    }
-
-    /** With whom this one fights, or null. */
-    @Nullable
-    private static LivingEntity foe(LivingEntity one) {
-        LivingEntity foe = one instanceof Mob mob ? mob.getTarget() : null;
-        if (foe == null && one.tickCount - one.getLastHurtByMobTimestamp() < FIGHT) foe = one.getLastHurtByMob();
-        if (foe == null && one.tickCount - one.getLastHurtMobTimestamp() < FIGHT) foe = one.getLastHurtMob();
-        return foe != null && foe.isAlive() ? foe : null;
+        return this.friends.include(self, one);
     }
 
     // Motes
@@ -159,7 +109,7 @@ public final class GoldTender extends CagedBlaze {
     @Nullable
     private LivingEntity enemy(ServerLevel level, GoldBlaze self, Vec3 crown) {
         for (LivingEntity one : level.getEntitiesOfClass(LivingEntity.class, new AABB(crown, crown).inflate(RANGE), one -> this.helps(self, one))) {
-            LivingEntity foe = foe(one);
+            LivingEntity foe = Friends.foe(one);
             // Friends who fight with each other do not get any help with that.
             if (foe != null && !this.helps(self, foe)) return foe;
         }
@@ -194,7 +144,7 @@ public final class GoldTender extends CagedBlaze {
 
     /** Its owner comes first, then other players, and then whoever is hurt, their own pets before others. It does not change its mind for little. */
     private double worth(GoldBlaze self, LivingEntity one, Vec3 crown) {
-        return (one == Bond.owner(self) ? 4 : 0) + (one instanceof Player ? 2 : isOwn(self, one) ? 0.6 : 0) + (this.slot(one) >= 0 ? 0.4 : 0) + 1.5 * (1 - one.getHealth() / one.getMaxHealth()) - 0.02 * Math.sqrt(one.distanceToSqr(crown));
+        return (one == Bond.owner(self) ? 4 : 0) + (one instanceof Player ? 2 : Friends.isOwn(self, one) ? 0.6 : 0) + (this.slot(one) >= 0 ? 0.4 : 0) + 1.5 * (1 - one.getHealth() / one.getMaxHealth()) - 0.02 * Math.sqrt(one.distanceToSqr(crown));
     }
 
     /** Which of its tethers goes to this one, or -1. */

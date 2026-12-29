@@ -6,6 +6,7 @@ import net.neoforged.fml.ModList;
 import rbasamoyai.createbigcannons.index.CBCMunitionPropertiesHandlers;
 import rbasamoyai.createbigcannons.munitions.AbstractCannonProjectile;
 import rbasamoyai.createbigcannons.munitions.fragment_burst.CBCProjectileBurst;
+import org.jetbrains.annotations.Nullable;
 import rbasamoyai.ritchiesprojectilelib.projectile_burst.ProjectileBurst;
 
 /** The shells of Create Big Cannons. They do not hit others in the way that everything else does. */
@@ -16,6 +17,13 @@ public final class Cannons {
     public interface Sieve {
         /** Returns whether it stops one on its way through these places. */
         boolean stops(Vec3 from, Vec3 to, float damage);
+    }
+
+    /** Something that sends shots back. */
+    public interface Mirror {
+        /** Returns where one is sent back on its way through these places, or null if it may go on. */
+        @Nullable
+        Vec3 meet(Vec3 from, Vec3 to);
     }
 
     private Cannons() {
@@ -36,10 +44,35 @@ public final class Cannons {
         return LOADED && Shells.sift(shot, at, sieve);
     }
 
+    /**
+     * Turns around those pieces of grapeshot and the like that get sent back.
+     *
+     * @param at where it is
+     * @return false if this is something else
+     */
+    public static boolean turn(Projectile shot, Vec3 at, Mirror mirror) {
+        return LOADED && Shells.turn(shot, at, mirror);
+    }
+
     /** Only ever loaded together with the mod. */
     private static final class Shells {
         static float damage(Projectile shot) {
             return shot instanceof AbstractCannonProjectile shell ? shell.getDamageProperties().entityDamage() : -1;
+        }
+
+        static boolean turn(Projectile shot, Vec3 at, Mirror mirror) {
+            if (!(shot instanceof ProjectileBurst burst)) return false;
+            for (ProjectileBurst.SubProjectile piece : burst.getSubProjectiles()) {
+                double[] place = piece.displacement(), speed = piece.velocity();
+                Vec3 from = at.add(place[0], place[1], place[2]), back = mirror.meet(from, from.add(speed[0], speed[1], speed[2]));
+                if (back == null) continue;
+                Vec3 there = back.subtract(at);
+                place[0] = there.x;
+                place[1] = there.y;
+                place[2] = there.z;
+                for (int i = 0; i < 3; i++) speed[i] = -speed[i];
+            }
+            return true;
         }
 
         static boolean sift(Projectile shot, Vec3 at, Sieve sieve) {

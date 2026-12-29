@@ -27,6 +27,7 @@
     "ProjectileInvoker",
     "ProjectileMixin",
     "ServerGamePacketListenerImplMixin",
+    "ShulkerBulletAccessor",
     "StructureStartMixin",
     "TickingBlockEntityMixin",
     "TrialSpawnerDataAccessor",
