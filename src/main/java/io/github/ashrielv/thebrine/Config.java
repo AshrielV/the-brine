@@ -10,7 +10,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue TRIAL_FLICKER_CHANCE;
     public static final ModConfigSpec.IntValue TRIAL_FLICKERS_TOTAL, TRIAL_BLAZES;
     public static final ModConfigSpec.IntValue PYLON_FUEL;
-    public static final ModConfigSpec.DoubleValue PYLON_GYROSCOPE;
+    public static final ModConfigSpec.DoubleValue PYLON_GYROSCOPE, PYLON_GYROSCOPE_FUELED;
     static final ModConfigSpec SPEC;
 
     static {
@@ -54,6 +54,9 @@ public final class Config {
                 .comment("How hard a lead blaze in a pylon that always attacks holds a sub-level of Sable against tilting: the torque for each radian per second.",
                         "The heavier and wider the ship, the more it takes. 0 turns that off.")
                 .defineInRange("pylonGyroscope", 300, 0, 1_000_000.0);
+        PYLON_GYROSCOPE_FUELED = builder
+                .comment("The same for one that is fueled.")
+                .defineInRange("pylonGyroscopeFueled", 900, 0, 1_000_000.0);
         SPEC = builder.build();
     }
 

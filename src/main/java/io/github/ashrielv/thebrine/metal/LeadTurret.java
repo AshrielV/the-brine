@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.Config;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.compat.Gyro;
 import io.github.ashrielv.thebrine.mixin.LivingEntityAccessor;
@@ -66,7 +67,7 @@ public final class LeadTurret extends Turret {
         }
         this.spinner.tick(this.spinning);
         if (this.spinner.pace() > 0) this.whirl(level, self);
-        if (this.always) Gyro.steady(level, this.pos(), Vec3.atLowerCornerOf(this.mount().top().getNormal()), this.spinner.pace());
+        if (this.always) Gyro.steady(level, this.pos(), Vec3.atLowerCornerOf(this.mount().top().getNormal()), (fueled ? Config.PYLON_GYROSCOPE_FUELED : Config.PYLON_GYROSCOPE).get() * this.spinner.pace());
         return this.spinning || this.spinner.pace() > 0 || this.ticks >= 0;
     }
 

@@ -247,12 +247,16 @@ public final class CreateTests {
                     helper.assertTrue(cow[0].getHealth() < cow[0].getMaxHealth(), "does not hit a cow");
                     cow[0].discard();
                     fill(sea, pos, molten("lead"), 100);
+                    // Too far away for the whirl, and not hostile.
+                    cow[0] = sea.add(EntityType.COW, 9, YARD, 0.5);
                 }
-                if (tick == 200) {
+                if (tick == 260) {
+                    DevTest.LOG.info("CREATE whirls and throws, cow {}", cow[0].getHealth());
+                    helper.assertTrue(cow[0].getHealth() < cow[0].getMaxHealth(), "throws nothing at a cow");
                     helper.assertTrue(working(sea, pos).pylon().isFueled() && turret.spinner().pace() == 1, "stops with fuel");
                     signal(sea, pos, false);
                 }
-                if (tick < 260) return false;
+                if (tick < 320) return false;
                 helper.assertTrue(turret.spinner().pace() == 0, "whirls without a signal");
                 return true;
             });

@@ -4,7 +4,6 @@ import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.api.physics.mass.MassData;
 import dev.ryanhcode.sable.companion.SableCompanion;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
-import io.github.ashrielv.thebrine.Config;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
@@ -23,15 +22,15 @@ public final class Gyro {
      * Every tick.
      *
      * @param axis what it whirls around, as the blocks see it
-     * @param pace how fast, from 0 to 1
+     * @param strength how hard it holds against that: the torque for each radian per second
      */
-    public static void steady(ServerLevel level, BlockPos pos, Vec3 axis, double pace) {
-        if (SubLevels.isLoaded()) Sable.steady(level, pos, axis, pace);
+    public static void steady(ServerLevel level, BlockPos pos, Vec3 axis, double strength) {
+        if (strength > 0 && SubLevels.isLoaded()) Sable.steady(level, pos, axis, strength);
     }
 
     /** Only ever loaded together with the mod. */
     private static final class Sable {
-        static void steady(ServerLevel level, BlockPos pos, Vec3 axis, double pace) {
+        static void steady(ServerLevel level, BlockPos pos, Vec3 axis, double strength) {
             if (!(SableCompanion.INSTANCE.getContaining(level, pos) instanceof ServerSubLevel ship) || ship.isRemoved()) return;
             MassData mass = ship.getMassTracker();
             RigidBodyHandle handle = RigidBodyHandle.of(ship);
@@ -42,7 +41,7 @@ public final class Gyro {
             // One that lies still may go to sleep.
             if (speed < 0.002) return;
             tilt.div(speed);
-            double inertia = 1 / tilt.dot(mass.getInverseInertiaTensor().transform(tilt, new Vector3d())), hold = Config.PYLON_GYROSCOPE.get() * pace * TICK;
+            double inertia = 1 / tilt.dot(mass.getInverseInertiaTensor().transform(tilt, new Vector3d())), hold = strength * TICK;
             if (!(inertia > 0) || Double.isInfinite(inertia)) return;
             handle.applyAngularImpulse(tilt.mul(-speed * inertia * Math.min(hold / (inertia + hold), MOST)));
         }
