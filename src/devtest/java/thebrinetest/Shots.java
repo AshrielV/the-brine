@@ -419,6 +419,13 @@ public final class Shots {
             this.series(scene, 60, 2, level -> Work.play(level, scene.endsWith("es") ? net.minecraft.world.item.Items.MUSIC_DISC_CREATOR : net.minecraft.world.item.Items.MUSIC_DISC_CAT), "setblock 0 62 0 redstone_block");
             this.series(scene + "_off", 20, 2, nothing, "setblock 0 62 0 stone");
         }
+        for (String scene : List.of("work_wind", "work_winds")) {
+            if (!has.test(scene)) continue;
+            clean.run();
+            this.add(null, 40, "tp @s -1.6 64.6 -3.4 -26 14", "setblock 0 62 0 stone", "setblock 0 63 0 " + pylon.apply("aluminum", scene.endsWith("s") ? 1000 : 0));
+            this.series(scene, 60, 1, nothing, "setblock 0 62 0 redstone_block");
+            this.series(scene + "_pull", 40, 1, level -> ((com.simibubi.create.foundation.blockEntity.SmartBlockEntity) level.getBlockEntity(new net.minecraft.core.BlockPos(0, 63, 0))).getBehaviour(com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour.TYPE).setValue(1));
+        }
         if (has.test("work_discs")) {
             clean.run();
             List<net.minecraft.world.item.Item> discs = net.minecraft.core.registries.BuiltInRegistries.ITEM.stream().filter(item -> item.components().has(net.minecraft.core.component.DataComponents.JUKEBOX_PLAYABLE)).limit(21).toList();
@@ -617,6 +624,14 @@ public final class Shots {
             this.add(null, 30, "tp @s 5 67.5 -9 0 20", "fill -2 63 -2 12 63 2 oak_planks", "fill 10 64 -2 12 67 2 oak_planks", "setblock 0 63 0 redstone_block", "setblock 0 64 0 " + pylon.apply("platinum", 1000), foe.formatted("7.5", "0.5", "90").replace(" 63 ", " 64 "));
             this.add(null, 10, level -> Ship.assemble(level, new net.minecraft.core.BlockPos(-2, 63, -2), new net.minecraft.core.BlockPos(12, 67, 2)));
             this.series("ship_beam", 110, 1, nothing);
+        }
+        if (has.test("ship_wind")) {
+            clean.run();
+            String hangs = pylon.apply("aluminum", 0).replaceFirst("blaze_pylon(\\[[^\\]]*\\])?", "blaze_pylon[face=ceiling]");
+            this.add(null, 30, "tp @s 0.5 66 -11 0 8", "fill -3 65 -3 3 65 3 oak_planks", "setblock -3 65 -3 redstone_block", "setblock 3 65 -3 redstone_block", "setblock -3 65 3 redstone_block", "setblock 3 65 3 redstone_block",
+                    "setblock -3 64 -3 " + hangs, "setblock 3 64 -3 " + hangs, "setblock -3 64 3 " + hangs, "setblock 3 64 3 " + hangs);
+            this.add(null, 2, level -> Ship.assemble(level, new net.minecraft.core.BlockPos(-3, 64, -3), new net.minecraft.core.BlockPos(3, 65, 3)));
+            this.series("ship_wind", 100, 1, nothing);
         }
         if (has.test("ship_cloak")) {
             clean.run();

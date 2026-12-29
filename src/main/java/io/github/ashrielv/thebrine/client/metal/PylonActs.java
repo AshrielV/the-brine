@@ -5,6 +5,7 @@ import com.mojang.math.Axis;
 import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.client.music.Jukeboxes;
 import io.github.ashrielv.thebrine.metal.Bastion;
+import io.github.ashrielv.thebrine.metal.Blower;
 import io.github.ashrielv.thebrine.metal.CagedBlaze;
 import io.github.ashrielv.thebrine.metal.ChargeTurret;
 import io.github.ashrielv.thebrine.metal.ConstantanBlaze;
@@ -140,6 +141,7 @@ final class PylonActs {
         else if (caged instanceof LeadTurret turret) lead(turret, now, t);
         else if (caged instanceof ChargeTurret turret) ordinary(turret, now, t);
         else if (caged instanceof SilverTurret turret) silver(turret, now, t);
+        else if (caged instanceof Blower blower) aluminum(blower, now);
         else if (caged instanceof GoldTender tender) gold(tender, now, t);
         else if (caged instanceof Bastion bastion) constantan(bastion, now, t);
         else if (caged instanceof Reactor reactor) uranium(reactor, now, t);
@@ -156,6 +158,7 @@ final class PylonActs {
         if (job instanceof PlatinumTurret turret) platinum(turret, mount, age, partialTick, poseStack, buffers);
         else if (job instanceof LeadTurret turret) lead(turret, mount, age, partialTick, poseStack, buffers);
         else if (job instanceof ChargeTurret turret) ordinary(turret, mount, age, partialTick, poseStack, buffers);
+        else if (job instanceof Blower blower) aluminum(blower, mount, age, partialTick, poseStack, buffers);
         else if (job instanceof SilverTurret turret) silver(turret, mount, age, partialTick, poseStack, buffers);
         else if (job instanceof GoldTender tender) gold(tender, age, partialTick, poseStack, buffers);
         else if (job instanceof Bastion bastion) constantan(bastion, mount, age, partialTick, poseStack, buffers);
@@ -432,6 +435,53 @@ final class PylonActs {
             if (i < turret.fired() || since <= 0 || size <= 0) continue;
             Vec3 fan = turret.fan(i, aim), at = turret.spot(i, aim).subtract(fan.scale((1 - Mth.clamp(size, 0, 1)) * 0.35)).subtract(aim.scale(aims * 0.14)).add(0, Mth.sin(age * 0.14F + i) * 0.02, 0);
             Extras.spike(poseStack, buffers, at, fan.lerp(aim, aims).normalize(), size * 0.8F);
+        }
+    }
+
+    // Aluminum
+
+    /** Where its rods turn. */
+    private static final float FAN = 1.16F;
+
+    /** Its rods lie down on top of the cage and turn like the blades of a fan. The wind tugs at the head below them. */
+    private static void aluminum(Blower blower, Scene now) {
+        float pace = blower.fan().pace(), up = Ease.smooth(pace, 0, 0.35F), turned = blower.turned(now.partialTick), whirl = blower.fan().angle(now.partialTick) * (turned < 0 ? -1 : 1), flow = blower.flow(now.partialTick);
+        if (up <= 0) return;
+        for (int i = 0; i < RODS; i++) {
+            float around = whirl + i * Mth.HALF_PI, x = Mth.cos(around), z = Mth.sin(around);
+            Vector3f at = now.placeHere(new Vec3(0.5 + x * 0.46, FAN, 0.5 + z * 0.46)), way = now.wayHere(new Vec3(x, 0.12 * turned * pace, z));
+            Pose.Part blade = part().at(at.x, at.y, at.z).point(way.x, way.y, way.z);
+            blade.size = 0.95F;
+            now.pose.rod(i).mix(blade, up);
+        }
+        Pose.Part head = now.pose.head();
+        head.move(Mth.sin(now.age * 2.9F) * flow * 0.22F, (turned * -0.6F + Mth.sin(now.age * 0.4F) * 0.3F) * flow, Mth.cos(now.age * 3.3F) * flow * 0.22F);
+        head.turn.mul(new Quaternionf().rotationX(-0.35F * flow * Mth.abs(turned)));
+    }
+
+    /** Wisps of wind that leave the fan to all sides, or come in from there, and the blur of the blades. */
+    private static void aluminum(Blower blower, Mount mount, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
+        float pace = blower.fan().pace(), flow = blower.flow(partialTick), turned = blower.turned(partialTick);
+        if (pace > 0.15F) {
+            poseStack.pushPose();
+            poseStack.translate(0.5, 0.5, 0.5);
+            poseStack.mulPose(mount.turn());
+            poseStack.translate(0, -0.5, 0);
+            if (turned < 0) poseStack.scale(1, 1, -1);
+            for (int i = 0; i < RODS; i++) Light.trail(poseStack, buffers, FAN, 0.2F, 0.78F, blower.fan().angle(partialTick) + i * Mth.HALF_PI, pace * 1.35F, Metal.ALUMINUM.flame, pace * 0.4F);
+            poseStack.popPose();
+        }
+        if (flow <= 0.05F) return;
+        Vec3 heart = mount.place(new Vec3(0.5, FAN, 0.5));
+        int wisps = flow > 0.7F ? 18 : 11;
+        float far = 1.3F + flow * 2.4F;
+        for (int i = 0; i < wisps; i++) {
+            // Each of them has its own way every time that it starts over.
+            float run = age * (0.055F + flow * 0.05F) + i * 0.618F, since = Mth.frac(run), seed = Mth.floor(run) * 7.31F + i * 2.399F;
+            float height = 0.12F + 0.8F * Mth.frac(seed * 0.7548F), flat = Mth.sqrt(1 - height * height), swirl = seed + since * 0.7F * turned;
+            float at = turned < 0 ? 1 - since : since, near = 0.35F + at * far, length = (0.22F + flow * 0.3F) * Mth.sin(since * Mth.PI);
+            Vec3 way = mount.way(new Vec3(Mth.cos(swirl) * flat, height, Mth.sin(swirl) * flat));
+            Light.wisp(poseStack, buffers, heart.add(way.scale(near)), heart.add(way.scale(near + length)), 0.035F, Light.mix(Metal.ALUMINUM.flame, 0xFFFFFF, 0.5F), Mth.sin(since * Mth.PI) * flow * 0.6F);
         }
     }
 

@@ -149,6 +149,7 @@ The brass plaques in the front and in the back show how the pylon is set. On a w
 | Dawnstone | [Throws ember](#dawnstone-pylons) at receivers of Embers Re-Ignited within 16 blocks. | Within 32 blocks, ten times as much at once, and it makes a lot more of it. |
 | Electrum | [A battery](#electrum-pylons) for 54 million FE. | Makes 360 FE per tick, and charges other blocks from a distance. |
 | Silver | Shoots one [silver spike](#silver-pylons) at a time, at enemies within 48 blocks. | Three to five in a row, and hides the sub-level that it is on. |
+| Aluminum | [Blows everybody away](#aluminum-pylons), or pulls them in, like a nozzle of Create on a fast fan. It also makes sub-levels hover. | Three times as far and three times as strong. |
 | Brass | [Plays music discs](#brass-pylons), and everybody within 16 blocks gets an effect that depends on the disc. | Within 32 blocks, level II, and it lasts for 90 seconds. |
 | Constantan | [Keeps a cube of force up](#constantan-pylons) around itself, 9 blocks wide. | 17 blocks wide, and joined with others of its kind. |
 | Lead | When somebody comes within 5 blocks, its rods whirl around the pylon and hit as hard as those of the free blaze. On a wall they whirl up and down along it. Whoever dies of it drops the same as if a player had done it. | It raises a rod out of the cage until it glows, and hurls it at somebody up to 72 blocks away. The rod pins them like that of the free blaze. |
@@ -262,6 +263,16 @@ Which disc has which effect depends on the order of the game: 13 is the first di
 The plaque says whom it shoots at: hostile mobs, everybody except your team and all pets, or nobody.
 
 With fuel and a redstone signal it also hides the sub-level of [Sable](https://modrinth.com/mod/sable) that it is on, and everything that is attached to that, such as what turns on a bearing. Everybody aboard is hidden as well. Whoever is aboard still sees all of it, and standing on the uppermost deck counts as aboard. When somebody or something comes aboard or leaves, be it a player, a mob, an item or a spike of the pylon, everybody can see the sub-level for two seconds.
+
+### Aluminum pylons
+
+![An aluminum pylon turns its rods like a fan, and four of them carry a sub-level](docs/pylon_aluminum.png)
+
+It works like a nozzle of Create on a fan at 256 RPM. Whoever comes within half of its reach gets blown away, or pulled in if the plaque says so, and so do items. Walls keep the wind off. Sneaking helps against it, and so does flying in creative mode. How far it reaches depends on the settings of Create for fans, which is 20 blocks if you did not change them.
+
+On a sub-level of [Sable](https://modrinth.com/mod/sable), the wind pushes off from the ground, from water and from other sub-levels, as that of a nozzle does. Point a few of them down and it hovers. If they pull, it is drawn towards the ground instead.
+
+With fuel, it reaches three times as far and is three times as strong. That goes for the cushion as well.
 
 ### Electrum pylons
 

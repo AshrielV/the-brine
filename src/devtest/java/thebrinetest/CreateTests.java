@@ -220,6 +220,15 @@ public final class CreateTests {
             return sea.level.getCapability(Capabilities.FluidHandler.BLOCK, pos, Direction.DOWN).fill(new FluidStack(fluid, amount), IFluidHandler.FluidAction.EXECUTE);
         }
 
+        /** For a pylon that hangs or stands anywhere. */
+        static void fuel(Sea sea, BlockPos pos, String metal) {
+            for (Direction side : Direction.values()) {
+                IFluidHandler tank = sea.level.getCapability(Capabilities.FluidHandler.BLOCK, pos, side);
+                if (tank != null && tank.fill(new FluidStack(molten(metal), 1000), IFluidHandler.FluidAction.EXECUTE) > 0) return;
+            }
+            throw new IllegalStateException("takes no fuel");
+        }
+
         static void set(Sea sea, BlockPos pos, Enum<?> option) {
             ((SmartBlockEntity) sea.level.getBlockEntity(pos)).getBehaviour(ScrollValueBehaviour.TYPE).setValue(option.ordinal());
         }

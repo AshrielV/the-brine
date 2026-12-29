@@ -8,10 +8,12 @@ import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour
 import com.simibubi.create.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour;
 import com.simibubi.create.foundation.utility.CreateLang;
+import com.simibubi.create.infrastructure.config.AllConfigs;
 import io.github.ashrielv.thebrine.Config;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.metal.Bastion;
+import io.github.ashrielv.thebrine.metal.Blower;
 import io.github.ashrielv.thebrine.metal.ChargeTurret;
 import io.github.ashrielv.thebrine.metal.Cupbearers;
 import io.github.ashrielv.thebrine.metal.DiscPlayer;
@@ -147,6 +149,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
             case ELECTRUM -> new Dynamo(this.pylon);
             case BRASS -> new DiscPlayer(this.pylon);
             case SILVER -> new SilverTurret(this.pylon);
+            case ALUMINUM -> new Blower(this.pylon);
             default -> null;
         };
         this.pylon.setJob(job);
@@ -161,6 +164,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
             if (!(job instanceof LeadTurret)) panel.between(0, TargetMode.ALL.ordinal());
         }
         if (job instanceof GoldTender) panel = new Options<>(AidMode.class, Component.translatable("the_brine.pylon.helps"), this);
+        if (job instanceof Blower) panel = new Options<>(BlowMode.class, Component.translatable("the_brine.pylon.blows"), this);
         if (job instanceof DiscPlayer) panel = new Options<>(PlayMode.class, Component.translatable("the_brine.pylon.plays"), this);
         if (job instanceof Bastion) {
             panel = new Options<>(ShieldMode.class, Component.translatable("the_brine.pylon.blocks"), this);
@@ -217,6 +221,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         } else if (job instanceof Turret turret) turret.setEveryone(this.setting(TargetMode.class) != TargetMode.HOSTILE);
         if (job instanceof LeadTurret turret) turret.setAlways(this.setting(TargetMode.class) == TargetMode.ALWAYS);
         if (job instanceof GoldTender tender) tender.setEveryone(this.setting(AidMode.class) == AidMode.EVERYONE);
+        if (job instanceof Blower blower) blower.set(this.setting(BlowMode.class) == BlowMode.PULL, AllConfigs.server().kinetics.fanPushDistance.get(), AllConfigs.server().kinetics.fanPullDistance.get());
         if (job instanceof DiscPlayer player) player.setEndless(this.setting(PlayMode.class) == PlayMode.LOOP);
         if (job instanceof Cupbearers bearers) bearers.setMode(Cupbearers.Mode.values()[this.setting(SelectionMode.class).ordinal()]);
         if (job instanceof Bastion bastion) bastion.setMode(Bastion.Mode.values()[this.setting(ShieldMode.class).ordinal()]);

@@ -223,6 +223,22 @@ final class Light extends RenderStateShard {
         }
     }
 
+    /** A thin streak that fades towards both of its ends. */
+    static void wisp(PoseStack poseStack, MultiBufferSource buffers, Vec3 from, Vec3 to, float width, int color, float strength) {
+        Vec3 way = to.subtract(from);
+        if (strength <= 0.01F || way.lengthSqr() < 1.0E-5) return;
+        Vec3 ahead = way.normalize(), side = Math.abs(ahead.y) > 0.99 ? new Vec3(1, 0, 0) : ahead.cross(new Vec3(0, 1, 0)).normalize(), up = side.cross(ahead), middle = from.add(way.scale(0.5));
+        VertexConsumer buffer = buffers.getBuffer(BRIGHT);
+        PoseStack.Pose pose = poseStack.last();
+        int full = fadeAlpha(color, strength), none = fadeAlpha(color, 0);
+        for (Vec3 across : new Vec3[]{side.scale(width), up.scale(width)}) {
+            vertex(buffer, pose, from, none);
+            vertex(buffer, pose, middle.add(across), full);
+            vertex(buffer, pose, to, none);
+            vertex(buffer, pose, middle.subtract(across), full);
+        }
+    }
+
     /** A ring around this direction, brightest in the middle of its band. */
     static void ring(PoseStack poseStack, MultiBufferSource buffers, Vec3 at, Vec3 ahead, float radius, float width, int color, float strength) {
         if (strength <= 0.01F) return;
