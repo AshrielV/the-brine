@@ -19,6 +19,7 @@ import io.github.ashrielv.thebrine.client.metal.GuardNotes;
 import io.github.ashrielv.thebrine.client.metal.HumSound;
 import io.github.ashrielv.thebrine.client.metal.MetalRenderer;
 import io.github.ashrielv.thebrine.client.metal.MithrilMotions;
+import io.github.ashrielv.thebrine.client.metal.PylonRenderer;
 import io.github.ashrielv.thebrine.client.metal.Rainbow;
 import io.github.ashrielv.thebrine.client.metal.Shock;
 import io.github.ashrielv.thebrine.client.metal.TuneParticle;
@@ -77,6 +78,7 @@ public final class TheBrineClient {
         NeoForge.EVENT_BUS.addListener(BronzeFire::render);
         NeoForge.EVENT_BUS.addListener(GuardNotes::render);
         NeoForge.EVENT_BUS.addListener(FieldPanes::render);
+        NeoForge.EVENT_BUS.addListener(PylonRenderer::renderLate);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (RenderLivingEvent.Pre<?, ?> event) -> BronzeFire.sink(event));
         NeoForge.EVENT_BUS.addListener((RenderLivingEvent.Post<?, ?> event) -> BronzeFire.unsink(event));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> MetalRenderer.forgetAll());

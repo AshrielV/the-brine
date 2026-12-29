@@ -10,7 +10,6 @@ import io.github.ashrielv.thebrine.compat.CreateMod;
 import io.github.ashrielv.thebrine.compat.create.FilterSlot;
 import io.github.ashrielv.thebrine.metal.Bastion;
 import io.github.ashrielv.thebrine.metal.MetalBlaze;
-import io.github.ashrielv.thebrine.pet.BlazePylon;
 import io.github.ashrielv.thebrine.pet.Mount;
 import io.github.ashrielv.thebrine.pet.Pylon;
 import io.github.ashrielv.thebrine.pet.PylonJob;
@@ -22,7 +21,6 @@ import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.ModelResourceLocation;
@@ -41,6 +39,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
@@ -68,6 +67,9 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
     /** The one that draws the blocks, which the items use as well. There is a new one whenever resources are loaded. */
     @Nullable
     private static PylonRenderer current;
+
+    /** For everything that a blaze does outside of its cage. */
+    private static final Later LATER = new Later();
 
     private final Pose pose = new Pose(RODS, -1);
     private final MetalModel<?> ordinary;
@@ -113,8 +115,14 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
         poseStack.translate(-0.5F, -0.5F, -0.5F);
         this.draw(pylon.soul(), job, mount, open, pylon.yaw(partialTick), pylon.pitch(partialTick), pylon.fire(partialTick), pylon.fit(partialTick), age, partialTick, poseStack, buffers, light, overlay);
         poseStack.popPose();
-        if (job != null) PylonActs.light(job, mount, age, partialTick, poseStack, buffers, pos, light);
+        if (job != null) LATER.add(poseStack, buffers, (turned, to) -> PylonActs.light(job, mount, age, partialTick, turned, to, pos, light));
         if (CreateMod.isLoaded()) FilterSlot.render(entity, partialTick, poseStack, buffers, light, overlay);
+    }
+
+    /** The game paints chests, signs and the like after all other blocks that move. */
+    public static void renderLate(RenderLevelStageEvent event) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) LATER.open(true);
+        else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) LATER.paint();
     }
 
     /** Some of them reach far beyond the part of the world that they are in, and that may be out of sight. */
@@ -236,7 +244,7 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
         poseStack.mulPose(Axis.ZP.rotationDegrees(side == 0 ? angle : -angle));
         poseStack.mulPose(Axis.XP.rotationDegrees(Rattle.tilt(fit, side)));
         poseStack.translate(-side, -HINGE / 16, -0.5F);
-        minecraft.getBlockRenderer().getModelRenderer().renderModel(poseStack.last(), buffers.getBuffer(Sheets.cutoutBlockSheet()), null, minecraft.getModelManager().getModel(model), 1, 1, 1, light, overlay, ModelData.EMPTY, RenderType.cutout());
+        minecraft.getBlockRenderer().getModelRenderer().renderModel(poseStack.last(), buffers.getBuffer(Light.CAGE), null, minecraft.getModelManager().getModel(model), 1, 1, 1, light, overlay, ModelData.EMPTY, RenderType.cutout());
         poseStack.popPose();
     }
 

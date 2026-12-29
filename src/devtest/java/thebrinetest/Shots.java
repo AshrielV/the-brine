@@ -439,11 +439,29 @@ public final class Shots {
                 this.series(scene + "_end", 40, 1, nothing, "setblock 0 62 0 stone");
             }
         }
+        // The tethers pass in front of the cage, another pylon and a chest.
+        if (has.test("work_tether_front")) {
+            clean.run();
+            String friend = "summon villager %s 63 %s {NoAI:1b,Silent:1b,Rotation:[%sf,0f],Health:%sf}";
+            this.add(null, 20, "tp @s 1.6 64.9 -5.4 6 14", "setblock 0 62 0 stone", "setblock 0 63 0 " + pylon.apply("gold", 1000), "setblock 3 63 0 stone", "setblock 3 64 0 " + pylon.apply("iron", 0), "setblock 5 63 -1 stone", "setblock 5 64 -1 chest",
+                    friend.formatted("6.5", "-2.5", "70", "9"), friend.formatted("-1.8", "-2.6", "-30", "12"));
+            this.series("work_tether_front", 60, 1, level -> {
+                var pos = new net.minecraft.core.BlockPos(0, 63, 0);
+                level.getBlockState(pos).getBlock().setPlacedBy(level, pos, level.getBlockState(pos), level.players().get(0), net.minecraft.world.item.ItemStack.EMPTY);
+            }, "setblock 0 62 0 redstone_block");
+        }
         if (has.test("work_copper")) {
             clean.run();
             this.add(null, 30, "tp @s 0.5 65.4 -6.2 0 24", "setblock 0 63 0 " + pylon.apply("copper", 1000), "setblock 5 63 1 create:fluid_tank", "setblock 4 63 4 create:fluid_tank", "setblock 5 63 -2 embers:fluid_vessel", "setblock -4 63 -2 create:spout", "setblock -5 63 1 create:spout", "setblock -3 63 4 create:fluid_tank");
             this.series("work_copper", 120, 1, level -> Work.pour(level, new int[][]{{5, 1}, {4, 4}, {5, -2}}, new int[][]{{-4, -2}, {-5, 1}, {-3, 4}}, "minecraft:water", "minecraft:lava", "embers:molten_copper"));
             this.series("work_copper_stop", 60, 1, nothing, "setblock 0 62 0 stone");
+        }
+        // Each of them belongs to an input with something that it does not burn.
+        if (has.test("work_feeds")) {
+            clean.run();
+            this.add(null, 30, "tp @s 0.5 65.4 -6.2 0 24", "setblock 0 63 0 " + pylon.apply("copper", 1000), "setblock 5 63 1 create:fluid_tank", "setblock 4 63 4 create:fluid_tank", "setblock 5 63 -2 create:fluid_tank",
+                    "setblock -4 62 -2 redstone_block", "setblock -5 62 1 redstone_block", "setblock -3 62 4 redstone_block", "setblock -4 63 -2 " + pylon.apply("lead", 0), "setblock -5 63 1 " + pylon.apply("gold", 0), "setblock -3 63 4 " + pylon.apply("", 0));
+            this.series("work_feeds", 150, 1, level -> Work.pour(level, new int[][]{{5, 1}, {4, 4}, {5, -2}}, new int[][]{{-4, -2}, {-5, 1}, {-3, 4}}, "embers:molten_gold", "embers:molten_lead", "minecraft:lava"));
         }
         for (String[] close : new String[][]{{"work_scoop", "tp @s 1.2 64.6 -1.6 -46 6"}, {"work_pour", "tp @s -0.2 64.6 -1.6 46 6"}, {"work_side", "tp @s 1.2 64.2 -2 -40 14"}}) {
             if (!has.test(close[0])) continue;

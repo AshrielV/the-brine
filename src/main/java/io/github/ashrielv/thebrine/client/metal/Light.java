@@ -15,6 +15,7 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.FastColor;
@@ -30,6 +31,15 @@ final class Light extends RenderStateShard {
     private static final RenderType[] FLAMES = new RenderType[FLAME_FRAMES];
     /** Adds to what is behind it, and covers it. */
     private static final RenderType BRIGHT = create("the_brine_bright", LIGHTNING_TRANSPARENCY), SOLID = create("the_brine_solid", TRANSLUCENT_TRANSPARENCY);
+
+    /** The same as {@link RenderType#entityCutout}, but the game does not put it off until the fire in the cage is there already. */
+    static final RenderType CAGE = RenderType.create("the_brine_cage", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, true, false, RenderType.CompositeState.builder()
+            .setShaderState(RENDERTYPE_ENTITY_CUTOUT_SHADER)
+            .setTextureState(new TextureStateShard(TextureAtlas.LOCATION_BLOCKS, false, false))
+            .setTransparencyState(NO_TRANSPARENCY)
+            .setLightmapState(LIGHTMAP)
+            .setOverlayState(OVERLAY)
+            .createCompositeState(true));
 
     static {
         for (int i = 0; i < FLAME_FRAMES; i++) FLAMES[i] = RenderType.entityTranslucentEmissive(TheBrine.id("textures/particle/metal_flame_" + i + ".png"));

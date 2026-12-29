@@ -1,20 +1,16 @@
 package io.github.ashrielv.thebrine.client.metal;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.ashrielv.thebrine.metal.Bastion;
 import io.github.ashrielv.thebrine.metal.Cube;
 import io.github.ashrielv.thebrine.metal.Metal;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import org.joml.Matrix4f;
-import org.joml.Matrix4fStack;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
@@ -46,13 +42,7 @@ public final class FieldPanes {
         }
     }
 
-    /** Those that wait for the rest of the world, with the way in which the game has turned everything when it got to them. */
-    private record Waiting(Bastion bastion, float age, float partialTick, PoseStack poseStack, Matrix4f view) {
-    }
-
-    private static final List<Waiting> WAITING = new ArrayList<>();
-    /** Whether the game is in the middle of drawing the world. */
-    private static boolean open;
+    private static final Later LATER = new Later();
 
     private int layout = -1;
     private final Face[] faces = new Face[6];
@@ -65,38 +55,13 @@ public final class FieldPanes {
      * the other way around.
      */
     public static void render(RenderLevelStageEvent event) {
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
-            open = event.getCamera().getFluidInCamera() == FogType.NONE;
-            WAITING.clear();
-            return;
-        }
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_WEATHER) return;
-        open = false;
-        if (WAITING.isEmpty()) return;
-        MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-        Matrix4fStack view = RenderSystem.getModelViewStack();
-        for (Waiting one : WAITING) {
-            view.pushMatrix();
-            view.set(one.view);
-            RenderSystem.applyModelViewMatrix();
-            paint(one.bastion, one.age, one.partialTick, one.poseStack, buffers);
-            buffers.endBatch();
-            view.popMatrix();
-        }
-        RenderSystem.applyModelViewMatrix();
-        WAITING.clear();
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) LATER.open(event.getCamera().getFluidInCamera() == FogType.NONE);
+        else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_WEATHER) LATER.paint();
     }
 
     /** The origin is the corner of the block, and nothing is turned. */
     static void draw(Bastion bastion, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
-        if (!open) {
-            paint(bastion, age, partialTick, poseStack, buffers);
-            return;
-        }
-        PoseStack copy = new PoseStack();
-        copy.last().pose().set(poseStack.last().pose());
-        copy.last().normal().set(poseStack.last().normal());
-        WAITING.add(new Waiting(bastion, age, partialTick, copy, new Matrix4f(RenderSystem.getModelViewMatrix())));
+        LATER.add(poseStack, buffers, (pose, to) -> paint(bastion, age, partialTick, pose, to));
     }
 
     private static void paint(Bastion bastion, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
