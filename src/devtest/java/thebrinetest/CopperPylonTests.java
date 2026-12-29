@@ -117,6 +117,12 @@ public final class CopperPylonTests {
         Inside.copperFeeds(helper);
     }
 
+    /** Two rods that have to wait at the same pylon do not wait for each other. */
+    @GameTest(template = "pad", timeoutTicks = 1500)
+    public static void copperQueue(GameTestHelper helper) {
+        Inside.copperQueue(helper);
+    }
+
     /** Jars count in bottles. Only with Supplementaries in the folder. */
     @GameTest(template = "pad", timeoutTicks = 2000)
     public static void copperJars(GameTestHelper helper) {
@@ -199,6 +205,16 @@ public final class CopperPylonTests {
                 FluidStack drained = this.tank(name).drain(amount, FluidAction.EXECUTE);
                 this.helper.assertTrue(drained.getAmount() == amount, name + " does not give " + amount);
                 this.all.merge(drained.getFluid(), -amount, Integer::sum);
+            }
+
+            /** Another pylon has burned all but this. */
+            void leave(String name, int amount) {
+                this.all.merge(this.fluid(name), amount - this.amount(name), Integer::sum);
+                BlockEntity entity = this.sea.level.getBlockEntity(this.places.get(name));
+                CompoundTag tag = entity.saveWithFullMetadata(this.sea.level.registryAccess());
+                tag.getCompound("Tank").getCompound("Fluid").putInt("amount", amount);
+                entity.loadWithComponents(tag, this.sea.level.registryAccess());
+                this.helper.assertTrue(this.amount(name) == amount, name + " has " + this.amount(name));
             }
 
             int amount(String name) {
@@ -704,8 +720,60 @@ public final class CopperPylonTests {
                     stage[0] = 2;
                     return false;
                 }
-                if (plant.amount("nickel") < 1000 || !plant.isQuiet()) return false;
-                helper.assertTrue(plant.amount("in lead") == 1500, "nickel went somewhere else: " + plant.text());
+                if (stage[0] == 2) {
+                    if (plant.amount("nickel") < 1000 || !plant.isQuiet()) return false;
+                    helper.assertTrue(plant.amount("in lead") == 1500, "nickel went somewhere else: " + plant.text());
+                    // Half of it is still enough.
+                    plant.leave("nickel", 500);
+                    stage[0] = 3;
+                    stage[1] = tick;
+                    return false;
+                }
+                if (stage[0] == 3) {
+                    helper.assertTrue(plant.isQuiet() && plant.amount("nickel") == 500, "tops up one that has enough: " + plant.text());
+                    if (tick < stage[1] + 200) return false;
+                    plant.leave("nickel", 499);
+                    stage[0] = 4;
+                    return false;
+                }
+                if (plant.amount("nickel") == 499 || !plant.isQuiet()) return false;
+                helper.assertTrue(plant.amount("nickel") == 1000 && plant.amount("in lead") == 999, "does not fill it up at once: " + plant.text());
+                return true;
+            });
+        }
+
+        static void copperQueue(GameTestHelper helper) {
+            Plant plant = new Plant(helper, 47, 20);
+            for (int i = 0; i < 2; i++) {
+                BlockPos pos = CreateTests.Inside.pylon(plant.sea, plant.player, Metal.LEAD, -4, i * 4 - 2);
+                CreateTests.Inside.signal(plant.sea, pos, false);
+                plant.places.put("lead" + i, pos);
+            }
+            plant.tank("in", 4, 0, molten("lead"), 8000);
+            plant.route("in", "lead0", "lead1");
+            plant.connect();
+            CreateTests.Inside.set(plant.sea, plant.pylon, com.simibubi.create.content.kinetics.mechanicalArm.ArmBlockEntity.SelectionMode.FORCED_ROUND_ROBIN);
+            int[] stage = {0, 0};
+            plant.run(1400, tick -> {
+                if (stage[0] == 0) {
+                    if (plant.amount("lead0") < 1000 || plant.amount("lead1") < 1000 || !plant.isQuiet()) return false;
+                    plant.leave("lead1", 400);
+                    stage[0] = 1;
+                    stage[1] = tick;
+                    return false;
+                }
+                if (tick < stage[1] + 300) return false;
+                if (stage[0] == 1) {
+                    long waiting = IntStream.range(0, Cupbearers.RODS).filter(i -> plant.job().rod(i).stage() == Cupbearers.Stage.HOLD && !plant.job().rod(i).load().isEmpty()).count();
+                    DevTest.LOG.info("COPPER {} rods wait: {}", waiting, plant.text());
+                    helper.assertTrue(waiting > 1 && plant.amount("lead0") == 1000 && plant.amount("lead1") == 1000, "nobody waits for the full one: " + plant.text());
+                    plant.leave("lead0", 100);
+                    stage[0] = 2;
+                    stage[1] = tick;
+                    return false;
+                }
+                DevTest.LOG.info("COPPER they go on: {}", plant.text());
+                helper.assertTrue(plant.amount("lead0") >= 500, "all of them go on waiting: " + plant.text());
                 return true;
             });
         }

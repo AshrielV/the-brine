@@ -23,8 +23,9 @@ public final class BurnerReactor extends Reactor {
     }
 
     @Override
-    protected boolean isBurner(ServerLevel level, BlockPos pos) {
-        return isBurner((Level) level, pos);
+    protected int heatLeft(ServerLevel level, BlockPos pos) {
+        if (!isBurner(level, pos)) return -1;
+        return level.getBlockEntity(pos) instanceof Irradiated burner ? burner.theBrine$irradiation() : 0;
     }
 
     @Override

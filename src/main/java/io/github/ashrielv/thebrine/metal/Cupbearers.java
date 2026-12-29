@@ -359,11 +359,13 @@ public final class Cupbearers implements PylonJob {
     /** Next to somewhere that is supposed to take what it has. Returns whether that is not the case. */
     private boolean arrive(ServerLevel level, Rod rod, boolean on) {
         Vessel.Inlet inlet = this.inlet(level, rod.place, rod.load, List.of());
-        if (inlet != null && inlet.room() > 0) {
+        boolean patient = on && this.mode == Mode.FORCED_ROUND_ROBIN && rod.aim == Aim.DELIVER;
+        // Those that wait there as well do not count, or nobody would ever begin.
+        if (inlet != null && inlet.room() > 0 && !(patient && this.isSated(level, rod.place, 0))) {
             this.begin(rod, Stage.POUR);
             return false;
         }
-        if (on && this.mode == Mode.FORCED_ROUND_ROBIN && rod.aim == Aim.DELIVER && inlet != null) {
+        if (patient && inlet != null) {
             if (rod.stage != Stage.HOLD) this.begin(rod, Stage.HOLD);
             return false;
         }
@@ -464,6 +466,24 @@ public final class Cupbearers implements PylonJob {
         return inlet == null ? -1 : Math.max(0, inlet.room() - coming);
     }
 
+    /**
+     * Whether that is a pylon that has got enough for now: at least half of what it can hold. Nobody flies there after every sip.
+     *
+     * @param coming how much the others are about to bring there
+     */
+    private boolean isSated(ServerLevel level, BlockPos output, int coming) {
+        BlockPos pos = this.outside(output);
+        if (!isPylon(level, pos)) return false;
+        List<Vessel.Tap> taps = Vessel.taps(level, pos);
+        return !taps.isEmpty() && (taps.getFirst().tank().getFluidInTank(0).getAmount() + coming) * 2 >= taps.getFirst().tank().getTankCapacity(0);
+    }
+
+    /** The same as the room for it, but nothing if it does not have to be filled up yet. */
+    private int need(ServerLevel level, Rod rod, BlockPos output, FluidStack fluid, List<Vessel.Tap> source) {
+        int room = this.room(level, rod, output, fluid, source);
+        return room > 0 && this.isSated(level, output, this.coming(rod, output, fluid)) ? 0 : room;
+    }
+
     /** Where the fluids of this input may go: into its own outputs, and into the pylons that belong to other ones, since those only take what they burn. */
     private List<BlockPos> outputs(ServerLevel level, Pipework.Route route) {
         List<BlockPos> outputs = new ArrayList<>(route.outputs());
@@ -479,10 +499,10 @@ public final class Cupbearers implements PylonJob {
         int count = outputs.size(), start = this.mode == Mode.PREFER_FIRST ? 0 : this.last.getOrDefault(route.input(), -1) + 1, next = -1;
         boolean any = !rod.load.isEmpty();
         for (int i = 0; i < count; i++) {
-            int index = (start + i) % count, room = this.room(level, rod, outputs.get(index), fluid, source);
-            if (room < 0) continue;
-            any |= room > 0;
-            if (next < 0 && (room > 0 || this.mode == Mode.FORCED_ROUND_ROBIN)) next = index;
+            int index = (start + i) % count, need = this.need(level, rod, outputs.get(index), fluid, source);
+            if (need < 0) continue;
+            any |= need > 0;
+            if (next < 0 && (need > 0 || this.mode == Mode.FORCED_ROUND_ROBIN)) next = index;
         }
         if (next < 0 || !any) return null;
         this.last.put(route.input(), next);
@@ -555,7 +575,7 @@ public final class Cupbearers implements PylonJob {
         FluidStack plan = rod.plan.copyWithAmount(BUCKET);
         // If they have to take turns it waits for its output anyway.
         int needed = this.mode == Mode.FORCED_ROUND_ROBIN ? BUCKET : 0;
-        for (BlockPos output : this.outputs(level, route)) if (needed < BUCKET && isWithin(output, rod.far ? FAR : NEAR)) needed += Math.max(0, this.room(level, rod, output, plan, source));
+        for (BlockPos output : this.outputs(level, route)) if (needed < BUCKET && isWithin(output, rod.far ? FAR : NEAR)) needed += Math.max(0, this.need(level, rod, output, plan, source));
         if (needed <= 0) return;
         for (Vessel.Tap tap : source) {
             FluidStack drawn = tap.tank().drain(plan.copyWithAmount(Math.min(needed, BUCKET)), IFluidHandler.FluidAction.EXECUTE);
@@ -588,8 +608,8 @@ public final class Cupbearers implements PylonJob {
         rod.goal = null;
         rod.plan = FluidStack.EMPTY;
         if (goal != null) {
-            int room = this.room(level, rod, goal, rod.load, List.of());
-            if (room < 0 || room == 0 && this.mode != Mode.FORCED_ROUND_ROBIN) goal = null;
+            int need = this.need(level, rod, goal, rod.load, List.of());
+            if (need < 0 || need == 0 && this.mode != Mode.FORCED_ROUND_ROBIN) goal = null;
         }
         if (goal == null) goal = this.choose(level, rod, route, rod.load, this.fueled || rod.far ? FAR : NEAR);
         if (goal == null) return false;

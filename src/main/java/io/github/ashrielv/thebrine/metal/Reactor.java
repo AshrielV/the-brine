@@ -31,6 +31,8 @@ public abstract class Reactor extends CagedBlaze {
     public static final int CYCLE = 60, FIRE = 26, BEAM = 8;
     /** For how many ticks a burner is superheated by it, and how many of them it can keep that way for sure. */
     public static final int SUPERHEAT = 1200, RELIABLE = 18;
+    /** It leaves a burner alone that is superheated by it for at least that many more ticks. */
+    public static final int SOON = 200;
     /** How far its radiation gets, without fuel and with it, and how often that does something, in ticks. */
     public static final double NEAR = 5, FAR = 12;
     private static final int PULSE = 40;
@@ -60,7 +62,8 @@ public abstract class Reactor extends CagedBlaze {
 
     // What the burners are, which this does not know
 
-    protected abstract boolean isBurner(ServerLevel level, BlockPos pos);
+    /** For how many more ticks the burner at this place is superheated by such a beam, or -1 if there is none. */
+    protected abstract int heatLeft(ServerLevel level, BlockPos pos);
 
     protected abstract void superheat(ServerLevel level, BlockPos pos, int ticks);
 
@@ -134,14 +137,14 @@ public abstract class Reactor extends CagedBlaze {
     }
 
     private void shoot(ServerLevel level) {
-        if (this.ticks < 0 && this.clock % LOOK != 0) return;
+        if (this.ticks < 0 && (this.clock % LOOK != 0 || !this.aim(level))) return;
         this.ticks = (this.ticks + 1) % CYCLE;
         if (this.ticks == 0) {
             if (this.aim(level)) play(level, this.outside(level, this.core()), Content.URANIUM_CHARGE.get(), 0.35F, 1.7F);
             else this.rest();
         }
         if (this.ticks != FIRE) return;
-        // It may be gone by now, but then it is the turn of another one.
+        // It may be gone by now, or somebody else has hit it, but then it is the turn of another one.
         if (!this.aim(level)) {
             this.rest();
             return;
@@ -152,19 +155,21 @@ public abstract class Reactor extends CagedBlaze {
         play(level, this.outside(level, this.core()), Content.URANIUM_BEAM.get(), 0.9F, 1.2F + level.random.nextFloat() * 0.08F);
     }
 
-    /** Looks for the next one that is still there. Returns false if there are none left. */
+    /** Looks for the one that cools down first, or the next one if several are cold. Returns false if all of them are hot for a while longer. */
     private boolean aim(ServerLevel level) {
+        int first = -1, soonest = SOON;
         for (int i = 0; i < this.burners.size(); i++) {
-            int turn = (this.next + i) % this.burners.size();
-            BlockPos place = this.burners.get(turn);
-            if (!this.isBurner(level, this.pos().offset(place))) continue;
-            this.next = turn;
-            Vec3 end = Vec3.atLowerCornerOf(place).add(0.5, 0.45, 0.5);
-            if (this.ticks == 0 || !end.equals(this.end)) this.spread();
-            this.end = end;
-            return true;
+            int turn = (this.next + i) % this.burners.size(), left = this.heatLeft(level, this.pos().offset(this.burners.get(turn)));
+            if (left < 0 || left >= soonest) continue;
+            first = turn;
+            soonest = left;
         }
-        return false;
+        if (first < 0) return false;
+        this.next = first;
+        Vec3 end = Vec3.atLowerCornerOf(this.burners.get(first)).add(0.5, 0.45, 0.5);
+        if (this.ticks == 0 || !end.equals(this.end)) this.spread();
+        this.end = end;
+        return true;
     }
 
     /** It goes through walls, and does not care whose friend anybody is. */

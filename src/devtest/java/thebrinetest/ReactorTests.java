@@ -48,6 +48,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import sfiomn.legendarysurvivaloverhaul.api.temperature.TemperatureUtil;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import static thebrinetest.Sea.YARD;
@@ -80,6 +81,12 @@ public final class ReactorTests {
     @GameTest(template = "pad", timeoutTicks = 4900)
     public static void superheats(GameTestHelper helper) {
         Inside.superheats(helper);
+    }
+
+    /** Nobody is shot at who is hot for another ten seconds, but one that is only hot from a cake is. */
+    @GameTest(template = "pad", timeoutTicks = 2700)
+    public static void sparesHotOnes(GameTestHelper helper) {
+        Inside.spares(helper);
     }
 
     /** A burner goes on with its own fuel after that. */
@@ -371,6 +378,32 @@ public final class ReactorTests {
                 if (tick > 3300) state[0] = hot;
                 if (tick < 3300 + 1210) return false;
                 helper.assertTrue(hot == 0, "they do not cool down: " + hot);
+                return true;
+            });
+        }
+
+        static void spares(GameTestHelper helper) {
+            Sea sea = sea(helper, 9, 16);
+            ServerPlayer player = sea.player(12, YARD, 12);
+            BlockPos pos = CreateTests.Inside.pylon(sea, player, Metal.URANIUM, 0, 0);
+            List<BlockPos> burners = List.of(at(sea, 4, 0, 0), at(sea, -4, 0, 0), at(sea, 0, 0, 6));
+            for (BlockPos burner : burners) burner(sea, burner, burner == burners.get(2) ? HeatLevel.SEETHING : HeatLevel.SMOULDERING);
+            ArmPlacement.assignBurners(sea.level, pos, burners);
+            int[] left = new int[3], hits = new int[3], idle = {0, Integer.MAX_VALUE};
+            sea.run(2500, tick -> {
+                if (tick % 500 == 1) CreateTests.Inside.fill(sea, pos, CreateTests.Inside.molten("uranium"), 1000);
+                for (int i = 0; i < 3; i++) {
+                    int now = ((Irradiated) sea.level.getBlockEntity(burners.get(i))).theBrine$irradiation();
+                    if (now > left[i]) {
+                        helper.assertTrue(left[i] < 200 && (hits[i] == 0 || left[i] > 0), "hit " + i + " with " + left[i] + " ticks left");
+                        if (hits[i]++ > 0) idle[1] = Math.min(idle[1], left[i]);
+                    }
+                    left[i] = now;
+                }
+                if (reactor(sea, pos).ticks(0) < 0) idle[0]++;
+                if (tick < 2450) return false;
+                DevTest.LOG.info("REACTOR three burners were hit {} times, with at least {} ticks left, and nothing to do for {} ticks", Arrays.toString(hits), idle[1], idle[0]);
+                helper.assertTrue(Arrays.equals(hits, new int[]{3, 3, 3}) && idle[0] > 1700, "hit " + Arrays.toString(hits) + ", idle for " + idle[0]);
                 return true;
             });
         }

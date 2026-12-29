@@ -61,6 +61,11 @@ abstract class BurnerMixin extends SmartBlockEntity implements Irradiated {
     }
 
     @Override
+    public int theBrine$irradiation() {
+        return this.theBrine$irradiated;
+    }
+
+    @Override
     public boolean theBrine$isIrradiated() {
         return this.theBrine$irradiated > 0;
     }
