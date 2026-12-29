@@ -6,6 +6,7 @@
 package io.github.ashrielv.thebrine.entity;
 
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.compat.SubLevels;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -18,7 +19,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.phys.BlockHitResult;
@@ -95,7 +95,7 @@ public class WaterBolt extends Projectile {
             return;
         }
         Vec3 movement = this.getDeltaMovement();
-        HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
+        HitResult hit = SubLevels.getHitResultOnMoveVector(this, this::canHitEntity);
         this.setPos(this.position().add(movement));
         this.setDeltaMovement(movement.scale(0.9).add(0, -0.07, 0));
         this.growTrail();

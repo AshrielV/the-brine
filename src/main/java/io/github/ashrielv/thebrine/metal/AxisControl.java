@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.compat.SubLevels;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -146,7 +147,7 @@ final class AxisControl extends GlideControl {
     /** How far it is above the ground, or above any fluid. */
     private double height() {
         Vec3 from = this.mob.position().add(0, 0.2, 0);
-        var hit = this.mob.level().clip(new ClipContext(from, from.add(0, -SEARCH, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, this.mob));
+        var hit = SubLevels.clip(this.mob.level(), new ClipContext(from, from.add(0, -SEARCH, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, this.mob));
         return hit.getType() == HitResult.Type.MISS ? SEARCH : Math.max(0, this.mob.getY() - hit.getLocation().y);
     }
 

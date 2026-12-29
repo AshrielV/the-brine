@@ -163,9 +163,9 @@ final class Liquid {
      */
     private static void stream(Look look, Vec3 from, Vec3 to, Vec3 viewer, float power, float age, PoseStack poseStack, MultiBufferSource buffers) {
         Vec3 way = to.subtract(from);
-        double length = way.length();
+        double length = Light.length(way);
         if (length < 0.2) return;
-        Vec3 ahead = way.scale(1 / length), across = ahead.cross(viewer.subtract(from)), up = new Vec3(0, 1, 0);
+        Vec3 ahead = way.normalize(), across = ahead.cross(viewer.subtract(from)), up = new Vec3(0, 1, 0);
         // Right along the stream there is no such side.
         if (across.lengthSqr() < 1.0E-4) across = ahead.cross(Math.abs(ahead.y) > 0.99 ? new Vec3(1, 0, 0) : up);
         across = across.normalize();

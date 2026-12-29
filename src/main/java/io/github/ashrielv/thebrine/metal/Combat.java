@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine.metal;
 
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -76,6 +77,16 @@ final class Combat {
         return entity.getBoundingBox().getCenter();
     }
 
+    /** The same for one that may be on a sub-level of Sable, like armor stands and snow golems are. */
+    static Vec3 realCenter(Entity entity) {
+        return SubLevels.outside(entity.level(), entity.blockPosition(), center(entity));
+    }
+
+    /** Where a ray ends for the eye: in the middle of whomever it hits. */
+    static Vec3 end(HitResult hit, Vec3 from, Vec3 direction) {
+        return hit instanceof EntityHitResult entity ? from.add(direction.scale(realCenter(entity.getEntity()).distanceTo(from))) : hit.getLocation();
+    }
+
     static boolean isClear(Entity viewer, Vec3 from, Vec3 to) {
         return viewer.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, viewer)).getType() == HitResult.Type.MISS;
     }
@@ -110,12 +121,12 @@ final class Combat {
 
     /** The first thing that a ray hits. Walls stop it, and so does whoever stands in the way, except for friends. */
     static HitResult ray(Mob mob, Vec3 from, Vec3 direction, double range) {
-        HitResult wall = mob.level().clip(new ClipContext(from, from.add(direction.scale(range)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mob));
+        HitResult wall = SubLevels.clip(mob.level(), new ClipContext(from, from.add(direction.scale(range)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mob));
         EntityHitResult entity = ProjectileUtil.getEntityHitResult(mob.level(), mob, from, wall.getLocation(), new AABB(from, wall.getLocation()).inflate(1),
                 other -> other instanceof LivingEntity && other.isPickable() && !spares(mob, other), 0.25F);
         if (entity == null) return wall;
         // The game only says whom it has hit, and that their feet are there.
-        Vec3 middle = center(entity.getEntity());
+        Vec3 middle = realCenter(entity.getEntity());
         return new EntityHitResult(entity.getEntity(), entity.getEntity().getBoundingBox().clip(from, wall.getLocation()).orElse(from.add(direction.scale(middle.distanceTo(from)))));
     }
 

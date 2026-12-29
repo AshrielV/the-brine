@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine.metal;
 
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -182,7 +183,7 @@ public class NickelBlaze extends MetalBlaze implements NickelMob, Lifter {
     /** Where the thing waits that it throws next. Under a low ceiling there is less room for that. */
     private Vec3 above() {
         Vec3 from = this.position().add(0, this.getBbHeight() - 0.3, 0);
-        BlockHitResult ceiling = this.level().clip(new ClipContext(from, from.add(0, ABOVE + 0.8, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+        BlockHitResult ceiling = SubLevels.clip(this.level(), new ClipContext(from, from.add(0, ABOVE + 0.8, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
         double room = ceiling.getType() == HitResult.Type.MISS ? ABOVE + 0.3 : Math.min(ABOVE + 0.3, ceiling.getLocation().y - from.y - 0.4);
         return from.add(0, room, 0);
     }

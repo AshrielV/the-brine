@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.compat.SubLevels;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -74,7 +75,7 @@ final class SwimAboutGoal extends Goal {
             Vec3 way = back && i < 3 && company == null ? movement.normalize().yRot((random.nextFloat() - 0.5F) * 0.7F).scale(-far) : new Vec3(Math.cos(around) * far, 0, Math.sin(around) * far);
             Vec3 at = middle.add(way);
             Vec3 above = new Vec3(at.x, middle.y + 4, at.z);
-            BlockHitResult ground = this.blaze.level().clip(new ClipContext(above, above.subtract(0, 16, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, this.blaze));
+            BlockHitResult ground = SubLevels.clip(this.blaze.level(), new ClipContext(above, above.subtract(0, 16, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, this.blaze));
             if (ground.getType() == HitResult.Type.MISS) continue;
             Vec3 to = ground.getLocation().add(0, company != null ? 1 + random.nextDouble() * 1.5 : 1.2 + random.nextDouble() * 4, 0);
             if (this.blaze.isWithinRestriction(BlockPos.containing(to)) && this.blaze.isClear(to)) return to;

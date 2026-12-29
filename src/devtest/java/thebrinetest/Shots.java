@@ -546,6 +546,13 @@ public final class Shots {
             this.add(null, 5, "gamemode spectator");
         }
         String burner = "setblock %d %d %d create:blaze_burner[blaze=%s]{%s}", cold = "smouldering", creative = "isCreative:1b";
+        // Needs Sable in the mods folder.
+        if (has.test("ship_beam")) {
+            clean.run();
+            this.add(null, 30, "tp @s 5 67.5 -9 0 20", "fill -2 63 -2 12 63 2 oak_planks", "fill 10 64 -2 12 67 2 oak_planks", "setblock 0 63 0 redstone_block", "setblock 0 64 0 " + pylon.apply("platinum", 1000), foe.formatted("7.5", "0.5", "90").replace(" 63 ", " 64 "));
+            this.add(null, 10, level -> Ship.assemble(level, new net.minecraft.core.BlockPos(-2, 63, -2), new net.minecraft.core.BlockPos(12, 67, 2)));
+            this.series("ship_beam", 110, 1, nothing);
+        }
         if (has.test("reactor_rods")) {
             clean.run();
             this.add(null, 60, "tp @s 0.5 63.6 -2.6 0 22", "setblock 0 63 0 " + pylon.apply("uranium", 0));
@@ -749,6 +756,15 @@ public final class Shots {
             MC.options.keyUse.setDown(down);
             if (down) net.minecraft.client.KeyMapping.click(MC.options.keyUse.getKey());
             else MC.setScreen(null);
+        }
+    }
+
+    /** Only ever loaded together with Sable. */
+    private static final class Ship {
+        static void assemble(ServerLevel level, net.minecraft.core.BlockPos first, net.minecraft.core.BlockPos last) {
+            List<net.minecraft.core.BlockPos> blocks = new ArrayList<>();
+            net.minecraft.core.BlockPos.betweenClosed(first, last).forEach(pos -> blocks.add(pos.immutable()));
+            dev.ryanhcode.sable.api.SubLevelAssemblyHelper.assembleBlocks(level, first, blocks, new dev.ryanhcode.sable.companion.math.BoundingBox3i(first, last));
         }
     }
 

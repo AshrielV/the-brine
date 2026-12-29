@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.entity.ai.flicker.LavaPools;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -59,12 +60,12 @@ final class Hazards {
         Vec3 way = new Vec3(Math.cos(around), 0, Math.sin(around));
         double free = DISTANCES[DISTANCES.length - 1];
         if (!this.level.isLoaded(BlockPos.containing(this.from.add(way.scale(free))))) return;
-        BlockHitResult wall = this.level.clip(new ClipContext(this.from, this.from.add(way.scale(free)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this.blaze));
+        BlockHitResult wall = SubLevels.clip(this.level, new ClipContext(this.from, this.from.add(way.scale(free)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this.blaze));
         if (wall.getType() != HitResult.Type.MISS) free = wall.getLocation().distanceTo(this.from) - 1.5;
         for (double distance : DISTANCES) {
             if (distance > free) return;
             Vec3 top = this.from.add(way.scale(distance));
-            BlockHitResult ground = this.level.clip(new ClipContext(top, top.add(0, -DEPTH, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, this.blaze));
+            BlockHitResult ground = SubLevels.clip(this.level, new ClipContext(top, top.add(0, -DEPTH, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, this.blaze));
             var fluid = this.level.getFluidState(ground.getBlockPos());
             boolean missed = ground.getType() == HitResult.Type.MISS;
             if (!missed && fluid.is(Metal.MOLTEN)) {
@@ -97,7 +98,7 @@ final class Hazards {
         for (double away : new double[]{Mth.clamp(distance, 5, 7.5), 4, 2.5}) {
             Vec3 ground = spot.at.add(back.scale(away)).add(0, spot.pool ? 0.8 : 0, 0);
             double height = spot.pool ? 4 : 1.5;
-            BlockHitResult ceiling = level.clip(new ClipContext(ground, ground.add(0, height + 2, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, blaze));
+            BlockHitResult ceiling = SubLevels.clip(level, new ClipContext(ground, ground.add(0, height + 2, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, blaze));
             if (ceiling.getType() != HitResult.Type.MISS) height = ceiling.getLocation().y - ground.y - 2;
             Vec3 stand = ground.add(0, height, 0);
             if (height > 0.4 && Combat.isClear(blaze, stand.add(0, 0.5, 0), spot.at.add(0, 0.6, 0))) return stand;

@@ -24,6 +24,8 @@ import net.minecraft.world.phys.Vec3;
 /** Draws things that are made of light: flares, flames and beams. */
 final class Light extends RenderStateShard {
     private static final int SIDES = 8, FLAME_FRAMES = 6;
+    /** In blocks. No beam reaches that far. */
+    private static final int LONGEST = 256;
     private static final RenderType GLOW = RenderType.eyes(TheBrine.id("textures/particle/glow.png"));
     private static final RenderType[] FLAMES = new RenderType[FLAME_FRAMES];
     /** Adds to what is behind it, and covers it. */
@@ -120,11 +122,17 @@ final class Light extends RenderStateShard {
         beam(poseStack, buffers, from, to, width, width, color, core, power, age);
     }
 
+    /** Whatever goes wrong with one of its ends, nothing may be so long that the game never gets done with it. */
+    static float length(Vec3 way) {
+        return (float) Math.min(way.length(), LONGEST);
+    }
+
     /** The same, but it gets wider or narrower on its way. */
     static void beam(PoseStack poseStack, MultiBufferSource buffers, Vec3 from, Vec3 to, float width, float end, int color, int core, float power, float age) {
         Vec3 way = to.subtract(from);
-        float length = (float) way.length();
+        float length = length(way);
         if (length < 0.05F || power <= 0) return;
+        to = from.add(way = way.normalize().scale(length));
         Vec3 ahead = way.scale(1 / length), side = Math.abs(ahead.y) > 0.99 ? new Vec3(1, 0, 0) : ahead.cross(new Vec3(0, 1, 0)).normalize(), up = side.cross(ahead);
         float wider = end / width, pulse = width * (0.4F + 0.6F * power) * (1 + 0.07F * Mth.sin(age * 2.3F) + 0.05F * Mth.sin(age * 3.7F));
         VertexConsumer bright = buffers.getBuffer(BRIGHT);
@@ -367,8 +375,8 @@ final class Light extends RenderStateShard {
     private static void helix(PoseStack poseStack, VertexConsumer buffer, Vec3 from, Vec3 ahead, Vec3 side, Vec3 up, float length, float wider, float radius, int color, float age, float phase) {
         PoseStack.Pose pose = poseStack.last();
         float step = 0.22F, width = 0.05F;
-        for (float d = 0; d < length; d += step) {
-            float end = Math.min(d + step, length);
+        for (int i = 0; i * step < length; i++) {
+            float d = i * step, end = Math.min(d + step, length);
             float a = d * 2.4F - age * 1.1F + phase, b = end * 2.4F - age * 1.1F + phase;
             float ra = radius * Math.min(1, 0.3F + d) * Mth.lerp(d / length, 1, wider), rb = radius * Math.min(1, 0.3F + end) * Mth.lerp(end / length, 1, wider);
             vertex(buffer, pose, ring(from, ahead, side, up, d, a, ra), color);

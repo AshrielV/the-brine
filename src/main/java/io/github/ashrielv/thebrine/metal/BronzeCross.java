@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine.metal;
 
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.pet.Bond;
 import javax.annotation.Nullable;
 import net.minecraft.core.particles.ParticleTypes;
@@ -120,7 +121,7 @@ public class BronzeCross extends Entity {
     private void fly(ServerLevel level, BronzeFlicker master) {
         if (this.target != null && this.target.isAlive()) this.direction = Combat.turn(this.direction, Combat.center(this.target).subtract(this.center()).normalize(), TURN);
         Vec3 from = this.center(), to = from.add(this.direction.scale(PACE));
-        BlockHitResult wall = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+        BlockHitResult wall = SubLevels.clip(level, new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
         boolean blocked = wall.getType() != HitResult.Type.MISS;
         if (blocked) to = wall.getLocation();
         LivingEntity hit = null;

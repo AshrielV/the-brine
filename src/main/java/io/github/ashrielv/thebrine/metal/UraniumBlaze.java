@@ -2,6 +2,7 @@ package io.github.ashrielv.thebrine.metal;
 
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.compat.AlexsCaves;
+import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.pet.Outfit;
 import java.util.function.Consumer;
 import net.minecraft.core.component.DataComponents;
@@ -219,7 +220,7 @@ public class UraniumBlaze extends MetalBlaze {
         Dread.spread(this);
         if (!this.isMelting() && this.getHealth() <= this.getMaxHealth() * CRITICAL && !this.isNoAi()) {
             Vec3 middle = this.position().add(0, this.getBbHeight(), 0);
-            double ceiling = level.clip(new ClipContext(middle, middle.add(0, CEILING + 1, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getLocation().y;
+            double ceiling = SubLevels.clip(level, new ClipContext(middle, middle.add(0, CEILING + 1, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getLocation().y;
             this.top = Math.min(this.hover().ground() + CEILING, ceiling - this.getBbHeight() - 0.3);
             this.moves.start(Move.MELTDOWN);
             this.setTarget(null);

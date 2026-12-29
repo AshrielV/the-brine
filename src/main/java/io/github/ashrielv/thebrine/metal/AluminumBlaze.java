@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine.metal;
 
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -144,7 +145,7 @@ public class AluminumBlaze extends MetalBlaze {
     /** Just above the ground, or above the water that somebody swims in. */
     private Vec3 lowest(LivingEntity target) {
         Vec3 feet = target.position();
-        HitResult surface = this.level().clip(new ClipContext(feet.add(0, 2, 0), feet, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, this));
+        HitResult surface = SubLevels.clip(this.level(), new ClipContext(feet.add(0, 2, 0), feet, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, this));
         return feet.add(0, SKIM + (surface.getType() == HitResult.Type.MISS ? 0 : surface.getLocation().y - feet.y), 0);
     }
 

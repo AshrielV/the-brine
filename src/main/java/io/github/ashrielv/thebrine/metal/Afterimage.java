@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine.metal;
 
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -13,7 +14,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -146,7 +146,7 @@ public class Afterimage extends Projectile {
         Vec3 swerve = side.scale(Math.cos(beat) * SWERVE).add(up.scale(Math.cos(beat * 1.37F + 1) * SWERVE * 0.7)).scale(near);
         this.setDeltaMovement(this.last = this.heading.scale(speed).add(swerve));
         this.hasImpulse = true;
-        HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
+        HitResult hit = SubLevels.getHitResultOnMoveVector(this, this::canHitEntity);
         // Nothing keeps it from its owner.
         if (gift && hit instanceof BlockHitResult) hit = BlockHitResult.miss(this.position(), this.getDirection(), this.blockPosition());
         if (hit.getType() != HitResult.Type.MISS && !EventHooks.onProjectileImpact(this, hit)) this.hitTargetOrDeflectSelf(hit);

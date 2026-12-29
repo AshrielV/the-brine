@@ -2,8 +2,8 @@ package io.github.ashrielv.thebrine.metal;
 
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.TheBrine;
+import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.pet.Bond;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -88,7 +88,7 @@ final class RunePower {
     /** Things that come out of the ground do that right under somebody, if they are not too high up for it. */
     private static Vec3 below(LivingEntity victim) {
         Vec3 feet = victim.position();
-        HitResult hit = victim.level().clip(new ClipContext(feet.add(0, 0.2, 0), feet.add(0, -4, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, victim));
+        HitResult hit = SubLevels.clip(victim.level(), new ClipContext(feet.add(0, 0.2, 0), feet.add(0, -4, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, victim));
         return hit.getType() == HitResult.Type.MISS ? feet : hit.getLocation();
     }
 

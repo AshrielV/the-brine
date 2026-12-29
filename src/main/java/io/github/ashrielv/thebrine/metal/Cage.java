@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine.metal;
 
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.compat.SubLevels;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
@@ -77,7 +78,7 @@ final class Cage {
     }
 
     static BlockHitResult clip(Entity viewer, Vec3 from, Vec3 way, double far) {
-        return viewer.level().clip(new ClipContext(from, from.add(way.scale(far)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, viewer));
+        return SubLevels.clip(viewer.level(), new ClipContext(from, from.add(way.scale(far)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, viewer));
     }
 
     /** How far one can go from here before there is a block in the way. */

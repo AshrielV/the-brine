@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.compat.SubLevels;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -62,7 +63,7 @@ record Snare(List<Vec3> corners, boolean tall) {
 
     @Nullable
     private static BlockHitResult hit(Mob mob, Vec3 from, Vec3 to) {
-        BlockHitResult hit = mob.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mob));
+        BlockHitResult hit = SubLevels.clip(mob.level(), new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mob));
         return hit.getType() == HitResult.Type.MISS || hit.isInside() ? null : hit;
     }
 

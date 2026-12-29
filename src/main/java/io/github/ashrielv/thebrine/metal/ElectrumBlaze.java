@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine.metal;
 
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.compat.SubLevels;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -299,7 +300,7 @@ public class ElectrumBlaze extends MetalBlaze implements ElectrumMob {
         for (int i = 0; i < 40; i++) {
             Vec3 way = Vec3.directionFromRotation(this.random.nextFloat() * 110 - 55, this.random.nextFloat() * 360);
             if (way.dot(towards) > 0.35) continue;
-            BlockHitResult spot = level.clip(new ClipContext(from, from.add(way.scale(FARTHEST)), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, this));
+            BlockHitResult spot = SubLevels.clip(level, new ClipContext(from, from.add(way.scale(FARTHEST)), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, this));
             if (spot.getType() == HitResult.Type.MISS || !level.getFluidState(spot.getBlockPos()).isEmpty()) continue;
             Vec3 at = spot.getLocation();
             double distance = Math.sqrt(foe.distanceToSqr(at));

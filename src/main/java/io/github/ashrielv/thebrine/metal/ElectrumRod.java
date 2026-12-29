@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine.metal;
 
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -313,7 +314,7 @@ public class ElectrumRod extends Entity {
     private void pierce(ServerLevel level, @Nullable ElectrumBlaze master) {
         Vec3 from = this.center(), step = this.direction.scale(Math.min(STRIKE, Math.max(this.left, 0.1)));
         // It has to get out of its own block first.
-        HitResult wall = this.stage < 2 ? null : level.clip(new ClipContext(from, from.add(step.scale(1.3)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+        HitResult wall = this.stage < 2 ? null : SubLevels.clip(level, new ClipContext(from, from.add(step.scale(1.3)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
         boolean blocked = wall != null && wall.getType() != HitResult.Type.MISS;
         if (blocked) step = step.scale(Mth.clamp((wall.getLocation().distanceTo(from) - 0.3) / step.length(), 0, 1));
         this.pass(level, master, step, DAMAGE);

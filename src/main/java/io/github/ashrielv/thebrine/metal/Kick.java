@@ -47,7 +47,7 @@ final class Kick {
             victim.knockback(force, -aim.x, -aim.z);
             victim.hurtMarked = true;
         }
-        Vec3 at = from.add(aim.scale(Math.max(Combat.center(victim).distanceTo(from) - victim.getBbWidth() / 2, 0.5)));
+        Vec3 at = from.add(aim.scale(Math.max(Combat.realCenter(victim).distanceTo(from) - victim.getBbWidth() / 2, 0.5)));
         level.playSound(null, at.x, at.y, at.z, Content.COPPER_BONK.get(), mob.getSoundSource(), 1, pitch * (0.94F + mob.getRandom().nextFloat() * 0.12F));
         level.sendParticles(Glint.glow(Metal.COPPER, 1.1F), at.x, at.y, at.z, 1, 0, 0, 0, 0);
         level.sendParticles(Glint.flame(Metal.COPPER, 0.5F), at.x, at.y, at.z, 7, 0.1, 0.1, 0.1, 0.09);

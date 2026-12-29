@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine.metal;
 
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.pet.Bond;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -297,7 +298,7 @@ public class BronzeFlicker extends MetalFlicker {
 
     /** How far it is to something solid in this direction, or less than 0 if there is nothing. */
     private double wall(LivingEntity target, Vec3 from, Vec3 way) {
-        BlockHitResult hit = this.level().clip(new ClipContext(from, from.add(way.scale(FARTHEST + WALL)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, target));
+        BlockHitResult hit = SubLevels.clip(this.level(), new ClipContext(from, from.add(way.scale(FARTHEST + WALL)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, target));
         return hit.getType() == HitResult.Type.MISS || hit.isInside() ? -1 : hit.getLocation().distanceTo(from);
     }
 

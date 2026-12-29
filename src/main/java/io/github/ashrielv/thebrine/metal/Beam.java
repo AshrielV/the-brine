@@ -35,8 +35,7 @@ final class Beam {
     @Nullable
     LivingEntity shine(Vec3 direction, double range) {
         HitResult hit = Combat.ray(this.mob, this.mob.getEyePosition(), direction, range);
-        Vec3 at = hit instanceof EntityHitResult entity ? Combat.center(entity.getEntity()) : hit.getLocation();
-        if (hit instanceof EntityHitResult) at = this.mob.getEyePosition().add(direction.scale(at.distanceTo(this.mob.getEyePosition())));
+        Vec3 at = Combat.end(hit, this.mob.getEyePosition(), direction);
         this.mob.getEntityData().set(this.data, at.subtract(this.mob.position()).toVector3f());
         return hit instanceof EntityHitResult entity && entity.getEntity() instanceof LivingEntity living ? living : null;
     }

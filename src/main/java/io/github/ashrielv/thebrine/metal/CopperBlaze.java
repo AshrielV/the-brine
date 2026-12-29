@@ -16,7 +16,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
@@ -362,11 +361,8 @@ public class CopperBlaze extends MetalBlaze implements CopperMob, Beamer {
         Fluid fluid = this.tank.fluid();
         this.front = Math.min(this.front + FLOW, RANGE);
         HitResult hit = Combat.ray(this, this.heart(), this.direction, this.front);
-        Vec3 end = hit.getLocation();
-        if (hit instanceof EntityHitResult entity && entity.getEntity() instanceof LivingEntity wet) {
-            end = this.heart().add(this.direction.scale(Combat.center(wet).distanceTo(this.heart())));
-            this.hose(wet, fluid);
-        }
+        Vec3 end = Combat.end(hit, this.heart(), this.direction);
+        if (hit instanceof EntityHitResult entity && entity.getEntity() instanceof LivingEntity wet) this.hose(wet, fluid);
         // What is in the way holds it up, and it has to get going again from there.
         this.front = Math.max(end.distanceTo(this.heart()), 0.5);
         this.entityData.set(JET_END, end.subtract(this.position()).toVector3f());

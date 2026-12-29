@@ -57,7 +57,7 @@ final class GoldenFire {
     private static void tie(List<Lick> licks, PoseStack poseStack, MultiBufferSource buffers, Vec3 from, Vec3 to, float tied, float age) {
         Vec3 way = to.subtract(from);
         Vec3 side = way.cross(new Vec3(0, 1, 0)), across = side.lengthSqr() < 0.001 ? new Vec3(1, 0, 0) : side.normalize(), over = across.cross(way.normalize());
-        float length = (float) way.length();
+        float length = Light.length(way);
         // Two waves in opposite phase whose plane slowly turns, the second one only a shimmer.
         for (int strand = 0; strand < 2; strand++) {
             float phase = strand * Mth.PI, plane = age * 0.045F;
@@ -99,7 +99,7 @@ final class GoldenFire {
         Vec3 way = target.subtract(from), bow = outwards.scale(0.9 * (1 - reach) + 0.15);
         Function<Float, Vec3> taut = share -> from.add(way.scale(share)).add(bow.scale(Mth.sin(share * Mth.PI)))
                 .add(along.scale(Mth.sin(share * 9 - age * 0.9F) * 0.16 * Mth.sin(share * Mth.PI)));
-        float length = Mth.lerp(reach, 1.9F, (float) way.length());
+        float length = Mth.lerp(reach, 1.9F, Light.length(way));
         stream(licks, share -> loose.apply(share).lerp(taut.apply(share), reach), length, grown, age + arm * 7, 1);
         Vec3 tip = loose.apply(grown).lerp(taut.apply(grown), reach);
         Light.glow(poseStack, buffers, tip, 0.45F + reach * 0.9F, Metal.GOLD.core, 0.5F + reach * 0.5F);

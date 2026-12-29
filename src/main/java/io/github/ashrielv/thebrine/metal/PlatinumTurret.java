@@ -99,11 +99,9 @@ public final class PlatinumTurret extends Turret {
 
     private void burn(ServerLevel level, PlatinumBlaze self, Vec3 head, float damage) {
         HitResult hit = Combat.ray(self, head, this.direction, RANGE + 1);
-        boolean someone = hit instanceof EntityHitResult;
-        Vec3 end = someone ? head.add(this.direction.scale(Combat.center(((EntityHitResult) hit).getEntity()).distanceTo(head))) : hit.getLocation();
-        this.aim = this.inside(level, end).subtract(this.head());
+        this.aim = this.inside(level, Combat.end(hit, head, this.direction)).subtract(this.head());
         this.spread();
-        if (someone && ((EntityHitResult) hit).getEntity() instanceof LivingEntity entity) entity.hurt(self.damageSources().source(Content.LIGHT, self), damage);
+        if (hit instanceof EntityHitResult someone && someone.getEntity() instanceof LivingEntity entity) entity.hurt(self.damageSources().source(Content.LIGHT, self), damage);
     }
 
     private void stop(int rest) {

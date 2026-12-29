@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.kindle;
 
+import io.github.ashrielv.thebrine.compat.SubLevels;
 import org.joml.Quaternionf;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.entity.ai.flicker.LavaNavigation;
@@ -229,7 +230,7 @@ public class Kindle extends Monster {
 
         private boolean sees(BlockPos pool) {
             Vec3 top = Vec3.atCenterOf(pool).add(0, 0.45, 0);
-            BlockHitResult hit = Kindle.this.level().clip(new ClipContext(Kindle.this.getEyePosition(), top, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, Kindle.this));
+            BlockHitResult hit = SubLevels.clip(Kindle.this.level(), new ClipContext(Kindle.this.getEyePosition(), top, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, Kindle.this));
             return hit.getType() == HitResult.Type.MISS || hit.getLocation().distanceToSqr(top) < 1.7;
         }
 

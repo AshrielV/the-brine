@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine.entity;
 
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -78,7 +79,7 @@ public class FlameWave extends Projectile {
             this.reach = new float[RAYS];
             for (int i = 0; i < RAYS; i++) {
                 Vec3 end = this.position().add(this.ray(i).scale(RANGE));
-                Vec3 hit = this.level().clip(new ClipContext(this.position(), end, ClipContext.Block.COLLIDER, ClipContext.Fluid.WATER, this)).getLocation();
+                Vec3 hit = SubLevels.clip(this.level(), new ClipContext(this.position(), end, ClipContext.Block.COLLIDER, ClipContext.Fluid.WATER, this)).getLocation();
                 this.reach[i] = (float) hit.subtract(this.position()).horizontalDistance();
             }
         }

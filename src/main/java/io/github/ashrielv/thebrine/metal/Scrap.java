@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine.metal;
 
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -15,7 +16,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
 import net.minecraft.world.Container;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -26,7 +26,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -393,7 +392,7 @@ public class Scrap extends Projectile {
     private void fly(ServerLevel level) {
         // A block goes through everyone in its way. Each turn is for one of them.
         for (int i = 0; i < 8; i++) {
-            HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
+            HitResult hit = SubLevels.getHitResultOnMoveVector(this, this::canHitEntity);
             if (hit.getType() == HitResult.Type.MISS || EventHooks.onProjectileImpact(this, hit)) break;
             this.hitTargetOrDeflectSelf(hit);
             if (this.isRemoved()) return;
@@ -451,13 +450,14 @@ public class Scrap extends Projectile {
     protected void onHitBlock(BlockHitResult hit) {
         super.onHitBlock(hit);
         if (!(this.level() instanceof ServerLevel level)) return;
-        Vec3 out = Vec3.atLowerCornerOf(hit.getDirection().getNormal());
-        if (!this.isBlock()) this.land(level, hit.getLocation().add(out.scale(0.3)));
+        BlockHitResult real = SubLevels.real(level, hit);
+        Vec3 out = Vec3.atLowerCornerOf(real.getDirection().getNormal());
+        if (!this.isBlock()) this.land(level, real.getLocation().add(out.scale(0.3)));
         else if (hit.getDirection() == Direction.UP) this.settle(level, hit.getBlockPos().above());
         else {
             // It falls down in front of a wall.
-            this.burst(level, hit.getLocation(), 24);
-            this.setPos(hit.getLocation().add(out.scale(hit.getDirection() == Direction.DOWN ? this.getBbHeight() + 0.1 : 0.5)));
+            this.burst(level, real.getLocation(), 24);
+            this.setPos(real.getLocation().add(out.scale(real.getDirection() == Direction.DOWN ? this.getBbHeight() + 0.1 : 0.5)));
             this.setDeltaMovement(out.multiply(0.08, 0, 0.08));
             this.spent = true;
             this.hasImpulse = true;

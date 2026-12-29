@@ -13,6 +13,7 @@
 - Pylons also go on walls and ceilings. The cage always opens away from the base, and everything the blaze does starts from there.
 - A pylon needs air at the top of its cage, and shows that like a large water wheel. A blaze that gets a block there later complains, and bumps its head into the lid.
 - Jade shows who is in a pylon, and how much fuel it has.
+- With Sable, beams and shots end at the blocks of a sub-level. Until now they went on for millions of blocks and did no damage, and drawing the light of a platinum blaze could take up all memory and crash the game. This was also so for blazes outside of pylons.
 - New textures for all 36 Blaze-Forged weapons: plain swords and axes with proper shading, and a small touch for each metal.
 
 ## 1.6.1

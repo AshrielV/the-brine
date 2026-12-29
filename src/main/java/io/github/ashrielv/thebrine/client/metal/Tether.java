@@ -32,8 +32,9 @@ final class Tether {
      */
     static void draw(PoseStack poseStack, MultiBufferSource buffers, Vec3 from, Vec3 to, int id, float age, float pull, float strength) {
         Vec3 way = to.subtract(from);
-        float length = (float) way.length();
+        float length = Light.length(way);
         if (length < 0.1F || strength <= 0.02F) return;
+        to = from.add(way = way.normalize().scale(length));
         Vec3 ahead = way.scale(1 / length), side = Math.abs(ahead.y) > 0.99 ? new Vec3(1, 0, 0) : ahead.cross(new Vec3(0, 1, 0)).normalize(), up = side.cross(ahead);
         int color = color(pull), core = core(pull);
         strand(poseStack, buffers, from, ahead, side, up, length, id * 31L, age, color, core, strength, 1);

@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.compat.SubLevels;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -121,7 +122,7 @@ class HoverControl extends MoveControl {
     /** The height of what is below: ground, water or lava. */
     static double ground(Mob mob) {
         Vec3 from = mob.position().add(0, 0.3, 0);
-        BlockHitResult hit = mob.level().clip(new ClipContext(from, from.add(0, -SEARCH_DEPTH, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, mob));
+        BlockHitResult hit = SubLevels.clip(mob.level(), new ClipContext(from, from.add(0, -SEARCH_DEPTH, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, mob));
         return hit.getType() == HitResult.Type.MISS ? from.y - SEARCH_DEPTH : hit.getLocation().y;
     }
 }

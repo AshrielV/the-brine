@@ -351,7 +351,7 @@ final class BrassMotions {
         Vec3 ahead = way.scale(1 / length);
         float time = mob.tickCount + partialTick;
         // They leave wide and close in on the head of that one.
-        int waves = Mth.ceil(length / 1.4);
+        int waves = Mth.ceil(Light.length(way) / 1.4F);
         for (int i = 0; i < waves; i++) {
             float share = Mth.positiveModulo((i + time * 0.32F) / waves, 1);
             if (t * 0.45F < share * length) continue;

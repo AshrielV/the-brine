@@ -71,7 +71,7 @@ final class Lightning {
 
     private static List<Bit> wander(RandomSource random, Vec3 end, float width, Vec3 away) {
         List<Bit> bits = new ArrayList<>();
-        float length = (float) end.length();
+        float length = Light.length(end);
         if (length < 0.02F) return bits;
         int steps = Math.max(3, Math.round(length * STEPS_PER_BLOCK));
         Queue<Tip> tips = new ArrayDeque<>();

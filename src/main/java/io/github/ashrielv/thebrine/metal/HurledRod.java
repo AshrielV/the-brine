@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine.metal;
 
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -12,7 +13,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
@@ -93,7 +93,7 @@ public class HurledRod extends Projectile {
             if (this.stage > STUCK) this.discard();
         } else if (this.victim != null) this.carry(level, this.victim);
         else {
-            HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
+            HitResult hit = SubLevels.getHitResultOnMoveVector(this, this::canHitEntity);
             if (hit.getType() != HitResult.Type.MISS && !EventHooks.onProjectileImpact(this, hit)) this.hitTargetOrDeflectSelf(hit);
             if (this.isRemoved() || this.isStuck() || this.victim != null) return;
             if (this.stage > LIFE) this.discard();
@@ -160,7 +160,7 @@ public class HurledRod extends Projectile {
     protected void onHitBlock(BlockHitResult hit) {
         super.onHitBlock(hit);
         if (!(this.level() instanceof ServerLevel level)) return;
-        this.setPos(hit.getLocation().subtract(this.direction.scale(0.15)));
+        this.setPos(SubLevels.real(level, hit).getLocation().subtract(this.direction.scale(0.15)));
         this.stick(level, STUCK);
     }
 
