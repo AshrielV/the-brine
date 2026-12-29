@@ -163,6 +163,7 @@ Before you put it down, click on containers with the pylon in your hand. The fir
 - If you turn one output into an input and the next one right after it, the first of them is dropped.
 - A left click takes a container out again.
 - Blue frames are inputs and yellow ones are outputs. Those that have nothing to do with the current input are darker.
+- Other pylons can be outputs too. A copper pylon looks at what is in its inputs and brings each of them the lava or molten metal that it burns, from any input, no matter which one you assigned it to.
 
 It fills tanks, basins and spouts of Create, the containers of Embers, jars of Supplementaries, cauldrons, and everything else that holds fluids. The plaque has the same settings as that of a mechanical arm. A container with several tanks, such as the mixer centrifuge of Embers, gets each fluid in a tank of its own.
 

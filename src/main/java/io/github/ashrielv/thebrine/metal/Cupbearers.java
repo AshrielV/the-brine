@@ -38,6 +38,7 @@ import java.util.stream.IntStream;
 /**
  * The rods of a copper blaze that carry fluids for its pylon, a bucket at a time. Each of them stands upright, stirs a cube of the fluid out of its input,
  * and tips it into one of the outputs. What does not fit in there goes back, and if that does not work either, the rod waits with it.
+ * Other pylons among the outputs get what they burn out of any input that has some of it.
  * All places are seen from the pylon.
  */
 public final class Cupbearers implements PylonJob {
@@ -267,7 +268,7 @@ public final class Cupbearers implements PylonJob {
     /** Leaves out what is too far away in any case. */
     public void setPipes(Pipework pipes) {
         pipes.removeIf(place -> !isWithin(place, FAR));
-        pipes.tidy();
+        pipes.tidy(place -> isPylon(this.pylon.level(), this.outside(place)));
         this.pipes = pipes;
         this.last.clear();
         this.habits.clear();
@@ -281,6 +282,11 @@ public final class Cupbearers implements PylonJob {
     /** @param place seen from the pylon */
     public static boolean isWithin(BlockPos place, int reach) {
         return place.distSqr(BlockPos.ZERO) <= reach * reach;
+    }
+
+    /** Whether it is one that has no use for anything but its own fuel, and gets that from every input. */
+    public static boolean isPylon(@Nullable Level level, BlockPos pos) {
+        return level != null && level.isLoaded(pos) && Pylon.at(level, pos) != null;
     }
 
     // Working
@@ -458,10 +464,17 @@ public final class Cupbearers implements PylonJob {
         return inlet == null ? -1 : Math.max(0, inlet.room() - coming);
     }
 
+    /** Where the fluids of this input may go: into its own outputs, and into the pylons that belong to other ones, since those only take what they burn. */
+    private List<BlockPos> outputs(ServerLevel level, Pipework.Route route) {
+        List<BlockPos> outputs = new ArrayList<>(route.outputs());
+        for (Pipework.Route other : this.pipes.routes()) for (BlockPos output : other.outputs()) if (!outputs.contains(output) && isPylon(level, this.outside(output))) outputs.add(output);
+        return outputs;
+    }
+
     /** Which output is next. If it has to take turns it waits for a full one, but not for those that do not take this fluid at all. */
     @Nullable
     private BlockPos choose(ServerLevel level, Rod rod, Pipework.Route route, FluidStack fluid, int reach) {
-        List<BlockPos> outputs = route.outputs().stream().filter(place -> isWithin(place, reach)).toList();
+        List<BlockPos> outputs = this.outputs(level, route).stream().filter(place -> isWithin(place, reach)).toList();
         List<Vessel.Tap> source = Vessel.taps(level, this.outside(route.input()));
         int count = outputs.size(), start = this.mode == Mode.PREFER_FIRST ? 0 : this.last.getOrDefault(route.input(), -1) + 1, next = -1;
         boolean any = !rod.load.isEmpty();
@@ -542,7 +555,7 @@ public final class Cupbearers implements PylonJob {
         FluidStack plan = rod.plan.copyWithAmount(BUCKET);
         // If they have to take turns it waits for its output anyway.
         int needed = this.mode == Mode.FORCED_ROUND_ROBIN ? BUCKET : 0;
-        for (BlockPos output : route.outputs()) if (needed < BUCKET && isWithin(output, rod.far ? FAR : NEAR)) needed += Math.max(0, this.room(level, rod, output, plan, source));
+        for (BlockPos output : this.outputs(level, route)) if (needed < BUCKET && isWithin(output, rod.far ? FAR : NEAR)) needed += Math.max(0, this.room(level, rod, output, plan, source));
         if (needed <= 0) return;
         for (Vessel.Tap tap : source) {
             FluidStack drawn = tap.tank().drain(plan.copyWithAmount(Math.min(needed, BUCKET)), IFluidHandler.FluidAction.EXECUTE);
@@ -648,7 +661,7 @@ public final class Cupbearers implements PylonJob {
         if (this.giveBack(level, rod)) return;
         Pipework.Route route = this.route(rod);
         if (route != null) {
-            for (BlockPos output : route.outputs()) {
+            for (BlockPos output : this.outputs(level, route)) {
                 if (this.room(level, rod, output, rod.load, List.of()) <= 0) continue;
                 this.bring(level, rod, output, Aim.RETURN);
                 return;
@@ -678,7 +691,7 @@ public final class Cupbearers implements PylonJob {
             Pipework.Route route = this.route(rod);
             if (route == null) continue;
             if (!rod.load.isEmpty()) this.fill(level, rod, route.input());
-            for (BlockPos output : route.outputs()) if (!rod.load.isEmpty()) this.fill(level, rod, output);
+            for (BlockPos output : this.outputs(level, route)) if (!rod.load.isEmpty()) this.fill(level, rod, output);
         }
         this.forgetLoads();
     }

@@ -30,6 +30,7 @@
   "the_brine.pylon.input": "Draw fluid from %s",
   "the_brine.pylon.output": "Pour fluid into %s",
   "the_brine.pylon.shared_output": "Pour fluid from several inputs into %s",
+  "the_brine.pylon.pylon_output": "Pour fuel from any input into %s",
   "the_brine.pylon.too_many_inputs": "There can only be %s inputs, so %s stays an output!",
   "the_brine.pylon.pipes": "Copper pylon has %s input(s) and %s output(s).",
   "the_brine.pylon.first_input_only": "Only the first assigned input will be respected unless powered!",

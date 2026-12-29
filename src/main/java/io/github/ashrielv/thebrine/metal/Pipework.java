@@ -122,9 +122,13 @@ public final class Pipework {
         return true;
     }
 
-    /** The last input may have none, but the others need somewhere to go. */
-    public void tidy() {
-        if (this.routes.stream().anyMatch(route -> !route.outputs.isEmpty())) this.routes.removeIf(route -> route.outputs.isEmpty());
+    /**
+     * The last input may have none, but the others need somewhere to go.
+     *
+     * @param common whether an output gets something from all the inputs. If there is one like that, none of them is useless.
+     */
+    public void tidy(Predicate<BlockPos> common) {
+        if (this.routes.stream().anyMatch(route -> !route.outputs.isEmpty()) && this.routes.stream().flatMap(route -> route.outputs.stream()).noneMatch(common)) this.routes.removeIf(route -> route.outputs.isEmpty());
         this.current = Math.max(0, this.routes.size() - 1);
         this.before = null;
     }

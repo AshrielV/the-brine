@@ -12,6 +12,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -108,6 +109,12 @@ public final class CopperPylonTests {
     @GameTest(template = "pad", timeoutTicks = 2000)
     public static void copperEmbers(GameTestHelper helper) {
         Inside.copperEmbers(helper);
+    }
+
+    /** Other pylons get what they burn, whichever input that is in and whichever one they have been assigned to. */
+    @GameTest(template = "pad", timeoutTicks = 3000)
+    public static void copperFeeds(GameTestHelper helper) {
+        Inside.copperFeeds(helper);
     }
 
     /** Jars count in bottles. Only with Supplementaries in the folder. */
@@ -649,6 +656,59 @@ public final class CopperPylonTests {
         }
 
         // Supplementaries
+
+        static void copperFeeds(GameTestHelper helper) {
+            Plant plant = new Plant(helper, 46, 24);
+            Map<String, Fluid> meals = Map.of("lead", molten("lead"), "platinum", molten("platinum"), "ordinary", Fluids.LAVA, "nickel", molten("nickel"), "second lead", molten("lead"));
+            Map<String, int[]> spots = Map.of("lead", new int[]{-4, -4}, "platinum", new int[]{-4, 0}, "ordinary", new int[]{-4, 4}, "nickel", new int[]{0, 5}, "second lead", new int[]{-20, 0});
+            spots.forEach((name, at) -> {
+                BlockPos pos = name.equals("ordinary") ? CreateTests.Inside.pylon(plant.sea, plant.player, PylonTests.give(plant.player, plant.sea.add(EntityType.BLAZE, at[0], YARD, at[1])), at[0], at[1])
+                        : CreateTests.Inside.pylon(plant.sea, plant.player, Metal.valueOf(name.replace("second ", "").toUpperCase(java.util.Locale.ROOT)), at[0], at[1]);
+                // Without a signal they burn nothing.
+                CreateTests.Inside.signal(plant.sea, pos, false);
+                plant.places.put(name, pos);
+            });
+            plant.tank("in lead", 4, -4, molten("lead"), 8000);
+            plant.tank("in platinum", 4, 0, molten("platinum"), 6000);
+            plant.tank("in lava", 4, 4, Fluids.LAVA, 6000);
+            plant.tank("rest", 0, -5, null, 0);
+            // All of them belong to the wrong input, one is out of reach without fuel, and the last input has nothing of its own.
+            plant.route("in lead", "platinum", "nickel");
+            plant.route("in platinum", "ordinary", "lead", "second lead", "rest");
+            plant.route("in lava");
+            helper.assertTrue(plant.pipes.routes().size() == 3, "there are " + plant.pipes.routes());
+            plant.connect();
+            int[] stage = {0, 0};
+            plant.run(2900, tick -> {
+                meals.forEach((name, meal) -> helper.assertTrue(plant.amount(name) == 0 || plant.fluid(name) == meal, name + " has got " + plant.fluid(name)));
+                if (tick % 400 == 399) DevTest.LOG.info("COPPER feeds on tick {}: {}", tick, plant.text());
+                if (stage[0] == 0) {
+                    // Only the first input counts, but that has something for one that belongs to the second.
+                    helper.assertTrue(plant.amount("in platinum") == 6000 && plant.amount("in lava") == 6000 && plant.amount("second lead") == 0, "takes too much without fuel: " + plant.text());
+                    if (plant.amount("lead") < 1000 || !plant.isQuiet()) return false;
+                    helper.assertTrue(plant.amount("in lead") == 7000, "lead went somewhere else: " + plant.text());
+                    plant.fuel();
+                    stage[0] = 1;
+                    stage[1] = tick;
+                    return false;
+                }
+                if (stage[0] == 1) {
+                    // The empty tank takes all that is in its own input.
+                    if (plant.amount("rest") < 5000 || plant.amount("in lava") > 5000 || plant.amount("second lead") < 1000 || !plant.isQuiet()) return false;
+                    helper.assertTrue(plant.text().contains("in lava 5000 in lead 6000 in platinum 0 lead 1000 nickel 0 ordinary 1000 platinum 1000 rest 5000 second lead 1000"), "fed in another way: " + plant.text());
+                    DevTest.LOG.info("COPPER fed all pylons {} ticks after it has got fuel", tick - stage[1]);
+                    // It sees that there is something else in one of them now.
+                    plant.drain("in lead", 6000);
+                    plant.fill("in lead", molten("nickel"), 2500);
+                    plant.all.merge(molten("nickel"), 2500, Integer::sum);
+                    stage[0] = 2;
+                    return false;
+                }
+                if (plant.amount("nickel") < 1000 || !plant.isQuiet()) return false;
+                helper.assertTrue(plant.amount("in lead") == 1500, "nickel went somewhere else: " + plant.text());
+                return true;
+            });
+        }
 
         static void copperJars(GameTestHelper helper) {
             Plant plant = new Plant(helper, 24, 20);

@@ -6,6 +6,7 @@ import io.github.ashrielv.thebrine.metal.Cupbearers;
 import io.github.ashrielv.thebrine.metal.Pipework;
 import io.github.ashrielv.thebrine.metal.Vessel;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FastColor;
@@ -32,7 +33,10 @@ final class PipeChoice {
     static boolean click(Player player, Level level, BlockPos pos) {
         if (!Vessel.isOne(level, pos)) return false;
         Component block = level.getBlockState(pos).getBlock().getName().withStyle(ChatFormatting.WHITE);
-        player.displayClientMessage(switch (CHOSEN.click(pos)) {
+        Pipework.Click click = CHOSEN.click(pos);
+        // Those get what they burn, no matter which input they belong to.
+        if (click != Pipework.Click.INPUT && Cupbearers.isPylon(level, pos)) player.displayClientMessage(Component.translatable("the_brine.pylon.pylon_output", block).withColor(Mode.DEPOSIT.getColor()), true);
+        else player.displayClientMessage(switch (click) {
             case INPUT -> Component.translatable("the_brine.pylon.input", block).withColor(Mode.TAKE.getColor());
             case OUTPUT -> Component.translatable("the_brine.pylon.output", block).withColor(Mode.DEPOSIT.getColor());
             case SHARED -> Component.translatable("the_brine.pylon.shared_output", block).withColor(Mode.DEPOSIT.getColor());
@@ -54,7 +58,7 @@ final class PipeChoice {
         Pipework pipes = CHOSEN.map(place -> place.subtract(pos));
         int outside = (int) pipes.places().stream().filter(place -> !Cupbearers.isWithin(place, Cupbearers.FAR)).count();
         pipes.removeIf(place -> !Cupbearers.isWithin(place, Cupbearers.FAR));
-        pipes.tidy();
+        pipes.tidy(place -> Cupbearers.isPylon(Minecraft.getInstance().level, pos.offset(place)));
         int inputs = pipes.routes().size(), outputs = pipes.places().size() - inputs, far = (int) pipes.places().stream().filter(place -> !Cupbearers.isWithin(place, Cupbearers.NEAR)).count();
         List<Component> lines = new ArrayList<>();
         if (inputs > 0) lines.add(Component.translatable("the_brine.pylon.pipes", inputs, outputs));
@@ -65,10 +69,10 @@ final class PipeChoice {
         return lines;
     }
 
-    /** Frames around all that somebody has chosen so far. Those that have nothing to do with the last input are darker. */
+    /** Frames around all that somebody has chosen so far. Those that have nothing to do with the last input are darker, but pylons have to do with all of them. */
     static void show(Level level) {
         CHOSEN.removeIf(pos -> level.isLoaded(pos) && !Vessel.isOne(level, pos));
-        for (BlockPos pos : CHOSEN.places()) outline(level, pos, CHOSEN.isInput(pos), CHOSEN.isCurrent(pos) ? 1 : 0.45F);
+        for (BlockPos pos : CHOSEN.places()) outline(level, pos, CHOSEN.isInput(pos), CHOSEN.isCurrent(pos) || !CHOSEN.isInput(pos) && Cupbearers.isPylon(level, pos) ? 1 : 0.45F);
     }
 
     /** The same for one that has been put down already. */

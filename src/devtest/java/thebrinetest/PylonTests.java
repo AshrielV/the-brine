@@ -536,7 +536,9 @@ public final class PylonTests {
         helper.assertTrue(full.click(at[1]) == Pipework.Click.SHARED && full.remove(at[2]) && text(full).equals("0>1 4>561") && !full.remove(at[8]), "removed the wrong ones: " + text(full));
         full.click(at[7]);
         full.click(at[7]);
-        full.tidy();
+        full.tidy(at[1]::equals);
+        helper.assertTrue(text(full).equals("0>1 4>561 7>"), "drops an input that a pylon gets something from: " + text(full));
+        full.tidy(at[8]::equals);
         helper.assertTrue(text(full).equals("0>1 4>561"), "keeps an input that goes nowhere: " + text(full));
         helper.succeed();
     }
