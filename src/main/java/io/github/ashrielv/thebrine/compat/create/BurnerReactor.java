@@ -2,9 +2,11 @@ package io.github.ashrielv.thebrine.compat.create;
 
 import com.simibubi.create.content.processing.burner.BlazeBurnerBlockEntity;
 import io.github.ashrielv.thebrine.metal.Reactor;
+import io.github.ashrielv.thebrine.metal.Thrift;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 import java.util.List;
 
@@ -25,7 +27,10 @@ public final class BurnerReactor extends Reactor {
     @Override
     protected int heatLeft(ServerLevel level, BlockPos pos) {
         if (!isBurner(level, pos)) return -1;
-        return level.getBlockEntity(pos) instanceof Irradiated burner ? burner.theBrine$irradiation() : 0;
+        BlockEntity entity = level.getBlockEntity(pos);
+        if (!(entity instanceof Irradiated burner)) return 0;
+        // Its clock only runs at half the speed while an iron blaze helps it.
+        return burner.theBrine$irradiation() * (Thrift.isHelped(entity) ? 2 : 1);
     }
 
     @Override

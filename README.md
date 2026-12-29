@@ -225,13 +225,13 @@ The uranium makes everybody within 5 blocks ill, or 12 blocks and much worse wit
 
 With fuel, the blaze also superheats blaze burners. Before you place the pylon, right-click the blaze burners with it, as with a mechanical arm. A left click removes one again, and a wrench shows them later. They have to be within 15 blocks.
 
-Every 3 seconds its beam hits the next one, which then burns green and is superheated for 60 seconds. After that it leaves the burner alone until less than 10 seconds of the heat are left. So it keeps 18 blaze burners hot for as long as it has fuel. You can choose more, but then some of them cool down in between. The beam goes through blocks and hurts nobody. A blaze burner saves the fuel that it had, and goes on with it afterwards.
+Every 3 seconds its beam hits the next one, which then burns green and is superheated for 60 seconds. After that it leaves the burner alone until less than 10 seconds of the heat are left. So it keeps 18 blaze burners hot for as long as it has fuel. You can choose more, but then some of them cool down in between. An [iron pylon](#iron-pylons) that looks after a burner makes that heat last twice as long as well, so with enough of them it is 36. The beam goes through blocks and hurts nobody. A blaze burner saves the fuel that it had, and goes on with it afterwards.
 
 ### Iron pylons
 
 ![The rods of an iron pylon clash, a spark jumps to a furnace and a band of heat climbs up on it, and with fuel that happens to nine of them](docs/pylon_iron.png)
 
-Fuel lasts twice as long in whatever an iron pylon looks after: a coal smelts 16 things instead of 8, a blaze burner stays lit for twice the time, a machine of Embers Re-Ignited needs half the ember, and one that burns lava half the lava. Everything else about them stays the same, also how fast they are.
+Fuel lasts twice as long in whatever an iron pylon looks after: a coal smelts 16 things instead of 8, a blaze burner stays lit for twice the time, also if it is the beam of a [uranium pylon](#uranium-pylons) that has lit it, a machine of Embers Re-Ignited needs half the ember, and one that burns lava half the lava. Everything else about them stays the same, also how fast they are.
 
 Before you place the pylon, right-click the machines with it, as with a mechanical arm. A left click removes one again, and a wrench shows them later. They have to be within 9 blocks. Without fuel, only the first one has help. With fuel, the first nine have. You can choose more, and if one is gone, the next one takes its place.
 

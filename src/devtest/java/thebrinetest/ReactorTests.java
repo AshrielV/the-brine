@@ -83,6 +83,12 @@ public final class ReactorTests {
         Inside.superheats(helper);
     }
 
+    /** With irons that make the heat last twice as long, it can look after twice as many. */
+    @GameTest(template = "pad", timeoutTicks = 6500)
+    public static void ironHelps(GameTestHelper helper) {
+        Inside.iron(helper);
+    }
+
     /** Nobody is shot at who is hot for another ten seconds, but one that is only hot from a cake is. */
     @GameTest(template = "pad", timeoutTicks = 2700)
     public static void sparesHotOnes(GameTestHelper helper) {
@@ -404,6 +410,42 @@ public final class ReactorTests {
                 if (tick < 2450) return false;
                 DevTest.LOG.info("REACTOR three burners were hit {} times, with at least {} ticks left, and nothing to do for {} ticks", Arrays.toString(hits), idle[1], idle[0]);
                 helper.assertTrue(Arrays.equals(hits, new int[]{3, 3, 3}) && idle[0] > 1700, "hit " + Arrays.toString(hits) + ", idle for " + idle[0]);
+                return true;
+            });
+        }
+
+        /** Four irons with fuel look after nine burners each, and one uranium keeps all of them hot. */
+        static void iron(GameTestHelper helper) {
+            Sea sea = sea(helper, 10, 16);
+            ServerPlayer player = sea.player(14, YARD, 0);
+            BlockPos pos = CreateTests.Inside.pylon(sea, player, Metal.URANIUM, 0, 0);
+            List<BlockPos> burners = new ArrayList<>(), irons = new ArrayList<>();
+            for (int x = -1; x <= 1; x += 2) for (int z = -1; z <= 1; z += 2) {
+                List<BlockPos> own = new ArrayList<>(List.of(at(sea, 7 * x, 0, 7 * z)));
+                for (int i = -2; i <= 2; i += 2) for (int j = -2; j <= 2; j += 2) if (i != 0 || j != 0) own.add(at(sea, 4 * x + i, 0, 4 * z + j));
+                own.forEach(burner -> burner(sea, burner, HeatLevel.SMOULDERING));
+                BlockPos iron = CreateTests.Inside.pylon(sea, player, Metal.IRON, 4 * x, 4 * z);
+                ArmPlacement.assignBurners(sea.level, iron, own);
+                irons.add(iron);
+                burners.addAll(own);
+            }
+            ArmPlacement.assignBurners(sea.level, pos, burners);
+            int[] fewest = {99};
+            sea.run(6300, tick -> {
+                if (tick % 500 == 1 && tick < 5500) {
+                    CreateTests.Inside.fill(sea, pos, CreateTests.Inside.molten("uranium"), 1000);
+                    for (BlockPos iron : irons) CreateTests.Inside.fill(sea, iron, CreateTests.Inside.molten("iron"), 1000);
+                }
+                int hot = (int) burners.stream().filter(burner -> heat(sea, burner) == HeatLevel.SEETHING).count();
+                if (tick > 2300 && tick < 5000) fewest[0] = Math.min(fewest[0], hot);
+                if (tick % 600 == 0) DevTest.LOG.info("REACTOR with irons: {} of {} are hot after {}", hot, burners.size(), tick);
+                if (tick == 5000) {
+                    helper.assertTrue(fewest[0] == 36, "only " + fewest[0]);
+                    // Without the irons it goes back to what it can do alone.
+                    for (BlockPos iron : irons) CreateTests.Inside.signal(sea, iron, false);
+                }
+                if (tick < 6250) return false;
+                helper.assertTrue(hot >= 16 && hot <= 21, "still " + hot + " without the irons");
                 return true;
             });
         }

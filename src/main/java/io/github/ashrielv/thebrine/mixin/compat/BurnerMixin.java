@@ -77,6 +77,8 @@ abstract class BurnerMixin extends SmartBlockEntity implements Irradiated, Thrif
     private void theBrine$glow(CallbackInfo info) {
         if (this.theBrine$irradiated <= 0 || this.level == null || this.level.isClientSide) return;
         info.cancel();
+        // That of the uranium lasts longer with the help of an iron blaze as well.
+        if (Thrift.rests(this)) return;
         if (--this.theBrine$irradiated > 0) {
             this.setBlockHeat(HeatLevel.SEETHING);
             return;
@@ -85,7 +87,7 @@ abstract class BurnerMixin extends SmartBlockEntity implements Irradiated, Thrif
         this.notifyUpdate();
     }
 
-    /** An iron blaze makes its fuel last longer. */
+    /** An iron blaze makes its own fuel last longer. */
     @Inject(method = "tick", require = 0, at = @At("HEAD"))
     private void theBrine$rest(CallbackInfo info) {
         if (this.remainingBurnTime > 0 && this.theBrine$irradiated <= 0 && Thrift.rests(this)) this.remainingBurnTime++;
