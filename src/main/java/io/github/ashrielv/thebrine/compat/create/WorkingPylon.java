@@ -5,6 +5,7 @@ import com.simibubi.create.content.contraptions.StructureTransform;
 import com.simibubi.create.content.kinetics.mechanicalArm.ArmBlockEntity.SelectionMode;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import com.simibubi.create.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollOptionBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour;
 import com.simibubi.create.foundation.utility.CreateLang;
@@ -62,6 +63,8 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
     /** For how many more ticks the last meal lasts. */
     private int burning;
     private int idle;
+    /** Whether it had a redstone signal the last time. If it is loaded with one, that is nothing new. */
+    private boolean signaled = true;
 
     public WorkingPylon(BlockPos pos, BlockState state) {
         super(Content.PYLON_ENTITY.get(), pos, state);
@@ -106,6 +109,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
             case LEAD -> new LeadTurret(this.pylon);
             case GOLD -> new GoldTender(this.pylon);
             case COPPER -> new Cupbearers(this.pylon);
+            case TIN -> new TinGatherer(this);
             default -> null;
         };
         this.pylon.setJob(job);
@@ -117,6 +121,8 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         if (job instanceof Turret) panel = new ScrollOptionBehaviour<>(TargetMode.class, Component.translatable("the_brine.pylon.targets"), this, new Plaque());
         if (job instanceof GoldTender) panel = new ScrollOptionBehaviour<>(AidMode.class, Component.translatable("the_brine.pylon.helps"), this, new Plaque());
         if (panel != null) this.attachBehaviourLate(panel);
+        this.removeBehaviour(FilteringBehaviour.TYPE);
+        if (job instanceof TinGatherer) this.attachBehaviourLate(new FilteringBehaviour(this, new Plaque()));
     }
 
     /** What the panel says. */
@@ -144,7 +150,9 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         if (this.pylon.soul() == null) return;
         PylonJob job = this.pylon.job();
         // It needs some room to work, and a redstone signal. While it is idle it burns nothing.
-        boolean free = level.getBlockState(this.worldPosition.above()).isAir(), active = free && level.hasNeighborSignal(this.worldPosition), fueled = active && this.burn(), busy = active;
+        boolean free = !this.pylon.lookUp(level), signal = level.hasNeighborSignal(this.worldPosition), active = free && signal, fueled = active && this.burn(), busy = active;
+        if (signal && !this.signaled && !free) this.pylon.complain(level);
+        this.signaled = signal;
         if (job instanceof Turret turret) turret.setEveryone(this.setting(TargetMode.class) == TargetMode.ALL);
         if (job instanceof GoldTender tender) tender.setEveryone(this.setting(AidMode.class) == AidMode.EVERYONE);
         if (job instanceof Cupbearers bearers) bearers.setMode(Cupbearers.Mode.values()[this.setting(SelectionMode.class).ordinal()]);
@@ -152,7 +160,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         if (fueled && !this.pylon.isFueled()) level.playSound(null, this.worldPosition, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.7F, 0.7F);
         this.pylon.announce(fueled);
         this.idle = fueled || busy ? 0 : this.idle + 1;
-        boolean open = this.pylon.isKeptOpen() || free && this.idle < LINGER && (fueled || busy || this.getBlockState().getValue(BlazePylon.OPEN));
+        boolean open = free && (this.pylon.isKeptOpen() || this.idle < LINGER && (fueled || busy || this.getBlockState().getValue(BlazePylon.OPEN)));
         BlockState state = this.getBlockState();
         if (state.getValue(BlazePylon.OPEN) != open) BlazePylon.move(level, this.worldPosition, state, state.setValue(BlazePylon.OPEN, open));
     }

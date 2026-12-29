@@ -20,6 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
@@ -56,6 +57,8 @@ public class BlazePylon extends BaseEntityBlock {
     public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
     /** Of Create, so it is only there with it. */
     private static final ResourceLocation WRENCH_SOUND = ResourceLocation.fromNamespaceAndPath("create", "wrench_remove");
+    /** The event that tells clients that the blaze in there cannot get out. */
+    static final int COMPLAINT = 1;
     private static final VoxelShape SHAPE = Shapes.or(Block.box(0, 0, 0, 16, 3, 16), Block.box(2, 3, 2, 14, 13, 14));
     /** With the plaques in the front and in the back, which stand out a little. */
     private static final VoxelShape NORTH_SOUTH = Shapes.or(SHAPE, Block.box(4, 0, -1, 12, 6, 1), Block.box(4, 0, 15, 12, 6, 17)), EAST_WEST = Shapes.or(SHAPE, Block.box(-1, 0, 4, 1, 6, 12), Block.box(15, 0, 4, 17, 6, 12));
@@ -63,6 +66,11 @@ public class BlazePylon extends BaseEntityBlock {
     public BlazePylon(Properties properties) {
         super(properties);
         this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(OCCUPIED, false).setValue(OPEN, true));
+    }
+
+    /** Whether there is something on top of it, so that the cage cannot open. */
+    public static boolean isCovered(BlockGetter level, BlockPos pos) {
+        return !level.getBlockState(pos.above()).isAir();
     }
 
     // Putting it down and picking it up
@@ -86,15 +94,30 @@ public class BlazePylon extends BaseEntityBlock {
 
     /**
      * Whoever has put it there may have forgotten one of the two, like a schematic without what is in the blocks.
-     * The cage of an item with somebody in it is shut, and without Create it opens now, and stays like that until somebody shuts it.
+     * The cage of an item with somebody in it is shut, and without Create it opens now, and stays like that until somebody shuts it, or puts something on top of it.
      */
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         Pylon pylon = Pylon.at(level, pos);
         if (pylon == null) return;
+        boolean covered = pylon.lookUp(level);
         BlockState right = state.setValue(OCCUPIED, pylon.soul() != null);
-        if (pylon.soul() == null || !CreateMod.isLoaded()) right = right.setValue(OPEN, pylon.soul() == null || pylon.isKeptOpen());
+        if (pylon.soul() == null || !CreateMod.isLoaded()) right = right.setValue(OPEN, pylon.soul() == null || pylon.isKeptOpen() && !covered);
         if (right != state) move(level, pos, state, right);
+    }
+
+    @Override
+    protected BlockState updateShape(BlockState state, Direction side, BlockState there, LevelAccessor level, BlockPos pos, BlockPos near) {
+        if (side == Direction.UP) level.scheduleTick(pos, this, 1);
+        return super.updateShape(state, side, there, level, pos, near);
+    }
+
+    @Override
+    protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int value) {
+        Pylon pylon = Pylon.at(level, pos);
+        if (id != COMPLAINT || pylon == null) return super.triggerEvent(state, level, pos, id, value);
+        pylon.begin();
+        return true;
     }
 
     /** Changes the state, with the sounds of the cage if that opens or closes. */
@@ -134,6 +157,7 @@ public class BlazePylon extends BaseEntityBlock {
             pylon.setKeptOpen(open);
             // With Create it depends on what the blaze is doing.
             if (!CreateMod.isLoaded()) this.tick(state, server, pos, server.random);
+            if (open && pylon.lookUp(server)) pylon.complain(server);
             player.displayClientMessage(Component.translatable(open ? "the_brine.pylon.stays_open" : "the_brine.pylon.closes"), true);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);

@@ -1,8 +1,10 @@
 package io.github.ashrielv.thebrine.compat.create;
 
 import com.simibubi.create.AllItems;
+import com.simibubi.create.CreateClient;
 import com.simibubi.create.content.kinetics.mechanicalArm.ArmInteractionPoint;
 import com.simibubi.create.content.kinetics.mechanicalArm.ArmInteractionPoint.Mode;
+import com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsClient;
 import com.simibubi.create.foundation.utility.CreateLang;
 import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.compat.create.ArmPlacement.Kind;
@@ -34,7 +36,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Which inputs and outputs a player has chosen for the nickel blaze in their hand. Clicks, outlines and messages are those of a mechanical arm. If it is a copper one, {@link PipeChoice} knows about them. */
+/** Which inputs and outputs a player has chosen for the nickel blaze in their hand. Clicks, outlines and messages are those of a mechanical arm. If it is a copper one, {@link PipeChoice} knows about them, and {@link ChestChoice} if it is one of tin. */
 public final class ArmChoice {
     private static final List<ArmInteractionPoint> CHOSEN = new ArrayList<>();
     private static ItemStack held = ItemStack.EMPTY;
@@ -63,8 +65,8 @@ public final class ArmChoice {
         if (kind == null || !event.getLevel().isClientSide || player.isSpectator()) return;
         BlockPos pos = event.getPos();
         BlockState state = event.getLevel().getBlockState(pos);
-        if (kind == Kind.FLUIDS) {
-            if (!PipeChoice.click(player, event.getLevel(), pos)) return;
+        if (kind != Kind.ITEMS) {
+            if (!(kind == Kind.FLUIDS ? PipeChoice.click(player, event.getLevel(), pos) : ChestChoice.click(player, event.getLevel(), pos))) return;
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.SUCCESS);
             return;
@@ -85,7 +87,11 @@ public final class ArmChoice {
     private static void drop(PlayerInteractEvent.LeftClickBlock event) {
         Kind kind = Kind.of(held);
         if (kind == null || !event.getLevel().isClientSide) return;
-        if (kind == Kind.FLUIDS ? PipeChoice.drop(event.getPos()) : CHOSEN.remove(at(event.getPos()))) event.setCanceled(true);
+        if (switch (kind) {
+            case ITEMS -> CHOSEN.remove(at(event.getPos()));
+            case FLUIDS -> PipeChoice.drop(event.getPos());
+            case CHEST -> ChestChoice.drop(event.getPos());
+        }) event.setCanceled(true);
     }
 
     @Nullable
@@ -96,7 +102,11 @@ public final class ArmChoice {
 
     /** The pylon has been put down here. */
     static void settle(BlockPos pos, Kind kind) {
-        List<Component> lines = kind == Kind.FLUIDS ? PipeChoice.settle(pos) : settle(pos);
+        List<Component> lines = switch (kind) {
+            case ITEMS -> settle(pos);
+            case FLUIDS -> PipeChoice.settle(pos);
+            case CHEST -> ChestChoice.settle(pos);
+        };
         notes = lines;
         noteTicks = lines.isEmpty() ? 0 : NOTES;
         // The last click may still be there.
@@ -107,6 +117,7 @@ public final class ArmChoice {
     private static void clear() {
         CHOSEN.clear();
         PipeChoice.clear();
+        ChestChoice.clear();
         held = ItemStack.EMPTY;
     }
 
@@ -144,6 +155,7 @@ public final class ArmChoice {
             if (!ItemStack.isSameItemSameComponents(hand, held)) clear();
             held = hand;
             if (kind == Kind.FLUIDS) PipeChoice.show(minecraft.level);
+            if (kind == Kind.CHEST) ChestChoice.show(minecraft.level);
             CHOSEN.removeIf(point -> point.getLevel() != minecraft.level || !point.isValid());
             CHOSEN.forEach(ArmChoice::outline);
         }
@@ -154,6 +166,7 @@ public final class ArmChoice {
         BlockPos pos = AllItems.WRENCH.isIn(hand) && minecraft.hitResult instanceof BlockHitResult hit ? hit.getBlockPos() : null;
         Pylon pylon = pos == null ? null : Pylon.at(minecraft.level, pos);
         if (pylon != null && pylon.job() instanceof Cupbearers bearers) PipeChoice.show(minecraft.level, pos, bearers.pipes());
+        if (pylon != null && pylon.job() instanceof TinGatherer gatherer) ChestChoice.show(minecraft.level, gatherer.target());
         if (pylon == null || !(pylon.job() instanceof NickelArm arm)) {
             inspected = null;
             return;
@@ -181,7 +194,10 @@ public final class ArmChoice {
         if (noteTicks <= 0 || minecraft.options.hideGui) return;
         int alpha = (int) Mth.clamp((noteTicks - delta.getGameTimeDeltaPartialTick(false)) * 255 / 20, 0, 255);
         if (alpha <= 8) return;
-        int y = graphics.guiHeight() - 72 - 11 * (notes.size() - 1);
+        // Create has its own hint for the plaque in the same place.
+        ValueSettingsClient hint = CreateClient.VALUE_SETTINGS_HANDLER;
+        int taken = hint.hoverTicks > 0 && hint.lastHoverTip != null ? 12 * hint.lastHoverTip.size() + 15 : 0;
+        int y = graphics.guiHeight() - 72 - taken - 11 * (notes.size() - 1);
         for (Component line : notes) {
             graphics.drawCenteredString(minecraft.font, line, graphics.guiWidth() / 2, y, alpha << 24 | 0xFFFFFF);
             y += 11;

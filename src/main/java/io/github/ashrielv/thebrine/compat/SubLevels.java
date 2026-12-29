@@ -16,6 +16,15 @@ public final class SubLevels {
     private SubLevels() {
     }
 
+    public static boolean isLoaded() {
+        return LOADED;
+    }
+
+    /** Whether this block is on one of them. */
+    public static boolean isOn(Level level, BlockPos block) {
+        return LOADED && Sable.at(level, block) != null;
+    }
+
     /** Where this place next to a block really is. */
     public static Vec3 outside(Level level, BlockPos block, Vec3 at) {
         return LOADED ? Sable.outside(level, block, at) : at;

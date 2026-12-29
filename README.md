@@ -109,6 +109,8 @@ These are for your own blazes, of any [metal](#metal-flickers-and-blazes) or of 
 
 A brazier with a cage that carries one blaze. Click on a grown blaze with it, wild or your own, and the cage snaps shut around it. Click on the ground to put the pylon down with the blaze inside. Sneak while you click, and the blaze is free again. The block never lets it out. An empty hand makes the cage stay open even when the blaze has nothing to do, so that you see who is in there with its hat on, and another click undoes that. Break it, or sneak and click on it with a wrench, and the blaze comes along in the item. Nothing about it changes in there. That is also true on contraptions of Create and on the sub-levels of Sable.
 
+The cage opens into the block above, so you can only put a pylon down where there is air above it. If there is not, a red frame shows how much room it needs, as for a large water wheel. The pylon does not take that room up, and nothing stops you from putting a block there later. Only the blaze has something against that: it bumps its head into the lid until the cage rattles, and complains loudly. It does so again when it gets a redstone signal or you tell it to stay open.
+
 | | | |
 |:-:|:-:|:-:|
 | Flickering Rod | Brass Plate | Flickering Rod |
@@ -131,8 +133,9 @@ The brass plaques in the front and in the back show how the pylon is set. Hold r
 
 | Blaze | Without fuel | With fuel |
 |---|---|---|
-| Nickel | Works like a mechanical arm: click on inputs and outputs with the pylon in your hand, then put it down. Three of its rods carry things at the same time, and nothing is in their way. It reaches as far as a mechanical arm, which is 5 blocks. The plaque has the settings of the arm. If the signal goes out while they carry something, that ends up on top of the pylon. | It reaches 15 blocks. |
+| Nickel | Works like a mechanical arm: click on inputs and outputs with the pylon in your hand, then put it down. Three of its rods carry things at the same time, and nothing is in their way. It reaches as far as a mechanical arm, which is 5 blocks. Packages are fine as well. The plaque has the settings of the arm. If the signal goes out while they carry something, that ends up on top of the pylon. | It reaches 15 blocks. |
 | Copper | [Carries fluids](#copper-pylons) from one container to any number of others, a bucket at a time, up to 16 blocks away. | Up to three inputs at the same time, and 32 blocks. |
+| Tin | [Picks up items](#tin-pylons) within 5 blocks and brings them to one place. | Within 15 blocks. It tosses its rods most of the way, and they sprint. |
 | Gold | Sends sparks to whoever needs them within 15 blocks, like a Gold Flicker. | Ties itself to up to three friends within 15 blocks. Each of them has regeneration, fire resistance and resistance for as long as the tether holds. |
 | Platinum | Its head comes up as soon as there is somebody to shoot at within 15 blocks. It flashes at them like a Platinum Flicker until they are all dead. | All four rods circle around its head, and it burns them with the beam of the free blaze. |
 | Lead | When somebody comes within 5 blocks, its rods whirl around the pylon and hit as hard as those of the free blaze. Whoever dies of it drops the same as if a player had done it. | It raises a rod above the pylon until it glows, and hurls it at somebody up to 72 blocks away. The rod pins them like that of the free blaze. |
@@ -159,6 +162,19 @@ Before you put it down, click on containers with the pylon in your hand. The fir
 It fills tanks, basins and spouts of Create, the containers of Embers, jars of Supplementaries, cauldrons, and everything else that holds fluids. The plaque has the same settings as that of a mechanical arm. A container with several tanks, such as the mixer centrifuge of Embers, gets each fluid in a tank of its own.
 
 What does not fit into the outputs goes back into the input. If the input does not take it, the rod waits above the pylon until there is room for it. The only way to lose fluid is to turn off the redstone signal while neither the input nor any output has room for it.
+
+### Tin pylons
+
+![A tin pylon sends out its rods for items and drops them into an open chest](docs/pylon_tin.png)
+
+Before you put it down, click on a chest with the pylon in your hand, or on anything else that holds items or takes them from a mechanical arm, such as a depot or a basin. If you click on several, the last one counts. It has to be within 5 blocks, or within 15 if the pylon has fuel.
+
+Its four rods hop off and roll to whatever lies around, one stack each, and jump into the chest with it. The chest is open while something is on its way, and closes after the last item. Rods do not go out for things that do not fit in. They also go from the world to the sub-levels of Sable and back.
+
+- The plaque is a filter like that of a funnel: click on it with an item, a list filter, an attribute filter or a package filter, and they only pick up what matches.
+- A rod that has not finished after 15 seconds is back on top of the pylon at once, together with what it has. It tries again if it has something, and leaves things alone for 30 seconds that it could not get.
+- Anybody but the owner can strike the rods down. They drop what they carry and grow back after 10 seconds.
+- If the signal goes out, they come home and leave what they carry on top of the pylon.
 
 The other blazes have no work yet, but take fuel all the same.
 

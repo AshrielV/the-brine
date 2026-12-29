@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine.compat;
 
 import io.github.ashrielv.thebrine.compat.create.ArmPlacement;
+import io.github.ashrielv.thebrine.compat.create.Footprint;
 import io.github.ashrielv.thebrine.compat.create.WorkingPylon;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
@@ -36,9 +37,15 @@ public final class CreateMod {
         return WorkingPylon.create(pos, state);
     }
 
-    /** Whether a click with this is about choosing where the nickel or copper blaze in it should reach. */
+    /** Whether a click with this is about choosing where the nickel, copper or tin blaze in it should reach. */
     public static boolean isChoosing(ItemStack stack, Level level, BlockPos pos) {
         return LOADED && ArmPlacement.isChoosing(stack, level, pos);
+    }
+
+    /** On clients: a pylon does not fit there. Returns false if there is no Create to say so. */
+    public static boolean showFootprint(Player player, BlockPos pos, int color) {
+        if (LOADED) Footprint.show(player, pos, color);
+        return LOADED;
     }
 
     /** On servers, after somebody has put this down. */

@@ -26,6 +26,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -38,6 +39,9 @@ import java.util.List;
 
 /** A pylon in somebody's hand. Whoever clicks on a blaze with an empty one has it in there. A click on the ground puts the pylon down with the blaze in it, and lets the blaze out if they sneak. */
 public class PylonItem extends BlockItem {
+    /** The one that Create warns with. */
+    private static final int RED = 0xFFFF5D6C;
+
     public PylonItem(Block block, Properties properties) {
         super(block, properties);
     }
@@ -79,7 +83,7 @@ public class PylonItem extends BlockItem {
         }
     }
 
-    /** Clicks on machines choose what a nickel or copper blaze reaches for, see ArmPlacement. */
+    /** Clicks on machines choose what a nickel, copper or tin blaze reaches for, see ArmPlacement. */
     @Override
     public InteractionResult useOn(UseOnContext context) {
         if (CreateMod.isChoosing(context.getItemInHand(), context.getLevel(), context.getClickedPos())) return InteractionResult.SUCCESS;
@@ -88,6 +92,16 @@ public class PylonItem extends BlockItem {
         if (soul == null || player == null || !player.isSecondaryUseActive()) return super.useOn(context);
         if (context.getLevel() instanceof ServerLevel level) release(level, player, soul, context);
         return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
+    }
+
+    /** Its cage opens into the block above it, so there has to be room for that, although the pylon does not take it up. Create does the same with its large water wheels. */
+    @Override
+    public InteractionResult place(BlockPlaceContext context) {
+        BlockPos pos = context.getClickedPos();
+        if (!context.canPlace() || !BlazePylon.isCovered(context.getLevel(), pos)) return super.place(context);
+        Player player = context.getPlayer();
+        if (player != null && context.getLevel().isClientSide && !CreateMod.showFootprint(player, pos, RED)) player.displayClientMessage(Component.translatable("the_brine.pylon.no_room").withColor(RED), true);
+        return InteractionResult.FAIL;
     }
 
     private static void release(ServerLevel level, Player player, Soul soul, UseOnContext context) {

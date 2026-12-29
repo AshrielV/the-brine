@@ -1,7 +1,9 @@
 package io.github.ashrielv.thebrine.metal;
 
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.pet.Bond;
+import io.github.ashrielv.thebrine.pet.Pylon;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -34,11 +36,12 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 
+import java.util.Optional;
 import java.util.UUID;
 
 /**
  * A tin rod on its own. It flies in an arc, and then it tumbles back to where it belongs, end over end, over steps and up walls.
- * It can be struck down on the way. The one of a tame blaze also carries things to its owner.
+ * It can be struck down on the way. The one of a tame blaze also carries things to its owner, and those of a pylon to a chest, see {@link Scavengers}.
  */
 public class TinRod extends PathfinderMob {
     public enum State {
@@ -55,6 +58,8 @@ public class TinRod extends PathfinderMob {
     /** The bronze Flicker that it has been given to, or -1, and its place there. */
     private static final EntityDataAccessor<Integer> BORROWER = SynchedEntityData.defineId(TinRod.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Byte> SEAT = SynchedEntityData.defineId(TinRod.class, EntityDataSerializers.BYTE);
+    /** The pylon that has thrown it, if it is not from a mob. */
+    private static final EntityDataAccessor<Optional<BlockPos>> PYLON = SynchedEntityData.defineId(TinRod.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
     private static final EntityDataAccessor<ItemStack> LOAD = SynchedEntityData.defineId(TinRod.class, EntityDataSerializers.ITEM_STACK);
 
     /** Ticks until one that does not find back is gone. */
@@ -81,9 +86,10 @@ public class TinRod extends PathfinderMob {
     /** The thing it is after. */
     @Nullable
     private ItemEntity prey;
-    /** Where it goes if there is no path. */
+    /** Where it goes if there is no path, and how high up that is that it is after. */
     @Nullable
     private Vec3 straight;
+    private double height = Double.NEGATIVE_INFINITY;
     @Nullable
     private UUID borrower;
     // Under a spell
@@ -151,6 +157,13 @@ public class TinRod extends PathfinderMob {
         this.setDeltaMovement(movement);
     }
 
+    /** One that works for a pylon. */
+    TinRod(ServerLevel level, BlockPos pylon, int slot, Vec3 from, Vec3 movement, int rest) {
+        this(level, new UUID(0, 0), slot | 16, from, movement, rest);
+        this.master = null;
+        this.entityData.set(PYLON, Optional.of(pylon.immutable()));
+    }
+
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, FLICKER_HEALTH).add(Attributes.MOVEMENT_SPEED, PACE).add(Attributes.FOLLOW_RANGE, 32).add(Attributes.STEP_HEIGHT, 1);
     }
@@ -163,6 +176,7 @@ public class TinRod extends PathfinderMob {
         builder.define(SLOT, (byte) 0);
         builder.define(HASTY, false);
         builder.define(LOAD, ItemStack.EMPTY);
+        builder.define(PYLON, Optional.empty());
         builder.define(BORROWER, -1);
         builder.define(SEAT, (byte) 0);
     }
@@ -228,8 +242,12 @@ public class TinRod extends PathfinderMob {
         return this.entityData.get(LOAD);
     }
 
+    void show(ItemStack load) {
+        this.entityData.set(LOAD, load.copy());
+    }
+
     /** Sends it to get this for its owner. */
-    void fetch(ItemEntity item) {
+    void fetch(@Nullable ItemEntity item) {
         this.prey = item;
     }
 
@@ -243,6 +261,128 @@ public class TinRod extends PathfinderMob {
     public Mob master() {
         Entity entity = this.level() instanceof ServerLevel level ? this.master == null ? null : level.getEntity(this.master) : this.level().getEntity(this.entityData.get(MASTER));
         return entity instanceof Mob mob && mob instanceof RodHome ? mob : null;
+    }
+
+    // For a pylon
+
+    /** Those it belongs to if a pylon has thrown it. On servers this is null once nobody there waits for it any longer. */
+    @Nullable
+    public Scavengers crew() {
+        BlockPos pos = this.entityData.get(PYLON).orElse(null);
+        if (pos == null || !this.level().isLoaded(pos)) return null;
+        Pylon pylon = Pylon.at(this.level(), pos);
+        return pylon != null && pylon.job() instanceof Scavengers crew && (this.level().isClientSide || crew.expects(this)) ? crew : null;
+    }
+
+    private boolean isFromPylon() {
+        return this.entityData.get(PYLON).isPresent();
+    }
+
+    /** Whether it is about to go home for want of something better to do. */
+    boolean isFree() {
+        return this.state() == State.ROLLING || this.state() == State.RESTING;
+    }
+
+    /** It has done what it was sent for, and there is time for something else. */
+    void begin() {
+        this.age = 0;
+    }
+
+    /** It jumps off from where it is. */
+    void hop(Vec3 way) {
+        this.rest = 1;
+        this.setState(State.FLYING);
+        this.setDeltaMovement(way.x, 0.27, way.z);
+    }
+
+    /** The pylon knows what there is to do, and has what it carries. */
+    private void serve(ServerLevel level) {
+        Scavengers crew = this.crew();
+        if (this.state() == State.LIMP) return;
+        if (crew == null) {
+            this.fallLimp();
+            return;
+        }
+        if (this.age > Scavengers.PATIENCE) {
+            crew.callBack(level, this);
+            return;
+        }
+        switch (this.state()) {
+            case FLYING -> {
+                // Well aimed.
+                if (this.stage > 4) this.pass(level, crew);
+                if (this.state() == State.FLYING && this.stage > 60) this.setState(State.RESTING);
+            }
+            case RESTING -> {
+                if (this.stage >= this.rest) this.setState(State.ROLLING);
+            }
+            case ROLLING -> this.run(level, crew);
+            case LEAPING -> this.dive(level, crew);
+            default -> this.setState(State.RESTING);
+        }
+    }
+
+    /** If it already gets there in the air, it does not have to come down first. */
+    private void pass(ServerLevel level, Scavengers crew) {
+        Scavengers.Errand errand = crew.errand(this);
+        Vec3 way = crew.destination(level, this, errand).subtract(this.position());
+        if (errand == Scavengers.Errand.FETCH) this.grab(level, crew, way);
+        else if (errand == Scavengers.Errand.BRING && way.length() < 0.9) this.setState(State.LEAPING);
+    }
+
+    /** Takes it if it is close enough, and jumps up with it. */
+    private boolean grab(ServerLevel level, Scavengers crew, Vec3 way) {
+        if (way.horizontalDistance() >= 0.7 || Math.abs(way.y) >= 1.2) return false;
+        crew.take(level, this);
+        this.hop(Vec3.ZERO);
+        return true;
+    }
+
+    private void run(ServerLevel level, Scavengers crew) {
+        Scavengers.Errand errand = crew.errand(this);
+        Vec3 to = crew.destination(level, this, errand), way = to.subtract(this.position());
+        double distance = way.horizontalDistance();
+        if (errand == Scavengers.Errand.FETCH) {
+            if (this.grab(level, crew, way)) return;
+        } else if (distance < LEAP_FROM && way.y > -2 && way.y < LEAP_HEIGHT && (Combat.isClear(this, Combat.center(this), to.add(0, 0.2, 0)) || way.length() < 1.6)) {
+            this.setState(State.LEAPING);
+            this.setDeltaMovement(way.x * 0.05, 0.3 + Math.max(0, way.y) * 0.06, way.z * 0.05);
+            return;
+        }
+        this.height = to.y;
+        // There is no path to anything that stands on a sub-level, because its blocks are somewhere else.
+        boolean direct = SubLevels.isLoaded() && (this.isAboard() || (errand == Scavengers.Errand.FETCH ? this.prey == null || isAboard(this.prey) : SubLevels.isOn(level, crew.pylon().pos())));
+        if (direct) {
+            this.getNavigation().stop();
+            this.straight = to;
+        } else if (this.straight == null && this.getNavigation().isDone() || (this.tickCount + this.getId()) % 8 == 0) this.seek(level, to);
+        if (this.straight != null) this.straight = to;
+    }
+
+    private boolean isAboard() {
+        return isAboard(this);
+    }
+
+    /** Whether it stands on something that is not there. */
+    private static boolean isAboard(Entity entity) {
+        BlockPos below = BlockPos.containing(entity.getX(), entity.getY() - 0.2, entity.getZ());
+        return entity.onGround() && entity.level().getBlockState(below).getCollisionShape(entity.level(), below).isEmpty();
+    }
+
+    /** Into the chest or back into its place. */
+    private void dive(ServerLevel level, Scavengers crew) {
+        Scavengers.Errand errand = crew.errand(this);
+        if (errand == Scavengers.Errand.FETCH || this.stage > 45) {
+            this.setState(State.RESTING);
+            return;
+        }
+        Vec3 way = crew.destination(level, this, errand).subtract(Combat.center(this));
+        double distance = way.length();
+        // Something may lie on top of it.
+        if (distance < 0.55 || this.stage > 14 && distance < 1.7) {
+            if (errand == Scavengers.Errand.BRING) crew.bring(level, this);
+            else if (crew.rejoin(level, this)) this.discard();
+        } else this.pull(way, distance);
     }
 
     // For somebody else
@@ -377,6 +517,8 @@ public class TinRod extends PathfinderMob {
         Mob master = this.master();
         this.stage++;
         if (this.hasty > 0 && --this.hasty == 0) this.entityData.set(HASTY, false);
+        if (this.isFromPylon()) this.serve(level);
+        if (this.isRemoved()) return;
         if (this.caller != null && (!this.caller.isAlive() || this.caller.isRemoved() || !(master instanceof TinMob tin) || !tin.trance().isOn())) this.wake();
         if (this.isLent() && this.borrower() == null) this.lendTo(null, 0);
         if (this.caller == null) this.age++;
@@ -384,6 +526,7 @@ public class TinRod extends PathfinderMob {
             this.crumble(level);
             return;
         }
+        if (this.isFromPylon()) return;
         if (this.state() != State.LIMP && !this.isLent() && (this.orphaned || master != null && !master.isAlive())) this.fallLimp();
         if (master != null && this.entityData.get(MASTER) != master.getId()) this.entityData.set(MASTER, master.getId());
         switch (this.state()) {
@@ -449,20 +592,20 @@ public class TinRod extends PathfinderMob {
             this.deliver(level, (Player) to);
             return;
         }
-        if (this.straight == null && this.getNavigation().isDone() || (this.tickCount + this.getId()) % 8 == 0) this.seek(level, to);
+        if (this.straight == null && this.getNavigation().isDone() || (this.tickCount + this.getId()) % 8 == 0) this.seek(level, to.position());
         if (this.straight != null) this.straight = to.position();
     }
 
     /** Along a path if there is one, and otherwise straight on and up whatever is in the way. */
-    private void seek(ServerLevel level, Entity to) {
-        BlockPos ground = to.blockPosition();
+    private void seek(ServerLevel level, Vec3 to) {
+        BlockPos ground = BlockPos.containing(to);
         for (int i = 0; i < LEAP_HEIGHT && level.getBlockState(ground.below()).getCollisionShape(level, ground.below()).isEmpty(); i++) ground = ground.below();
         Path path = this.getNavigation().createPath(ground, 1);
         boolean good = path != null && path.getNodeCount() > 0 && (path.canReach() || path.getDistToTarget() < LEAP_FROM);
         if (good && this.getNavigation().moveTo(path, 1)) this.straight = null;
         else {
             this.getNavigation().stop();
-            this.straight = to.position();
+            this.straight = to;
         }
     }
 
@@ -485,6 +628,10 @@ public class TinRod extends PathfinderMob {
             else this.fallLimp();
             return;
         }
+        this.pull(way, distance);
+    }
+
+    private void pull(Vec3 way, double distance) {
         double pace = Math.min(0.2 + this.stage * 0.04, 0.75);
         this.setDeltaMovement(this.getDeltaMovement().lerp(way.scale(Math.min(pace, distance) / distance), 0.35));
     }
@@ -509,7 +656,8 @@ public class TinRod extends PathfinderMob {
 
     private void putDown() {
         if (this.load().isEmpty()) return;
-        this.spawnAtLocation(this.load(), 0.1F);
+        // That is up to the pylon.
+        if (!this.isFromPylon()) this.spawnAtLocation(this.load(), 0.1F);
         this.entityData.set(LOAD, ItemStack.EMPTY);
     }
 
@@ -537,6 +685,8 @@ public class TinRod extends PathfinderMob {
         this.forsake();
         if (this.borrower() != null) this.borrower().spares().lose(this);
         if (this.master() instanceof RodHome home) home.lose(this);
+        Scavengers crew = this.crew();
+        if (crew != null) crew.lose(this);
     }
 
     // Getting struck
@@ -544,7 +694,7 @@ public class TinRod extends PathfinderMob {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         // Those who belong together do not hit it by accident.
-        if (source.getEntity() != null && Bond.befriends(this, source.getEntity())) return false;
+        if (source.getEntity() != null && (Bond.befriends(this, source.getEntity()) || this.crew() instanceof Scavengers crew && crew.isMaster(source.getEntity()))) return false;
         boolean hurt = super.hurt(source, amount);
         if (hurt && !this.level().isClientSide && source.getEntity() instanceof LivingEntity attacker && this.master() instanceof Mob master && master.getTarget() == null
                 && master.canAttack(attacker) && !Combat.spares(master, attacker)) master.setTarget(attacker);
@@ -636,7 +786,9 @@ public class TinRod extends PathfinderMob {
             this.rod.setSpeed((float) pace);
             Vec3 wish = distance < 0.02 ? Vec3.ZERO : way.scale(Math.min(pace, distance) / distance);
             boolean climbs = this.rod.horizontalCollision && distance > 0.1;
-            this.rod.setDeltaMovement(Mth.lerp(0.5, movement.x, wish.x), climbs ? Math.max(movement.y, pace) : movement.y, Mth.lerp(0.5, movement.z, wish.z));
+            // What it is after may float on the water.
+            boolean swims = this.rod.isInWater() && this.rod.height > this.rod.getY();
+            this.rod.setDeltaMovement(Mth.lerp(0.5, movement.x, wish.x), climbs ? Math.max(movement.y, pace) : swims ? Math.max(movement.y, 0.12) : movement.y, Mth.lerp(0.5, movement.z, wish.z));
         }
     }
 
@@ -746,7 +898,10 @@ public class TinRod extends PathfinderMob {
         super.onClientRemoval();
         if (this.state() != State.LEAPING || this.isDeadOrDying()) return;
         Vec3 at = this.position().add(this.middle(1));
-        if (this.entityData.get(BORROWER) >= 0) {
+        if (this.isFromPylon()) {
+            Scavengers crew = this.crew();
+            if (crew != null && crew.top(this.level()).closerThan(at, 2.5)) crew.arrive(this.slot(), at, this.turn(1));
+        } else if (this.entityData.get(BORROWER) >= 0) {
             if (this.borrower() != null) this.borrower().spares().arrive(this.seat(), at, this.turn(1));
         } else if (this.master() instanceof RodHome home) home.arrive(this.slot(), at, this.turn(1));
     }
@@ -806,6 +961,12 @@ public class TinRod extends PathfinderMob {
     }
 
     // Saving
+
+    /** The pylon saves what it carries, and has a new rod when it is back. */
+    @Override
+    public boolean shouldBeSaved() {
+        return !this.isFromPylon() && super.shouldBeSaved();
+    }
 
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {

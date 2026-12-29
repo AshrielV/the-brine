@@ -115,11 +115,15 @@ public final class NickelArm extends Couriers {
             this.nearOutputs = this.outputs.stream().filter(point -> point.getPos().closerThan(pos, reach)).toList();
             this.lastInput = this.lastOutput = -1;
         }
-        if (this.arm == null || this.arm.getLevel() != level) {
-            this.arm = new ArmBlockEntity(AllBlockEntityTypes.MECHANICAL_ARM.get(), pos, AllBlocks.MECHANICAL_ARM.getDefaultState());
-            this.arm.setLevel(level);
-        }
+        if (this.arm == null || this.arm.getLevel() != level) this.arm = standIn(level, pos);
         return true;
+    }
+
+    /** Somebody for the points of Create to deal with, who is not in the world. */
+    static ArmBlockEntity standIn(ServerLevel level, BlockPos pos) {
+        ArmBlockEntity arm = new ArmBlockEntity(AllBlockEntityTypes.MECHANICAL_ARM.get(), pos, AllBlocks.MECHANICAL_ARM.getDefaultState());
+        arm.setLevel(level);
+        return arm;
     }
 
     // Working

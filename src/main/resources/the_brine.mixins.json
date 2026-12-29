@@ -6,6 +6,7 @@
   "mixins": [
     "BlazeMixin",
     "BoatMixin",
+    "ContainerOpenersCounterMixin",
     "EntityMixin",
     "FireBlockMixin",
     "LevelMixin",

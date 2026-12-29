@@ -211,6 +211,14 @@ public final class CreateTests {
             sea.level.setBlockAndUpdate(roofed.above(), Blocks.GLASS.defaultBlockState());
             int[] burnt = new int[3], opened = {0, 0};
             sea.run(600, tick -> {
+                if (tick == 3) helper.assertTrue(working(sea, roofed).pylon().isUpset(sea.level) && !working(sea, gold).pylon().isUpset(sea.level), "does not mind the roof");
+                // It wants to work, and cannot.
+                if (tick == 100) {
+                    helper.assertTrue(!working(sea, roofed).pylon().isUpset(sea.level), "does not calm down");
+                    signal(sea, roofed, false);
+                }
+                if (tick == 110) signal(sea, roofed, true);
+                if (tick == 113) helper.assertTrue(working(sea, roofed).pylon().isUpset(sea.level) && !isOpen(sea, roofed), "does not try to open");
                 if (tick == 20) {
                     helper.assertTrue(!isOpen(sea, gold) && !isOpen(sea, roofed) && isOpen(sea, empty) && isOpen(sea, plain), "cages: " + isOpen(sea, gold) + isOpen(sea, roofed) + isOpen(sea, empty) + isOpen(sea, plain));
                     // Two sips and a small one.
@@ -438,16 +446,16 @@ public final class CreateTests {
 
         // Nickel
 
-        private static void depot(Sea sea, BlockPos pos, ItemStack stack) {
+        static void depot(Sea sea, BlockPos pos, ItemStack stack) {
             sea.level.setBlockAndUpdate(pos, BuiltInRegistries.BLOCK.get(ResourceLocation.parse("create:depot")).defaultBlockState());
             if (!stack.isEmpty()) items(sea, pos).insertItem(0, stack, false);
         }
 
-        private static IItemHandler items(Sea sea, BlockPos pos) {
+        static IItemHandler items(Sea sea, BlockPos pos) {
             return sea.level.getCapability(Capabilities.ItemHandler.BLOCK, pos, Direction.UP);
         }
 
-        private static int count(Sea sea, BlockPos pos, Item item) {
+        static int count(Sea sea, BlockPos pos, Item item) {
             IItemHandler items = items(sea, pos);
             int count = 0;
             for (int slot = 0; slot < items.getSlots(); slot++) if (items.getStackInSlot(slot).is(item)) count += items.getStackInSlot(slot).getCount();
@@ -455,14 +463,14 @@ public final class CreateTests {
         }
 
         /** What the clicks of a player come to. */
-        private static ArmInteractionPoint point(Sea sea, BlockPos pos, boolean input) {
+        static ArmInteractionPoint point(Sea sea, BlockPos pos, boolean input) {
             ArmInteractionPoint point = ArmInteractionPoint.create(sea.level, pos, sea.level.getBlockState(pos));
             sea.helper.assertTrue(point != null, "no arm could reach into " + sea.level.getBlockState(pos));
             while ((point.getMode() == ArmInteractionPoint.Mode.TAKE) != input) point.cycleMode();
             return point;
         }
 
-        private static int carried(Sea sea, BlockPos pos) {
+        static int carried(Sea sea, BlockPos pos) {
             Couriers couriers = (Couriers) working(sea, pos).pylon().job();
             int count = 0;
             for (int i = 0; i < Couriers.RODS; i++) count += couriers.rod(i).load().getCount();
@@ -684,7 +692,7 @@ public final class CreateTests {
         // Sub-levels
 
         /** Returns where the first of these blocks is on its new sub-level. */
-        private static BlockPos assemble(Sea sea, BlockPos first, BlockPos last) {
+        static BlockPos assemble(Sea sea, BlockPos first, BlockPos last) {
             List<BlockPos> blocks = new ArrayList<>();
             BlockPos.betweenClosed(first, last).forEach(pos -> blocks.add(pos.immutable()));
             try {

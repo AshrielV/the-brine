@@ -6,8 +6,10 @@ import io.github.ashrielv.thebrine.metal.Glint;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -15,6 +17,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -51,10 +54,13 @@ public final class Pylon {
         }
     }
 
-    private static final String SOUL = "Soul", PLACER = "Placer", OPEN = "KeepOpen", FUELED = "Fueled", LOOK = "Look";
+    private static final String SOUL = "Soul", PLACER = "Placer", OPEN = "KeepOpen", FUELED = "Fueled", LOOK = "Look", COVERED = "Covered";
     /** Ticks that the cage takes to come to rest. */
     public static final int SWING = 24;
     private static final int SIGHT = 7;
+    /** When the blaze bumps into the lid if there is something on top of it, and how long it takes to calm down, in ticks. */
+    public static final int[] BUMPS = {12, 24, 31, 38};
+    public static final int FIT = 56;
     private static final byte[] NOTHING = {};
 
     private final BlockEntity entity;
@@ -71,9 +77,12 @@ public final class Pylon {
     private Boolean keptOpen;
     /** Whether it burns molten metal, or lava, right now. */
     private boolean fueled;
+    /** Whether there was something on top of it the last time that it has looked, and until when it is upset about that. Only servers know. */
+    private boolean covered;
+    private long upset;
     // Only clients keep track of these. Whoever draws it without any ticks, such as Create on its contraptions, gets a cage at rest.
     private boolean open;
-    private int sinceMoved = SWING;
+    private int sinceMoved = SWING, fit = FIT;
     private float yaw, yawO, pitch, pitchO, fire, fireO;
 
     public <T extends BlockEntity & Holder> Pylon(T entity) {
@@ -148,6 +157,63 @@ public final class Pylon {
         this.holder.changed();
     }
 
+    // Something on top of it
+
+    /** Only on servers. Returns whether there is something above that keeps the cage shut. If that is new, whoever is in there has something to say about it. */
+    public boolean lookUp(ServerLevel level) {
+        boolean covered = BlazePylon.isCovered(level, this.pos());
+        if (covered == this.covered) return covered;
+        this.covered = covered;
+        this.setChanged();
+        if (covered) this.complain(level);
+        return covered;
+    }
+
+    /** Only on servers: it tries to open its cage, and cannot. */
+    public void complain(ServerLevel level) {
+        if (this.soul == null || this.isUpset(level)) return;
+        this.upset = level.getGameTime() + FIT;
+        level.blockEvent(this.pos(), this.entity.getBlockState().getBlock(), BlazePylon.COMPLAINT, 0);
+    }
+
+    public boolean isUpset(ServerLevel level) {
+        return level.getGameTime() < this.upset;
+    }
+
+    void begin() {
+        this.fit = 0;
+    }
+
+    /** Every tick on clients. Those with a snort of their own use that. */
+    private void rage(Level level, BlockPos pos) {
+        if (this.fit >= FIT) return;
+        // It has been let out in the meantime.
+        if (this.soul == null || !BlazePylon.isCovered(level, pos)) this.fit = FIT;
+        this.fit++;
+        RandomSource random = level.random;
+        for (int i = 0; i < BUMPS.length; i++) {
+            if (this.fit == BUMPS[i] + 4) level.playLocalSound(pos, SoundEvents.CHAIN_STEP, SoundSource.BLOCKS, 0.9F, 0.8F + random.nextFloat() * 0.3F, false);
+            if (this.fit != BUMPS[i]) continue;
+            Metal metal = this.soul.metal();
+            SoundEvent snort = metal == Metal.ZINC ? Content.ZINC_SNORT.get() : metal == Metal.BRONZE ? Content.BRONZE_SNORT.get() : SoundEvents.BLAZE_HURT;
+            // The third one follows too soon for that.
+            if (i != 2) level.playLocalSound(pos, snort, SoundSource.BLOCKS, 1.6F, 0.82F + random.nextFloat() * 0.12F, false);
+            level.playLocalSound(pos, SoundEvents.CHAIN_BREAK, SoundSource.BLOCKS, 1.2F, 0.7F + random.nextFloat() * 0.2F, false);
+            level.playLocalSound(pos, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.7F, 1.2F + random.nextFloat() * 0.2F, false);
+            BlockParticleOption dust = new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(pos.above()));
+            for (int n = 0; n < 5; n++) {
+                Direction side = Direction.Plane.HORIZONTAL.getRandomDirection(random);
+                double along = random.nextDouble() - 0.5, x = side.getStepX() * 0.55 + side.getStepZ() * along, z = side.getStepZ() * 0.55 + side.getStepX() * along;
+                level.addParticle(dust, pos.getX() + 0.5 + x, pos.getY() + 1.02, pos.getZ() + 0.5 + z, x * 0.1, 0, z * 0.1);
+            }
+        }
+    }
+
+    /** Ticks since it has begun to bump its head into the lid, or {@link #FIT} if it does not. */
+    public float fit(float partialTick) {
+        return Math.min(this.fit + partialTick, FIT);
+    }
+
     // What clients hear
 
     /** Only on servers. Tells everybody around if something has changed that they can see. */
@@ -188,11 +254,13 @@ public final class Pylon {
         if (this.soul != null) Soul.CODEC.encodeStart(NbtOps.INSTANCE, this.soul).ifSuccess(soul -> tag.put(SOUL, soul));
         if (this.placer != null) tag.putUUID(PLACER, this.placer);
         if (this.keptOpen != null) tag.putBoolean(OPEN, this.keptOpen);
+        if (this.covered) tag.putBoolean(COVERED, true);
     }
 
     public void load(CompoundTag tag) {
         this.placer = tag.hasUUID(PLACER) ? tag.getUUID(PLACER) : null;
         this.keptOpen = tag.contains(OPEN) ? tag.getBoolean(OPEN) : null;
+        this.covered = tag.getBoolean(COVERED);
         this.change(tag.contains(SOUL, Tag.TAG_COMPOUND) ? Soul.CODEC.parse(NbtOps.INSTANCE, tag.getCompound(SOUL)).result().orElse(null) : null);
     }
 
@@ -218,7 +286,7 @@ public final class Pylon {
 
     /** What is on the item does not have to be in the rest of it as well. */
     public static void forget(CompoundTag tag) {
-        for (String key : new String[]{SOUL, PLACER, OPEN, FUELED, LOOK}) tag.remove(key);
+        for (String key : new String[]{SOUL, PLACER, OPEN, COVERED, FUELED, LOOK}) tag.remove(key);
     }
 
     // Looks
@@ -240,6 +308,7 @@ public final class Pylon {
         this.fireO = this.fire;
         this.fire = Mth.approach(this.fire, this.fueled && this.soul != null ? 1 : 0, 0.07F);
         if (this.job != null) this.job.watch(this.fueled);
+        this.rage(level, pos);
         if (this.soul == null) return;
         // While it is fueled it looks straight ahead.
         Vec3 middle = Vec3.atCenterOf(pos);

@@ -14,6 +14,7 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -35,11 +36,11 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Whoever holds a pylon with a nickel or copper blaze chooses its inputs and outputs by clicking on them, and then puts it down, like a mechanical arm.
+ * Whoever holds a pylon with a nickel or copper blaze chooses its inputs and outputs by clicking on them, and then puts it down, like a mechanical arm. For tin it is one chest.
  * The choice is only known to their game until then, so the server asks for it.
  */
 public final class ArmPlacement {
-    private static final String POINTS = "Points";
+    private static final String POINTS = "Points", CHEST = "Chest";
     /** Where players have just put down a pylon, whose points are still on their way. */
     private static final Map<UUID, BlockPos> ASKED = new HashMap<>();
 
@@ -48,7 +49,7 @@ public final class ArmPlacement {
 
     /** What the blaze in a pylon reaches for. */
     public enum Kind {
-        ITEMS, FLUIDS;
+        ITEMS, FLUIDS, CHEST;
 
         static final StreamCodec<ByteBuf, Kind> STREAM_CODEC = ByteBufCodecs.idMapper(i -> values()[i], Kind::ordinal);
 
@@ -56,13 +57,14 @@ public final class ArmPlacement {
         @Nullable
         static Kind of(ItemStack stack) {
             Soul soul = stack.getItem() instanceof PylonItem ? stack.get(Content.SOUL.get()) : null;
-            return soul == null ? null : soul.metal() == Metal.NICKEL ? ITEMS : soul.metal() == Metal.COPPER ? FLUIDS : null;
+            return soul == null ? null : soul.metal() == Metal.NICKEL ? ITEMS : soul.metal() == Metal.COPPER ? FLUIDS : soul.metal() == Metal.TIN ? CHEST : null;
         }
 
         boolean takes(Level level, BlockPos pos) {
             return switch (this) {
                 case ITEMS -> ArmInteractionPoint.isInteractable(level, pos, level.getBlockState(pos));
                 case FLUIDS -> Vessel.isOne(level, pos);
+                case CHEST -> TinGatherer.isChest(level, pos);
             };
         }
     }
@@ -92,6 +94,15 @@ public final class ArmPlacement {
         /** @param pipes with all places seen from the pylon */
         static Reply of(BlockPos pos, Pipework pipes) {
             return of(pos, pipes.save());
+        }
+
+        /** @param chest seen from the pylon */
+        static Reply of(BlockPos pos, BlockPos chest) {
+            CompoundTag place = new CompoundTag();
+            place.put(CHEST, NbtUtils.writeBlockPos(chest));
+            ListTag list = new ListTag();
+            list.add(place);
+            return of(pos, list);
         }
 
         private static Reply of(BlockPos pos, ListTag list) {
@@ -146,6 +157,7 @@ public final class ArmPlacement {
         ListTag list = points.getList(POINTS, Tag.TAG_COMPOUND);
         if (pylon.job() instanceof NickelArm arm) arm.setPoints(list);
         else if (pylon.job() instanceof Cupbearers bearers) bearers.setPipes(Pipework.load(list));
+        else if (pylon.job() instanceof TinGatherer gatherer) gatherer.setChest(NbtUtils.readBlockPos(list.getCompound(0), CHEST).orElse(null));
         // So that whoever looks at it with a wrench sees them.
         if (level.getBlockEntity(pos) instanceof WorkingPylon working) working.notifyUpdate();
     }
@@ -153,6 +165,11 @@ public final class ArmPlacement {
     /** What the game of a player would do with these points. */
     public static void assign(Level level, BlockPos pos, Iterable<ArmInteractionPoint> points) {
         assign(level, pos, Reply.of(pos, points).points());
+    }
+
+    /** @param chest where it is in the world */
+    public static void assign(Level level, BlockPos pos, BlockPos chest) {
+        assign(level, pos, Reply.of(pos, chest.subtract(pos)).points());
     }
 
     /** @param pipes with all places where they are in the world */

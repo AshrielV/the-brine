@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.metal.ElectrumRod;
 import io.github.ashrielv.thebrine.metal.Metal;
+import io.github.ashrielv.thebrine.metal.Scavengers;
 import io.github.ashrielv.thebrine.metal.TinRod;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.LightTexture;
@@ -99,7 +100,8 @@ public class TinRodRenderer extends EntityRenderer<TinRod> {
             poseStack.scale(1.01F, 1.01F, 1.01F);
             rod.render(poseStack, buffers.getBuffer(RenderType.entityTranslucentEmissive(textures[1])), LightTexture.FULL_BRIGHT, overlay, FastColor.ARGB32.color((int) (heat * 255), -1));
         }
-        Rainbow.paint(entity.master(), partialTick, poseStack, buffers, rod, heat);
+        Scavengers crew = entity.crew();
+        Rainbow.paint(crew != null && crew.pylon().soul() != null ? PylonRenderer.face(crew.pylon().soul()) : entity.master(), partialTick, poseStack, buffers, rod, heat);
         if (!entity.isOfBlaze() && bronze < 0.5F) rod.render(poseStack, buffers.getBuffer(RenderType.eyes(textures[2])), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFC0C0C0);
         poseStack.popPose();
 
@@ -116,8 +118,9 @@ public class TinRodRenderer extends EntityRenderer<TinRod> {
 
     private TinMotions.Place launch(TinRod rod, Vec3 at, float partialTick) {
         Mob master = rod.master();
-        if (rod.tickCount > 2 || master == null) return NONE;
-        TinMotions.Place place = TinMotions.place(master, rod.slot(), partialTick);
+        Scavengers crew = master == null ? rod.crew() : null;
+        if (rod.tickCount > 2 || master == null && crew == null) return NONE;
+        TinMotions.Place place = crew != null ? PylonActs.place(crew, rod.slot()) : TinMotions.place(master, rod.slot(), partialTick);
         if (place == null) return NONE;
         Vec3 off = place.at().subtract(rod.getPosition(partialTick)).subtract(at);
         return off.lengthSqr() > 9 ? NONE : new TinMotions.Place(off, place.turn());

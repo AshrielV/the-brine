@@ -390,6 +390,58 @@ public final class PylonTests {
         });
     }
 
+    /** It does not go under a block. If there is one later, its cage shuts, and whoever is in there gets upset. */
+    @GameTest(template = "pad", timeoutTicks = 400)
+    public static void underBlock(GameTestHelper helper) {
+        Sea sea = sea(helper, 7, 0);
+        ServerPlayer player = sea.player(6, YARD, 6);
+        BlockPos floor = BlockPos.containing(sea.origin.add(0, YARD - 1, 0)), pos = floor.above(), lid = pos.above();
+        ItemStack full = use(player, blaze(sea, Metal.ZINC, 0, 4), Content.BLAZE_PYLON_ITEM.get());
+        sea.level.setBlockAndUpdate(lid, Blocks.STONE.defaultBlockState());
+        for (ItemStack stack : List.of(full, new ItemStack(Content.BLAZE_PYLON_ITEM.get()))) {
+            for (Direction side : List.of(Direction.UP, Direction.DOWN)) {
+                useOn(player, stack, side == Direction.UP ? floor : lid, side);
+                helper.assertTrue(sea.level.getBlockState(pos).isAir() && player.getMainHandItem() == stack && stack.getCount() == 1, "fits under a block");
+            }
+        }
+        // Next to it there is room.
+        useOn(player, new ItemStack(Content.BLAZE_PYLON_ITEM.get()), floor.east(3), Direction.UP);
+        helper.assertTrue(sea.level.getBlockState(pos.east(3)).is(Content.BLAZE_PYLON.get()), "does not fit where there is room");
+        sea.level.removeBlock(lid, false);
+        place(player, full, floor);
+        helper.assertTrue(sea.level.getBlockState(pos).is(Content.BLAZE_PYLON.get()), "does not fit after the block is gone");
+        sea.run(330, tick -> {
+            boolean open = sea.level.getBlockState(pos).getValue(BlazePylon.OPEN), upset = cell(sea, pos).isUpset(sea.level);
+            if (tick == 20) {
+                helper.assertTrue(open && !upset, "is shut or upset without a reason");
+                sea.level.setBlockAndUpdate(lid, Blocks.STONE.defaultBlockState());
+                sea.level.setBlockAndUpdate(lid.east(3), Blocks.STONE.defaultBlockState());
+            }
+            if (tick == 24) helper.assertTrue(!open && upset && cell(sea, pos).fit(0) < Pylon.FIT, "does not mind the block on top of it: " + open + upset);
+            if (tick == 24) helper.assertTrue(!cell(sea, pos.east(3)).isUpset(sea.level), "somebody in an empty one is upset");
+            if (tick == 100) {
+                helper.assertTrue(!open && !upset, "does not calm down, or gets out");
+                // Any other change next to it is nothing new, and neither is being loaded.
+                sea.level.setBlockAndUpdate(pos.west(), Blocks.STONE.defaultBlockState());
+                sea.level.setBlockAndUpdate(lid, Blocks.GLASS.defaultBlockState());
+                var entity = sea.level.getBlockEntity(pos);
+                entity.loadWithComponents(entity.saveWithFullMetadata(sea.level.registryAccess()), sea.level.registryAccess());
+            }
+            if (tick == 110) {
+                helper.assertTrue(!open && !upset, "is upset again");
+                // Shut, and then open: it cannot do that.
+                click(player, pos, ItemStack.EMPTY);
+                helper.assertTrue(!cell(sea, pos).isUpset(sea.level), "is upset about being shut in");
+                click(player, pos, ItemStack.EMPTY);
+                helper.assertTrue(cell(sea, pos).isKeptOpen() && cell(sea, pos).isUpset(sea.level) && !sea.level.getBlockState(pos).getValue(BlazePylon.OPEN), "opens under a block, or does not mind");
+            }
+            if (tick == 180) sea.level.removeBlock(lid, false);
+            if (tick < 185) return false;
+            helper.assertTrue(open && !upset, "does not open without the block");
+            return true;
+        });
+    }
+
     /** What the clicks with a copper pylon in the hand come to. */
     @GameTest(template = "pad", timeoutTicks = 100)
     public static void pipework(GameTestHelper helper) {

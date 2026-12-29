@@ -2,6 +2,7 @@ package io.github.ashrielv.thebrine.client.metal;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.metal.CagedBlaze;
 import io.github.ashrielv.thebrine.metal.Couriers;
 import io.github.ashrielv.thebrine.metal.Cupbearers;
@@ -13,6 +14,8 @@ import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.PlatinumBlaze;
 import io.github.ashrielv.thebrine.metal.PlatinumFlicker;
 import io.github.ashrielv.thebrine.metal.PlatinumTurret;
+import io.github.ashrielv.thebrine.metal.Rods;
+import io.github.ashrielv.thebrine.metal.Scavengers;
 import io.github.ashrielv.thebrine.pet.PylonJob;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -26,8 +29,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.fluids.FluidStack;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /** What the blazes in pylons do while they work. All of it starts from how they usually float there, and the four rods and the head can go anywhere. */
 final class PylonActs {
@@ -50,6 +57,17 @@ final class PylonActs {
         /** From a place in the block to one of the model, in pixels. */
         Vector3f place(Vec3 at) {
             return this.way(at.subtract(0.5, 0, 0.5)).mul(16);
+        }
+
+        /** From a place in the model to one in the block. */
+        Vec3 real(Vector3f at) {
+            Vector3f turned = new Vector3f(-at.x, -at.y, at.z).div(16).rotateY(this.front);
+            return new Vec3(turned.x + 0.5, turned.y, turned.z + 0.5);
+        }
+
+        /** Turns the model into the block. */
+        Quaternionf turn() {
+            return new Quaternionf().rotationY(this.front).rotateZ(Mth.PI);
         }
 
         /** How a rod floats around while it does nothing. */
@@ -81,6 +99,7 @@ final class PylonActs {
             now.pose.mix(stopped, left);
         } else if (job instanceof Couriers couriers) nickel(couriers, now);
         else if (job instanceof Cupbearers bearers) copper(bearers, now);
+        else if (job instanceof Scavengers crew) tin(crew, now);
     }
 
     /** @param t since when it has been at it, or -1 */
@@ -97,6 +116,7 @@ final class PylonActs {
         else if (job instanceof GoldTender tender) gold(tender, age, partialTick, poseStack, buffers);
         else if (job instanceof Couriers couriers) nickel(couriers, age, partialTick, poseStack, buffers, pos, light);
         else if (job instanceof Cupbearers bearers) copper(bearers, age, partialTick, poseStack, buffers, pos);
+        else if (job instanceof Scavengers crew) tin(crew, age, partialTick, poseStack, buffers, pos, light);
     }
 
     /** Turns a head so that it looks this way. */
@@ -323,6 +343,90 @@ final class PylonActs {
             } else if (rod.stage() == Cupbearers.Stage.SPILL && t < 10) {
                 Liquid.drop(poured, tip.subtract(0, t * t * 0.012, 0), 1 - t / 10, 1 + t * 0.06F, spin, pos, poseStack, buffers);
             }
+        }
+    }
+
+    // Tin
+
+    /** Where each rod is that is about to be thrown, so that it goes on from there on its own. */
+    private static final Map<Scavengers, TinMotions.Place[]> PLACES = new WeakHashMap<>();
+
+    @Nullable
+    static TinMotions.Place place(Scavengers crew, int rod) {
+        TinMotions.Place[] places = PLACES.get(crew);
+        return places == null ? null : places[rod & 3];
+    }
+
+    /** Where a rod stands that has something and cannot get rid of it. */
+    private static Vec3 perch(int rod, float age) {
+        float around = rod * Mth.HALF_PI + age * 0.03F;
+        return new Vec3(0.5 + Mth.cos(around) * 0.24, 1.02 + Mth.sin(age * 0.08F + rod * 1.9F) * 0.02, 0.5 + Mth.sin(around) * 0.24);
+    }
+
+    private static void tin(Scavengers crew, Scene now) {
+        Level level = crew.pylon().level();
+        float missing = 0, kick = 0;
+        for (int i = 0; i < RODS; i++) {
+            Scavengers.Slot slot = crew.slot(i);
+            Pose.Part rod = now.pose.rod(i);
+            float t = slot.ticks(now.partialTick), landed = slot.landed(now.partialTick);
+            boolean out = slot.state() == Scavengers.State.OUT || slot.state() == Scavengers.State.GONE;
+            if (out) missing += 0.25F;
+            if (slot.state() == Scavengers.State.RAISED) {
+                kick = Math.max(kick, Ease.hit(t, Scavengers.RELEASE - 2, 5));
+                rod.mix(raised(now, slot.bearing(), t), Ease.smooth(t, 0, Scavengers.RELEASE - 3));
+                rod.heat = Ease.smooth(t, 1, Scavengers.RELEASE) * 0.6F;
+            } else if (!out && !slot.load().isEmpty()) {
+                Vector3f at = now.place(perch(i, now.age));
+                Pose.Part held = part().at(at.x, at.y, at.z);
+                held.size = 0.8F;
+                rod.mix(held, Ease.smooth(t, 0, 8));
+            } else if (slot.state() == Scavengers.State.HOME && t < 6) rod.size *= Ease.over(t, 0, 6);
+            Rods.Arrival arrival = slot.arrival();
+            if (arrival != null && level != null) {
+                // The rest of the way into its place.
+                Vec3 corner = Vec3.atLowerCornerOf(crew.pylon().pos());
+                Vector3f at = now.place(SubLevels.insideShown(level, crew.pylon().pos(), arrival.at(), now.partialTick).subtract(corner));
+                Pose.Part from = part().at(at.x, at.y, at.z);
+                now.turn().conjugate().mul(arrival.turn(), from.turn);
+                if (from.turn.dot(rod.turn) < 0) from.turn.mul(-1);
+                if (!out) rod.size = Math.max(rod.size, 0.6F);
+                rod.mix(from, 1 - Ease.smooth(landed / Scavengers.ARRIVAL));
+                rod.heat = Math.max(rod.heat, Ease.hit(landed, Scavengers.ARRIVAL * 0.6F, 4) * 0.7F);
+            } else if (out) rod.size = 0;
+            if (!out && level != null) {
+                Vec3 at = SubLevels.outside(level, crew.pylon().pos(), Vec3.atLowerCornerOf(crew.pylon().pos()).add(now.real(rod.at)));
+                PLACES.computeIfAbsent(crew, one -> new TinMotions.Place[RODS])[i] = new TinMotions.Place(at, now.turn().mul(rod.turn));
+            }
+        }
+        // Without its rods it cannot keep its balance, as usual.
+        now.pose.head().move(Mth.sin(now.age * 0.19F) * missing * 1.1F, Mth.sin(now.age * 0.27F) * missing * 0.9F + kick * 1.3F, Mth.cos(now.age * 0.16F) * missing * 1.1F)
+                .turn.premul(new Quaternionf().rotationXYZ(Mth.sin(now.age * 0.15F) * 0.16F * missing, 0, Mth.cos(now.age * 0.12F) * 0.2F * missing));
+    }
+
+    /** Up above the cage, back behind the head, and over the top like a javelin. */
+    private static Pose.Part raised(Scene now, float bearing, float t) {
+        float whip = Ease.in(t, Scavengers.RELEASE - 2.5F, Scavengers.RELEASE), swing = -1.9F * (1 - whip) + 0.35F * whip;
+        Vector3f way = now.way(new Vec3(Mth.cos(bearing), 0, Mth.sin(bearing)));
+        return part().at(way.x * Mth.sin(swing) * 8, -14.5F - Mth.cos(swing) * 7, way.z * Mth.sin(swing) * 8).point(way.x * Mth.cos(swing), Mth.sin(swing), way.z * Mth.cos(swing));
+    }
+
+    /** What those carry that wait for some room in the chest. */
+    private static void tin(Scavengers crew, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers, BlockPos pos, int light) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level == null) return;
+        int lit = LevelRenderer.getLightColor(minecraft.level, pos.above());
+        for (int i = 0; i < RODS; i++) {
+            Scavengers.Slot slot = crew.slot(i);
+            if (slot.load().isEmpty() || slot.state() != Scavengers.State.HOME) continue;
+            Vec3 at = perch(i, age);
+            float grown = Ease.over(slot.ticks(partialTick), 0, 8) * 0.8F;
+            poseStack.pushPose();
+            poseStack.translate(at.x, at.y + 0.24, at.z);
+            poseStack.mulPose(Axis.YP.rotation(age * 0.08F + i * 2));
+            poseStack.scale(grown, grown, grown);
+            minecraft.getItemRenderer().renderStatic(slot.load(), ItemDisplayContext.GROUND, LightTexture.pack(Math.max(LightTexture.block(lit), 9), LightTexture.sky(lit)), OverlayTexture.NO_OVERLAY, poseStack, buffers, minecraft.level, i);
+            poseStack.popPose();
         }
     }
 

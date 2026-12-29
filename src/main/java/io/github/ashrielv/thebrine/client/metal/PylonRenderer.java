@@ -6,6 +6,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.TheBrine;
+import io.github.ashrielv.thebrine.compat.CreateMod;
+import io.github.ashrielv.thebrine.compat.create.FilterSlot;
 import io.github.ashrielv.thebrine.metal.MetalBlaze;
 import io.github.ashrielv.thebrine.pet.BlazePylon;
 import io.github.ashrielv.thebrine.pet.Pylon;
@@ -83,7 +85,7 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
     }
 
     @Nullable
-    private static Blaze face(Soul soul) {
+    static Blaze face(Soul soul) {
         Level now = Minecraft.getInstance().level;
         if (now == null) return null;
         if (level != now) FACES.clear();
@@ -103,9 +105,10 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
         poseStack.translate(0.5F, 0, 0.5F);
         poseStack.mulPose(Axis.YP.rotation(front));
         poseStack.translate(-0.5F, 0, -0.5F);
-        this.draw(pylon.soul(), job, front, open, pylon.yaw(partialTick), pylon.pitch(partialTick), pylon.fire(partialTick), age, partialTick, poseStack, buffers, light, overlay);
+        this.draw(pylon.soul(), job, front, open, pylon.yaw(partialTick), pylon.pitch(partialTick), pylon.fire(partialTick), pylon.fit(partialTick), age, partialTick, poseStack, buffers, light, overlay);
         poseStack.popPose();
         if (job != null) PylonActs.light(job, age, partialTick, poseStack, buffers, pos, light);
+        if (CreateMod.isLoaded()) FilterSlot.render(entity, partialTick, poseStack, buffers, light, overlay);
     }
 
     /** Its cage is wider than a block when it is open, and its blaze may reach out of it. */
@@ -138,15 +141,17 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
      *
      * @param front how far that is turned away from there in the world, in radians
      * @param fire  from 0 to 1, how much of the fire of molten metal there is
+     * @param fit   how long it has been bumping its head into the lid, see {@link Rattle}
      */
-    private void draw(@Nullable Soul soul, @Nullable PylonJob job, float front, float open, float yaw, float pitch, float fire, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
-        half(LEFT, 0, open, poseStack, buffers, light, overlay);
-        half(RIGHT, 1, open, poseStack, buffers, light, overlay);
+    private void draw(@Nullable Soul soul, @Nullable PylonJob job, float front, float open, float yaw, float pitch, float fire, float fit, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
+        half(LEFT, 0, open, fit, poseStack, buffers, light, overlay);
+        half(RIGHT, 1, open, fit, poseStack, buffers, light, overlay);
         Blaze blaze = soul == null ? null : face(soul);
         if (blaze == null) return;
         poseStack.pushPose();
         poseStack.translate(0.5F, 0, 0.5F);
         this.arrange(Mth.clamp(open, 0, 1), yaw, pitch, age);
+        Rattle.pose(this.pose, fit);
         if (job != null) PylonActs.pose(job, new PylonActs.Scene(this.pose, front, age, partialTick, fire));
         poseStack.scale(-1, -1, 1);
         this.blaze(blaze, age, partialTick, poseStack, buffers, light);
@@ -202,12 +207,14 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
         }
     }
 
-    private static void half(ModelResourceLocation model, int side, float open, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
+    private static void half(ModelResourceLocation model, int side, float open, float fit, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
         Minecraft minecraft = Minecraft.getInstance();
         poseStack.pushPose();
-        poseStack.translate(side, HINGE / 16, 0);
-        poseStack.mulPose(Axis.ZP.rotationDegrees(side == 0 ? open * OPEN : -open * OPEN));
-        poseStack.translate(-side, -HINGE / 16, 0);
+        float angle = open * OPEN + Rattle.gap(fit, side);
+        poseStack.translate(side, HINGE / 16, 0.5F);
+        poseStack.mulPose(Axis.ZP.rotationDegrees(side == 0 ? angle : -angle));
+        poseStack.mulPose(Axis.XP.rotationDegrees(Rattle.tilt(fit, side)));
+        poseStack.translate(-side, -HINGE / 16, -0.5F);
         minecraft.getBlockRenderer().getModelRenderer().renderModel(poseStack.last(), buffers.getBuffer(Sheets.cutoutBlockSheet()), null, minecraft.getModelManager().getModel(model), 1, 1, 1, light, overlay, ModelData.EMPTY, RenderType.cutout());
         poseStack.popPose();
     }
@@ -313,7 +320,7 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
             float partialTick = minecraft.getTimer().getGameTimeDeltaPartialTick(true), open = soul == null ? 1 : 0;
             LocalPlayer player = minecraft.player;
             if (soul != null && context.firstPerson() && player != null) for (InteractionHand hand : InteractionHand.values()) if (player.getItemInHand(hand) == stack) open = clap(SINCE[hand.ordinal()] + partialTick);
-            current.draw(soul, null, 0, open, 0, 0, 0, age(partialTick), partialTick, poseStack, buffers, light, overlay);
+            current.draw(soul, null, 0, open, 0, 0, 0, Pylon.FIT, age(partialTick), partialTick, poseStack, buffers, light, overlay);
         }
     }
 }

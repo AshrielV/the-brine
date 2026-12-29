@@ -360,7 +360,7 @@ public final class Shots {
     private void planWork(java.util.function.Predicate<String> has) {
         Runnable clean = () -> {
             this.wipe();
-            this.add(null, 4, "fill -16 63 -16 16 70 16 air", "fill -16 62 -16 16 62 16 smooth_stone", "setblock 0 62 0 redstone_block", "effect clear @s", "clear @s", "time set 5000", "gamemode spectator");
+            this.add(null, 4, "fill -16 63 -16 16 70 16 air", "fill -16 62 -16 16 62 16 smooth_stone", "setblock 0 62 0 redstone_block", "setblock 40 63 2 air", "setblock -20 63 2 air", "effect clear @s", "clear @s", "time set 5000", "gamemode spectator");
         };
         java.util.function.BiFunction<String, Integer, String> pylon = (metal, fuel) -> "the_brine:blaze_pylon[occupied=true,open=false]{Soul:{id:\"%s\"},Tank:{Fluid:{id:\"%s\",amount:%d}}}"
                 .formatted(metal.isEmpty() ? "minecraft:blaze" : "the_brine:" + metal + "_blaze", metal.isEmpty() ? "minecraft:lava" : "embers:molten_" + metal, Math.max(fuel, 1)).replace(fuel == 0 ? ",Tank:{Fluid:{id:\"" + (metal.isEmpty() ? "minecraft:lava" : "embers:molten_" + metal) + "\",amount:1}}" : "none", "");
@@ -472,6 +472,46 @@ public final class Shots {
             this.add(null, 5, "clear @s", "setblock 0 63 0 air", "setblock 0 63 0 " + pylon.apply("gold", 0), "tp @s 0.5 63 -1.6 0 43");
             this.add("work_pipes_gold", 24, level -> MC.execute(() -> Work.hold(true)));
             this.add(null, 10, level -> MC.execute(() -> Work.hold(false)));
+        }
+        if (has.test("work_tin")) {
+            clean.run();
+            String thing = "summon item %s 63.2 %s {Item:{id:\"%s\",count:%s},Motion:[0.0,0.0,0.0]}";
+            List<String> near = new ArrayList<>(List.of("tp @s 0.5 65.4 -6.2 0 24", "setblock 0 62 0 stone", "setblock 0 63 0 " + pylon.apply("tin", 0), "setblock -3 63 1 chest"));
+            this.add(null, 30, near.toArray(String[]::new));
+            java.util.function.Consumer<ServerLevel> assign = level -> io.github.ashrielv.thebrine.compat.create.ArmPlacement.assign(level, new net.minecraft.core.BlockPos(0, 63, 0), new net.minecraft.core.BlockPos(-3, 63, 1));
+            this.series("work_tin", 130, 1, assign, "setblock 0 62 0 redstone_block", thing.formatted("3.5", "-1.5", "apple", 5), thing.formatted("4", "2.5", "iron_ingot", 9), thing.formatted("2.5", "4", "oak_log", 3), thing.formatted("0.5", "-3", "diamond", 2), thing.formatted("4.5", "0.5", "emerald", 2));
+            // They have fuel now, and what they are after is far away.
+            this.add(null, 30, "tp @s -5 68 -9 -34 24", "setblock 0 62 0 stone", "setblock 0 63 0 air", "setblock 0 63 0 " + pylon.apply("tin", 1000));
+            this.series("work_tin_far", 110, 1, assign, "setblock 0 62 0 redstone_block", thing.formatted("9.5", "5.5", "apple", 5), thing.formatted("7", "9.5", "iron_ingot", 9), thing.formatted("11", "1.5", "oak_log", 3), thing.formatted("2.5", "12", "diamond", 2));
+            // The chest is gone, so they wait with what they have.
+            this.add(null, 30, "tp @s -1.6 64.8 -2.6 -30 14", "setblock 0 62 0 stone", "setblock 0 63 0 air", "setblock 0 63 0 " + pylon.apply("tin", 0));
+            this.add(null, 42, assign, "setblock 0 62 0 redstone_block", thing.formatted("3.5", "-1.5", "apple", 5), thing.formatted("4", "2.5", "iron_ingot", 9), thing.formatted("2.5", "4", "oak_log", 3), thing.formatted("0.5", "4", "diamond", 2));
+            this.series("work_tin_waits", 110, 1, nothing, "setblock -3 63 1 air");
+        }
+        if (has.test("work_filter")) {
+            clean.run();
+            List<String> blocks = new ArrayList<>(List.of("gamemode creative", "tp @s 0.5 63 -3 0 24", "item replace entity @s weapon.mainhand with the_brine:blaze_pylon[the_brine:soul={id:\"the_brine:tin_blaze\"}]", "setblock -2 63 2 chest", "setblock 2 63 2 create:depot", "setblock 9 63 2 barrel"));
+            this.add(null, 40, blocks.toArray(String[]::new));
+            this.add("work_notes_tin", 8, level -> MC.execute(() -> Work.click(-2)));
+            this.add("work_notes_tin_other", 8, level -> MC.execute(() -> Work.click(2, 9)));
+            this.add("work_notes_tin_placed", 12, level -> MC.execute(() -> Work.click(new net.minecraft.core.BlockPos(0, 62, 0))));
+            this.add(null, 5, "item replace entity @s weapon.mainhand with create:wrench", "tp @s 0.5 63 -2.4 0 30");
+            this.add("work_notes_tin_wrench", 20, "tp @s 0.5 63 -2.4 0 30");
+            this.add("work_panel_filter", 30, "item replace entity @s weapon.mainhand with golden_apple", "tp @s 0.5 63 -1.6 0 43");
+            this.add("work_panel_filter_set", 20, level -> MC.execute(() -> Work.hold(true)));
+            this.add(null, 10, level -> MC.execute(() -> Work.hold(false)), "clear @s");
+            this.add("work_panel_filter_away", 20, "gamemode spectator", "tp @s -0.6 63.4 -1.6 -32 24");
+        }
+        if (has.test("work_lid")) {
+            clean.run();
+            this.add(null, 40, "tp @s -0.7 62.75 -1.75 -28 8", "setblock 0 62 0 redstone_block", "setblock 0 63 0 " + pylon.apply("zinc", 0));
+            this.series("work_lid", 70, 1, nothing, "setblock 0 64 0 smooth_stone");
+            this.series("work_lid_plain", 60, 1, nothing, "setblock 0 64 0 air", "setblock 0 63 0 air", "setblock 0 63 0 " + pylon.apply("", 0), "setblock 0 64 0 glass");
+            clean.run();
+            this.add(null, 30, "gamemode creative", "tp @s 0.5 63 -3 0 14", "setblock 0 64 1 smooth_stone", "setblock 1 64 1 smooth_stone", "setblock 1 63 1 smooth_stone", "item replace entity @s weapon.mainhand with the_brine:blaze_pylon[the_brine:soul={id:\"the_brine:gold_blaze\"}]");
+            this.add("work_notes_room", 4, level -> MC.execute(() -> Work.click(new net.minecraft.core.BlockPos(0, 62, 1))));
+            this.add("work_notes_room_fades", 8, nothing);
+            this.add(null, 5, "clear @s");
         }
         if (has.test("work_jade")) {
             clean.run();
