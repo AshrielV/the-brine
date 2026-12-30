@@ -191,7 +191,8 @@ public final class WindTests {
                     sea.level.setBlockAndUpdate(middle, AllBlocks.NOZZLE.getDefaultState().setValue(NozzleBlock.FACING, Direction.DOWN));
                 }
             }
-            double[] sum = new double[4];
+            double[] sum = new double[4], lift = new double[4], gain = new double[4];
+            int[] count = new int[4];
             sea.run(600, tick -> {
                 if (tick == 3) {
                     int speed = 256;
@@ -205,6 +206,15 @@ public final class WindTests {
                     RigidBodyHandle handle = RigidBodyHandle.of((ServerSubLevel) SableCompanion.INSTANCE.getContaining(sea.level, one));
                     handle.addLinearAndAngularVelocity(new Vector3d(), handle.getAngularVelocity(new Vector3d()).negate());
                 }
+                if (tick == 14) for (BlockPos one : ship) Arrows.watch((ServerSubLevel) SableCompanion.INSTANCE.getContaining(sea.level, one));
+                for (int i = 0; i < 4 && (tick == 360 || tick == 420); i++) {
+                    ServerSubLevel one = (ServerSubLevel) SableCompanion.INSTANCE.getContaining(sea.level, ship[i]);
+                    gain[i] += (tick == 360 ? -1 : 1) * one.getMassTracker().getMass() * RigidBodyHandle.of(one).getLinearVelocity(new Vector3d()).y / 3;
+                }
+                if (tick > 360) for (int i = 0; i < 4; i++) for (Arrows.Arrow arrow : Arrows.of((ServerSubLevel) SableCompanion.INSTANCE.getContaining(sea.level, ship[i]))) if (arrow.kind().equals("propulsion")) {
+                    lift[i] += arrow.force().y / 60;
+                    count[i]++;
+                }
                 if (tick % 60 != 0) return false;
                 double[] height = new double[4];
                 for (int i = 0; i < 4; i++) height[i] = SableCompanion.INSTANCE.getContaining(sea.level, ship[i]).logicalPose().position().y() - sea.origin.y - YARD;
@@ -213,6 +223,12 @@ public final class WindTests {
                 if (tick < 420) return false;
                 // The pylon is one block closer to the raft than the nozzle, which has a fan in between.
                 helper.assertTrue(Math.abs(sum[0] + 1 - sum[2]) < 1.5 && sum[2] > 4 && sum[1] > sum[0] * 2.5 && sum[3] < 1.1, "not like a nozzle");
+                double[] weight = new double[4];
+                for (int i = 0; i < 4; i++) weight[i] = Arrows.weight((ServerSubLevel) SableCompanion.INSTANCE.getContaining(sea.level, ship[i])).y;
+                DevTest.LOG.info("ARROWS of the winds: {} in 60 ticks, {} on average, the rafts weigh {} and got faster by {}", count, lift, weight, gain);
+                // All three carry just that. The one with fuel still hops, and is too high up for its own wind in between.
+                for (int i = 0; i < 3; i++) helper.assertTrue((i == 1 ? count[i] > 20 : count[i] == 60) && Math.abs(lift[i] / (weight[i] + gain[i]) - 1) < 0.15, i + " is drawn with " + lift[i]);
+                helper.assertTrue(count[3] == 0, "the one without wind has an arrow");
                 return true;
             });
         }

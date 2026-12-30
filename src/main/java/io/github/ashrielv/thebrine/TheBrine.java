@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine;
 
 import io.github.ashrielv.thebrine.compat.CreateMod;
+import io.github.ashrielv.thebrine.compat.Forces;
 import io.github.ashrielv.thebrine.compat.Tethers;
 import io.github.ashrielv.thebrine.effect.BubbledEffect;
 import io.github.ashrielv.thebrine.entity.Allegiance;
@@ -114,6 +115,7 @@ public final class TheBrine {
         CreateMod.listen(modBus, NeoForge.EVENT_BUS);
         Tethers.listen(modBus, NeoForge.EVENT_BUS);
 
+        Forces.listen(NeoForge.EVENT_BUS);
         Allegiance.listen(NeoForge.EVENT_BUS);
         RuinGuards.listen(NeoForge.EVENT_BUS);
         BubbledEffect.listen(NeoForge.EVENT_BUS);

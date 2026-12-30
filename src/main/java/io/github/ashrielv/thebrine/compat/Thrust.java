@@ -24,7 +24,7 @@ public final class Thrust {
      * @param impulse how hard and which way, as the blocks see it as well, in pN for a second
      */
     public static void strike(ServerLevel level, BlockPos pos, Vec3 at, Vec3 impulse) {
-        if (SubLevels.isLoaded()) Sable.strike(level, pos, at, impulse);
+        if (SubLevels.isLoaded()) Sable.strike(level, pos, at, impulse, true);
     }
 
     /** Every tick. The force is in pN. */
@@ -48,10 +48,14 @@ public final class Thrust {
 
     /** Only ever loaded together with the mod. */
     private static final class Sable {
-        static void strike(ServerLevel level, BlockPos pos, Vec3 at, Vec3 impulse) {
+        /** @param shown whether that is something that gives thrust */
+        static void strike(ServerLevel level, BlockPos pos, Vec3 at, Vec3 impulse, boolean shown) {
             if (!(SableCompanion.INSTANCE.getContaining(level, pos) instanceof ServerSubLevel ship) || ship.isRemoved()) return;
             RigidBodyHandle handle = RigidBodyHandle.of(ship);
-            if (handle != null && handle.isValid()) handle.applyImpulseAtPoint(new Vector3d(at.x, at.y, at.z), new Vector3d(impulse.x, impulse.y, impulse.z));
+            if (handle == null || !handle.isValid()) return;
+            Vector3d where = new Vector3d(at.x, at.y, at.z), much = new Vector3d(impulse.x, impulse.y, impulse.z);
+            handle.applyImpulseAtPoint(where, much);
+            if (shown) Forces.Sable.thrust(ship, where, much);
         }
 
         static double grip(ServerLevel level, BlockPos pos, Vec3 force, double flow) {
@@ -65,7 +69,7 @@ public final class Thrust {
         static void weigh(ServerLevel level, BlockPos pos, Vec3 at, double mass) {
             if (!(SableCompanion.INSTANCE.getContaining(level, pos) instanceof ServerSubLevel ship)) return;
             Vector3d down = ship.logicalPose().transformNormalInverse(DimensionPhysicsData.getGravity(level)).mul(mass * TICK);
-            strike(level, pos, at, new Vec3(down.x, down.y, down.z));
+            strike(level, pos, at, new Vec3(down.x, down.y, down.z), false);
         }
     }
 }

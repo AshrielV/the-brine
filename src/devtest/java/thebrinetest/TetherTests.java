@@ -1441,6 +1441,7 @@ public final class TetherTests {
                 PrismPowerTests.Inside.set(sea, there[0], 8);
                 sea.level.setBlockAndUpdate(there[0].east(2).above(), Blocks.REDSTONE_BLOCK.defaultBlockState());
                 before[0] = Vec3.atCenterOf(base).add(1.5, 0, 0);
+                Arrows.watch(home.get());
             });
             plan.then(160, () -> {
                 fuel[0] = tank.getAsInt();
@@ -1457,6 +1458,7 @@ public final class TetherTests {
                 Vec3 now = PrismPowerTests.Inside.middle(home.get());
                 DevTest.LOG.info("TETHER anchor: {} mB in 5 seconds for {} kpg, has moved {}", fuel[0] - tank.getAsInt(), mass, now.distanceTo(before[0]));
                 helper.assertTrue(now.distanceTo(before[0]) < 0.2, "drifts: " + now.subtract(before[0]));
+                Arrows.expect(sea, "ship on a cliff", home.get(), "propulsion", Vec3.atCenterOf(there[0]).add(2.5, 0, 0), Arrows.weight(home.get()), 0.1);
                 helper.assertTrue(Math.abs(fuel[0] - tank.getAsInt() - 5 - mass / 40 * 5) <= 4, "takes " + (fuel[0] - tank.getAsInt()));
                 for (BlockPos signal : List.of(there[0].east(2).above())) sea.level.setBlockAndUpdate(signal, Blocks.AIR.defaultBlockState());
             });

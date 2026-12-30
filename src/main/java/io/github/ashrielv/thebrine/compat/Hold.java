@@ -12,6 +12,7 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Quaterniond;
 import org.joml.Quaterniondc;
 import org.joml.Vector3d;
+import org.joml.Vector3dc;
 
 import java.util.Collection;
 import java.util.List;
@@ -66,11 +67,12 @@ public final class Hold {
     /**
      * Every tick.
      *
-     * @param goal where the place on it that it is held by should really be
+     * @param holder what holds it, and where the beam comes out of that
+     * @param goal   where the place on it that it is held by should really be
      * @return false if it is gone
      */
-    public boolean steer(ServerLevel level, BlockPos holder, Vec3 goal) {
-        Vec3 now = this.grounded ? Sable.lever(level, holder, this.spot, this.turn, goal) : Sable.steer(level, holder, this.spot, this.turn, goal);
+    public boolean steer(ServerLevel level, Pull.Spot holder, Vec3 goal) {
+        Vec3 now = this.grounded ? Sable.lever(level, holder, this.spot, this.turn, goal) : Sable.steer(level, holder.block(), this.spot, this.turn, goal);
         if (now == null) return false;
         if (this.speed != null) this.haste += (now.distanceTo(this.speed) / TICK - this.haste) * 0.1;
         this.speed = now;
@@ -113,9 +115,9 @@ public final class Hold {
 
         /** Moves everything that the holder is on as if it was one piece, so whatever is mounted there can still turn. Returns how fast that has to be from now on, or null if it can not move, or if there is nothing to hold on to. */
         @Nullable
-        static Vec3 lever(ServerLevel level, BlockPos holder, Pull.Spot spot, Quaterniondc turn, Vec3 goal) {
-            Set<ServerSubLevel> fleet = Leap.Sable.fleet(level, List.of(holder));
-            ServerSubLevel hull = heaviest(fleet);
+        static Vec3 lever(ServerLevel level, Pull.Spot holder, Pull.Spot spot, Quaterniondc turn, Vec3 goal) {
+            Set<ServerSubLevel> fleet = Leap.Sable.fleet(level, List.of(holder.block()));
+            ServerSubLevel hull = heaviest(fleet), home = at(level, holder.block());
             RigidBodyHandle handle = hull == null ? null : RigidBodyHandle.of(hull);
             if (handle == null || !handle.isValid() || !level.isLoaded(spot.block()) || level.getBlockState(spot.block()).isAir()) return null;
             Vector3d heart = hull.logicalPose().transformPosition(new Vector3d(hull.getMassTracker().getCenterOfMass()));
@@ -133,9 +135,20 @@ public final class Hold {
                 RigidBodyHandle one = RigidBodyHandle.of(ship);
                 if (mass == null || mass.isInvalid() || one == null || !one.isValid()) continue;
                 Vector3d from = ship.logicalPose().transformPosition(new Vector3d(mass.getCenterOfMass())).sub(heart);
-                one.addLinearAndAngularVelocity(new Vector3d(spin).cross(from).add(speed), new Vector3d(spin));
+                Vector3d gain = new Vector3d(spin).cross(from).add(speed);
+                one.addLinearAndAngularVelocity(gain, new Vector3d(spin));
+                note(ship, mass, ship == home ? vector(holder.at()) : mass.getCenterOfMass(), gain);
             }
             return pace;
+        }
+
+        private static Vector3d vector(Vec3 of) {
+            return new Vector3d(of.x, of.y, of.z);
+        }
+
+        /** @param gain how much faster it gets by that, as the world sees it */
+        private static void note(ServerSubLevel ship, MassData mass, Vector3dc at, Vector3d gain) {
+            Forces.Sable.thrust(ship, at, ship.logicalPose().transformNormalInverse(new Vector3d(gain).mul(mass.getMass())));
         }
 
         /** How fast it has to turn to get from the one to the other, in radians per second. */
@@ -172,7 +185,8 @@ public final class Hold {
             Vec3 pace = new Vec3(speed.x, speed.y, speed.z);
             // It falls again until the next tick, first too slowly and then too fast.
             speed.sub(DimensionPhysicsData.getGravity(level).mul(TICK / 2, new Vector3d()));
-            handle.addLinearAndAngularVelocity(speed.sub(handle.getLinearVelocity(new Vector3d())), spin.sub(handle.getAngularVelocity(new Vector3d())));
+            note(ship, mass, vector(spot.at()), speed.sub(handle.getLinearVelocity(new Vector3d())));
+            handle.addLinearAndAngularVelocity(speed, spin.sub(handle.getAngularVelocity(new Vector3d())));
             return pace;
         }
     }

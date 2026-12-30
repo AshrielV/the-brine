@@ -528,6 +528,7 @@ public final class PrismPowerTests {
             plan.then(UP, () -> {
                 for (int i = 0; i < 2; i++) there[i] = launch(sea, bases[i]);
                 for (BlockPos pos : there) sea.level.setBlockAndUpdate(pos.east(2).above(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+                for (BlockPos pos : there) Arrows.watch(PrismTests.Inside.ship(sea, pos));
                 since[0] = 0;
             });
             plan.then(12, () -> chamber(sea, there[1]).store().add(new ItemStack(Items.BLAZE_POWDER, 4)));
@@ -536,6 +537,12 @@ public final class PrismPowerTests {
                 DevTest.LOG.info("PRISM sails: {} kpg, one stream {}, nine {} and hot {}", mass, speeds[0][0], speeds[1][0], speeds[1][1]);
                 // To the back, in blocks per second for each second.
                 double usual = 138.2 / mass;
+                for (int i = 0; i < 2; i++) {
+                    List<Arrows.Arrow> arrows = Arrows.of(PrismTests.Inside.ship(sea, there[i]));
+                    DevTest.LOG.info("ARROWS of a sail: {}", arrows);
+                    helper.assertTrue(arrows.size() == 1 && arrows.get(0).kind().equals("propulsion") && arrows.get(0).at().distanceTo(Vec3.atCenterOf(there[i].east(3))) < 1.1, i + " has the arrows " + arrows);
+                    helper.assertTrue(Math.abs(arrows.get(0).force().x / (speeds[i][i] * PrismTests.Inside.ship(sea, there[i]).getMassTracker().getMass()) - 1) < 0.1, i + " is not as strong as that");
+                }
                 helper.assertTrue(speeds[0][0] < 0 && Math.abs(-speeds[0][0] / usual - 1) < 0.35, "one: " + speeds[0][0] + " instead of " + -usual);
                 // Three of the nine blow against its own deck. The one alone is worth two.
                 helper.assertTrue(speeds[1][0] / speeds[0][0] > 2.7 && speeds[1][0] / speeds[0][0] < 3.3, "nine: " + speeds[1][0]);
@@ -671,6 +678,7 @@ public final class PrismPowerTests {
             });
             plan.then(50, () -> {
                 for (BlockPos pos : there) helper.assertTrue(anchor(sea, pos).anchor() != null, "has not found anything");
+                for (BlockPos pos : there) Arrows.watch(PrismTests.Inside.ship(sea, pos));
                 held[0] = false;
             });
             plan.then(120, () -> {
@@ -678,6 +686,7 @@ public final class PrismPowerTests {
                 for (int i = 0; i < 2; i++) {
                     helper.assertTrue(side(sea, there[i], 0, 1, 0).y > 0.99, i + " hangs down from its nozzle: " + side(sea, there[i], 0, 1, 0));
                     helper.assertTrue(dip(sea, there[i]) > 0.02 && dip(sea, there[i]) < 1, i + " dips by " + dip(sea, there[i]));
+                    Arrows.expect(sea, "anchored ship", PrismTests.Inside.ship(sea, there[i]), "magnetic_force", Vec3.atLowerCornerOf(there[i]).add(2.5, 0, 0).add(0.5, 0.5, 0.5), Arrows.weight(PrismTests.Inside.ship(sea, there[i])), 0.15);
                 }
                 helper.assertTrue(side(sea, there[1], 1, 0, 0).x > 0.99, "the fixed one turns to the side: " + side(sea, there[1], 1, 0, 0));
                 // Somebody pushes them to the side, and twists them.
@@ -1009,6 +1018,8 @@ public final class PrismPowerTests {
                 there[1] = CreateTests.Inside.assemble(sea, raft, raft.offset(2, 2, 2));
                 set(sea, there[0], 8);
                 sea.level.setBlockAndUpdate(there[0].east(2).above(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+                Arrows.watch(home.get());
+                Arrows.watch(load.get());
             });
             plan.then(80, () -> {
                 before[0] = place.get();
@@ -1024,6 +1035,8 @@ public final class PrismPowerTests {
                 double mass = load.get().getMassTracker().getMass();
                 DevTest.LOG.info("PRISM grip: {} mB in 5 seconds for {} kpg, has moved {}", fuel[0] - tank.getAsInt(), mass, place.get().distanceTo(before[0]));
                 helper.assertTrue(place.get().distanceTo(before[0]) < 0.1, "the load drifts");
+                Arrows.expect(sea, "load", load.get(), "propulsion", ((ZincBeam) PrismTests.Inside.pylon(sea, there[0]).power()).held().spot().at().add(0.5, 0, 0), Arrows.weight(load.get()), 0.1);
+                helper.assertTrue(Arrows.of(home.get()).isEmpty(), "its holder has the arrows " + Arrows.of(home.get()));
                 // Five of them would be gone anyway.
                 helper.assertTrue(Math.abs(fuel[0] - tank.getAsInt() - 5 - mass / 40 * 5) <= 3, "takes " + (fuel[0] - tank.getAsInt()));
                 fuel[0] = tank.getAsInt();

@@ -14,6 +14,7 @@
 - The link of a nickel prism is stiff. A sub-level that hangs from it no longer tips over at the nozzle, and only sags a little under its weight. If the anchor is on a rail, the sub-level can still swing in the direction of that rail, as on a hinge. With two anchors it cannot roll around the line between them either.
 - When a nickel prism is close to losing its hold, its link flickers and buzzes.
 - Display Links of Create read Blaze Prisms: how they are doing, how long they still have to rest, and what an invar one has in its glass. They also read Blaze Tethers: state, target, distance, prism, heading, elevation, weight, stress, and its two settings.
+- The contraption diagram of Create Aeronautics draws the forces of whatever pushes a sub-level: aluminum pylons, and iron, aluminum and zinc prisms as propulsion, nickel prisms as magnetic force.
 - In creative mode, a click with the spawn egg of a blaze puts that blaze into a pylon, also in place of another one.
 - No more rings around the spear of a fully charged silver prism. The moons stay.
 - Breaking a block with many rods of a lead prism in it no longer makes the game stutter. Rods that fall down are cold and hurt nobody.

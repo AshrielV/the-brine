@@ -301,7 +301,7 @@ public final class NickelTether extends PrismPower {
         };
         // Exactly backwards nobody knows which way it is twisted.
         for (Vec3 axis : axes) if (axis.length() > 0.2) turns.add(new Joint.Drive(axis.normalize(), spin.dot(axis.normalize())));
-        double[] needs = Joint.hold(level, nozzle, this.block, pushes, turns, most, torque);
+        double[] needs = Joint.hold(level, nozzle, new Pull.Spot(this.block, this.at), pushes, turns, most, torque);
         // It trembles a little as soon as it is where it should be.
         this.force = Mth.lerp(0.2, this.force, needs[0] * most);
         this.springs[0].feel(needs[0], this.distance - length);

@@ -400,6 +400,8 @@ Without Create there are no mechanical crafters. Then it is an amethyst cluster 
 | Aluminum | Wind like that of a fan at full speed, 32 blocks long. It washes and smokes things like one, and pushes a sub-level twice as hard. Thin air makes it weaker. | 3 by 3 blocks, and nine times as hard as a fan. With blaze powder in its glass it blasts things and pushes twice as hard as that. |
 | Invar | Makes things out of what is in its glass and puts them into an inventory within 7 blocks, see [below](#laser-crafting). | The same with the recipes of the machines of Create. |
 
+The contraption diagram of Create Aeronautics draws an arrow for everything that pushes or pulls a sub-level, just as strong as it is at that moment: iron, aluminum and zinc prisms and aluminum pylons as propulsion, and nickel prisms as magnetic force. The diagram hides magnetic forces at first, so switch those on there.
+
 Armor protects against all of this as usual. The rod of a lead blaze only breaks blocks if `mobGriefing` is on. If there is something to choose, such as a distance or whom an aura is for, you do that on the panel of the pylon. It has its own settings for the prism, and still knows the old ones when that is gone. How strong some of these are is in the [settings](#settings).
 
 #### How a nickel one holds on

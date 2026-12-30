@@ -377,12 +377,13 @@ public final class PrismTests {
                 pylons[i] = first.above();
             }
             BlockPos[] at = new BlockPos[2];
-            double[] sum = new double[2];
+            double[] sum = new double[2], strongest = new double[1];
             sea.run(900, tick -> {
                 if (tick == 5) for (int i = 0; i < 2; i++) at[i] = CreateTests.Inside.assemble(sea, pylons[i].offset(-2, -1, -2), pylons[i].offset(2, 2, 2));
                 if (tick < 10) return false;
                 if (tick == 10) for (int i = 0; i < 2; i++) for (BlockPos pos : BlockPos.betweenClosed(at[i].offset(-8, -8, -8), at[i].offset(8, 8, 8))) if (pylon(sea, pos) != null) pylons[i] = pos.immutable();
                 if (tick == 60) fuel(sea, pylons[1], "iron");
+                if (tick == 60) for (BlockPos pos : pylons) Arrows.watch(ship(sea, pos));
                 if (tick == 10 + UP + 400) {
                     isUp(sea, pylons);
                     for (int i = 0; i < 2; i++) sea.level.setBlockAndUpdate(pylons[i].above(3).north(), Blocks.AIR.defaultBlockState());
@@ -398,6 +399,19 @@ public final class PrismTests {
                     if (since < IronJet.BREATH - 1 || since > IronJet.BREATH + 2) handle.addLinearAndAngularVelocity(now.negate(), handle.getAngularVelocity(new Vector3d()).negate());
                 }
                 if (since < 1) return false;
+                // There is nothing of the ship above the nozzle, so it is drawn from the middle of that block.
+                Vec3 nozzle = Vec3.atLowerCornerOf(pylons[1]).add(io.github.ashrielv.thebrine.metal.PrismPower.MUZZLE).subtract(0, 0.5, 0);
+                // It takes a breath first. Then the blow does all of that in a single tick.
+                if (since < IronJet.BREATH + 10) for (Arrows.Arrow arrow : Arrows.of(ship(sea, pylons[1]))) if (arrow.force().length() > strongest[0]) {
+                    strongest[0] = arrow.force().length();
+                    sea.helper.assertTrue(arrow.kind().equals("propulsion") && arrow.at().distanceTo(nozzle) < 0.05 && arrow.force().y < 0, "the blow is drawn as " + arrow);
+                }
+                if (since == IronJet.BREATH + 20) {
+                    DevTest.LOG.info("ARROWS of the blow: {}", strongest[0]);
+                    sea.helper.assertTrue(Math.abs(strongest[0] / (Config.PRISM_BURST.get() * 20.0) - 1) < 0.05, "the blow is drawn with " + strongest[0]);
+                    Arrows.expect(sea, "jet", ship(sea, pylons[0]), "propulsion", Vec3.atLowerCornerOf(pylons[0]).add(io.github.ashrielv.thebrine.metal.PrismPower.MUZZLE).subtract(0, 0.5, 0), new Vec3(0, -Config.PRISM_THRUST.get(), 0), 0.02);
+                    Arrows.expect(sea, "fueled jet", ship(sea, pylons[1]), "propulsion", nozzle, new Vec3(0, -Config.PRISM_THRUST_FUELED.get(), 0), 0.15);
+                }
                 double[] mass = {ship(sea, pylons[0]).getMassTracker().getMass(), ship(sea, pylons[1]).getMassTracker().getMass()};
                 if (since == IronJet.BREATH + 2) {
                     DevTest.LOG.info("PRISM after the blow {} mass {}", speed, mass);

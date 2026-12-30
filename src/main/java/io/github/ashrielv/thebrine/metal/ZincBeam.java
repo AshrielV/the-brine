@@ -224,7 +224,7 @@ public final class ZincBeam extends PrismPower {
         this.thirst += mass / SHIP_PER_MB / 20 * (1 + this.hold.haste() / WEIGHT);
         int sips = (int) this.thirst;
         this.thirst -= sips;
-        if (mass <= 0 || !this.hold.steer(level, this.pos(), this.ahead(level, this.length)) || sips > 0 && this.pylon().drink(sips) < sips) {
+        if (mass <= 0 || !this.hold.steer(level, new Pull.Spot(this.pos(), this.mouth()), this.ahead(level, this.length)) || sips > 0 && this.pylon().drink(sips) < sips) {
             play(level, mouth, Content.ZINC_CHAR.get(), 1.2F, 0.7F);
             this.drop(level);
             this.wait = WAIT;

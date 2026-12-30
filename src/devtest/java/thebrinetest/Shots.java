@@ -435,6 +435,27 @@ public final class Shots {
             this.series("nickel_hang", 6, 10, nothing);
             this.add("nickel_hang_side", 5, "tp @s -3 74 -11 0 2");
         }
+        if (has.test("ship_diagram")) {
+            // Everything that gives thrust on one raft, and what the contraption diagram of Create Aeronautics draws of that.
+            clean.run();
+            List<String> raft = new ArrayList<>(List.of("tp @s 9 72.5 0.5 90 30", "fill -9 63 -8 -9 90 8 stone_bricks", "fill 0 70 -3 6 70 3 iron_block", "setblock 5 70 0 gold_block", "setblock 3 70 0 redstone_block",
+                    "setblock 3 69 0 the_brine:blaze_pylon[occupied=true,open=false,face=ceiling,facing=north]{Soul:{id:\"the_brine:aluminum_blaze\"},Tank:{Fluid:{id:\"embers:molten_aluminum\",amount:1000}}}",
+                    "setblock 0 71 -3 lever[face=wall,facing=north,powered=true]", "setblock 0 72 0 lever[face=floor,facing=north,powered=true]", "setblock 0 70 2 redstone_block", "setblock 0 72 2 redstone_block", "setblock 0 71 1 redstone_block", "setblock 0 71 3 redstone_block"));
+            for (var one : java.util.Map.of("iron", -2, "aluminum", 0, "nickel", 2).entrySet()) {
+                raft.add("setblock 3 71 %d redstone_block".formatted(one.getValue()));
+                raft.add("setblock 1 71 %d the_brine:blaze_prism[part=chamber,facing=west,axis=z]".formatted(one.getValue()));
+                raft.add("setblock 0 71 %d the_brine:blaze_prism[part=burner,facing=west,axis=z]".formatted(one.getValue()));
+                raft.add("setblock 2 71 %d the_brine:blaze_pylon[occupied=true,open=false,face=wall,facing=west]{Soul:{id:\"the_brine:%s_blaze\"},Tank:{Fluid:{id:\"embers:molten_%2$s\",amount:1000}}}".formatted(one.getValue(), one.getKey()));
+            }
+            this.add(null, 170, raft.toArray(String[]::new));
+            this.add(null, 80, level -> Ship.assemble(level, new net.minecraft.core.BlockPos(0, 69, -3), new net.minecraft.core.BlockPos(6, 72, 3)));
+            this.add("ship_diagram_raft", 1, "tp @s 3 75 -9 10 25");
+            this.add(null, 1, "tp @s 9 72.5 0.5 90 30");
+            this.add(null, 20, level -> Ship.diagram(level, false));
+            this.series("ship_diagram", 6, 10, nothing);
+            this.add(null, 20, level -> Ship.diagram(level, true));
+            this.series("ship_diagram_all", 6, 10, nothing);
+        }
         if (has.test("nickel_strain")) {
             clean.run();
             String prism = "setblock %d 66 0 the_brine:blaze_prism[part=%s,facing=west,axis=z]";
@@ -1806,6 +1827,36 @@ public final class Shots {
             for (var pos : net.minecraft.core.BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
                 var pylon = io.github.ashrielv.thebrine.pet.Pylon.at(level, pos);
                 if (pylon != null) DevTest.LOG.info("SHIP {} cloaked {} fueled {} strength {} idle {}", ship.getUniqueId(), ((io.github.ashrielv.thebrine.metal.SilverTurret) pylon.job()).isCloaked(), pylon.isFueled(), io.github.ashrielv.thebrine.client.metal.Cloaking.of(ship.getUniqueId()), io.github.ashrielv.thebrine.compat.Cloaks.isIdle());
+            }
+        }
+
+        /** Hangs a contraption diagram on the gold block of the last one, if there is none yet, and opens that. */
+        static void diagram(ServerLevel level, boolean all) {
+            var box = ship.getPlot().getBoundingBox();
+            var player = level.players().get(0);
+            for (var pos : net.minecraft.core.BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+                if (!level.getBlockState(pos).is(net.minecraft.world.level.block.Blocks.GOLD_BLOCK)) continue;
+                var space = new net.minecraft.world.phys.AABB(pos).inflate(3);
+                java.util.function.Predicate<net.minecraft.world.entity.Entity> one = entity -> net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString().equals("simulated:contraption_diagram");
+                var stack = new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("simulated:contraption_diagram")));
+                // Spectators do not put anything up.
+                player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+                if (level.getEntities((net.minecraft.world.entity.Entity) null, space, one).isEmpty()) DevTest.LOG.info("SHIP diagram: {}", stack.useOn(new net.minecraft.world.item.context.UseOnContext(level, player, net.minecraft.world.InteractionHand.MAIN_HAND, stack,
+                        new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos).add(0, 0.5, 0), net.minecraft.core.Direction.UP, pos.immutable(), false))));
+                for (var entity : level.getEntities((net.minecraft.world.entity.Entity) null, space, one)) {
+                    if (all) try {
+                        // As if somebody had switched on what it hides at first.
+                        var field = entity.getClass().getDeclaredField("config");
+                        field.setAccessible(true);
+                        @SuppressWarnings("unchecked") var groups = (List<net.minecraft.resources.ResourceLocation>) field.get(entity).getClass().getMethod("enabledForceGroups").invoke(field.get(entity));
+                        for (String name : List.of("magnetic_force", "gravity")) groups.add(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("sable", name));
+                    } catch (ReflectiveOperationException e) {
+                        throw new IllegalStateException(e);
+                    }
+                    player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+                    DevTest.LOG.info("SHIP opens {}", entity.interactAt(player, net.minecraft.world.phys.Vec3.ZERO, net.minecraft.world.InteractionHand.MAIN_HAND));
+                }
+                return;
             }
         }
 

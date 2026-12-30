@@ -35,13 +35,13 @@ public final class Joint {
      * Every tick.
      *
      * @param tip    where the arm holds the first one
-     * @param base   a block of the second one
+     * @param base   where it sticks to the second one
      * @param force  the largest one for each of the pushes, in pN
      * @param torque the largest one for all of the turns together, in pN times blocks
      * @return for each of the pushes, and then for each of the turns, which share of that it needs. It is negative if that goes the other way.
      */
-    public static double[] hold(ServerLevel level, Pull.Spot tip, BlockPos base, List<Drive> pushes, List<Drive> turns, double force, double torque) {
-        return SubLevels.isLoaded() && force > 0 && torque > 0 && !Pull.isOne(level, tip.block(), base) ? Sable.hold(level, tip, base, pushes, turns, force, torque) : new double[pushes.size() + turns.size()];
+    public static double[] hold(ServerLevel level, Pull.Spot tip, Pull.Spot base, List<Drive> pushes, List<Drive> turns, double force, double torque) {
+        return SubLevels.isLoaded() && force > 0 && torque > 0 && !Pull.isOne(level, tip.block(), base.block()) ? Sable.hold(level, tip, base, pushes, turns, force, torque) : new double[pushes.size() + turns.size()];
     }
 
     /**
@@ -75,17 +75,17 @@ public final class Joint {
     /** Only ever loaded together with the mod. */
     private static final class Sable {
         /** One of the two, with everything as the world sees it. */
-        private record Body(RigidBodyHandle handle, double mass, Matrix3d inverse, Vector3d arm, int sign) {
+        private record Body(ServerSubLevel ship, Pull.Spot held, RigidBodyHandle handle, double mass, Matrix3d inverse, Vector3d arm, int sign) {
             /** Null for the world, and for one that is about to go away. */
             @Nullable
-            static Body of(ServerLevel level, BlockPos block, Vec3 tip, int sign) {
-                if (!(SableCompanion.INSTANCE.getContaining(level, block) instanceof ServerSubLevel ship) || ship.isRemoved()) return null;
+            static Body of(ServerLevel level, Pull.Spot held, Vec3 tip, int sign) {
+                if (!(SableCompanion.INSTANCE.getContaining(level, held.block()) instanceof ServerSubLevel ship) || ship.isRemoved()) return null;
                 MassData mass = ship.getMassTracker();
                 RigidBodyHandle handle = RigidBodyHandle.of(ship);
                 if (mass == null || mass.isInvalid() || handle == null || !handle.isValid()) return null;
                 Matrix3d turn = new Matrix3d().set(ship.logicalPose().orientation());
                 Matrix3d inverse = new Matrix3d(turn).mul(mass.getInverseInertiaTensor()).mul(new Matrix3d(turn).transpose());
-                return new Body(handle, mass.getMass(), inverse, vector(tip).sub(ship.logicalPose().transformPosition(new Vector3d(mass.getCenterOfMass()))), sign);
+                return new Body(ship, held, handle, mass.getMass(), inverse, vector(tip).sub(ship.logicalPose().transformPosition(new Vector3d(mass.getCenterOfMass()))), sign);
             }
 
             /** What a push or a turn along this way does to it. */
@@ -94,11 +94,11 @@ public final class Joint {
             }
         }
 
-        static double[] hold(ServerLevel level, Pull.Spot tip, BlockPos base, List<Drive> pushes, List<Drive> turns, double force, double torque) {
+        static double[] hold(ServerLevel level, Pull.Spot tip, Pull.Spot base, List<Drive> pushes, List<Drive> turns, double force, double torque) {
             int first = pushes.size(), all = first + turns.size();
             double[] needs = new double[all];
             Vec3 at = tip.real(level);
-            Body[] bodies = Arrays.stream(new Body[]{Body.of(level, tip.block(), at, 1), Body.of(level, base, at, -1)}).filter(body -> body != null).toArray(Body[]::new);
+            Body[] bodies = Arrays.stream(new Body[]{Body.of(level, tip, at, 1), Body.of(level, base, at, -1)}).filter(body -> body != null).toArray(Body[]::new);
             if (bodies.length == 0) return needs;
             Vector3d[] ways = new Vector3d[all];
             double[] missing = new double[all];
@@ -148,10 +148,11 @@ public final class Joint {
             if (most > 1.0E-4) for (Body body : bodies) {
                 Vector3d push = new Vector3d(), turn = new Vector3d();
                 for (int i = 0; i < all; i++) {
-                    if (i < first) push.fma(impulses[i] * body.sign / body.mass, ways[i]);
+                    if (i < first) push.fma(impulses[i] * body.sign, ways[i]);
                     turn.fma(impulses[i] * body.sign, body.turn(ways[i], i < first));
                 }
-                body.handle.addLinearAndAngularVelocity(push, body.inverse.transform(turn));
+                body.handle.addLinearAndAngularVelocity(new Vector3d(push).div(body.mass), body.inverse.transform(turn));
+                Forces.Sable.magnetic(body.ship, vector(body.held.at()), body.ship.logicalPose().transformNormalInverse(push));
             }
             return needs;
         }

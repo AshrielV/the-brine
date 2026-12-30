@@ -21,6 +21,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import org.joml.Vector3d;
 
 /**
  * The wind of an aluminum pylon carries the sub-level of Sable that it is on, as that of a nozzle does: it goes up to the ground, water or another sub-level, and pushes off from there.
@@ -100,9 +101,15 @@ public final class Cushion {
                 Vec3 push = ship.logicalPose().transformNormal(way).normalize().scale(part * most);
                 sum = sum.subtract(push);
                 RigidBodyHandle pushed = other instanceof ServerSubLevel floating && !floating.isRemoved() ? handle(floating) : null;
-                if (pushed != null) pushed.applyImpulseAtPoint(hit.getLocation(), other.logicalPose().transformNormalInverse(push));
+                if (pushed != null) push((ServerSubLevel) other, pushed, hit.getLocation(), push);
             }
-            if (sum.lengthSqr() > 1.0E-8) handle.applyImpulseAtPoint(middle, ship.logicalPose().transformNormalInverse(sum));
+            if (sum.lengthSqr() > 1.0E-8) push(ship, handle, middle, sum);
+        }
+
+        private static void push(ServerSubLevel ship, RigidBodyHandle handle, Vec3 at, Vec3 impulse) {
+            Vec3 inside = ship.logicalPose().transformNormalInverse(impulse);
+            handle.applyImpulseAtPoint(at, inside);
+            Forces.Sable.thrust(ship, new Vector3d(at.x, at.y, at.z), new Vector3d(inside.x, inside.y, inside.z));
         }
 
         private static RigidBodyHandle handle(ServerSubLevel ship) {
