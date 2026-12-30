@@ -44,11 +44,14 @@ public class FluidCube extends Entity {
     private static final double GRAVITY = 0.05, FASTEST = 1.6;
     /** How many places it looks at to find room for itself, how far away it is forgotten, and for how many ticks it falls at most. */
     private static final int LOOKS = 3000, FALL = 1200;
+    private static final int SETTLING = 4;
     private static final double FORGOTTEN = 160;
 
     @Nullable
     private CopperSiphon holder;
     private int falling;
+    /** Ticks since it has become blocks. It stays for as long as clients need until they show those. */
+    private int landed;
     /** How large it looks. It does not jump from one size to the next. */
     private float edge = -1, edgeO;
     /** Only on clients: for how many ticks it has been turning, and how fast it does by now. */
@@ -133,6 +136,10 @@ public class FluidCube extends Entity {
     public void tick() {
         super.tick();
         if (this.level() instanceof ServerLevel level) {
+            if (this.landed > 0) {
+                if (this.landed++ >= SETTLING) this.discard();
+                return;
+            }
             // Its pylon may be gone without a word.
             if (this.holder != null && (this.holder.pylon().level() != level || !level.isLoaded(this.holder.pylon().pos()) || Pylon.at(level, this.holder.pylon().pos()) != this.holder.pylon())) this.holder = null;
             if (this.holder == null) this.fall(level);
@@ -151,7 +158,8 @@ public class FluidCube extends Entity {
     // Falling
 
     private void fall(ServerLevel level) {
-        if (++this.falling > FALL || !level.hasNearbyAlivePlayer(this.getX(), this.getY(), this.getZ(), FORGOTTEN)) {
+        // Spectators may watch as well.
+        if (++this.falling > FALL || level.getNearestPlayer(this.getX(), this.getY(), this.getZ(), FORGOTTEN, null) == null) {
             this.discard();
             return;
         }
@@ -178,17 +186,19 @@ public class FluidCube extends Entity {
 
     /** Fills the room above where it has hit something, which may be on a ship. */
     private void land(ServerLevel level, BlockHitResult hit) {
+        this.landed = 1;
+        this.setDeltaMovement(Vec3.ZERO);
         int buckets = this.amount() / PrismEntity.BUCKET;
         Fluid fluid = this.fluid();
         Vec3 at = SubLevels.real(level, hit).getLocation();
         this.playSound(fluid.is(FluidTags.LAVA) ? SoundEvents.BUCKET_EMPTY_LAVA : SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 1.6F, 0.7F);
         level.sendParticles(fluid.is(FluidTags.LAVA) ? ParticleTypes.LAVA : ParticleTypes.SPLASH, at.x, at.y + 0.3, at.z, 30 + buckets, this.edge() / 2, 0.3, this.edge() / 2, 0.2);
-        this.discard();
         BlockPos start = hit.getBlockPos().relative(hit.getDirection());
         FluidStack bucket = new FluidStack(fluid, PrismEntity.BUCKET);
         if (fluid.getFluidType().isVaporizedOnPlacement(level, start, bucket)) {
             this.playSound(SoundEvents.FIRE_EXTINGUISH, 0.8F, 2);
             level.sendParticles(ParticleTypes.LARGE_SMOKE, at.x, at.y + 0.5, at.z, 20 + buckets, this.edge() / 2, 0.4, this.edge() / 2, 0.02);
+            this.discard();
             return;
         }
         this.pour(level, start, hit.getDirection(), buckets);
