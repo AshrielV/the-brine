@@ -13,8 +13,9 @@
 - Pylons also go on walls and ceilings. The cage always opens away from the base, and everything the blaze does starts from there.
 - A pylon needs air at the top of its cage, and shows that like a large water wheel. A blaze that gets a block there later complains, and bumps its head into the lid.
 - Blaze Prism: a glass chamber with a burner that goes on top of a pylon. The blaze flies up into it, and a second redstone signal sets off another power where the nozzle points. All 18 metals and the ordinary blaze have one, and another with fuel: jets, auras, beams and spears, a tractor beam (zinc), a magnetic anchor for ships (nickel), a shield in front of them (constantan), a dash (mithril), a teleport (electrum), a tunnel (platinum), and so on. The README has all of them.
+- The powers of the prism have sounds of their own, 15 of them, and the lasting ones follow the beam, also on ships.
 - An invar blaze in a prism crafts: up to 64 things at once, right into an inventory within 7 blocks. With fuel it also does the recipes of the machines of Create, up to whole assembly lines, with fluids from tanks nearby. You choose the recipe in a window, with EMI or JEI by their pictures.
-- The spikes and spears of silver blazes are made of square pixels now, and the large spear has a crescent below its blade.
+- New looks for the spikes and spears of silver blazes: painted pixel by pixel on two crossed pieces, like a flower. The large spear has a crescent below its blade.
 - Jade shows who is in a pylon, and how much fuel it has.
 - With Sable, beams and shots end at the blocks of a sub-level. Until now they went on for millions of blocks and did no damage, and drawing the light of a platinum blaze could take up all memory and crash the game. This was also so for blazes outside of pylons.
 - New textures for all 36 Blaze-Forged weapons: plain swords and axes with proper shading, and a small touch for each metal.

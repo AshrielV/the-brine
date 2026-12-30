@@ -7,7 +7,12 @@ import io.github.ashrielv.thebrine.prism.PrismPools;
 import io.github.ashrielv.thebrine.prism.PrismStore;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
@@ -19,6 +24,8 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.function.BiConsumer;
+
 /**
  * What a blaze does while it is up in a prism, instead of the usual job in its cage. A redstone signal into one of the two blocks of the prism sets it off.
  * All places are those of a pylon that stands on the ground, seen from its corner: the prism takes up the two blocks above that.
@@ -27,6 +34,22 @@ public abstract class PrismPower extends CagedBlaze {
     /** Where its head is, and where everything comes out. */
     public static final Vec3 CHAMBER = new Vec3(0.5, 1.5, 0.5), MUZZLE = new Vec3(0.5, 3, 0.5);
     private static final Vec3 UP = new Vec3(0, 1, 0);
+
+    /**
+     * Something that can be heard for as long as it goes on.
+     *
+     * @param since how many ticks ago it has begun if it is heard only once, or -1 if it comes round and round
+     * @param from  where it really comes from, that is from all of the way between these two
+     */
+    public record Hum(SoundEvent sound, float volume, int since, Vec3 from, Vec3 to) {
+        Hum(SoundEvent sound, float volume, Vec3 from, Vec3 to) {
+            this(sound, volume, -1, from, to);
+        }
+    }
+
+    /** Whoever makes that heard, every tick for each of them. There is somebody only on clients. */
+    @Nullable
+    public static BiConsumer<PrismPower, @Nullable Hum> listener;
 
     /** Whether there is a signal, and whether that is new. One that was there when the world was loaded is not. */
     private boolean signaled = true, struck;
@@ -195,6 +218,35 @@ public abstract class PrismPower extends CagedBlaze {
             this.spread();
         }
         return false;
+    }
+
+    /** On clients: what can be heard of it right now, or null if there is nothing. */
+    @Nullable
+    protected Hum hum(Level level, boolean fueled) {
+        return null;
+    }
+
+    @Override
+    public void watch(boolean fueled) {
+        super.watch(fueled);
+        Level level = this.pylonLevel();
+        if (listener != null && level != null) listener.accept(this, this.hum(level, fueled));
+    }
+
+    /** The place on this way that is closest to another one. */
+    public static Vec3 nearest(Vec3 from, Vec3 to, Vec3 place) {
+        Vec3 way = to.subtract(from);
+        double length = way.lengthSqr();
+        return length < 1.0E-4 ? from : from.add(way.scale(Math.clamp(place.subtract(from).dot(way) / length, 0, 1)));
+    }
+
+    /** Everybody around hears it from wherever on this way is closest to them. */
+    protected static void playAlong(ServerLevel level, Vec3 from, Vec3 to, SoundEvent sound, float volume) {
+        long seed = level.random.nextLong();
+        for (ServerPlayer player : level.players()) {
+            Vec3 ear = player.getEyePosition(), at = nearest(from, to, ear);
+            if (at.distanceTo(ear) < Math.max(volume, 1) * 16) player.connection.send(new ClientboundSoundPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound), SoundSource.BLOCKS, at.x, at.y, at.z, volume, 1, seed));
+        }
     }
 
     /** The prism itself, and a bit more. */

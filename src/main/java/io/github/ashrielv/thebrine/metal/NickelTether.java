@@ -138,7 +138,7 @@ public final class NickelTether extends PrismPower {
             // What has been hit is where the blocks see it.
             this.stick(hit.getBlockPos(), hit.getLocation(), Vec3.atLowerCornerOf(hit.getDirection().getNormal()));
             this.enter(Phase.HELD);
-            play(level, SubLevels.outside(level, this.block, this.at), Content.NICKEL_CLANG.get(), 1.8F, 0.6F);
+            play(level, SubLevels.outside(level, this.block, this.at), Content.PRISM_SNAP.get(), 2, 1);
         } else if (this.reach >= range) this.letGo(level);
     }
 
@@ -235,7 +235,6 @@ public final class NickelTether extends PrismPower {
             Vec3 tip = SubLevels.inside(level, this.pos(), SubLevels.outside(level, this.block, goal));
             Pull.hold(level, new Pull.Spot(this.pos(), tip), anchor, side, Math.clamp(goal.subtract(this.at).dot(rail) * -HASTE, -fastest, fastest), most);
         }
-        if (this.ticks % 60 == 1) play(level, mouth, Content.NICKEL_WIND.get(), 0.7F, 0.5F);
         // Clients let it slide themselves, but should not get lost.
         if (this.ticks % 20 == 0) this.spread();
     }
@@ -250,6 +249,11 @@ public final class NickelTether extends PrismPower {
     }
 
     // Looks
+
+    @Override
+    protected Hum hum(Level level, boolean fueled) {
+        return this.phase == Phase.HELD ? new Hum(Content.PRISM_MAGNET.get(), fueled ? 1.3F : 0.9F, this.nozzle(level), SubLevels.outside(level, this.block, this.at)) : null;
+    }
 
     public Phase phase() {
         return this.phase;

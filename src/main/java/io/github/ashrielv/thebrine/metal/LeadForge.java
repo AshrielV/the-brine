@@ -45,7 +45,8 @@ public final class LeadForge extends PrismPower {
         else if (this.isSignaled() && this.rest <= 0) {
             this.ticks = 0;
             this.spread();
-            play(level, mouth, Content.LEAD_RAISE.get(), 1.2F, 0.9F);
+            // The sparks, the last blow and all of that are in there already.
+            play(level, mouth, Content.PRISM_WELD.get(), 1.3F, 1);
         }
         return true;
     }
@@ -53,11 +54,6 @@ public final class LeadForge extends PrismPower {
     private void weld(ServerLevel level, LeadBlaze self) {
         this.ticks++;
         Vec3 at = this.ahead(level, ANVIL.y - MUZZLE.y);
-        if (this.ticks > GATHERED && this.ticks < WELDED && this.ticks % 4 == 0) {
-            play(level, at, SoundEvents.ANVIL_LAND, 0.25F, 1.5F + level.random.nextFloat() * 0.4F);
-            play(level, at, SoundEvents.LAVA_EXTINGUISH, 0.3F, 1.6F + level.random.nextFloat() * 0.4F);
-        }
-        if (this.ticks == WELDED - 4) play(level, at, Content.LEAD_RATTLE.get(), 1.1F, 0.8F);
         if (this.ticks == SHOT) {
             level.addFreshEntity(new LeadBolt(self, at, this.aim(level)));
             play(level, at, Content.LEAD_HURL.get(), 1.8F, 0.6F);

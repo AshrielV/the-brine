@@ -39,7 +39,8 @@ public abstract class Aura extends PrismPower {
     }
 
     /** It begins to glow. */
-    protected abstract void begin(ServerLevel level, Vec3 middle);
+    protected void begin(ServerLevel level, Vec3 middle) {
+    }
 
     /** Every tick for each of those who are in there. */
     protected abstract void touch(ServerLevel level, LivingEntity one, boolean fueled, boolean isNew);

@@ -26,88 +26,82 @@ final class PrismBeams {
 
     // Platinum
 
-    /** The rods stand at the corners of the beam. */
+    /** The rods stand close around the beam, and jump back whenever a shock leaves. */
     static void drill(PlatinumDrill drill, PylonActs.Scene now) {
-        float shown = Ease.smooth(drill.shown(now.partialTick())), age = now.age();
+        float shown = Ease.smooth(drill.shown(now.partialTick())), age = now.age(), kick = Ease.hit(drill.charged(now.partialTick()) * PlatinumDrill.SHOCK, 0, 6) * shown, half = isWide(drill) ? 8.5F : 5.5F;
         if (shown <= 0) return;
-        float half = (float) (Math.sqrt(drill.lengths().length) * 8 + 2.5F);
         for (int i = 0; i < RODS; i++) {
             float x = i == 0 || i == 3 ? half : -half, z = i < 2 ? half : -half;
-            Pose.Part there = PylonActs.part().at(x, -NOZZLE - 5 + Mth.sin(age * 0.2F + i * Mth.HALF_PI) * 0.8F, z);
-            // Up over the prism first, and then out.
+            Pose.Part there = PylonActs.part().at(x * (1 + 0.15F * kick), -NOZZLE - 4 + kick * 3, z * (1 + 0.15F * kick));
+            // Up over the prism first, and then down around the nozzle.
             Pose.Part rod = now.pose().rod(i);
             rod.move(0, -shown * (1 - shown) * 60, 0).mix(there, shown);
-            rod.heat = 0.4F * shown;
+            rod.heat = (0.3F + 0.5F * kick) * shown;
         }
         Pose.Part head = now.pose().head();
-        head.move(Mth.sin(age * 4.1F) * 0.15F * shown, 0, Mth.cos(age * 3.7F) * 0.15F * shown).heat = shown * 0.4F;
+        head.move(Mth.sin(age * 4.1F) * 0.15F * shown, kick, Mth.cos(age * 3.7F) * 0.15F * shown).heat = (0.3F + 0.4F * kick) * shown;
+    }
+
+    private static boolean isWide(PlatinumDrill drill) {
+        return drill.lengths().length > PlatinumDrill.WIDTH * PlatinumDrill.WIDTH;
     }
 
     static void drill(PlatinumDrill drill, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
         float shown = Ease.smooth(drill.shown(partialTick));
+        int color = Metal.PLATINUM.flame, core = Metal.PLATINUM.core;
+        boolean wide = isWide(drill);
+        double half = (wide ? PlatinumDrill.FUELED_WIDTH : PlatinumDrill.WIDTH) / 2.0;
+        for (PlatinumDrill.Shock shock : drill.shocks()) shock(poseStack, buffers, drill, shock, drill.age(shock, partialTick), half, color, core);
+        if (shown <= 0) return;
+        Vec3 mouth = PrismPower.MUZZLE;
+        float thick = Light.PIXEL * (wide ? 6 : 3) * shown * (1 + 0.12F * Mth.sin(age * 2.3F)), reach = drill.reach() * Ease.part(shown, 0.4F, 1);
+        if (reach > 0.05F) {
+            Vec3 end = mouth.add(0, reach, 0);
+            Light.bar(poseStack, buffers, mouth, end, thick, color, 0.45F * shown, false);
+            Light.bar(poseStack, buffers, mouth, end, thick * 0.5F, core, shown, false);
+            // What becomes the next shock runs down the beam, and is there when that begins.
+            float charged = drill.charged(partialTick);
+            double far = mouth.y + charged * reach;
+            PrismFields.square(poseStack, buffers, far, thick * 0.5 + (wide ? 5 : 3) * Light.PIXEL, color, core, shown * Math.min(charged * 4, 1));
+            Light.glow(poseStack, buffers, end, (wide ? 2.6F : 1.4F) * shown, core, 0.55F);
+        }
+        Light.glow(poseStack, buffers, mouth.add(0, 0.1, 0), (wide ? 1.6F : 1.1F) * shown, core, 0.7F);
+    }
+
+    /** A cube of light that grows until it is as wide as the tunnel. Wherever it gets to the rock, that lights up. */
+    private static void shock(PoseStack poseStack, MultiBufferSource buffers, PlatinumDrill drill, PlatinumDrill.Shock shock, float t, double half, int color, int core) {
+        float grown = Ease.out(t, 0, 11), strength = 1 - Ease.smooth(t, 9, PlatinumDrill.LASTS);
+        if (strength <= 0) return;
+        // A bit smaller than the tunnel, so that it can be told apart from its walls.
+        double size = Mth.lerp(grown, 0.1, half - 0.03), ground = PrismPower.MUZZLE.y, low = Math.max(ground + shock.depth() - size, ground + 0.02), high = ground + shock.depth() + size;
+        cube(poseStack, buffers, new AABB(0.5 - size, low, 0.5 - size, 0.5 + size, high, 0.5 + size), color, core, strength);
         float[] lengths = drill.lengths();
         int width = (int) Math.round(Math.sqrt(lengths.length));
-        if (shown <= 0 || width == 0) return;
-        int color = Metal.PLATINUM.flame, core = Metal.PLATINUM.core;
-        double half = width / 2.0, ground = 3.02, open = Ease.part(shown, 0.5F, 1);
-        Vec3 mouth = PrismPower.MUZZLE;
-        // Out of the nozzle to the corners, where the rods are.
-        for (int i = 0; i < 4; i++) {
-            Vec3 corner = new Vec3(0.5 + (i == 0 || i == 3 ? half : -half) * shown, ground, 0.5 + (i < 2 ? half : -half) * shown);
-            Light.bar(poseStack, buffers, mouth, corner, Light.PIXEL * 1.5F, color, 0.5F * shown, false);
-            Light.bar(poseStack, buffers, mouth, corner, Light.PIXEL * 0.6F, core, shown, false);
-        }
-        PrismFields.square(poseStack, buffers, ground, half * shown, color, core, shown);
-        Light.glow(poseStack, buffers, mouth.add(0, 0.1, 0), 1.4F * shown, core, 0.8F);
-        if (open <= 0) return;
-        VertexConsumer solid = Light.solid(buffers);
-        PoseStack.Pose pose = poseStack.last();
-        int low = Light.fadeAlpha(color, 0.3F * shown), high = Light.fadeAlpha(color, 0.16F * shown);
         for (int i = 0; i < lengths.length; i++) {
-            int column = i % width, row = i / width;
-            float length = (float) (lengths[i] * open);
-            double x = 0.5 - half + column, z = 0.5 - half + row;
-            // Only those sides of it that stand out from the parts next to it.
-            wall(pose, solid, x, z, x + 1, z, at(lengths, width, column, row - 1) * open, length, ground, low, high);
-            wall(pose, solid, x, z + 1, x + 1, z + 1, at(lengths, width, column, row + 1) * open, length, ground, low, high);
-            wall(pose, solid, x, z, x, z + 1, at(lengths, width, column - 1, row) * open, length, ground, low, high);
-            wall(pose, solid, x + 1, z, x + 1, z + 1, at(lengths, width, column + 1, row) * open, length, ground, low, high);
-        }
-        for (int i = 0; i < lengths.length; i++) {
-            float length = (float) (lengths[i] * open), pulse = 0.55F + 0.45F * Mth.sin((int) (age * 0.7F) * 1.9F + i * 2.4F);
-            Vec3 foot = new Vec3(1 - half + i % width, ground, 1 - half + i / width);
-            // Where it digs, a patch that gets smaller and larger by whole pixels.
-            double patch = Math.round((3 + 5 * pulse)) / 16.0;
-            if (lengths[i] > 0.05F) Light.tile(poseStack, buffers, foot.add(0, length - 0.03, 0), new Vec3(patch, 0, 0), new Vec3(0, 0, patch), Light.mix(color, core, pulse), (0.35F + 0.5F * pulse) * shown);
-            // Bright needles that run through it.
-            float life = age / 9 + i * 0.618F, t = Mth.frac(life);
-            RandomSource random = RandomSource.create((long) Math.floor(life) * 131L + i * 7919L);
-            if (random.nextInt(3) != 0) continue;
-            Vec3 at = foot.add(random.nextDouble() * 0.8 - 0.4, 0, random.nextDouble() * 0.8 - 0.4);
-            float head = Math.min(t * 1.4F, 1) * length, tail = Math.max(t * 1.4F - 0.4F, 0) * length;
-            if (head - tail > 0.05F) Light.bar(poseStack, buffers, at.add(0, tail, 0), at.add(0, head, 0), Light.PIXEL * (1 + random.nextInt(2)), core, 0.8F * shown, false);
-        }
-        // Squares that run ahead of it.
-        double far = 0;
-        for (float length : lengths) far = Math.max(far, length * open);
-        for (double at = Mth.frac(age * 0.09F) * 4; at < far; at += 4) {
-            float near = (float) Math.min(1, at / 2);
-            PrismFields.square(poseStack, buffers, ground + Math.round(at * 16) / 16.0, half, color, core, shown * near * 0.55F);
+            if (lengths[i] < 0.05F) continue;
+            double x = i % width - (width - 1) / 2.0, z = i / width - (width - 1) / 2.0, away = Math.max(Math.max(Math.abs(x), Math.abs(z)), Math.min(Math.abs(lengths[i] - shock.depth()), half));
+            // Brightest right when the front comes by.
+            float lit = (float) Math.clamp((size - away + 0.5) * 2, 0, 1) * (float) Math.clamp(1.25 - (size - away) * 0.45, 0.25, 1) * strength;
+            if (lit > 0.02F) Light.tile(poseStack, buffers, new Vec3(0.5 + x, ground + lengths[i] - 0.025, 0.5 + z), new Vec3(0.5, 0, 0), new Vec3(0, 0, 0.5), Light.mix(color, core, lit), 0.5F * lit);
         }
     }
 
-    private static float at(float[] lengths, int width, int column, int row) {
-        return column < 0 || row < 0 || column >= width || row >= width ? 0 : lengths[row * width + column];
-    }
-
-    private static void wall(PoseStack.Pose pose, VertexConsumer buffer, double x0, double z0, double x1, double z1, double from, double to, double ground, int low, int high) {
-        if (to - from < 0.01) return;
-        float a = (float) (ground + from), b = (float) (ground + to);
-        int bottom = from > 0 ? high : low;
-        buffer.addVertex(pose, (float) x0, a, (float) z0).setColor(bottom);
-        buffer.addVertex(pose, (float) x1, a, (float) z1).setColor(bottom);
-        buffer.addVertex(pose, (float) x1, b, (float) z1).setColor(high);
-        buffer.addVertex(pose, (float) x0, b, (float) z0).setColor(high);
+    /** Six panes with bright edges. */
+    private static void cube(PoseStack poseStack, MultiBufferSource buffers, AABB box, int color, int core, float strength) {
+        Vec3 middle = box.getCenter();
+        double[] sizes = {box.getXsize() / 2, box.getYsize() / 2, box.getZsize() / 2};
+        Vec3[] axes = {new Vec3(sizes[0], 0, 0), new Vec3(0, sizes[1], 0), new Vec3(0, 0, sizes[2])};
+        for (int i = 0; i < 3; i++) {
+            Vec3 out = axes[i], across = axes[(i + 1) % 3], along = axes[(i + 2) % 3];
+            for (int side = -1; side <= 1; side += 2) {
+                Light.tile(poseStack, buffers, middle.add(out.scale(side)), across, along, color, 0.17F * strength);
+                for (int other = -1; other <= 1; other += 2) {
+                    Vec3 edge = middle.add(across.scale(side)).add(along.scale(other));
+                    Light.bar(poseStack, buffers, edge.subtract(out), edge.add(out), Light.PIXEL * 2, color, 0.5F * strength, false);
+                    Light.bar(poseStack, buffers, edge.subtract(out), edge.add(out), Light.PIXEL * 0.8F, core, 0.95F * strength, false);
+                }
+            }
+        }
     }
 
     // Dawnstone
@@ -127,6 +121,20 @@ final class PrismBeams {
     }
 
     /** From 0 to 1, always the same for the same number. */
+    private static float at(float[] lengths, int width, int column, int row) {
+        return column < 0 || row < 0 || column >= width || row >= width ? 0 : lengths[row * width + column];
+    }
+
+    private static void wall(PoseStack.Pose pose, VertexConsumer buffer, double x0, double z0, double x1, double z1, double from, double to, double ground, int low, int high) {
+        if (to - from < 0.01) return;
+        float a = (float) (ground + from), b = (float) (ground + to);
+        int bottom = from > 0 ? high : low;
+        buffer.addVertex(pose, (float) x0, a, (float) z0).setColor(bottom);
+        buffer.addVertex(pose, (float) x1, a, (float) z1).setColor(bottom);
+        buffer.addVertex(pose, (float) x1, b, (float) z1).setColor(high);
+        buffer.addVertex(pose, (float) x0, b, (float) z0).setColor(high);
+    }
+
     private static float dice(int number) {
         return Mth.frac(Mth.sin(number * 12.9898F) * 43758.547F);
     }

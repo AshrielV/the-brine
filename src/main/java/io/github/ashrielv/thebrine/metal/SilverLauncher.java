@@ -22,6 +22,9 @@ public final class SilverLauncher extends PrismPower {
     private static final float BOSS_SHARE = 0.03F, LEAST = 10;
     public static final int BOSS_STEPS = 3;
 
+    /** How long one can hear it grow, in ticks. It rings when it is done. */
+    private static final int GROWS = 57;
+
     private int loading = RELOAD, waited, shots;
     // Only on clients.
     private int sinceShot = 100;
@@ -38,8 +41,7 @@ public final class SilverLauncher extends PrismPower {
         SilverBlaze self = this.self(level, SilverBlaze.class, mouth);
         if (self == null) return false;
         if (this.loading > 0) {
-            if (--this.loading == RELOAD / 2) play(level, mouth, Content.SILVER_FORM.get(), 0.9F, 0.8F);
-            if (this.loading == 0) play(level, mouth, SoundEvents.AMETHYST_BLOCK_CHIME, 0.9F, 0.8F);
+            if (--this.loading == GROWS) play(level, mouth, Content.PRISM_FROST.get(), 1, 1);
             if (this.loading > 0) return true;
             this.spread();
         }

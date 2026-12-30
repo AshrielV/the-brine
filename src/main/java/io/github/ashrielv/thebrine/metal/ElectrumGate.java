@@ -10,7 +10,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.BlockAttachedEntity;
@@ -31,11 +31,16 @@ public final class ElectrumGate extends PrismPower {
     public static final AABB GATE = Aura.LARGE;
     /** Ticks until it does that again by itself, and until it can. */
     public static final int PERIOD = 200, LEAST = 20;
+    /** For how many ticks one can hear it coming: a swish before the bolt, and something that tears the sky before a whole ship goes. */
+    public static final int SWISH = 4, TEAR = 19;
 
     private final Friends friends = new Friends();
     private boolean everyone = true;
     /** Ticks until the next one, and how many that were at first. */
     private int rest, whole = PERIOD, shots;
+    /** Ticks until it goes off, or 0 if it is not about to, and whether that is for the whole ship. */
+    private int coming;
+    private boolean leaps;
     // Only on clients.
     private int sinceShot = 100;
     private boolean known;
@@ -59,13 +64,37 @@ public final class ElectrumGate extends PrismPower {
         if (Bond.of(self) != null && this.ticks % 10 == 0) this.friends.learn(level, self, mouth, 15);
         boolean leaps = fueled && SubLevels.isOn(level, this.pos());
         if (this.rest > 0) this.rest--;
+        if (this.coming > 0) {
+            if (this.leaps && this.coming % 4 == 3) this.crackle(level, mouth);
+            if (--this.coming > 0) return true;
+            this.whole = this.leaps ? this.leap(level, mouth) : this.shoot(level, self, mouth);
+            this.rest = this.leaps ? this.whole : this.whole - SWISH;
+            this.shots++;
+            this.spread();
+            return true;
+        }
         boolean ready = this.rest <= 0 || !leaps && this.whole <= PERIOD && this.isStruck() && this.rest <= PERIOD - LEAST;
         if (!this.isSignaled() || !ready) return true;
-        this.whole = leaps ? this.leap(level, mouth) : this.shoot(level, self, mouth);
-        this.rest = this.whole;
-        this.shots++;
+        if (leaps && Leap.reach(level, this.pos(), this.aim(level), RANGE) < 1) {
+            // There is something right in front of it.
+            play(level, mouth, Content.ELECTRUM_CRACKLE.get(), 1.4F, 0.7F);
+            level.sendParticles(Glint.spark(Metal.ELECTRUM, 1), mouth.x, mouth.y, mouth.z, 20, 0.3, 0.3, 0.3, 0.3);
+            this.rest = this.whole = LEAST * 2;
+            this.spread();
+            return true;
+        }
+        this.leaps = leaps;
+        this.coming = leaps ? TEAR : SWISH;
+        play(level, mouth, (leaps ? Content.PRISM_TEAR : Content.PRISM_SWISH).get(), leaps ? 5 : 2, 1);
         this.spread();
         return true;
+    }
+
+    /** Small arcs feel their way ahead before all of it goes there. */
+    private void crackle(ServerLevel level, Vec3 mouth) {
+        RandomSource random = level.random;
+        Vec3 way = this.aim(level).scale(2 + (TEAR - this.coming) * 0.4), aside = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).scale(0.12 * way.length());
+        Arc.strike(level, mouth, mouth.add(way).add(aside), 1, 2, 4);
     }
 
     /** Returns for how many ticks it has to rest. */
@@ -85,8 +114,7 @@ public final class ElectrumGate extends PrismPower {
             level.sendParticles(Glint.glow(Metal.ELECTRUM, 0.8F), before.x, before.y, before.z, 14, 0.3, 0.5, 0.3, 0.05);
         }
         Arc.strike(level, mouth, end, 3, 4, 8);
-        play(level, mouth, Content.ELECTRUM_SHOOT.get(), 2, 0.8F);
-        play(level, end, crew.isEmpty() ? Content.ELECTRUM_LODGE.get() : Content.ELECTRUM_BLINK.get(), 2, 0.8F);
+        playAlong(level, mouth, end, Content.PRISM_WHIP.get(), 2.5F);
         return PERIOD;
     }
 
@@ -114,25 +142,15 @@ public final class ElectrumGate extends PrismPower {
         Vec3 aim = this.aim(level);
         double far = Leap.reach(level, this.pos(), aim, RANGE);
         int rest = Math.max((int) (Leap.mass(level, this.pos()) * Config.PRISM_TELEPORT_COOLDOWN.get() * 20), LEAST * 2);
-        if (far < 1) {
-            // There is something right in front of it.
-            play(level, mouth, Content.ELECTRUM_CRACKLE.get(), 1.4F, 0.7F);
-            level.sendParticles(Glint.spark(Metal.ELECTRUM, 1), mouth.x, mouth.y, mouth.z, 20, 0.3, 0.3, 0.3, 0.3);
-            return LEAST * 2;
-        }
+        // Something may have got in its way at the last moment.
+        if (far < 1) return LEAST * 2;
         List<AABB> before = new ArrayList<>(Leap.bounds(level, this.pos()));
         Leap.go(level, this.pos(), aim.scale(far));
-        double large = 0;
         for (AABB box : before) {
             Vec3 middle = box.getCenter();
-            large = Math.max(large, box.getSize());
             Flourish.show(level, Metal.ELECTRUM, middle, middle.add(aim.scale(far)), (float) Math.clamp(box.getSize() / 6, 0.5, 4), 16);
         }
-        float deep = (float) Math.clamp(1.1 - large / 40, 0.5, 1);
-        for (Vec3 at : new Vec3[]{mouth, mouth.add(aim.scale(far))}) {
-            play(level, at, SoundEvents.LIGHTNING_BOLT_THUNDER, 6, deep);
-            play(level, at, Content.ELECTRUM_BLINK.get(), 3, 0.6F);
-        }
+        playAlong(level, mouth, mouth.add(aim.scale(far)), Content.PRISM_STREAK.get(), 8);
         return rest;
     }
 
@@ -140,6 +158,7 @@ public final class ElectrumGate extends PrismPower {
     @Override
     public boolean pause(ServerLevel level, boolean free) {
         if (this.rest > 0) this.rest--;
+        this.coming = 0;
         return super.pause(level, free);
     }
 

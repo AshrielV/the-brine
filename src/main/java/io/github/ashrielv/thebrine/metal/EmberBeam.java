@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.compat.EmberGrid;
 import io.github.ashrielv.thebrine.compat.EmberLinks;
 import io.github.ashrielv.thebrine.compat.SubLevels;
@@ -10,7 +11,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -88,7 +88,6 @@ public final class EmberBeam extends PrismPower {
         if (fueled) this.dig(level, self, limit);
         else this.digs.clear(level);
         this.carry(level, limit, fueled ? FUELED_RATE : RATE);
-        if (this.ticks % 40 == 0) play(level, mouth, SoundEvents.BEACON_AMBIENT, fueled ? 2.2F : 1.5F, fueled ? 0.6F : 0.8F);
         this.ticks++;
         return true;
     }
@@ -245,6 +244,13 @@ public final class EmberBeam extends PrismPower {
     }
 
     /** How far each part of it gets, row by row. */
+    @Override
+    protected Hum hum(Level level, boolean fueled) {
+        if (this.ticks < 0 || this.lengths.length == 0) return null;
+        Vec3 nozzle = this.nozzle(level);
+        return new Hum(Content.PRISM_FIRE.get(), fueled ? 2 : 1.3F, nozzle, nozzle.add(this.bearing(level).scale(this.lengths[this.lengths.length / 2])));
+    }
+
     public float[] lengths() {
         return this.lengths;
     }

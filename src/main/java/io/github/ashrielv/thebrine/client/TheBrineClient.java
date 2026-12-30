@@ -5,6 +5,7 @@ import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.client.metal.FlourishParticle;
 import io.github.ashrielv.thebrine.client.metal.Lightning;
+import io.github.ashrielv.thebrine.client.metal.PrismHum;
 import io.github.ashrielv.thebrine.compat.CreateMod;
 import io.github.ashrielv.thebrine.compat.create.ArmChoice;
 import io.github.ashrielv.thebrine.compat.create.EtcherScreen;
@@ -32,6 +33,7 @@ import io.github.ashrielv.thebrine.client.metal.TuneParticle;
 import io.github.ashrielv.thebrine.client.music.Jukeboxes;
 import io.github.ashrielv.thebrine.metal.CharNews;
 import io.github.ashrielv.thebrine.metal.ForceField;
+import io.github.ashrielv.thebrine.metal.PrismPower;
 import io.github.ashrielv.thebrine.metal.UraniumBlaze;
 import io.github.ashrielv.thebrine.metal.ZincFlicker;
 import net.minecraft.client.Minecraft;
@@ -102,6 +104,7 @@ public final class TheBrineClient {
         Cloaking.listen(NeoForge.EVENT_BUS);
         ForceField.viewer = () -> Minecraft.getInstance().player;
         UraniumBlaze.listener = DoomSound::begin;
+        PrismPower.listener = PrismHum::listen;
         CharNews.painter = CharParticle::peel;
     }
 

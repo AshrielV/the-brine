@@ -468,6 +468,59 @@ public final class Shots {
             this.add(null, 100, level -> Etching.prepare(level, fueled));
             this.series(shot[0], 64, 1, nothing, prismSide);
         }
+        // What all of them sound like. The numbers: fuel, how long it waits, and how long the signal stays.
+        boolean allHeard = has.test("prism_heard");
+        if (allHeard || Stream.of("zinc", "brass", "bronze").anyMatch(metal -> has.test("prism_heard_" + metal))) {
+            clean.run();
+            this.add(null, 20, level -> turnOn(net.minecraft.sounds.SoundSource.BLOCKS));
+            for (String[] one : new String[][]{{"iron", "1000", "100", "20"}, {"lead", "0", "0", "70"}, {"silver", "0", "90", "20"}, {"copper", "0", "0", "100"}, {"zinc", "0", "0", "100"}, {"electrum", "0", "0", "40"}, {"dawnstone", "0", "0", "100"}, {"platinum", "0", "0", "100"},
+                    {"nickel", "0", "0", "100"}, {"uranium", "0", "60", "30"}, {"brass", "0", "0", "100"}, {"bronze", "0", "0", "70"}}) {
+                if (!allHeard && !has.test("prism_heard_" + one[0])) continue;
+                List<String> blocks = new ArrayList<>(List.of("difficulty easy", "tp @s 1 67.4 -9.5 6 20", "setblock 5 65 0 air", "fill -11 63 -4 4 69 4 air", "kill @e[type=!player]"));
+                if (one[0].equals("copper")) blocks.addAll(List.of("fill -9 63 -3 -4 67 3 glass", "fill -8 63 -2 -4 67 2 water"));
+                else if (one[0].equals("zinc")) blocks.add("fill 3 63 3 3 64 3 create:zinc_block");
+                else if (!List.of("brass", "bronze").contains(one[0])) blocks.add("fill -7 63 -4 -7 69 4 stone_bricks");
+                blocks.addAll(prismHangs.apply(one[0], Integer.parseInt(one[1])));
+                this.add(null, 5, mark(one[0] + " goes up"), blocks.toArray(String[]::new));
+                // An aura is for the friends of somebody.
+                this.add(null, 90 + Integer.parseInt(one[2]), level -> io.github.ashrielv.thebrine.pet.Pylon.at(level, new net.minecraft.core.BlockPos(7, 64, 0)).setPlacer(level.players().getFirst().getUUID()));
+                String more = switch (one[0]) {
+                    case "zinc" -> "summon cow -1.5 63 0.5 {Silent:1b,Rotation:[90f,0f]}";
+                    case "electrum" -> "summon pig 3.5 63 0.5 {NoAI:1b,Silent:1b}";
+                    case "brass", "bronze" -> "tp @s 2.5 63 0.5 -90 0";
+                    default -> "time set noon";
+                };
+                // Nobody calls skeletons for a spectator.
+                if (one[0].equals("bronze")) this.add(null, 2, "gamemode creative");
+                this.add(null, Integer.parseInt(one[3]), mark(one[0] + " on"), prismSide, more);
+                this.add(null, 45, mark(one[0] + " off"), "setblock 5 65 0 air");
+            }
+            // Gone in the middle of it.
+            if (allHeard) this.add(null, 95, mark("dawnstone goes up"), Stream.concat(Stream.of("tp @s 1 67.4 -9.5 6 20"), prismHangs.apply("dawnstone", 0).stream()).toArray(String[]::new));
+            if (allHeard) this.add(null, 40, mark("dawnstone on"), prismSide);
+            if (allHeard) this.add(null, 40, mark("dawnstone broken"), "setblock 7 64 0 air");
+            this.add(null, 5, level -> MC.execute(() -> MC.options.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MASTER).set(0.0)));
+        }
+        // What comes out of a silver rune, with somebody on it.
+        if (has.test("silver_spire")) {
+            clean.run();
+            this.add(null, 20, "tp @s 0.5 63.6 -4.2 0 0", "time set noon", "setblock 5 65 0 air");
+            this.add(null, 14, level -> {
+                var pig = net.minecraft.world.entity.EntityType.PIG.create(level);
+                pig.moveTo(2.5, 63, 2.5, 180, 0);
+                pig.setNoAi(true);
+                level.addFreshEntity(pig);
+                try {
+                    var type = io.github.ashrielv.thebrine.metal.RuneBurst.class;
+                    var make = java.util.Arrays.stream(type.getDeclaredConstructors()).filter(one -> one.getParameterCount() == 7).findFirst().orElseThrow();
+                    make.setAccessible(true);
+                    level.addFreshEntity((net.minecraft.world.entity.Entity) make.newInstance(level, new net.minecraft.core.BlockPos(0, 63, 2), net.minecraft.core.Direction.UP, 1, io.github.ashrielv.thebrine.metal.Metal.SILVER, pig, null));
+                } catch (ReflectiveOperationException e) {
+                    DevTest.LOG.error("No spire", e);
+                }
+            });
+            this.series("silver_spire", 26, 1, nothing);
+        }
         if (has.test("silver_shapes")) {
             clean.run();
             this.add(null, 60, Stream.concat(Stream.of("tp @s 3 64 -3.2 8 4", "setblock 5 65 0 air", "time set noon"), prismHangs.apply("silver", 0).stream()).toArray(String[]::new));
@@ -486,6 +539,7 @@ public final class Shots {
                 }
             });
             this.add("silver_shapes_spikes_later", 4, nothing);
+            this.add("silver_shapes_behind", 4, "tp @s 4.4 63.9 0.9 90 6");
         }
         if (has.test("prism_window")) {
             clean.run();
@@ -2760,6 +2814,23 @@ public final class Shots {
         }
     }
 
+    /** Turns only this one on, and only if all of it ends up in a file. */
+    private static boolean turnOn(net.minecraft.sounds.SoundSource loud) {
+        String device = org.lwjgl.openal.ALC10.alcGetString(org.lwjgl.openal.ALC10.alcGetContextsDevice(org.lwjgl.openal.ALC10.alcGetCurrentContext()), org.lwjgl.openal.ALC11.ALC_ALL_DEVICES_SPECIFIER);
+        DevTest.LOG.info("SOUND goes to {}", device);
+        if (device == null || !device.contains("Wave")) return false;
+        MC.execute(() -> {
+            for (var source : net.minecraft.sounds.SoundSource.values())
+                MC.options.getSoundSourceOptionInstance(source).set(source == net.minecraft.sounds.SoundSource.MASTER || source == loud ? 1.0 : 0.0);
+        });
+        return true;
+    }
+
+    /** Says when something happens, to find it in the recording. */
+    private static Consumer<ServerLevel> mark(String what) {
+        return level -> DevTest.LOG.info("MARK {}", what);
+    }
+
     /**
      * Records what the game plays with the jukebox on the left and a blaze on the right, who comes in later, and with a break in between.
      * Only for a game that writes its sound into a file, by means of ALSOFT_CONF: anywhere else it stays silent.
@@ -2768,13 +2839,7 @@ public final class Shots {
         this.wipe();
         this.add(null, 5, "fill -16 63 -16 16 80 16 air replace smooth_stone", "tp @s 0.5 63 0.5 0 0", "time set 6000", "setblock 3 64 0 jukebox");
         this.add(null, 60, level -> {
-            String device = org.lwjgl.openal.ALC10.alcGetString(org.lwjgl.openal.ALC10.alcGetContextsDevice(org.lwjgl.openal.ALC10.alcGetCurrentContext()), org.lwjgl.openal.ALC11.ALC_ALL_DEVICES_SPECIFIER);
-            DevTest.LOG.info("SOUND goes to {}", device);
-            if (device == null || !device.contains("Wave")) return;
-            MC.execute(() -> {
-                for (var source : net.minecraft.sounds.SoundSource.values())
-                    MC.options.getSoundSourceOptionInstance(source).set(source == net.minecraft.sounds.SoundSource.MASTER || source == net.minecraft.sounds.SoundSource.RECORDS ? 1.0 : 0.0);
-            });
+            if (!turnOn(net.minecraft.sounds.SoundSource.RECORDS)) return;
             var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(disc));
             MC.getSingleplayerServer().execute(() -> {
                 if (level.getBlockEntity(new net.minecraft.core.BlockPos(3, 64, 0)) instanceof net.minecraft.world.level.block.entity.JukeboxBlockEntity jukebox) jukebox.setTheItem(new net.minecraft.world.item.ItemStack(item));

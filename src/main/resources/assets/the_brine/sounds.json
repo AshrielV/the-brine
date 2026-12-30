@@ -715,6 +715,114 @@
       "the_brine:entity/zinc_char"
     ]
   },
+  "block.blaze_prism.lead_weld": {
+    "subtitle": "subtitles.the_brine.blaze_prism.lead_weld",
+    "sounds": [
+      "the_brine:prism/lead_weld"
+    ]
+  },
+  "block.blaze_prism.silver_frost": {
+    "subtitle": "subtitles.the_brine.blaze_prism.silver_frost",
+    "sounds": [
+      "the_brine:prism/silver_frost"
+    ]
+  },
+  "block.blaze_prism.copper_bubbles": {
+    "subtitle": "subtitles.the_brine.blaze_prism.copper_bubbles",
+    "sounds": [
+      "the_brine:prism/copper_bubbles"
+    ]
+  },
+  "block.blaze_prism.zinc_pull": {
+    "subtitle": "subtitles.the_brine.blaze_prism.zinc_pull",
+    "sounds": [
+      "the_brine:prism/zinc_pull"
+    ]
+  },
+  "block.blaze_prism.electrum_tear": {
+    "subtitle": "subtitles.the_brine.blaze_prism.electrum_tear",
+    "sounds": [
+      "the_brine:prism/electrum_tear"
+    ]
+  },
+  "block.blaze_prism.electrum_streak": {
+    "subtitle": "subtitles.the_brine.blaze_prism.electrum_streak",
+    "sounds": [
+      "the_brine:prism/electrum_streak"
+    ]
+  },
+  "block.blaze_prism.electrum_swish": {
+    "subtitle": "subtitles.the_brine.blaze_prism.electrum_swish",
+    "sounds": [
+      "the_brine:prism/electrum_swish"
+    ]
+  },
+  "block.blaze_prism.electrum_whip": {
+    "subtitle": "subtitles.the_brine.blaze_prism.electrum_whip",
+    "sounds": [
+      "the_brine:prism/electrum_whip"
+    ]
+  },
+  "block.blaze_prism.dawnstone_fire": {
+    "subtitle": "subtitles.the_brine.blaze_prism.dawnstone_fire",
+    "sounds": [
+      "the_brine:prism/dawnstone_fire"
+    ]
+  },
+  "block.blaze_prism.platinum_drill": {
+    "subtitle": "subtitles.the_brine.blaze_prism.platinum_drill",
+    "sounds": [
+      "the_brine:prism/platinum_drill"
+    ]
+  },
+  "block.blaze_prism.nickel_magnet": {
+    "subtitle": "subtitles.the_brine.blaze_prism.nickel_magnet",
+    "sounds": [
+      {
+        "name": "the_brine:prism/nickel_magnet",
+        "pitch": 0.8
+      }
+    ]
+  },
+  "block.blaze_prism.nickel_snap": {
+    "subtitle": "subtitles.the_brine.blaze_prism.nickel_snap",
+    "sounds": [
+      "the_brine:prism/nickel_snap"
+    ]
+  },
+  "block.blaze_prism.uranium_geiger": {
+    "subtitle": "subtitles.the_brine.blaze_prism.uranium_geiger",
+    "sounds": [
+      "the_brine:prism/uranium_geiger"
+    ]
+  },
+  "block.blaze_prism.uranium_flash": {
+    "subtitle": "subtitles.the_brine.blaze_prism.uranium_flash",
+    "sounds": [
+      "the_brine:prism/uranium_flash"
+    ]
+  },
+  "block.blaze_prism.brass_tune": {
+    "subtitle": "subtitles.the_brine.blaze_prism.brass_tune",
+    "sounds": [
+      {
+        "name": "the_brine:prism/brass_tune",
+        "pitch": 1.25
+      }
+    ]
+  },
+  "block.blaze_prism.bronze_bell": {
+    "subtitle": "subtitles.the_brine.blaze_prism.bronze_bell",
+    "sounds": [
+      "the_brine:prism/bronze_bell"
+    ]
+  },
+  "block.blaze_prism.iron_blow": {
+    "subtitle": "subtitles.the_brine.blaze_prism.iron_blow",
+    "sounds": [
+      "the_brine:prism/iron_blow"
+    ]
+  },
   "entity.metal_flicker.aluminum_wind": {
     "subtitle": "subtitles.the_brine.metal_flicker.aluminum_wind",
     "sounds": [

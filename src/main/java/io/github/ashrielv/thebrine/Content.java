@@ -537,6 +537,24 @@ public final class Content {
     public static final DeferredHolder<SoundEvent, SoundEvent> CONSTANTAN_SHRINK = sound("entity.metal_flicker.constantan_shrink");
     public static final DeferredHolder<SoundEvent, SoundEvent> CONSTANTAN_SLAM = sound("entity.metal_flicker.constantan_slam");
     public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_CRY = sound("block.blaze_pylon.invar_cry");
+    // What the powers of the prism sound like. Some of them go on and on, see PrismHum.
+    public static final DeferredHolder<SoundEvent, SoundEvent> PRISM_WELD = sound("block.blaze_prism.lead_weld");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PRISM_FROST = sound("block.blaze_prism.silver_frost");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PRISM_BUBBLES = sound("block.blaze_prism.copper_bubbles");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PRISM_PULL = sound("block.blaze_prism.zinc_pull");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PRISM_TEAR = sound("block.blaze_prism.electrum_tear");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PRISM_STREAK = sound("block.blaze_prism.electrum_streak");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PRISM_SWISH = sound("block.blaze_prism.electrum_swish");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PRISM_WHIP = sound("block.blaze_prism.electrum_whip");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PRISM_FIRE = sound("block.blaze_prism.dawnstone_fire");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PRISM_DRILL = sound("block.blaze_prism.platinum_drill");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PRISM_MAGNET = sound("block.blaze_prism.nickel_magnet");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PRISM_SNAP = sound("block.blaze_prism.nickel_snap");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PRISM_GEIGER = sound("block.blaze_prism.uranium_geiger");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PRISM_FLASH = sound("block.blaze_prism.uranium_flash");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PRISM_TUNE = sound("block.blaze_prism.brass_tune");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PRISM_BELL = sound("block.blaze_prism.bronze_bell");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PRISM_BLOW = sound("block.blaze_prism.iron_blow");
     public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_JOIN = sound("entity.metal_flicker.invar_join");
     public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_CARVE_SHORT = sound("entity.metal_flicker.invar_carve_short");
     public static final DeferredHolder<SoundEvent, SoundEvent> INVAR_CARVE = sound("entity.metal_flicker.invar_carve");

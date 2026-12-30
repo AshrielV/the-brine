@@ -101,6 +101,12 @@ public final class PrismPowerTests {
         Inside.platinum(helper);
     }
 
+    /** The beam, and where its shocks go, but not next to it, and not through a wall. */
+    @GameTest(template = "pad", timeoutTicks = 900)
+    public static void platinumBurns(GameTestHelper helper) {
+        Inside.glare(helper);
+    }
+
     @GameTest(template = "pad", timeoutTicks = 900)
     public static void uraniumShoots(GameTestHelper helper) {
         Inside.uranium(helper);
@@ -1179,6 +1185,28 @@ public final class PrismPowerTests {
             });
         }
 
+        static void glare(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 40, 28);
+            ServerPlayer player = sea.player(-24, YARD, 0);
+            BlockPos prism = PrismTests.Inside.hanging(sea, player, Metal.PLATINUM, -16, 1, 0);
+            wall(sea, CreateTests.Inside.at(sea, -2, -5), CreateTests.Inside.at(sea, -2, 5).above(5), Blocks.OBSIDIAN);
+            Husk line = PrismTests.Inside.target(sea, -8, 0.5, 100), front = PrismTests.Inside.target(sea, -2.6, 1.9, 100), beside = PrismTests.Inside.target(sea, -8, 1.9, 100), out = PrismTests.Inside.target(sea, -2.6, 3.6, 100), behind = PrismTests.Inside.target(sea, -0.6, 0.5, 100);
+            Mob villager = PrismTests.Inside.still(sea.add(EntityType.VILLAGER, -5, YARD, 0.5));
+            PrismTests.Inside.wake(sea, prism, true);
+            sea.run(900, tick -> {
+                if (tick == UP) {
+                    PrismTests.Inside.isUp(sea, prism);
+                    helper.assertTrue(PrismTests.Inside.lost(line) == 0, "without a signal");
+                    PrismTests.Inside.trigger(sea, prism, true);
+                }
+                if (tick == UP + 5) helper.assertTrue(PrismTests.Inside.lost(line) == 5 && PrismTests.Inside.lost(front) == 5 && PrismTests.Inside.lost(villager) == 5, "at once: %s, %s and %s".formatted(PrismTests.Inside.lost(line), PrismTests.Inside.lost(front), PrismTests.Inside.lost(villager)));
+                if (tick < UP + 36) return false;
+                helper.assertTrue(PrismTests.Inside.lost(line) == 20 && PrismTests.Inside.lost(front) == 20, "later: %s and %s".formatted(PrismTests.Inside.lost(line), PrismTests.Inside.lost(front)));
+                helper.assertTrue(PrismTests.Inside.lost(beside) == 0 && PrismTests.Inside.lost(out) == 0 && PrismTests.Inside.lost(behind) == 0, "the others: %s, %s and %s".formatted(PrismTests.Inside.lost(beside), PrismTests.Inside.lost(out), PrismTests.Inside.lost(behind)));
+                return true;
+            });
+        }
+
         static void uranium(GameTestHelper helper) {
             Sea sea = CreateTests.Inside.sea(helper, 17, 28);
             ServerPlayer player = sea.player(-24, YARD, 0);
@@ -1230,13 +1258,14 @@ public final class PrismPowerTests {
                     PrismTests.Inside.trigger(sea, any, true);
                     PrismTests.Inside.trigger(sea, own, true);
                 }
-                if (tick == UP + 3) {
+                if (tick == UP + 2) helper.assertTrue(husk.getX() < sea.origin.x - 10, "gone before the bolt");
+                if (tick == UP + 8) {
                     helper.assertTrue(husk.getX() > sea.origin.x + 12 && husk.getX() < sea.origin.x + 14 && !husk.isInWall(), "the husk is at " + husk.position().subtract(sea.origin));
                     helper.assertTrue(friend.getX() > sea.origin.x + 12 && friend.getX() < sea.origin.x + 14 && foe.getX() < sea.origin.x - 10 && beside.getX() < sea.origin.x - 10, "%s, %s and %s".formatted(friend.position().subtract(sea.origin), foe.position().subtract(sea.origin), beside.position().subtract(sea.origin)));
                     husk.teleportTo(sea.origin.x - 20 + 4.5, husk.getY(), husk.getZ());
                 }
                 if (tick == UP + 190) helper.assertTrue(husk.getX() < sea.origin.x - 10, "too early");
-                if (tick < UP + 210) return false;
+                if (tick < UP + 214) return false;
                 helper.assertTrue(husk.getX() > sea.origin.x + 12, "not again after 10 seconds");
                 return true;
             });

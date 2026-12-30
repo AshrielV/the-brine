@@ -6,6 +6,7 @@ import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import io.github.ashrielv.thebrine.Config;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.metal.FluidCube;
+import io.github.ashrielv.thebrine.metal.IronJet;
 import io.github.ashrielv.thebrine.metal.LeadPin;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.SilverSpear;
@@ -352,18 +353,18 @@ public final class PrismTests {
                     Vector3d now = handle.getLinearVelocity(new Vector3d());
                     speed[i] = new Vec3(now.x, now.y, now.z);
                     // Nothing moves until then.
-                    if (since < 0 || since > 2) handle.addLinearAndAngularVelocity(now.negate(), handle.getAngularVelocity(new Vector3d()).negate());
+                    if (since < IronJet.BREATH - 1 || since > IronJet.BREATH + 2) handle.addLinearAndAngularVelocity(now.negate(), handle.getAngularVelocity(new Vector3d()).negate());
                 }
                 if (since < 1) return false;
                 double[] mass = {ship(sea, pylons[0]).getMassTracker().getMass(), ship(sea, pylons[1]).getMassTracker().getMass()};
-                if (since == 2) {
-                    DevTest.LOG.info("PRISM after 2 ticks {} mass {}", speed, mass);
+                if (since == IronJet.BREATH + 2) {
+                    DevTest.LOG.info("PRISM after the blow {} mass {}", speed, mass);
                     // The burst pushes it down against the nozzle, by its impulse for each kpg.
                     helper.assertTrue(speed[1].y - speed[0].y < -0.75 * Config.PRISM_BURST.get() / mass[1], "no blow: " + speed[1] + " and " + speed[0]);
                 }
                 // Held in place again, each of them only gets as fast as it does in a tick.
-                if (since > 4) for (int i = 0; i < 2; i++) sum[i] += speed[i].y;
-                if (since < 24) return false;
+                if (since > IronJet.BREATH + 4) for (int i = 0; i < 2; i++) sum[i] += speed[i].y;
+                if (since < IronJet.BREATH + 24) return false;
                 double slow = sum[0], fast = sum[1];
                 DevTest.LOG.info("PRISM {} and {} m/s2, mass {}", slow, fast, mass);
                 // Both fall as well, so only the difference between them says something.

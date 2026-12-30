@@ -113,8 +113,12 @@ WIRE = ["454545454",
         "343434343"]
 rows(44, 0, WIRE); rows(44, 5, WIRE, 2)
 for y in range(4): put(54, y, STEEL[4 if y % 2 else 5]); put(55, y, STEEL[2])
-# The prongs around its mouth, with ends of brass.
-for y, c in enumerate((BRASS['e'], BRASS['c'], STEEL[4], STEEL[3])): put(57, y, c); put(58, y, tuple(int(v * .62) for v in c))
+# The crown around its mouth, 11 by 4: three points of brass on each side that grow out of the wire, once from outside and once from inside.
+CROWN = ["e....e....e",
+         "cd..cdc..dc",
+         ".b4.3b3.4b.",
+         "..4345434.."]
+rows(40, 17, CROWN); rows(40, 22, CROWN, 2)
 sheet.save(B + 'blaze_prism.png', optimize=True)
 
 # The crystal in the nozzle, in shades that take on any color: bright edges, a facet in each corner, and a cross of light in the middle.
@@ -197,10 +201,11 @@ burner.append(box([4.5, 4, 4.5], [11.5, 9, 11.5], **{d: HOLE for d in SIDES}))
 burner.append(box([4, 10, 4], [12, 11, 12], up=u(26, 19, 34, 27), **{d: u(40, 9, 48, 10) for d in SIDES}))
 for d, back, a, b in (('north', 'south', [3.5, 11, 3.5], [12.5, 15, 3.5]), ('south', 'north', [3.5, 11, 12.5], [12.5, 15, 12.5]), ('west', 'east', [3.5, 11, 3.5], [3.5, 15, 12.5]), ('east', 'west', [12.5, 11, 3.5], [12.5, 15, 12.5])):
     burner.append(box(a, b, **{d: u(44, 0, 53, 4), back: u(44, 5, 53, 9)}))
-PRONG, DIM = u(57, 0, 58, 3), u(58, 0, 59, 3)
-def prong(x, z, axis, angle, origin): return box([x, 13.5, z], [x + 1, 16.5, z + 1], {"origin": origin, "axis": axis, "angle": angle}, north=PRONG, south=DIM, west=PRONG, east=DIM, up=u(57, 0, 58, 1))
-for along in (4.5, 10.5):
-    burner += [prong(along, 3, 'x', -22.5, [8, 13.5, 3.5]), prong(along, 12, 'x', 22.5, [8, 13.5, 12.5]), prong(3, along, 'z', 22.5, [3.5, 13.5, 8]), prong(12, along, 'z', -22.5, [12.5, 13.5, 8])]
+# Flat like the wire, and each side leans outwards.
+CROWN_OUT, CROWN_IN = u(40, 17, 51, 21), u(40, 22, 51, 26)
+for d, back, a, b, axis, angle in (('north', 'south', [2.5, 12.5, 3.4], [13.5, 16.5, 3.4], 'x', -22.5), ('south', 'north', [2.5, 12.5, 12.6], [13.5, 16.5, 12.6], 'x', 22.5),
+                                   ('west', 'east', [3.4, 12.5, 2.5], [3.4, 16.5, 13.5], 'z', 22.5), ('east', 'west', [12.6, 12.5, 2.5], [12.6, 16.5, 13.5], 'z', -22.5)):
+    burner.append(box(a, b, {"origin": [a[0] if axis == 'z' else 8, 12.5, a[2] if axis == 'x' else 8], "axis": axis, "angle": angle}, **{d: CROWN_OUT, back: CROWN_IN}))
 
 TEXTURES = {"particle": "the_brine:block/blaze_prism", "prism": "the_brine:block/blaze_prism"}
 base = {"parent": "minecraft:block/block", "render_type": "minecraft:cutout", "ambientocclusion": False, "textures": dict(TEXTURES, particle="the_brine:block/blaze_prism_dust")}

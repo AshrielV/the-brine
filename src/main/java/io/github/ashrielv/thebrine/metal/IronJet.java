@@ -30,12 +30,16 @@ public final class IronJet extends PrismPower {
     /** Ticks until there is no more room for pressure, how much of it gets lost in a tick without any fuel, and how little is not worth a blow. */
     public static final int FULL = 400;
     private static final int LEAK = 4, LEAST = 20, STEP = 10;
+    /** It takes a short breath before it lets go of everything, in ticks. */
+    public static final int BREATH = 7;
 
     /** How much pressure there is. Clients guess in between. */
     private int charge;
     /** How often it has let go of all that, and how much there was the last time. */
     private int bursts;
     private float strength;
+    /** Ticks until the blow, or 0 if there is none to come. */
+    private int breath;
     // Only on clients.
     private int sinceBurst = 100;
     private float glow, glowO;
@@ -49,7 +53,15 @@ public final class IronJet extends PrismPower {
         Vec3 mouth = this.ahead(level, 0), aim = this.aim(level);
         IronBlaze self = this.self(level, IronBlaze.class, mouth);
         if (self == null) return false;
-        if (this.isStruck() && this.charge >= LEAST) this.burst(level, self, mouth, aim);
+        if (this.breath > 0) {
+            if (--this.breath > 0) return true;
+            this.burst(level, self, mouth, aim);
+        } else if (this.isStruck() && this.charge >= LEAST) {
+            this.stop();
+            this.breath = BREATH;
+            play(level, mouth, Content.PRISM_BLOW.get(), 0.6F + 2.4F * this.charge / FULL, 1);
+            return true;
+        }
         if (!this.isSignaled()) {
             this.stop();
             this.build(level, mouth, fueled);
@@ -93,8 +105,6 @@ public final class IronJet extends PrismPower {
         this.charge = 0;
         Combat.cone(self, mouth, aim, BURST_RANGE, BURST_SPREAD, one -> Combat.scorch(one, self, self, DAMAGE * 2, BURNS));
         Thrust.strike(level, this.pos(), this.mouth(), this.way().scale(-Config.PRISM_BURST.get() * this.strength));
-        play(level, mouth, SoundEvents.GENERIC_EXPLODE.value(), 1.5F + this.strength, 1.15F - this.strength * 0.35F);
-        play(level, mouth, Content.IRON_FLASH.get(), 1.5F, 0.6F);
         this.spread();
     }
 
@@ -102,7 +112,7 @@ public final class IronJet extends PrismPower {
     @Override
     public boolean pause(ServerLevel level, boolean free) {
         if (this.charge > 0) this.spread();
-        this.charge = 0;
+        this.charge = this.breath = 0;
         return super.pause(level, free);
     }
 

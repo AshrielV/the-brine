@@ -7,7 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -19,24 +19,39 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.phys.shapes.CollisionContext;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
+import java.util.function.UnaryOperator;
 
-/** A beam as wide as three blocks that digs through whatever is in its way, as fast as somebody with a pickaxe of iron would who works on all of it at once. If it is fueled, it is three times as wide, and as fast as a better pickaxe. */
+/** A thin beam that shakes the rock where it ends, and digs a tunnel as wide as three blocks that way, as fast as somebody with a pickaxe of iron would who works on all of it at once. If it is fueled, that is three times as wide, and as fast with a better pickaxe. */
 public final class PlatinumDrill extends PrismPower {
     /** How many blocks wide it is, and how far it gets. */
     public static final int WIDTH = 3, FUELED_WIDTH = 9, RANGE = 16, FUELED_RANGE = 32;
     /** Each part of it looks where it ends once in so many ticks, and right after it has broken something. */
     private static final int PACE = 5;
+    /** Half as thick as the beam itself is, in blocks. */
+    private static final double THIN = 0.1, FUELED_THIN = 0.2;
+    /** In ticks: how long it takes from one shock to the next, and how long each of them can be seen. */
+    public static final int SHOCK = 9, LASTS = 18;
+
+    /** A cube of light that gets larger. How far away from the nozzle its middle is, and when it began. */
+    public record Shock(float depth, int born) {
+    }
+
     private boolean drops = true;
-    private int width;
-    /** What is at the end of each part of the beam, and which of them have to look again. */
+    /** What is at the end of each part of the tunnel, and how far away that is, or -1 if there is nothing. */
     private BlockPos[] targets = {};
-    private final Digs digs = new Digs();
-    // Only on clients: how far each part of it gets.
     private float[] lengths = {};
+    /** How far the beam gets, and where its shocks begin, or -1 if it does not meet anything. */
+    private float reach, impact = -1;
+    private final Digs digs = new Digs();
+    // Only on clients.
+    private final List<Shock> shocks = new ArrayList<>();
+    private int clock, sinceShock;
     private final Fade shown = new Fade(0.12F, 0);
 
     public PlatinumDrill(Pylon pylon) {
@@ -58,24 +73,45 @@ public final class PlatinumDrill extends PrismPower {
             this.spread();
             play(level, mouth, Content.PLATINUM_UNFOLD.get(), 1.4F, 0.8F);
         }
-        int width = fueled ? FUELED_WIDTH : WIDTH;
-        boolean fresh = this.width != width;
-        if (fresh) {
-            this.width = width;
-            this.targets = new BlockPos[width * width];
-        }
+        this.look(level, fueled);
+        this.burn(level, self, fueled);
         Set<BlockPos> now = new HashSet<>();
-        for (int i = 0; i < this.targets.length; i++) {
-            BlockPos target = this.targets[i];
-            if (fresh || (this.ticks + i) % PACE == 0 || target != null && level.getBlockState(target).isAir()) this.targets[i] = target = this.trace(level, i, width, fueled ? FUELED_RANGE : RANGE, null);
-            if (target != null) now.add(target);
-        }
+        for (BlockPos target : this.targets) if (target != null) now.add(target);
         this.digs.keep(level, now);
         ItemStack tool = tool(level, fueled);
         now.forEach(pos -> this.dig(level, self, pos, tool, fueled));
-        if (this.ticks % 40 == 0) play(level, mouth, SoundEvents.BEACON_AMBIENT, fueled ? 2.5F : 1.6F, fueled ? 1.2F : 1.5F);
         this.ticks++;
         return true;
+    }
+
+    /** Whoever touches the beam gets what that of a free one deals, and so does whoever stands where the shocks go. It passes by the same friends. */
+    private void burn(ServerLevel level, PlatinumBlaze self, boolean fueled) {
+        double thin = fueled ? FUELED_THIN : THIN, half = (fueled ? FUELED_WIDTH : WIDTH) / 2.0, low = MUZZLE.y;
+        AABB beam = new AABB(MUZZLE.x - thin, low, MUZZLE.z - thin, MUZZLE.x + thin, low + this.reach, MUZZLE.z + thin);
+        AABB shock = this.impact < 0 ? beam : new AABB(MUZZLE.x - half, low + Math.max(this.impact - half, 0), MUZZLE.z - half, MUZZLE.x + half, low + this.impact + half, MUZZLE.z + half);
+        Vec3 source = this.ahead(level, Math.max(this.impact - 0.1, 0));
+        for (LivingEntity one : level.getEntitiesOfClass(LivingEntity.class, around(beam.minmax(shock), at -> this.outside(level, this.place(at))), one -> one != self && one.isAlive() && one.isPickable() && !Combat.spares(self, one))) {
+            AABB box = around(one.getBoundingBox(), at -> this.mount().placeBack(this.inside(level, at)));
+            if (box.intersects(beam) || box.intersects(shock) && isOpen(level, source, one)) one.hurt(level.damageSources().source(Content.LIGHT, self), PlatinumBlaze.DAMAGE);
+        }
+    }
+
+    /** Whether there is no wall between these two. */
+    private static boolean isOpen(ServerLevel level, Vec3 from, LivingEntity one) {
+        for (Vec3 to : new Vec3[]{one.getBoundingBox().getCenter(), one.getEyePosition()}) {
+            if (SubLevels.clip(level, new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty())).getType() == HitResult.Type.MISS) return true;
+        }
+        return false;
+    }
+
+    /** What this box covers somewhere else, where it may be turned. */
+    private static AABB around(AABB box, UnaryOperator<Vec3> way) {
+        AABB all = null;
+        for (int i = 0; i < 8; i++) {
+            Vec3 corner = way.apply(new Vec3((i & 1) == 0 ? box.minX : box.maxX, (i & 2) == 0 ? box.minY : box.maxY, (i & 4) == 0 ? box.minZ : box.maxZ));
+            all = all == null ? new AABB(corner, corner) : all.minmax(new AABB(corner, corner));
+        }
+        return all;
     }
 
     private static ItemStack tool(ServerLevel level, boolean fueled) {
@@ -97,26 +133,44 @@ public final class PlatinumDrill extends PrismPower {
         level.destroyBlock(pos, false, self);
     }
 
-    /**
-     * On both sides.
-     *
-     * @param length where to put how far it gets, or null
-     * @return the block that is in the way of this part of the beam, or null
-     */
-    @Nullable
-    private BlockPos trace(Level level, int part, int width, double range, float @Nullable [] length) {
+    /** On both sides. */
+    private void look(Level level, boolean fueled) {
+        int width = fueled ? FUELED_WIDTH : WIDTH, middle = width * width / 2;
+        float range = fueled ? FUELED_RANGE : RANGE;
+        boolean fresh = this.targets.length != width * width;
+        if (fresh) {
+            this.targets = new BlockPos[width * width];
+            this.lengths = new float[width * width];
+        }
+        for (int i = 0; i < this.targets.length; i++) {
+            BlockPos target = this.targets[i];
+            if (fresh || (this.ticks + i) % PACE == 0 || target != null && level.getBlockState(target).isAir()) this.trace(level, i, width, range);
+        }
+        this.reach = this.lengths[middle] < 0 ? range : this.lengths[middle];
+        // If there is a hole in the middle, it is about whatever is closest to that.
+        this.impact = -1;
+        int least = Integer.MAX_VALUE;
+        for (int i = 0; i < this.lengths.length; i++) {
+            int off = Math.max(Math.abs(i % width - width / 2), Math.abs(i / width - width / 2));
+            if (this.lengths[i] < 0 || off >= least) continue;
+            least = off;
+            this.impact = this.lengths[i];
+        }
+    }
+
+    /** Finds the block that is in the way of this part of the tunnel. */
+    private void trace(Level level, int part, int width, double range) {
         double half = (width - 1) / 2.0;
         Vec3 from = SubLevels.outside(level, this.pos(), Vec3.atLowerCornerOf(this.pos()).add(this.place(MUZZLE.add(part % width - half, 0.01, part / width - half))));
         BlockHitResult hit = ray(level, from, this.bearing(level), range, ClipContext.Block.OUTLINE);
         boolean found = hit.getType() != HitResult.Type.MISS;
-        if (length != null) length[part] = (float) (found ? hit.getLocation().distanceTo(from) : range);
-        return found ? hit.getBlockPos().immutable() : null;
+        this.lengths[part] = found ? (float) hit.getLocation().distanceTo(from) : -1;
+        this.targets[part] = found ? hit.getBlockPos().immutable() : null;
     }
 
     @Override
     public boolean pause(ServerLevel level, boolean free) {
         this.digs.clear(level);
-        this.width = 0;
         this.targets = new BlockPos[0];
         return super.pause(level, free);
     }
@@ -133,9 +187,33 @@ public final class PlatinumDrill extends PrismPower {
         return this.shown.get(partialTick);
     }
 
-    /** How far each part of it gets, row by row. */
+    @Override
+    protected Hum hum(Level level, boolean fueled) {
+        if (this.ticks < 0) return null;
+        Vec3 nozzle = this.nozzle(level);
+        return new Hum(Content.PRISM_DRILL.get(), fueled ? 2 : 1.3F, nozzle, nozzle.add(this.bearing(level).scale(this.reach)));
+    }
+
+    /** How far away the end of each part of the tunnel is, row by row, or -1 if there is none. */
     public float[] lengths() {
         return this.lengths;
+    }
+
+    public float reach() {
+        return this.reach;
+    }
+
+    public List<Shock> shocks() {
+        return this.shocks;
+    }
+
+    public float age(Shock shock, float partialTick) {
+        return this.clock - shock.born + partialTick;
+    }
+
+    /** From 0 to 1, how close the next shock is. */
+    public float charged(float partialTick) {
+        return Math.clamp((this.sinceShock + partialTick) / SHOCK, 0, 1);
     }
 
     @Override
@@ -153,16 +231,22 @@ public final class PlatinumDrill extends PrismPower {
         super.watch(fueled);
         this.shown.tick(this.ticks >= 0 ? 1 : 0);
         Level level = this.pylonLevel();
-        if (this.ticks < 0 || level == null) return;
-        int width = fueled ? FUELED_WIDTH : WIDTH;
-        boolean fresh = this.lengths.length != width * width;
-        if (fresh) this.lengths = new float[width * width];
-        for (int i = 0; i < this.lengths.length; i++) if (fresh || (this.ticks + i) % PACE == 0) this.trace(level, i, width, fueled ? FUELED_RANGE : RANGE, this.lengths);
+        this.clock++;
+        this.shocks.removeIf(shock -> this.clock - shock.born >= LASTS);
+        if (this.ticks < 0 || level == null) {
+            this.targets = new BlockPos[0];
+            this.sinceShock = 0;
+            return;
+        }
+        this.look(level, fueled);
         this.ticks++;
+        if (++this.sinceShock < SHOCK) return;
+        this.sinceShock = 0;
+        if (this.impact >= 0) this.shocks.add(new Shock(this.impact, this.clock));
     }
 
     @Override
     public AABB extent() {
-        return this.ticks < 0 && this.shown.get(1) <= 0 ? super.extent() : this.mount().box(new AABB(-4, 0, -4, 5, 4 + FUELED_RANGE, 5));
+        return this.ticks < 0 && this.shown.get(1) <= 0 ? super.extent() : this.mount().box(new AABB(-4, 0, -4, 5, 8 + FUELED_RANGE, 5));
     }
 }

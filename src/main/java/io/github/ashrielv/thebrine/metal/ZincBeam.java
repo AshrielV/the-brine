@@ -11,7 +11,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -113,7 +112,6 @@ public final class ZincBeam extends PrismPower {
             this.drop(level);
             this.carry(level, mouth);
         }
-        if (this.ticks % 50 == 0) play(level, mouth, SoundEvents.BEACON_AMBIENT, 1, 1.7F);
         this.ticks++;
         return true;
     }
@@ -244,6 +242,16 @@ public final class ZincBeam extends PrismPower {
     }
 
     // Looks
+
+    /** Hardly anything as long as it does not hold somebody. */
+    @Override
+    protected Hum hum(Level level, boolean fueled) {
+        if (this.ticks < 0) return null;
+        Vec3 nozzle = this.nozzle(level);
+        Entity guest = this.shown < 0 ? null : level.getEntity(this.shown);
+        Vec3 there = this.grip != null ? SubLevels.outside(level, this.grip.block(), this.grip.at()) : guest != null ? guest.position() : null;
+        return new Hum(Content.PRISM_PULL.get(), there == null ? 0.35F : this.grip != null ? 1.8F : 1.1F, nozzle, there == null ? nozzle : there);
+    }
 
     /** From 0 to 1, how far its rods are on their way to whatever it holds. */
     public float out(float partialTick) {

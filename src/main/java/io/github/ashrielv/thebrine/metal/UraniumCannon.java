@@ -46,7 +46,12 @@ public final class UraniumCannon extends PrismPower {
     private static final double RADIATES = 8;
     private static final int PULSE = 20;
 
+    /** All of the light is drawn in for a moment before it goes off, in ticks. */
+    private static final int BLINK = 3;
+
     private int charge, shots;
+    /** Ticks until the shot, or 0 if there is none to come, and the charge that goes into it. */
+    private int blink, spent;
     // Only on clients.
     private int sinceShot = 100;
     private boolean known;
@@ -61,8 +66,14 @@ public final class UraniumCannon extends PrismPower {
         Vec3 mouth = this.ahead(level, 0.2);
         UraniumBlaze self = this.self(level, UraniumBlaze.class, mouth);
         if (self == null) return false;
+        if (this.blink > 0 && --this.blink == 0) this.shoot(level, self, mouth, fueled);
         if (this.isSignaled()) {
-            if (this.isStruck() && this.charge >= LEAST) this.shoot(level, self, mouth, fueled);
+            if (this.isStruck() && this.charge >= LEAST) {
+                this.blink = BLINK;
+                this.spent = this.charge;
+                Vec3 end = ray(level, mouth, this.aim(level), fueled ? FUELED_RANGE : RANGE, ClipContext.Block.COLLIDER).getLocation();
+                playAlong(level, mouth, end, Content.PRISM_FLASH.get(), 2 + this.spent * 4F / FULL);
+            }
             // Whatever has not become a shot is gone.
             if (this.charge > 0) this.spread();
             this.charge = 0;
@@ -75,13 +86,7 @@ public final class UraniumCannon extends PrismPower {
             this.spread();
         }
         if (this.charge >= FULL) return true;
-        if (this.charge++ % 40 == 0) {
-            this.spread();
-            play(level, this.outside(level, this.place(CHAMBER)), Content.URANIUM_TAP.get(), 0.8F, 0.6F + this.charge / (float) FULL * 0.8F);
-        }
-        if (this.charge < FULL) return true;
-        play(level, mouth, Content.URANIUM_CHARGE.get(), 1, 1.3F);
-        this.spread();
+        if (this.charge++ % 40 == 0 || this.charge == FULL) this.spread();
         return true;
     }
 
@@ -92,7 +97,7 @@ public final class UraniumCannon extends PrismPower {
         Vec3 end = hit.getLocation();
         EntityHitResult first = ProjectileUtil.getEntityHitResult(level, self, mouth, end, new AABB(mouth, end).inflate(1), one -> one instanceof LivingEntity living && this.isVictim(self, living), 0.3F);
         if (first != null) end = first.getLocation();
-        float seconds = this.charge / 20F * (fueled ? 2 : 1), share = this.charge / (float) FULL;
+        float seconds = this.spent / 20F * (fueled ? 2 : 1), share = this.spent / (float) FULL;
         for (LivingEntity one : level.getEntitiesOfClass(LivingEntity.class, new AABB(end, end).inflate(seconds + 0.5), one -> this.isVictim(self, one))) {
             // Whoever is hit by the beam itself is close enough, no matter how small that is.
             if (one.getBoundingBox().distanceToSqr(end) > seconds * seconds && (first == null || first.getEntity() != one)) continue;
@@ -102,8 +107,6 @@ public final class UraniumCannon extends PrismPower {
         if (fueled) this.explode(level, self, end.subtract(aim.scale(0.5)), BLAST + seconds * MORE);
         this.dazzle(level, end, seconds, share);
         Flourish.show(level, Metal.URANIUM, mouth, end, Math.max(seconds, 0.5F), 34);
-        play(level, mouth, Content.URANIUM_BEAM.get(), 2.5F, 1.2F - share * 0.4F);
-        play(level, end, Content.URANIUM_VAPORIZE.get(), 2 + share * 3, 1.1F - share * 0.4F);
         this.shots++;
         this.spread();
     }
@@ -161,11 +164,19 @@ public final class UraniumCannon extends PrismPower {
     @Override
     public boolean pause(ServerLevel level, boolean free) {
         if (this.charge > 0) this.spread();
-        this.charge = 0;
+        this.charge = this.blink = 0;
         return super.pause(level, free);
     }
 
     // Looks
+
+    /** It takes as long as that until it is ready. */
+    @Override
+    protected Hum hum(Level level, boolean fueled) {
+        if (this.ticks >= 0 || this.charge <= 0 || this.charge >= FULL) return null;
+        Vec3 core = SubLevels.outside(level, this.pos(), Vec3.atLowerCornerOf(this.pos()).add(this.place(CHAMBER)));
+        return new Hum(Content.PRISM_GEIGER.get(), 1, this.charge, core, core);
+    }
 
     /** From 0 to 1. */
     public float glow(float partialTick) {

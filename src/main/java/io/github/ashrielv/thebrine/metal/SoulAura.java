@@ -51,7 +51,8 @@ public final class SoulAura extends Aura {
         }
         Vec3 at = Combat.center(player);
         level.sendParticles(ParticleTypes.SOUL, at.x, at.y, at.z, 8, 0.3, 0.5, 0.3, 0.03);
-        play(level, at, Content.BRONZE_PLANT.get(), 1, crew.size() < wanted ? 0.7F : 1.1F);
+        if (crew.size() < wanted) play(level, at, Content.PRISM_BELL.get(), 1.4F, 1);
+        else play(level, at, Content.BRONZE_PLANT.get(), 1, 1.1F);
     }
 
     /** Some place next to somebody where one can stand, or else where they are. */

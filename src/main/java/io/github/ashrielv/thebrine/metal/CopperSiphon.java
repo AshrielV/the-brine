@@ -220,6 +220,11 @@ public final class CopperSiphon extends PrismPower {
 
     // Looks
 
+    @Override
+    protected Hum hum(Level level, boolean fueled) {
+        return this.shown >= 0 && level.getEntity(this.shown) instanceof FluidCube cube ? new Hum(Content.PRISM_BUBBLES.get(), cube.edge() > 3 ? 1.5F : 1, cube.middle(), cube.middle()) : null;
+    }
+
     /** From 0 for around the chamber to 1 for around the cube. */
     public float out(float partialTick) {
         return this.out.get(partialTick);
