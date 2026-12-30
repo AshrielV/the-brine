@@ -39,6 +39,11 @@ public final class ChargeThrower extends PrismPower {
     }
 
     @Override
+    public boolean isLoading() {
+        return this.rest > 0;
+    }
+
+    @Override
     public boolean work(ServerLevel level, boolean fueled) {
         Vec3 mouth = this.ahead(level, 0.3);
         Blaze self = this.self(level, Blaze.class, mouth);

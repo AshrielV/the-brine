@@ -54,6 +54,11 @@ public final class MithrilDash extends PrismPower {
     }
 
     @Override
+    public boolean isLoading() {
+        return this.rest.left() > 0;
+    }
+
+    @Override
     public boolean work(ServerLevel level, boolean fueled) {
         Vec3 mouth = this.ahead(level, 0.2);
         MithrilBlaze self = this.self(level, MithrilBlaze.class, mouth);

@@ -441,9 +441,9 @@ And its link:
 | Brass Plate | Transmitter | Brass Plate |
 | | Brass Plate | |
 
-Right-click an ordinary Flicker with the empty tether to catch it. As soon as you put that down, it takes the block above it, and everything glued or attached to that, and holds it as a sub-level of its own: up to 1024 blocks. Without a Flicker, and with one, it passes fluids between its bottom and whatever is on top of it, also into pipes, so you can fuel the pylon of the turret from below. Break the tether, and the turret is a sub-level like any other: nothing holds it any more.
+Right-click an ordinary Flicker with the empty tether to catch it. Put that down, build the turret on top of it, and right-click it with an empty hand. The Flicker sighs, fire bursts out of its cage, and the tether takes the block above it, and everything glued or attached to that, as a sub-level of its own: up to 1024 blocks, or as many as a Swivel Bearing takes with Create Aeronautics, and then also whatever its honey glue holds together. Crouch and right-click it, and everything goes back to where you built it. Blocks that are in the way by then drop as items. If one of them cannot be broken, the turret stays up, and goggles say why. Without a Flicker, and with one, it passes fluids between its bottom and whatever is on top of it, also into pipes, so you can fuel the pylon of the turret from below. Break the tether, and the turret is a sub-level like any other: nothing holds it any more.
 
-**Aiming.** Right-click the tether with a Tether Link, and put that link on the prism of the turret. Its antenna smolders like a match once both have found each other. Then the tether needs two things:
+**Aiming.** Right-click the tether with a Tether Link, and put that link on the prism of the turret, on any side of the glass or of the nozzle. It lines up with the prism. Once both have found each other, its antenna smolders like a match and throws sparks. The pylon of the turret also needs a redstone signal of its own, like any pylon, for example from a block of redstone next to it. Then the tether needs two things:
 
 - A strong redstone signal, for example from a lever on one of its four sides. Buttons, and repeaters that point at it, also work. Redstone dust and blocks of redstone are too weak, and it ignores every signal from above or below. Then the rods of the Flicker come out like the teeth of a cogwheel.
 - A cogwheel next to it. The faster that is, the faster the turret turns. It takes 4 SU per rpm, and more for each kpg that it carries.
@@ -452,8 +452,8 @@ The side with the signal is also where it aims: anywhere within 45 degrees aroun
 
 **Settings.** The two panels at the base of the tether choose who aims, and whether the prism fires by itself:
 
-- **Finds targets itself** or **Aimed by hand**. By hand, click it with an empty hand: the turret points wherever you look, the attack key fires, and sneaking lets go. You have to stay within 8 blocks.
-- **Sets off its prism** or **Only aims**, if you want to fire with redstone of your own. A silver or uranium one gets its signal when it is charged, all others for as long as there is a target.
+- **Finds targets itself** or **Aimed by hand**. By hand, click it with an empty hand: the turret points wherever you look, the attack key fires, and sneaking lets go. You have to stay within 8 blocks. Hold the attack key, and a prism that has to load first fires as soon as it is ready.
+- **Sets off its prism** or **Only aims**, if you want to fire with redstone of your own. The attack key always fires. A silver or uranium one gets its signal when it is charged, all others for as long as there is a target.
 
 The link has two slots. The upper one says what to aim at, and the lower one takes something to be more precise:
 

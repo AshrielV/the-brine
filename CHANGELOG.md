@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.6.4
+
+- A Blaze Tether no longer takes what is on top of it by itself. Right-click it with an empty hand to assemble that, as with a Swivel Bearing. Crouch and right-click to put it back. The Flicker in it sighs, and fire bursts out of its cage. With Create Aeronautics it also takes what honey glue holds together. Turrets that are already up stay up.
+- A Tether Link lines up with the prism that it is on, also if it is already there. It goes on any side of the glass or of the nozzle, and a click on the narrow ledges of the glass works as well.
+- The antenna of a Tether Link throws the sparks of a sparkling.
+- Aiming by hand, the attack key also fires if the tether is set to "Only aims", and no click is too short for it. If nothing comes out, the game says why: the pylon has no redstone signal, its blaze is still on its way up, or the prism is not ready yet.
+- There is less brass on the Blaze Tether.
+- The glass of the Blaze Prism has flat mouths of pipes in it instead of the flanges that stuck out of its sides.
+- One can no longer look through the corners of the Blaze Prism.
+- The cage of an open Blaze Pylon no longer flickers where it leans over the block next to it.
+
 ## 1.6.3
 
 - Whoever dies in the shot of a uranium prism turns to black smoke, as in the beam of the free blaze. They leave a stain, and drop neither things nor experience. Players still drop what they carry.

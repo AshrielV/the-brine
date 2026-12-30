@@ -1,6 +1,8 @@
 package io.github.ashrielv.thebrine.compat.tether;
 
+import com.simibubi.create.AllSoundEvents;
 import com.simibubi.create.api.contraption.BlockMovementChecks;
+import com.simibubi.create.content.contraptions.AssemblyException;
 import com.simibubi.create.content.contraptions.glue.SuperGlueEntity;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
@@ -15,13 +17,18 @@ import dev.ryanhcode.sable.companion.math.BoundingBox3i;
 import dev.ryanhcode.sable.companion.math.BoundingBox3ic;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
+import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
 import io.github.ashrielv.thebrine.pet.BlazePylon;
 import io.github.ashrielv.thebrine.prism.BlazePrism;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -55,6 +62,8 @@ final class Rig {
     /** Where the block is now that has been right above the tether. */
     private BlockPos first = BlockPos.ZERO;
     private int missing;
+    /** Whether one of them is about to take something right now. */
+    private static boolean taking;
     @Nullable
     private GenericConstraintHandle joint;
     @Nullable
@@ -115,32 +124,69 @@ final class Rig {
         return false;
     }
 
-    /** Makes a sub-level out of what is above the tether. Returns whether there is something. */
-    boolean take(ServerLevel level, BlockPos tether) {
+    /** Whether there is a block on the tether that it could hold. */
+    static boolean hasLoad(Level level, BlockPos tether) {
         BlockPos above = tether.above();
         BlockState state = level.getBlockState(above);
-        if (state.isAir() || state.canBeReplaced() || !state.getFluidState().isEmpty() && state.getCollisionShape(level, above).isEmpty() || state.getDestroySpeed(level, above) < 0) return false;
-        Set<BlockPos> blocks = gather(level, above, tether);
-        if (blocks.size() > MOST) blocks = gather(level, above, tether, false);
-        ServerSubLevel ship = SubLevelAssemblyHelper.assembleBlocks(level, above, blocks, BoundingBox3i.from(blocks));
-        if (ship == null || ship.isRemoved()) return false;
-        this.ship = ship.getUniqueId();
-        this.first = ship.getPlot().getCenterBlock().immutable();
+        return !state.isAir() && !state.canBeReplaced() && (state.getFluidState().isEmpty() || !state.getCollisionShape(level, above).isEmpty()) && state.getDestroySpeed(level, above) >= 0;
+    }
+
+    /** Makes a sub-level out of what is above the tether. Returns whether there is something. */
+    boolean take(ServerLevel level, BlockPos tether) throws AssemblyException {
+        if (!hasLoad(level, tether)) return false;
+        BlockPos above = tether.above();
+        Bearing.Taken taken = null;
+        taking = true;
+        try {
+            if (Bearing.works()) taken = Bearing.take(level, tether);
+            if (!Bearing.works()) taken = takeAlone(level, tether, above);
+        } finally {
+            taking = false;
+        }
+        if (taken == null || taken.ship().isRemoved()) return false;
+        this.ship = taken.ship().getUniqueId();
+        this.first = above.offset(taken.step());
         this.missing = 0;
-        moveGlue(level, blocks, above, this.first);
         return true;
     }
 
-    private static Set<BlockPos> gather(ServerLevel level, BlockPos start, BlockPos tether) {
-        return gather(level, start, tether, true);
+    @Nullable
+    private static Bearing.Taken takeAlone(ServerLevel level, BlockPos tether, BlockPos above) throws AssemblyException {
+        Set<BlockPos> blocks = gather(level, above, tether);
+        if (blocks.size() > MOST) throw new AssemblyException("structureTooLarge", MOST);
+        ServerSubLevel ship = SubLevelAssemblyHelper.assembleBlocks(level, above, blocks, BoundingBox3i.from(blocks));
+        if (ship == null || ship.isRemoved()) return null;
+        BlockPos first = ship.getPlot().getCenterBlock();
+        moveGlue(level, blocks, above, first);
+        AllSoundEvents.CONTRAPTION_ASSEMBLE.playOnServer(level, tether);
+        return new Bearing.Taken(ship, first.subtract(above));
     }
 
-    /**
-     * The block itself, and all that would fall off otherwise or is glued to it, like on a bearing of Create.
-     *
-     * @param glue whether that counts
-     */
-    private static Set<BlockPos> gather(ServerLevel level, BlockPos start, BlockPos tether, boolean glue) {
+    /** Puts it back to where it has been, no matter how it is turned right now. Whatever else is there by now breaks. */
+    void giveBack(ServerLevel level, BlockPos tether) throws AssemblyException {
+        ServerSubLevel ship = this.ship(level);
+        if (ship == null) return;
+        BlockPos first = this.first, above = tether.above();
+        List<BlockPos> blocks = blocks(level, ship), goals = blocks.stream().map(block -> block.subtract(first).offset(above)).toList();
+        for (BlockPos goal : goals) {
+            if (level.isOutsideBuildHeight(goal) || goal.equals(tether) || level.getBlockState(goal).getDestroySpeed(level, goal) < 0) throw new AssemblyException(Component.translatable("the_brine.tether.no_room"));
+        }
+        for (BlockPos goal : goals) if (!level.getBlockState(goal).canBeReplaced()) level.destroyBlock(goal, true);
+        this.forget();
+        if (blocks.isEmpty()) return;
+        if (!Bearing.works() || !Bearing.giveBack(level, ship, first, above)) {
+            SubLevelAssemblyHelper.AssemblyTransform back = new SubLevelAssemblyHelper.AssemblyTransform(first, above, 0, Rotation.NONE, level);
+            SubLevelAssemblyHelper.moveOtherStuff(level, back, blocks, BoundingBox3i.from(blocks));
+            SubLevelAssemblyHelper.moveBlocks(level, back, blocks);
+            moveGlue(level, blocks, first, above);
+            AllSoundEvents.CONTRAPTION_DISASSEMBLE.playOnServer(level, tether);
+        }
+        ServerSubLevelContainer container = SubLevelContainer.getContainer(level);
+        if (container != null && !ship.isRemoved() && container.getSubLevel(ship.getUniqueId()) == ship) container.removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+    }
+
+    /** The block itself, and all that would fall off otherwise or is glued to it, like on a bearing of Create. */
+    private static Set<BlockPos> gather(ServerLevel level, BlockPos start, BlockPos tether) {
         Set<BlockPos> found = new LinkedHashSet<>(List.of(start));
         Deque<BlockPos> open = new ArrayDeque<>(found);
         Set<SuperGlueEntity> glued = new HashSet<>();
@@ -151,8 +197,8 @@ final class Rig {
                 BlockPos near = pos.relative(side);
                 BlockState there = level.getBlockState(near);
                 if (near.equals(tether) || there.isAir() || there.getDestroySpeed(level, near) < 0 || found.contains(near)) continue;
-                boolean sticks = belongs(level, pos, state, near, there) || belongs(level, near, there, pos, state) || BlockMovementChecks.isBlockAttachedTowards(there, level, near, side.getOpposite());
-                if (glue) sticks |= SuperGlueEntity.isGlued(level, pos, side, glued) || (state.isStickyBlock() || there.isStickyBlock()) && state.canStickTo(there) && there.canStickTo(state) && BlockMovementChecks.isMovementNecessary(there, level, near);
+                boolean sticks = BlockMovementChecks.isBlockAttachedTowards(there, level, near, side.getOpposite());
+                sticks |= SuperGlueEntity.isGlued(level, pos, side, glued) || (state.isStickyBlock() || there.isStickyBlock()) && state.canStickTo(there) && there.canStickTo(state) && BlockMovementChecks.isMovementNecessary(there, level, near);
                 if (!sticks) continue;
                 found.add(near);
                 open.add(near);
@@ -161,8 +207,14 @@ final class Rig {
         return found;
     }
 
-    /** A prism goes with its pylon. */
-    private static boolean belongs(ServerLevel level, BlockPos pos, BlockState state, BlockPos near, BlockState there) {
+    /** On a tether, a prism goes with its pylon, and the other way around. */
+    static boolean isTogether(BlockGetter level, BlockPos pos, BlockState state, BlockPos near) {
+        if (!taking) return false;
+        BlockState there = level.getBlockState(near);
+        return belongs(level, pos, state, near, there) || belongs(level, near, there, pos, state);
+    }
+
+    private static boolean belongs(BlockGetter level, BlockPos pos, BlockState state, BlockPos near, BlockState there) {
         if (state.getBlock() instanceof BlazePylon) return near.equals(BlazePrism.on(level, pos, state));
         return state.getBlock() instanceof BlazePrism && there.getBlock() instanceof BlazePrism && BlazePrism.other(pos, state).equals(near);
     }

@@ -3,10 +3,9 @@ package io.github.ashrielv.thebrine.compat.tether;
 import com.mojang.serialization.MapCodec;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import com.simibubi.create.foundation.block.IBE;
+import io.github.ashrielv.thebrine.prism.BlazePrism;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -38,12 +37,16 @@ public class TetherLink extends DirectionalBlock implements IBE<LinkEntity>, IWr
     public static final MapCodec<TetherLink> CODEC = simpleCodec(TetherLink::new);
     /** Whether it has found its tether, and whether it gives a signal. */
     public static final BooleanProperty LINKED = BooleanProperty.create("linked"), POWERED = BlockStateProperties.POWERED;
+    /** Which way it lies: along x instead of z on a floor or a ceiling, and level instead of upright on a wall. On a prism it always lies the same way as that. */
+    public static final BooleanProperty TURNED = BooleanProperty.create("turned");
     private static final Map<Direction, VoxelShape> SHAPES = new EnumMap<>(Map.of(Direction.UP, box(3, 0, 1, 13, 3, 15), Direction.DOWN, box(3, 13, 1, 13, 16, 15), Direction.NORTH, box(3, 1, 13, 13, 15, 16),
             Direction.SOUTH, box(3, 1, 0, 13, 15, 3), Direction.WEST, box(13, 1, 3, 16, 15, 13), Direction.EAST, box(0, 1, 3, 3, 15, 13)));
+    private static final Map<Direction, VoxelShape> TURNED_SHAPES = new EnumMap<>(Map.of(Direction.UP, box(1, 0, 3, 15, 3, 13), Direction.DOWN, box(1, 13, 3, 15, 16, 13), Direction.NORTH, box(1, 3, 13, 15, 13, 16),
+            Direction.SOUTH, box(1, 3, 0, 15, 13, 3), Direction.WEST, box(13, 3, 1, 16, 13, 15), Direction.EAST, box(0, 3, 1, 3, 13, 15)));
 
     public TetherLink(Properties properties) {
         super(properties);
-        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.UP).setValue(LINKED, false).setValue(POWERED, false));
+        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.UP).setValue(LINKED, false).setValue(POWERED, false).setValue(TURNED, false));
     }
 
     @Override
@@ -53,12 +56,12 @@ public class TetherLink extends DirectionalBlock implements IBE<LinkEntity>, IWr
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, LINKED, POWERED);
+        builder.add(FACING, LINKED, POWERED, TURNED);
     }
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPES.get(state.getValue(FACING));
+        return (state.getValue(TURNED) ? TURNED_SHAPES : SHAPES).get(state.getValue(FACING));
     }
 
     @Override
@@ -75,7 +78,15 @@ public class TetherLink extends DirectionalBlock implements IBE<LinkEntity>, IWr
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return this.defaultBlockState().setValue(FACING, context.getClickedFace());
+        return along(this.defaultBlockState().setValue(FACING, context.getClickedFace()), context.getLevel(), context.getClickedPos());
+    }
+
+    /** Lined up with the prism that it is on, if there is one. */
+    static BlockState along(BlockState state, BlockGetter level, BlockPos pos) {
+        BlockState prism = level.getBlockState(behind(pos, state));
+        if (!(prism.getBlock() instanceof BlazePrism)) return state;
+        Direction.Axis length = prism.getValue(BlazePrism.FACING).getAxis(), out = state.getValue(FACING).getAxis();
+        return length == out ? state : state.setValue(TURNED, out.isVertical() ? length == Direction.Axis.X : length.isHorizontal());
     }
 
     @Override
@@ -101,7 +112,8 @@ public class TetherLink extends DirectionalBlock implements IBE<LinkEntity>, IWr
 
     @Override
     protected BlockState rotate(BlockState state, Rotation rotation) {
-        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+        boolean quarter = rotation == Rotation.CLOCKWISE_90 || rotation == Rotation.COUNTERCLOCKWISE_90;
+        return state.setValue(FACING, rotation.rotate(state.getValue(FACING))).setValue(TURNED, state.getValue(TURNED) != (quarter && state.getValue(FACING).getAxis().isVertical()));
     }
 
     @Override
@@ -128,25 +140,14 @@ public class TetherLink extends DirectionalBlock implements IBE<LinkEntity>, IWr
         return state.getValue(POWERED) && side == state.getValue(FACING) ? 15 : 0;
     }
 
-    /** The tip of its antenna smokes like a match that somebody has just blown out, and burns while it gives a signal. */
-    @Override
-    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-        if (!state.getValue(LINKED)) return;
-        Vec3 tip = tip(state.getValue(FACING)).add(Vec3.atLowerCornerOf(pos));
-        if (state.getValue(POWERED)) level.addParticle(ParticleTypes.SMALL_FLAME, tip.x, tip.y, tip.z, 0, 0.004, 0);
-        if (random.nextInt(3) == 0) level.addParticle(ParticleTypes.SMOKE, tip.x + (random.nextDouble() - 0.5) * 0.04, tip.y + 0.05, tip.z + (random.nextDouble() - 0.5) * 0.04, 0, 0.012, 0);
-    }
-
     /** Where the head of the match is, seen from the corner of the block. It always points up if it is on a wall. */
-    static Vec3 tip(Direction facing) {
-        return switch (facing) {
-            case UP -> new Vec3(13.5 / 16, 12.5 / 16, 13.5 / 16);
-            case DOWN -> new Vec3(13.5 / 16, 3.5 / 16, 2.5 / 16);
-            case SOUTH -> new Vec3(13.5 / 16, 15.5 / 16, 2.5 / 16);
-            case NORTH -> new Vec3(2.5 / 16, 15.5 / 16, 13.5 / 16);
-            case EAST -> new Vec3(2.5 / 16, 15.5 / 16, 2.5 / 16);
-            case WEST -> new Vec3(13.5 / 16, 15.5 / 16, 13.5 / 16);
-        };
+    static Vec3 tip(BlockState state) {
+        Direction facing = state.getValue(FACING);
+        boolean turned = state.getValue(TURNED), flat = facing.getAxis().isVertical();
+        Vec3 tip = facing == Direction.UP ? new Vec3(13.5, 12.5, 13.5) : flat ? new Vec3(13.5, 3.5, 2.5) : new Vec3(turned ? 15.5 : 2.5, 15.5, 13.5);
+        int quarters = flat ? turned ? 1 : 0 : (facing.get2DDataValue() + 2) % 4;
+        for (int i = 0; i < quarters; i++) tip = new Vec3(16 - tip.z, tip.y, tip.x);
+        return tip.scale(1 / 16.0);
     }
 
     @Override

@@ -35,7 +35,10 @@ repositories {
     }
     exclusiveContent {
         forRepository { maven { url = 'https://maven.ryanhcode.dev/releases' } }
-        filter { includeGroup 'dev.ryanhcode.sable-companion' }
+        filter {
+            includeGroup 'dev.ryanhcode.sable-companion'
+            includeGroup 'dev.simulated_team.simulated'
+        }
     }
 }
 
@@ -73,7 +76,7 @@ neoForge {
         // runMasonTests needs the same as runPlatingTests in run/mason-tests/mods.
         // runHearthTests needs Create, Embers Re-Ignited, Sable, Castbound, More Burners, its addon for Embers, and Create Crafts & Additions in run/hearth-tests/mods. Aetherworks does not start on servers.
         // runGolemTests needs Create, Modular Golems, L2 Library, Sable and Sable: Pathfinder in run/golem-tests/mods.
-        // runTetherTests needs Create, Embers Re-Ignited and Sable in run/tether-tests/mods, and looks at the Field Guide as well if that is in there.
+        // runTetherTests needs Create, Embers Re-Ignited and Sable in run/tether-tests/mods, and looks at the Field Guide and at Create Aeronautics as well if those are in there.
         ['behavior', 'land', 'ocean', 'rarity', 'flicker', 'lavarity', 'metal', 'metalmore', 'fluids', 'pets', 'copper', 'tin', 'zinc', 'aluminum', 'electrum', 'nickel', 'bronze', 'brass', 'constantan', 'invar', 'runes', 'mithril', 'uranium', 'kindle', 'pylons', 'trials', 'alloys', 'alloymore', 'alexscaves', 'survival', 'embers', 'beyond', 'create', 'bastion', 'reactor', 'plating', 'mason', 'hearth', 'golem', 'prism', 'tether'].each { group ->
             create("${group}Tests") {
                 type = 'gameTestServer'
@@ -121,6 +124,8 @@ dependencies {
     compileOnly("dev.ryanhcode.sable-companion:sable-companion-common-${minecraft_version}:${sable_companion_version}") { transitive = false }
     // What bounces off walls of force, see Hulls.
     compileOnly("maven.modrinth:sable:${sable_version}") { transitive = false }
+    // The bearing of Create Aeronautics, see Bearing.
+    compileOnly("dev.simulated_team.simulated:simulated-neoforge-${minecraft_version}:${simulated_version}") { transitive = false }
     // The shells of Create Big Cannons, see Cannons.
     compileOnly("maven.modrinth:create-big-cannons:${cannons_version}") { transitive = false }
     compileOnly("maven.modrinth:rpl:${cannons_library_version}") { transitive = false }

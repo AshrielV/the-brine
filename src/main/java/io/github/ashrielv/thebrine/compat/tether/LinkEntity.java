@@ -7,6 +7,7 @@ import com.simibubi.create.foundation.blockEntity.behaviour.filtering.FilteringB
 import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour;
 import com.simibubi.create.foundation.utility.CreateLang;
 import io.github.ashrielv.thebrine.compat.tether.Purpose.Filter;
+import io.github.ashrielv.thebrine.kindle.Kindling;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.PrismPower;
 import io.github.ashrielv.thebrine.pet.Pylon;
@@ -16,14 +17,18 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -165,9 +170,22 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
     public void tick() {
         super.tick();
         if (this.level instanceof ServerLevel server && (server.getGameTime() + this.worldPosition.hashCode()) % PACE == 0) this.look(server);
+        else if (this.level != null && this.level.isClientSide) this.spark(this.level);
     }
 
-    private void look(ServerLevel level) {
+    /** The tip of its antenna throws the same sparks as a sparkling, and as many as one that runs while it gives a signal. Then it also burns. */
+    private void spark(Level level) {
+        BlockState state = this.getBlockState();
+        if (!state.getValue(TetherLink.LINKED)) return;
+        RandomSource random = level.random;
+        boolean powered = state.getValue(TetherLink.POWERED);
+        Vec3 tip = TetherLink.tip(state).add(Vec3.atLowerCornerOf(this.worldPosition));
+        if (random.nextInt(powered ? 9 : 22) == 0)
+            level.addParticle(Kindling.spark(), tip.x + (random.nextDouble() - 0.5) * 0.12, tip.y + 0.06, tip.z + (random.nextDouble() - 0.5) * 0.12, 0, 0.02 + random.nextFloat() * 0.015, 0);
+        if (powered && random.nextInt(12) == 0) level.addParticle(ParticleTypes.SMALL_FLAME, tip.x, tip.y, tip.z, 0, 0.004, 0);
+    }
+
+    public void look(ServerLevel level) {
         Pylon pylon = this.pylon();
         TetherEntity tether = this.tether == null ? null : TetherEntity.find(level, this.tether);
         Trouble trouble = this.tether == null ? Trouble.LOST : pylon == null && !this.isOnPrism() || tether == null || !tether.carries(level, this.worldPosition) ? Trouble.PLACE : tether.accept(level, this) ? Trouble.NONE : Trouble.TAKEN;
@@ -184,7 +202,9 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
         }
         BlockState state = this.getBlockState();
         boolean linked = trouble == Trouble.NONE;
-        if (state.getValue(TetherLink.LINKED) != linked) level.setBlockAndUpdate(this.worldPosition, state.setValue(TetherLink.LINKED, linked).setValue(TetherLink.POWERED, linked && state.getValue(TetherLink.POWERED)));
+        // Those that somebody has put down before they could turn line up as well.
+        BlockState next = TetherLink.along(state, level, this.worldPosition).setValue(TetherLink.LINKED, linked).setValue(TetherLink.POWERED, linked && state.getValue(TetherLink.POWERED));
+        if (next != state) level.setBlockAndUpdate(this.worldPosition, next);
     }
 
     private boolean isOnPrism() {

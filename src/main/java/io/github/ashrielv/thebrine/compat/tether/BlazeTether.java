@@ -114,11 +114,14 @@ public class BlazeTether extends KineticBlock implements IBE<TetherEntity>, ICog
 
     // What happens to it
 
-    /** Whoever comes with an empty hand can aim with it, if it leaves that to them. */
+    /** An empty hand makes it take what is on top of it, like a bearing, or aims with that once it is up and waits for somebody. Whoever crouches puts it back. */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (player.isSecondaryUseActive() || !player.getItemInHand(InteractionHand.MAIN_HAND).isEmpty() || !(level.getBlockEntity(pos) instanceof TetherEntity tether) || !tether.isSteered()) return InteractionResult.PASS;
-        if (player instanceof ServerPlayer server) tether.steer(server);
+        if (!player.getItemInHand(InteractionHand.MAIN_HAND).isEmpty() || !(level.getBlockEntity(pos) instanceof TetherEntity tether)) return InteractionResult.PASS;
+        boolean back = player.isSecondaryUseActive();
+        if (!back && tether.isOffered()) {
+            if (player instanceof ServerPlayer server) tether.steer(server);
+        } else if (!player.mayBuild() || !tether.click(back)) return InteractionResult.PASS;
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 

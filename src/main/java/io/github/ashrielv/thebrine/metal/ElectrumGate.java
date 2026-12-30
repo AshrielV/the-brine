@@ -81,6 +81,11 @@ public final class ElectrumGate extends PrismPower {
     }
 
     @Override
+    public boolean isLoading() {
+        return this.rest.left() > 0;
+    }
+
+    @Override
     public boolean work(ServerLevel level, boolean fueled) {
         Vec3 mouth = this.ahead(level, 0.2);
         ElectrumBlaze self = this.self(level, ElectrumBlaze.class, mouth);

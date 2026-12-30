@@ -1,91 +1,187 @@
 {
   "variants": {
-    "facing=up,linked=false,powered=false": {
+    "facing=up,linked=false,powered=false,turned=false": {
       "model": "the_brine:block/tether_link"
     },
-    "facing=up,linked=false,powered=true": {
+    "facing=up,linked=false,powered=false,turned=true": {
+      "model": "the_brine:block/tether_link",
+      "y": 90
+    },
+    "facing=up,linked=false,powered=true,turned=false": {
       "model": "the_brine:block/tether_link_burning"
     },
-    "facing=up,linked=true,powered=false": {
+    "facing=up,linked=false,powered=true,turned=true": {
+      "model": "the_brine:block/tether_link_burning",
+      "y": 90
+    },
+    "facing=up,linked=true,powered=false,turned=false": {
       "model": "the_brine:block/tether_link_smoldering"
     },
-    "facing=up,linked=true,powered=true": {
+    "facing=up,linked=true,powered=false,turned=true": {
+      "model": "the_brine:block/tether_link_smoldering",
+      "y": 90
+    },
+    "facing=up,linked=true,powered=true,turned=false": {
       "model": "the_brine:block/tether_link_burning"
     },
-    "facing=down,linked=false,powered=false": {
+    "facing=up,linked=true,powered=true,turned=true": {
+      "model": "the_brine:block/tether_link_burning",
+      "y": 90
+    },
+    "facing=down,linked=false,powered=false,turned=false": {
       "model": "the_brine:block/tether_link",
       "x": 180
     },
-    "facing=down,linked=false,powered=true": {
+    "facing=down,linked=false,powered=false,turned=true": {
+      "model": "the_brine:block/tether_link",
+      "x": 180,
+      "y": 90
+    },
+    "facing=down,linked=false,powered=true,turned=false": {
       "model": "the_brine:block/tether_link_burning",
       "x": 180
     },
-    "facing=down,linked=true,powered=false": {
+    "facing=down,linked=false,powered=true,turned=true": {
+      "model": "the_brine:block/tether_link_burning",
+      "x": 180,
+      "y": 90
+    },
+    "facing=down,linked=true,powered=false,turned=false": {
       "model": "the_brine:block/tether_link_smoldering",
       "x": 180
     },
-    "facing=down,linked=true,powered=true": {
+    "facing=down,linked=true,powered=false,turned=true": {
+      "model": "the_brine:block/tether_link_smoldering",
+      "x": 180,
+      "y": 90
+    },
+    "facing=down,linked=true,powered=true,turned=false": {
       "model": "the_brine:block/tether_link_burning",
       "x": 180
     },
-    "facing=north,linked=false,powered=false": {
+    "facing=down,linked=true,powered=true,turned=true": {
+      "model": "the_brine:block/tether_link_burning",
+      "x": 180,
+      "y": 90
+    },
+    "facing=north,linked=false,powered=false,turned=false": {
       "model": "the_brine:block/tether_link_wall"
     },
-    "facing=north,linked=false,powered=true": {
+    "facing=north,linked=false,powered=false,turned=true": {
+      "model": "the_brine:block/tether_link_wall_turned"
+    },
+    "facing=north,linked=false,powered=true,turned=false": {
       "model": "the_brine:block/tether_link_wall_burning"
     },
-    "facing=north,linked=true,powered=false": {
+    "facing=north,linked=false,powered=true,turned=true": {
+      "model": "the_brine:block/tether_link_wall_turned_burning"
+    },
+    "facing=north,linked=true,powered=false,turned=false": {
       "model": "the_brine:block/tether_link_wall_smoldering"
     },
-    "facing=north,linked=true,powered=true": {
+    "facing=north,linked=true,powered=false,turned=true": {
+      "model": "the_brine:block/tether_link_wall_turned_smoldering"
+    },
+    "facing=north,linked=true,powered=true,turned=false": {
       "model": "the_brine:block/tether_link_wall_burning"
     },
-    "facing=east,linked=false,powered=false": {
+    "facing=north,linked=true,powered=true,turned=true": {
+      "model": "the_brine:block/tether_link_wall_turned_burning"
+    },
+    "facing=east,linked=false,powered=false,turned=false": {
       "model": "the_brine:block/tether_link_wall",
       "y": 90
     },
-    "facing=east,linked=false,powered=true": {
+    "facing=east,linked=false,powered=false,turned=true": {
+      "model": "the_brine:block/tether_link_wall_turned",
+      "y": 90
+    },
+    "facing=east,linked=false,powered=true,turned=false": {
       "model": "the_brine:block/tether_link_wall_burning",
       "y": 90
     },
-    "facing=east,linked=true,powered=false": {
+    "facing=east,linked=false,powered=true,turned=true": {
+      "model": "the_brine:block/tether_link_wall_turned_burning",
+      "y": 90
+    },
+    "facing=east,linked=true,powered=false,turned=false": {
       "model": "the_brine:block/tether_link_wall_smoldering",
       "y": 90
     },
-    "facing=east,linked=true,powered=true": {
+    "facing=east,linked=true,powered=false,turned=true": {
+      "model": "the_brine:block/tether_link_wall_turned_smoldering",
+      "y": 90
+    },
+    "facing=east,linked=true,powered=true,turned=false": {
       "model": "the_brine:block/tether_link_wall_burning",
       "y": 90
     },
-    "facing=south,linked=false,powered=false": {
+    "facing=east,linked=true,powered=true,turned=true": {
+      "model": "the_brine:block/tether_link_wall_turned_burning",
+      "y": 90
+    },
+    "facing=south,linked=false,powered=false,turned=false": {
       "model": "the_brine:block/tether_link_wall",
       "y": 180
     },
-    "facing=south,linked=false,powered=true": {
+    "facing=south,linked=false,powered=false,turned=true": {
+      "model": "the_brine:block/tether_link_wall_turned",
+      "y": 180
+    },
+    "facing=south,linked=false,powered=true,turned=false": {
       "model": "the_brine:block/tether_link_wall_burning",
       "y": 180
     },
-    "facing=south,linked=true,powered=false": {
+    "facing=south,linked=false,powered=true,turned=true": {
+      "model": "the_brine:block/tether_link_wall_turned_burning",
+      "y": 180
+    },
+    "facing=south,linked=true,powered=false,turned=false": {
       "model": "the_brine:block/tether_link_wall_smoldering",
       "y": 180
     },
-    "facing=south,linked=true,powered=true": {
+    "facing=south,linked=true,powered=false,turned=true": {
+      "model": "the_brine:block/tether_link_wall_turned_smoldering",
+      "y": 180
+    },
+    "facing=south,linked=true,powered=true,turned=false": {
       "model": "the_brine:block/tether_link_wall_burning",
       "y": 180
     },
-    "facing=west,linked=false,powered=false": {
+    "facing=south,linked=true,powered=true,turned=true": {
+      "model": "the_brine:block/tether_link_wall_turned_burning",
+      "y": 180
+    },
+    "facing=west,linked=false,powered=false,turned=false": {
       "model": "the_brine:block/tether_link_wall",
       "y": 270
     },
-    "facing=west,linked=false,powered=true": {
+    "facing=west,linked=false,powered=false,turned=true": {
+      "model": "the_brine:block/tether_link_wall_turned",
+      "y": 270
+    },
+    "facing=west,linked=false,powered=true,turned=false": {
       "model": "the_brine:block/tether_link_wall_burning",
       "y": 270
     },
-    "facing=west,linked=true,powered=false": {
+    "facing=west,linked=false,powered=true,turned=true": {
+      "model": "the_brine:block/tether_link_wall_turned_burning",
+      "y": 270
+    },
+    "facing=west,linked=true,powered=false,turned=false": {
       "model": "the_brine:block/tether_link_wall_smoldering",
       "y": 270
     },
-    "facing=west,linked=true,powered=true": {
+    "facing=west,linked=true,powered=false,turned=true": {
+      "model": "the_brine:block/tether_link_wall_turned_smoldering",
+      "y": 270
+    },
+    "facing=west,linked=true,powered=true,turned=false": {
       "model": "the_brine:block/tether_link_wall_burning",
+      "y": 270
+    },
+    "facing=west,linked=true,powered=true,turned=true": {
+      "model": "the_brine:block/tether_link_wall_turned_burning",
       "y": 270
     }
   }

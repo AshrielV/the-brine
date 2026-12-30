@@ -88,7 +88,7 @@ public class BlazePrism extends BaseEntityBlock {
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
     public static final int LIGHT = 10;
     private static final ResourceLocation WRENCH_SOUND = ResourceLocation.fromNamespaceAndPath("create", "wrench_remove");
-    private static final VoxelShape[] CHAMBER = {Block.box(1, 0, 1, 15, 2, 15), Block.box(2, 2, 2, 14, 14, 14), Block.box(1, 14, 1, 15, 16, 15), Block.box(0, 5, 5, 16, 11, 11)};
+    private static final VoxelShape[] CHAMBER = {Block.box(1, 0, 1, 15, 2, 15), Block.box(2, 2, 2, 14, 14, 14), Block.box(1, 14, 1, 15, 16, 15)};
     private static final VoxelShape[] BURNER = {Block.box(2, 0, 2, 14, 3, 14), Block.box(1.5, 3, 1.5, 14.5, 10, 14.5), Block.box(3.5, 10, 3.5, 12.5, 16, 12.5)};
     /** Four thin walls around each axis, with nothing at the ends. */
     private static final Map<Direction.Axis, VoxelShape> SIDES = Map.of(Direction.Axis.X, Shapes.or(Block.box(0, 0, 0, 16, 1, 16), Block.box(0, 15, 0, 16, 16, 16), Block.box(0, 0, 0, 16, 16, 1), Block.box(0, 0, 15, 16, 16, 16)),

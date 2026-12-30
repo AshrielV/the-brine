@@ -47,6 +47,11 @@ public final class SilverLauncher extends PrismPower {
     }
 
     @Override
+    public boolean isLoading() {
+        return this.loading > 0;
+    }
+
+    @Override
     public boolean work(ServerLevel level, boolean fueled) {
         Vec3 mouth = this.ahead(level, 0.4);
         SilverBlaze self = this.self(level, SilverBlaze.class, mouth);

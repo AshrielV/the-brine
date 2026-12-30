@@ -1,7 +1,9 @@
 package io.github.ashrielv.thebrine.compat.tether;
 
+import io.github.ashrielv.thebrine.prism.BlazePrism;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -14,6 +16,9 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 
@@ -28,6 +33,7 @@ public class LinkItem extends BlockItem {
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos();
         Player player = context.getPlayer();
+        if (level.getBlockState(pos).getBlock() instanceof BlazePrism) return super.useOn(beside(context, level.getBlockState(pos)));
         if (!(level.getBlockEntity(pos) instanceof TetherEntity tether) || player != null && player.isSecondaryUseActive()) return super.useOn(context);
         if (level.isClientSide) return InteractionResult.SUCCESS;
         ItemStack stack = context.getItemInHand();
@@ -36,6 +42,14 @@ public class LinkItem extends BlockItem {
         level.playSound(null, pos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 0.7F, 1.2F);
         if (player != null) player.displayClientMessage(Component.translatable("the_brine.link.now_tuned").withStyle(ChatFormatting.GREEN), true);
         return InteractionResult.CONSUME;
+    }
+
+    /** The glass of a prism has narrow ledges at its collars. Whoever clicks on one of those means the side of it, as the pylon and the burner are above and below. */
+    private static UseOnContext beside(UseOnContext context, BlockState prism) {
+        Direction.Axis length = prism.getValue(BlazePrism.FACING).getAxis();
+        if (prism.getValue(BlazePrism.PART) != BlazePrism.Part.CHAMBER || context.getClickedFace().getAxis() != length) return context;
+        Vec3 out = context.getClickLocation().subtract(Vec3.atCenterOf(context.getClickedPos())).with(length, 0);
+        return new UseOnContext(context.getLevel(), context.getPlayer(), context.getHand(), context.getItemInHand(), new BlockHitResult(context.getClickLocation(), Direction.getNearest(out), context.getClickedPos(), context.isInside()));
     }
 
     /** It shimmers as long as it knows one. */

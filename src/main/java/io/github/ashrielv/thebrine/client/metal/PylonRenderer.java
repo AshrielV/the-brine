@@ -82,6 +82,9 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
     @Nullable
     private static PylonRenderer current;
 
+    /** How much each half is larger than its half of the block, in blocks. It would flicker otherwise where it is in the same plane as the sides of what is next to it. Two that lean over each other from opposite directions are not in the same plane either. */
+    private static final float SPARE = 0.01F, MORE = 0.014F;
+
     /** For everything that a blaze does outside of its cage. */
     private static final Later LATER = new Later();
 
@@ -212,8 +215,8 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
      */
     private void draw(@Nullable Soul soul, @Nullable PylonJob job, @Nullable PylonJob power, @Nullable Ascent ascent, Mount mount, float open, boolean prism, float yaw, float pitch, float fire, float fit, float age, float spin, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
         float dip = prism ? dip(open) : 0;
-        half(LEFT, 0, open, dip, fit, poseStack, buffers, light, overlay);
-        half(RIGHT, 1, open, dip, fit, poseStack, buffers, light, overlay);
+        half(LEFT, 0, mount, open, dip, fit, poseStack, buffers, light, overlay);
+        half(RIGHT, 1, mount, open, dip, fit, poseStack, buffers, light, overlay);
         Blaze blaze = soul == null ? null : face(soul);
         if (blaze == null) return;
         poseStack.pushPose();
@@ -294,14 +297,18 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
         }
     }
 
-    private static void half(ModelResourceLocation model, int side, float open, float dip, float fit, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
+    private static void half(ModelResourceLocation model, int side, Mount mount, float open, float dip, float fit, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
         Minecraft minecraft = Minecraft.getInstance();
         poseStack.pushPose();
         float angle = open * OPEN + Rattle.gap(fit, side);
         poseStack.translate(side, (HINGE - dip) / 16, 0.5F);
         poseStack.mulPose(Axis.ZP.rotationDegrees(side == 0 ? angle : -angle));
         poseStack.mulPose(Axis.XP.rotationDegrees(Rattle.tilt(fit, side)));
-        poseStack.translate(-side, -HINGE / 16, -0.5F);
+        // From the middle of both halves and from the lower edge, so they still meet there.
+        float spare = Direction.getNearest(mount.way(new Vec3(side == 0 ? -1 : 1, 0, 0))).getAxisDirection() == Direction.AxisDirection.POSITIVE ? MORE : SPARE, wide = 1 + 2 * spare;
+        poseStack.translate(0.5F - side, 0, 0);
+        poseStack.scale(wide, 1 + spare / (1 - HINGE / 16), wide);
+        poseStack.translate(-0.5F, -HINGE / 16, -0.5F);
         minecraft.getBlockRenderer().getModelRenderer().renderModel(poseStack.last(), buffers.getBuffer(Light.CAGE), null, minecraft.getModelManager().getModel(model), 1, 1, 1, light, overlay, ModelData.EMPTY, RenderType.cutout());
         poseStack.popPose();
     }

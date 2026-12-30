@@ -9,6 +9,7 @@ import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.SoundType;
@@ -19,6 +20,8 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.common.util.TriState;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -57,9 +60,13 @@ public final class TetherParts {
         ITEMS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
         COMPONENTS.register(modBus);
-        // A link goes wherever the prism goes that it is on.
+        // A link goes wherever the prism goes that it is on, and a tether does not tear a prism off its pylon.
         modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> BlockMovementChecks.registerAttachedCheck((state, level, pos, side) ->
-                state.getBlock() instanceof TetherLink ? BlockMovementChecks.CheckResult.of(side == state.getValue(TetherLink.FACING).getOpposite()) : BlockMovementChecks.CheckResult.PASS)));
+                state.getBlock() instanceof TetherLink ? BlockMovementChecks.CheckResult.of(side == state.getValue(TetherLink.FACING).getOpposite()) : Rig.isTogether(level, pos, state, pos.relative(side)) ? BlockMovementChecks.CheckResult.SUCCESS : BlockMovementChecks.CheckResult.PASS)));
+        // Whoever crouches uses what is in their other hand instead of the block. An empty one means the tether anyway.
+        bus.addListener((PlayerInteractEvent.RightClickBlock event) -> {
+            if (event.getHand() == InteractionHand.MAIN_HAND && event.getItemStack().isEmpty() && event.getEntity().isSecondaryUseActive() && event.getLevel().getBlockEntity(event.getPos()) instanceof TetherEntity) event.setUseBlock(TriState.TRUE);
+        });
         modBus.addListener((RegisterCapabilitiesEvent event) -> event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, TETHER_ENTITY.get(), (tether, side) -> tether.passage(side)));
         modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("1").optional().playToServer(Trigger.TYPE, Trigger.STREAM_CODEC, (trigger, context) -> trigger.handle(context.player())));
     }

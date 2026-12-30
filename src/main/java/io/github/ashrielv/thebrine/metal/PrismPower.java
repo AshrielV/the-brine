@@ -212,6 +212,11 @@ public abstract class PrismPower extends CagedBlaze {
         return true;
     }
 
+    /** Whether it still has to get ready, so that a signal does nothing yet. */
+    public boolean isLoading() {
+        return false;
+    }
+
     /** Whether it does anything to this one right now. */
     public boolean isAfter(ServerLevel level, LivingEntity one) {
         return true;

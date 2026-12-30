@@ -24,22 +24,22 @@ def rows(x0, y0, text, dark=0):
             elif c == '_': put(x0 + x, y0 + y, DEEP)
             elif c != '.': put(x0 + x, y0 + y, STEEL[max(0, int(c) - dark)])
 
-# From above and from below, 16 by 16 at 0: a rim, scrolls of brass in the corners, and a pipe that ends in the middle. The dark hole in it is only painted.
+# From above and from below, 16 by 16 at 0: a rim, an angle of brass in each corner, and a pipe that ends in the middle. The dark hole in it is only painted.
 FACE = ["5555555555555554",
-        "5edcb444444bcde3",
-        "5d..b......b..d3",
-        "5c.dc......cd.c3",
-        "5bb.c.4444.c.bb3",
+        "5dc4444444444cb3",
+        "5c............b3",
+        "54............43",
+        "54....4444....43",
         "54...cddddc...43",
         "54..4d____c4..43",
         "54..4d____c4..43",
         "54..4d____b4..43",
         "54..4c____b4..43",
         "54...bcbbbb...43",
-        "5bb.b.3333.b.bb3",
-        "5c.cb......bc.b3",
-        "5c..b......b..b3",
-        "5dcbb444444bbcb2",
+        "54....3333....43",
+        "54............43",
+        "5c............a3",
+        "5cb4444444444ba2",
         "4333333333333322"]
 for y in range(16):
     for x in range(16):
@@ -55,9 +55,9 @@ for y in range(16):
         d = min(x, y, 15 - x, 15 - y); r = rnd.random()
         put(16 + x, y, BRASS['d'] if d == 0 and x in (0, 15) and y in (0, 15) else STEEL[4 if x < y else 3] if d == 0 else STEEL[3 if r < .15 else 1 if r > .85 else 2])
 
-# The sides of the plates, from the wide end to the narrow one: 16 by 2 with filigree, 14 by 1 and 12 by 1.
-rows(0, 17, ["e55dd55ed55dd55e", "3cc33cc33cc33cc3"])
-rows(0, 20, ["34444344443444"[:13] + "2"]); rows(0, 22, ["cdcdcdcdcdcb"])
+# The sides of the plates, from the wide end to the narrow one: 16 by 2 with brass at the corners and a rivet in the middle, 14 by 1, and a thin line of brass, 12 by 1.
+rows(0, 17, ["d55555544555555c", "b33333cb3333333a"])
+rows(0, 20, ["34444344443444"[:13] + "2"]); rows(0, 22, ["bccccccccccb"])
 # One of the two square panels next to each other, 6 by 6, with a dark field for its setting, and its edge.
 rows(0, 24, ["eddddc",
              "d....b",
@@ -113,6 +113,9 @@ rows(32, 10, LINK)
 for y0, high in ((13, 4), (18, 4)):
     for y in range(high):
         for x in range(4): put(35 + x, y0 + y, STEEL[0 if y == 0 or x == 0 else 1])
+# The same on its side at 0, 44, 14 by 10. Its upper end is on the left, and the light still comes from above.
+for y in range(10):
+    for x in range(14): sheet.putpixel((x, 44 + y), sheet.getpixel((32 + y, 10 + x)))
 # Its edges, 14 by 3 and 10 by 3, and its back.
 rows(43, 10, ["cdddcddddcdddb", "44443444434443", "22223222232222"]); rows(43, 14, ["cddcddcddb", "4443443443", "2222322322"])
 for y in range(14):
@@ -196,14 +199,24 @@ for state, name in ((0, ''), (1, '_smoldering'), (2, '_burning')):
     for d in ('west', 'east'):
         for one in wall[:2]: turn(one["faces"][d], 90)
     dump(f'models/block/tether_link_wall{name}.json', dict(look, elements=wall))
+    # The same on its side, for a prism that lies on its side. Its upper end is in the east, next to the antenna, which still points up.
+    level = [box([1, 3, 13], [15, 13, 16], north=u(0, 44, 14, 54), south=BACK, up=LONG, down=LONG, west=SHORT, east=SHORT), box([5, 5, 16], [11, 11, 18], south=SOLE, up=ANKLE, down=ANKLE, west=ANKLE, east=ANKLE), box([15, 5, 12.5], [16.5, 6.5, 14.5], up=KNOB, north=KNOB, east=KNOB, down=KNOB, south=KNOB),
+             stick(15, 5.5, 14.5, 13, 9), head([14.5, 14.5, 12.5], [16.5, 16.5, 14.5], state)]
+    turn(level[0]["faces"]["south"], 90)
+    for d in ('west', 'east'):
+        for one in level[:2]: turn(one["faces"][d], 90)
+    dump(f'models/block/tether_link_wall_turned{name}.json', dict(look, elements=level))
 variants = {}
 for facing, x, y in (('up', 0, 0), ('down', 180, 0), ('north', 0, 0), ('east', 0, 90), ('south', 0, 180), ('west', 0, 270)):
     for linked in ('false', 'true'):
         for powered in ('false', 'true'):
-            v = {"model": "the_brine:block/tether_link" + ('_wall' if facing not in ('up', 'down') else '') + ('_burning' if powered == 'true' else '_smoldering' if linked == 'true' else '')}
-            if x: v["x"] = x
-            if y: v["y"] = y
-            variants[f"facing={facing},linked={linked},powered={powered}"] = v
+            for turned in ('false', 'true'):
+                flat = facing in ('up', 'down')
+                v = {"model": "the_brine:block/tether_link" + ('' if flat else '_wall_turned' if turned == 'true' else '_wall') + ('_burning' if powered == 'true' else '_smoldering' if linked == 'true' else '')}
+                around = 90 if flat and turned == 'true' else y
+                if x: v["x"] = x
+                if around: v["y"] = around
+                variants[f"facing={facing},linked={linked},powered={powered},turned={turned}"] = v
 dump('blockstates/tether_link.json', {"variants": variants})
 dump('models/item/tether_link.json', {"parent": "the_brine:block/tether_link", "display": {
     "gui": {"rotation": [30, 45, 0], "translation": [0, 2, 0], "scale": [.75] * 3},

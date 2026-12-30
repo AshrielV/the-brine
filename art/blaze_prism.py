@@ -52,6 +52,21 @@ for x0, dark in ((0, 0), (12, 2)):
     if not dark:
         for x, y in ((2, 4), (3, 3), (4, 2)): put(x0 + x, y, GLASS)
 
+# The two sides where fluids go in and out: the mouth of a pipe lies flat in the glass, held by a strut above it and one below. From outside at 0, from inside at 12.
+PORT = ["444444444444",
+        "3....43....2",
+        "3....43....2",
+        "3..cddedc..2",
+        "3..c0000b..2",
+        "3..d0000b..2",
+        "3..d0000b..2",
+        "3..c0001b..2",
+        "3..bbbbba..2",
+        "3....32....2",
+        "3....32....2",
+        "222222222222"]
+rows(0, 26, PORT); rows(12, 26, PORT, 2)
+
 # Rings: 14 wide and 2 high, with rivets.
 for x in range(14):
     # A rivet of brass near each corner, and a speck of the violet that is in the cage as well.
@@ -63,23 +78,10 @@ for x in range(14):
 # From inside.
 for x in range(14): put(x, 21, STEEL[2]); put(x, 22, STEEL[1])
 
-# A port: a flange of 6 by 6 with a hole of 4 by 4, and its edge.
-rows(16, 13, ["cddedc",
-              "c....b",
-              "d....b",
-              "d....b",
-              "c....b",
-              "bbbbba"])
-for x in range(6): put(16 + x, 20, BRASS['d' if x else 'e']); put(16 + x, 21, STEEL[3]); put(16 + x, 22, STEEL[2]); put(16 + x, 23, STEEL[0])
-
-# The scrolls between the chamber and the burner, 12 by 3, and what is behind them.
-rows(24, 0, ["545545545545",
-             "4.33..3..334"[:5] + "4334" + "334"[:3],
-             "323323323323"])
-rows(24, 0, ["554455445544"])
-rows(24, 1, ["4..cd..dc..4", "334.cbbc.433"])
-for y in range(3):
-    for x in range(12): put(24 + x, 4 + y, STEEL[1 if (x + y) % 3 else 0])
+# The scrolls between the chamber and the burner, 12 by 3. What is between them is only dark, as one could look through at the corners otherwise.
+rows(24, 0, ["554455445544",
+             "401cd01dc014",
+             "3340cbbc0433"])
 
 # The burner: its plates (13 by 1), its corners (3 by 5) and its walls (6 by 5) with a hole in a bright frame.
 for x in range(13): put(24 + x, 8, STEEL[5 if x < 2 else 4 if x < 12 else 2]); put(24 + x, 9, STEEL[3 if x < 12 else 1])
@@ -139,7 +141,7 @@ for x in range(16):
     sleeve.putpixel((x, 8), STEEL[2] + (255,)); sleeve.putpixel((x, 9), STEEL[0] + (255,))
 sleeve.save(E + 'prism_sleeve.png', optimize=True)
 
-# Models. They stand upright with their ports in the west and in the east, or, for the other one, in the north and in the south.
+# Models. They stand upright with the mouths of their pipes in the west and in the east, or, for the other one, in the north and in the south.
 SIDES = ('north', 'east', 'south', 'west')
 def dump(path, o):
     os.makedirs(os.path.dirname(A + '/' + path), exist_ok=True); open(A + '/' + path, 'w', newline='').write(json.dumps(o, indent=2) + '\n')
@@ -151,45 +153,26 @@ def box(a, b, rotation=None, **faces):
 def ring(y, lower):
     """Four bars around an opening."""
     out, top, bottom, inner = u(0, 13, 14, 15), u(0, 16, 14, 18), u(0, 18, 14, 20), u(2, 21, 12, 23)
-    end = [out[2] - .5, out[1], out[2], out[3]]
-    return [box([1, y, 1], [15, y + 2, 3], north=out, south=[0, inner[1], 3.5, inner[3]], up=top, down=bottom),
-            box([1, y, 13], [15, y + 2, 15], south=out, north=[0, inner[1], 3.5, inner[3]], up=top, down=bottom),
+    # Both ends of what the bars look like all around.
+    left, right = u(0, 13, 2, 15), u(12, 13, 14, 15)
+    return [box([1, y, 1], [15, y + 2, 3], north=out, south=[0, inner[1], 3.5, inner[3]], west=left, east=right, up=top, down=bottom),
+            box([1, y, 13], [15, y + 2, 15], south=out, north=[0, inner[1], 3.5, inner[3]], west=right, east=left, up=top, down=bottom),
             box([1, y, 3], [3, y + 2, 13], west=u(2, 13, 12, 15), east=inner, up=u(2, 16, 12, 18)[0:1] + u(2, 16, 12, 18)[1:] , down=u(2, 18, 12, 20)),
             box([13, y, 3], [15, y + 2, 13], east=u(2, 13, 12, 15), west=inner, up=u(2, 16, 12, 18), down=u(2, 18, 12, 20))]
-OUT, IN = u(0, 0, 12, 12), u(12, 0, 24, 12)
-def pane(a, b, front, back): return box(a, b, **{front: OUT, back: IN})
+OUT, IN, PORT_OUT, PORT_IN = u(0, 0, 12, 12), u(12, 0, 24, 12), u(0, 26, 12, 38), u(12, 26, 24, 38)
+def pane(a, b, front, back, port): return box(a, b, **{front: PORT_OUT if port else OUT, back: PORT_IN if port else IN})
+def panes(ports):
+    return [pane(a, b, front, back, front in ports) for a, b, front, back in (([2, 2, 2], [14, 14, 2], 'north', 'south'), ([2, 2, 14], [14, 14, 14], 'south', 'north'), ([2, 2, 2], [2, 14, 14], 'west', 'east'), ([14, 2, 2], [14, 14, 14], 'east', 'west'))]
 chamber = ring(0, True) + ring(14, False)
 # The bars across run along z, so what is drawn on them from above has to be turned.
 for e in chamber:
     if e["to"][2] - e["from"][2] == 10:
         for d in ('up', 'down'): e["faces"][d]["rotation"] = 90
-chamber += [pane([2, 2, 2], [14, 14, 2], 'north', 'south'), pane([2, 2, 14], [14, 14, 14], 'south', 'north'), pane([2, 2, 2], [2, 14, 14], 'west', 'east'), pane([14, 2, 2], [14, 14, 14], 'east', 'west')]
-def port(high):
-    """Four bars around a hole, from the glass to the edge of the block."""
-    a, b = (14, 16) if high else (0, 2); face, back = ('east', 'west') if high else ('west', 'east')
-    lit, mid, low, dark = u(16, 20, 22, 21), u(16, 21, 22, 22), u(16, 22, 22, 23), u(16, 23, 22, 24)
-    bars = [box([a, 10, 5], [b, 11, 11], **{face: u(16, 13, 22, 14)}, up=lit, down=dark, north=mid, south=mid), box([a, 5, 5], [b, 6, 11], **{face: u(16, 18, 22, 19)}, up=low, down=low, north=mid, south=mid),
-            box([a, 6, 5], [b, 10, 6], **{face: u(16, 14, 17, 18)}, north=mid, south=dark), box([a, 6, 10], [b, 10, 11], **{face: u(21, 14, 22, 18)}, south=mid, north=dark)]
-    return bars
-def turned(elements):
-    """The same a quarter further around the axis: what was in the west is in the north then."""
-    out, way = [], {'west': 'north', 'north': 'east', 'east': 'south', 'south': 'west', 'up': 'up', 'down': 'down'}
-    for e in elements:
-        (x1, y1, z1), (x2, y2, z2) = e["from"], e["to"]
-        t = {"from": [16 - z2, y1, x1], "to": [16 - z1, y2, x2], "faces": {}}
-        for d, f in e["faces"].items():
-            f = dict(f)
-            if d in ('up', 'down'): f["rotation"] = (f.get("rotation", 0) + 90) % 360
-            if not f.get("rotation", 1): del f["rotation"]
-            t["faces"][way[d]] = f
-        out.append(t)
-    return out
-ports = port(False) + port(True)
+chamber, turned = chamber + panes(('west', 'east')), chamber + panes(('north', 'south'))
 
 burner = []
-SCROLL, BEHIND = u(24, 0, 36, 3), u(24, 4, 36, 7)
+SCROLL = u(24, 0, 36, 3)
 burner.append(box([2, 0, 2], [14, 3, 14], **{d: SCROLL for d in SIDES}))
-burner.append(box([2.5, 0, 2.5], [13.5, 3, 13.5], **{d: BEHIND for d in SIDES}))
 RIM, FLAT = u(24, 8, 37, 9), u(24, 17, 37, 30)
 for y in (3, 9): burner.append(box([1.5, y, 1.5], [14.5, y + 1, 14.5], up=FLAT, down=FLAT, **{d: u(24, 8 + (y == 9), 37, 9 + (y == 9)) if y == 3 else RIM for d in SIDES}))
 for x in (1.5, 11.5):
@@ -214,8 +197,8 @@ dust = Image.new('RGBA', (16, 16))
 for y in range(16):
     for x in range(16): dust.putpixel((x, y), STEEL[rnd.choice((1, 2, 2, 3, 3, 4))] + (255,))
 dust.save(B + 'blaze_prism_dust.png', optimize=True)
-dump('models/block/blaze_prism_chamber.json', dict(base, elements=chamber + ports))
-dump('models/block/blaze_prism_chamber_turned.json', dict(base, elements=chamber + turned(ports)))
+dump('models/block/blaze_prism_chamber.json', dict(base, elements=chamber))
+dump('models/block/blaze_prism_chamber_turned.json', dict(base, elements=turned))
 dump('models/block/blaze_prism_burner.json', dict(base, elements=burner))
 
 # Blockstates: which way the nozzle points, along which axis the ports are, and which half it is. Those of a prism on its side are level in any case.
@@ -247,7 +230,7 @@ for y in range(16):
         if a: item_lens.putpixel((x, y), (int(r * .92), int(g * .97), b, a))
 os.makedirs(A + '/textures/item', exist_ok=True); item_lens.save(B + 'blaze_prism_lens.png', optimize=True)
 dump('models/item/blaze_prism.json', {"parent": "minecraft:block/block", "render_type": "minecraft:translucent", "textures": dict(base["textures"], lens="the_brine:block/blaze_prism_lens"),
-    "elements": small(chamber + ports, 0) + small(burner + crown, 16) + [crystal], "display": {
+    "elements": small(chamber, 0) + small(burner + crown, 16) + [crystal], "display": {
     "gui": {"rotation": [30, 225, 0], "translation": [0, 0, 0], "scale": [.95] * 3},
     "ground": {"rotation": [0, 0, 0], "translation": [0, 3, 0], "scale": [.45] * 3},
     "fixed": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [.8] * 3},

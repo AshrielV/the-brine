@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine.compat.tether;
 
-import com.simibubi.create.AllSoundEvents;
+import com.simibubi.create.content.contraptions.AssemblyException;
+import com.simibubi.create.content.contraptions.IDisplayAssemblyExceptions;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.utility.CreateLang;
@@ -56,8 +57,10 @@ import java.util.UUID;
 import java.util.WeakHashMap;
 
 /** What a tether does: it holds a turret, finds something for the prism on that, turns it there, and sets it off. */
-public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLevelActor {
-    private static final String SOUL = "Soul", ID = "Id", CONTROL = "Control", FIRE = "Fire", RIG = "Rig", LINK = "Link", YAW = "Yaw", PITCH = "Pitch", REST = "Rest", MOOD = "Mood", PREY = "Prey", PILOT = "Pilot", FLOW = "Flow", WEIGHT = "Weight";
+public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLevelActor, IDisplayAssemblyExceptions {
+    /** So long the signal of a click lasts at least, in ticks. */
+    private static final int CLICK = 2;
+    private static final String SOUL = "Soul", ID = "Id", CONTROL = "Control", FIRE = "Fire", RIG = "Rig", LINK = "Link", YAW = "Yaw", PITCH = "Pitch", REST = "Rest", MOOD = "Mood", PREY = "Prey", PILOT = "Pilot", FLOW = "Flow", WEIGHT = "Weight", HELD = "Held", OFFERED = "Offered", BURSTS = "Bursts";
     /** What it takes to turn nothing at all, for each rpm. */
     private static final float IMPACT = 4;
     /** Ticks until it goes back to where it rests if there is nothing to do, how long one can see that a fluid goes through it, and how often it looks at what is around it. */
@@ -105,7 +108,18 @@ public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLe
     @Nullable
     private UUID pilot;
     private boolean trigger;
+    /** For how many more ticks a click counts, no matter how short it has been, and whether it is a new one. */
+    private int pulse;
+    private boolean pulled;
     private float weight;
+    /** Whether somebody has clicked it, and whether they want it to put back what it holds, or to take something. */
+    private boolean clicked, back;
+    /** Why that has not worked, for goggles. */
+    @Nullable
+    private AssemblyException failure;
+    /** What clients know as well: whether it holds something, whether it is up to somebody to aim with it right now, and how often it has taken something. */
+    private boolean held, offered;
+    private int bursts;
     private Mood mood = Mood.EMPTY;
     @Nullable
     private Component prey;
@@ -115,7 +129,7 @@ public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLe
     private int flowing;
     // Only on clients.
     private float yaw, yawO, pitch, pitchO, reach, reachO, stream, streamO;
-    private boolean seen;
+    private boolean seen, bursting;
 
     public TetherEntity(BlockPos pos, BlockState state) {
         super(TetherParts.TETHER_ENTITY.get(), pos, state);
@@ -218,14 +232,21 @@ public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLe
     }
 
     private void work(ServerLevel level) {
+        boolean clicked = this.clicked;
+        this.clicked = false;
         if (this.soul == null) {
-            this.tell(Mood.EMPTY, null);
+            this.tell(Mood.EMPTY, null, false);
             return;
         }
-        if (!this.rig.holds() && !this.take(level)) {
+        if (clicked && this.back == this.rig.holds()) {
+            if (this.back) this.giveBack(level);
+            else this.take(level);
+        }
+        if (!this.rig.holds()) {
             this.setActive(level, false);
             this.dismiss();
-            this.tell(Mood.BARE, null);
+            this.setWeight(0);
+            this.tell(Mood.BARE, null, false);
             return;
         }
         // It may only not be loaded yet.
@@ -242,7 +263,7 @@ public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLe
         boolean active = this.getBlockState().getValue(BlazeTether.ACTIVE), home = this.swivel.isHome(this.pose);
         if (active != sides > 0 && (sides > 0 || home || speed == 0)) this.setActive(level, sides > 0);
         this.goal = null;
-        boolean fire = false;
+        boolean fire = false, offered = false;
         Mood mood = sides == 0 ? home || speed == 0 ? Mood.RIGID : Mood.HOMING : link == null || power == null ? Mood.LOOSE : speed == 0 ? Mood.STILL : Mood.SEARCHING;
         if (sides == 0) {
             this.dismiss();
@@ -263,7 +284,10 @@ public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLe
                 this.look(level, ship);
                 if (this.isSteered(link)) {
                     this.hunt.clear();
+                    offered = true;
                     fire = this.follow(level, sight, ship, sides);
+                    if (this.pulled && this.pilot(level) instanceof ServerPlayer player) this.explain(level, player, pylon, power);
+                    this.pulled = false;
                     mood = this.pilot != null ? Mood.STEERED : Mood.FREE;
                 } else {
                     this.dismiss();
@@ -279,23 +303,66 @@ public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLe
         if (this.goal == null && (mood != Mood.SEARCHING && mood != Mood.BLOCKED || this.lost > LINGER)) this.goal = this.swivel.home(this.pose);
         if (speed > 0 && this.getBlockState().getValue(BlazeTether.ACTIVE) && this.goal != null && this.turn(level, ship, speed)) mood = Mood.JAMMED;
         this.rig.hold(level, this.worldPosition, this.turned());
-        if (link != null) link.setPowered(fire && this.fire == FireMode.AUTO);
-        this.tell(mood, prey);
+        // The panel is about what it does by itself.
+        if (link != null) link.setPowered(fire && (this.pilot != null || this.fire == FireMode.AUTO));
+        this.tell(mood, prey, offered);
     }
 
     private Quaterniond turned() {
         return this.swivel.turn(this.pose);
     }
 
-    private boolean take(ServerLevel level) {
-        if ((level.getGameTime() + this.worldPosition.hashCode()) % 10 != 0 || !this.rig.take(level, this.worldPosition)) return false;
+    /** Somebody wants it to take what is on top of it, or to put that back. Returns whether there is anything to do. */
+    public boolean click(boolean back) {
+        if (this.level == null || this.soul == null) return false;
+        boolean holds = this.level.isClientSide ? this.held : this.rig.holds();
+        if (back != holds || !back && !Rig.hasLoad(this.level, this.worldPosition)) return false;
+        this.clicked = !this.level.isClientSide;
+        this.back = back;
+        return true;
+    }
+
+    /** The Flicker needs a deep breath for that, and fire comes out of the cage. */
+    private void take(ServerLevel level) {
+        try {
+            this.failure = null;
+            if (!this.rig.take(level, this.worldPosition)) return;
+            this.reset();
+            this.bursts++;
+            this.play(level, Content.FLICKER_AMBIENT.get(), 1, 0.95F + level.random.nextFloat() * 0.1F);
+        } catch (AssemblyException e) {
+            this.failure = e;
+        }
+        this.notifyUpdate();
+    }
+
+    private void giveBack(ServerLevel level) {
+        if (this.rig.ship(level) == null) return;
+        LinkEntity link = this.link(level);
+        if (link != null) link.setPowered(false);
+        try {
+            this.failure = null;
+            this.rig.giveBack(level, this.worldPosition);
+            this.link = null;
+            this.reset();
+        } catch (AssemblyException e) {
+            this.failure = e;
+        }
+        this.notifyUpdate();
+    }
+
+    /** From now on it points to where it is. */
+    private void reset() {
         this.pose = Pose.HOME;
         this.way.clear();
         this.clearance = null;
         this.hunt.clear();
-        AllSoundEvents.CONTRAPTION_ASSEMBLE.playOnServer(level, this.worldPosition);
-        this.setChanged();
-        return true;
+    }
+
+    @Override
+    @Nullable
+    public AssemblyException getLastAssemblyException() {
+        return this.failure;
     }
 
     /** It is about to be gone. What it has held is a sub-level like any other from now on. */
@@ -335,10 +402,13 @@ public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLe
         level.playSound(null, at.x, at.y, at.z, sound, SoundSource.BLOCKS, volume, pitch);
     }
 
-    private void tell(Mood mood, @Nullable Component prey) {
-        if (mood == this.mood && (prey == null ? this.prey == null : this.prey != null && prey.getString().equals(this.prey.getString()))) return;
+    private void tell(Mood mood, @Nullable Component prey, boolean offered) {
+        boolean held = this.rig.holds();
+        if (mood == this.mood && held == this.held && offered == this.offered && (prey == null ? this.prey == null : this.prey != null && prey.getString().equals(this.prey.getString()))) return;
         this.mood = mood;
         this.prey = prey;
+        this.held = held;
+        this.offered = offered;
         this.sendData();
     }
 
@@ -396,9 +466,11 @@ public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLe
 
     /** The heavier it is, the more it takes to turn it. */
     private void weigh(ServerLevel level) {
-        if ((level.getGameTime() + this.worldPosition.hashCode()) % PACE != 0) return;
-        float weight = (float) this.rig.mass(level);
-        if (Math.abs(weight - this.weight) <= Math.max(this.weight * 0.01, 0.01)) return;
+        if ((level.getGameTime() + this.worldPosition.hashCode()) % PACE == 0) this.setWeight((float) this.rig.mass(level));
+    }
+
+    private void setWeight(float weight) {
+        if (weight == this.weight || weight > 0 && Math.abs(weight - this.weight) <= Math.max(this.weight * 0.01, 0.01)) return;
         this.weight = weight;
         if (this.hasNetwork()) this.getOrCreateNetwork().updateStressFor(this, this.calculateStressApplied());
         this.sendData();
@@ -442,12 +514,12 @@ public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLe
 
     // In somebody's hands
 
-    /** Whether nobody but a player aims with it, either as somebody wants that, or as there is no other way. */
-    public boolean isSteered() {
-        if (this.level == null || this.level.isClientSide) return this.mood == Mood.FREE || this.mood == Mood.STEERED;
-        return this.level instanceof ServerLevel server && this.soul != null && this.isSteered(this.link(server));
+    /** Whether it has everything that it needs, and only waits for somebody who aims with it, or already follows them. */
+    public boolean isOffered() {
+        return this.offered;
     }
 
+    /** Whether nobody but a player aims with it, either as somebody wants that, or as there is no other way. */
     private boolean isSteered(@Nullable LinkEntity link) {
         return link != null && (this.control == ControlMode.MANUAL || link.purpose().isNothing());
     }
@@ -462,9 +534,10 @@ public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLe
             player.displayClientMessage(Component.translatable("the_brine.tether.taken").withStyle(ChatFormatting.GOLD), true);
             return;
         }
-        if (this.mood != Mood.FREE && this.mood != Mood.STEERED) return;
+        if (!this.offered) return;
         this.pilot = player.getUUID();
         this.trigger = false;
+        this.pulse = 0;
         this.play(player.serverLevel(), SoundEvents.LEVER_CLICK, 0.6F, 1.2F);
         player.displayClientMessage(Component.translatable("the_brine.tether.steering"), true);
         this.sendData();
@@ -474,11 +547,23 @@ public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLe
         if (this.pilot == null) return;
         this.pilot = null;
         this.trigger = false;
+        this.pulse = 0;
         this.sendData();
     }
 
     void setTrigger(Player player, boolean down) {
-        if (player.getUUID().equals(this.pilot)) this.trigger = down;
+        if (!player.getUUID().equals(this.pilot)) return;
+        if (down && !this.trigger) {
+            this.pulse = CLICK;
+            this.pulled = true;
+        }
+        this.trigger = down;
+    }
+
+    /** Tells whoever wants to fire why nothing comes out. */
+    private void explain(ServerLevel level, ServerPlayer player, Pylon pylon, PrismPower power) {
+        String why = !level.hasNeighborSignal(pylon.pos()) ? "asleep" : pylon.ascent().isAway() && !pylon.ascent().isThere() ? "rising" : power.isLoading() ? "loading" : null;
+        if (why != null) player.displayClientMessage(Component.translatable("the_brine.tether." + why).withStyle(ChatFormatting.GOLD), true);
     }
 
     /** Null as soon as they are gone, or too far away, or sneak. */
@@ -495,13 +580,15 @@ public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLe
             this.dismiss();
             return false;
         }
+        boolean fire = this.trigger || this.pulse > 0;
+        if (this.pulse > 0) this.pulse--;
         Vec3 real = Gaze.of(level, player, ship, VIEW), way = sight.wayTo(real, this.pose);
-        if (way.lengthSqr() < 1.0E-4) return false;
+        if (way.lengthSqr() < 1.0E-4) return fire;
         Pose pose = sight.pose(real, this.pose);
         // Further than it may, it follows along the edge.
         if (pose == null || !FieldOfFire.contains(sides, sight.aim(pose))) pose = this.swivel.towards(FieldOfFire.clamp(sides, pose == null ? way : sight.aim(pose)), this.pose);
         this.goal = pose;
-        return this.trigger;
+        return fire;
     }
 
     @Nullable
@@ -581,6 +668,7 @@ public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLe
         this.streamO = this.stream;
         this.stream = Mth.approach(this.stream, this.flowing > 0 ? 1 : 0, 0.15F);
         this.seen = true;
+        if (this.bursting) this.burst(level);
         this.yawO = this.yaw;
         this.pitchO = this.pitch;
         if (this.soul == null) return;
@@ -598,6 +686,21 @@ public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLe
         RandomSource random = level.random;
         if (random.nextInt(active ? 5 : 12) == 0) level.addParticle(ParticleTypes.SMALL_FLAME, this.worldPosition.getX() + 0.25 + random.nextDouble() * 0.5, this.worldPosition.getY() + 0.3 + random.nextDouble() * 0.35, this.worldPosition.getZ() + 0.25 + random.nextDouble() * 0.5, 0, 0.01, 0);
         if (random.nextInt(200) == 0) level.playLocalSound(this.worldPosition, SoundEvents.BLAZE_BURN, SoundSource.BLOCKS, 0.25F, 1.3F + random.nextFloat() * 0.4F, false);
+    }
+
+    /** Out of all four sides of the cage at once. */
+    private void burst(Level level) {
+        this.bursting = false;
+        RandomSource random = level.random;
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            Vec3 out = Vec3.atLowerCornerOf(side.getNormal()), along = Vec3.atLowerCornerOf(side.getClockWise().getNormal());
+            for (int i = 0; i < 10; i++) {
+                double apart = random.nextDouble() - 0.5;
+                Vec3 at = Vec3.atBottomCenterOf(this.worldPosition).add(out.scale(0.36)).add(along.scale(apart * 0.55)).add(0, 0.3 + random.nextDouble() * 0.4, 0);
+                Vec3 way = out.scale(0.05 + random.nextDouble() * 0.13).add(along.scale(apart * 0.09)).add(0, random.nextDouble() * 0.05, 0);
+                level.addParticle(i % 3 == 0 ? ParticleTypes.SMALL_FLAME : ParticleTypes.FLAME, at.x, at.y, at.z, way.x, way.y, way.z);
+            }
+        }
     }
 
     /** How far its rods are out, from 0 to 1. */
@@ -646,7 +749,11 @@ public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLe
         if (this.soul != null) Soul.CODEC.encodeStart(NbtOps.INSTANCE, this.soul).ifSuccess(soul -> tag.put(SOUL, soul));
         this.writeSettings(tag);
         tag.putFloat(WEIGHT, this.weight);
+        AssemblyException.write(tag, registries, this.failure);
         if (clientPacket) {
+            tag.putBoolean(HELD, this.held);
+            tag.putBoolean(OFFERED, this.offered);
+            tag.putInt(BURSTS, this.bursts);
             tag.putInt(MOOD, this.mood.ordinal());
             if (this.prey != null) ComponentSerialization.CODEC.encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), this.prey).ifSuccess(name -> tag.put(PREY, name));
             if (this.pilot != null) tag.putUUID(PILOT, this.pilot);
@@ -682,7 +789,13 @@ public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLe
         this.fire = FireMode.NONE.name().equals(tag.getString(FIRE)) ? FireMode.NONE : FireMode.AUTO;
         this.showSettings();
         this.weight = tag.getFloat(WEIGHT);
+        this.failure = AssemblyException.read(tag, registries);
         if (clientPacket) {
+            this.held = tag.getBoolean(HELD);
+            this.offered = tag.getBoolean(OFFERED);
+            int bursts = tag.getInt(BURSTS);
+            if (this.seen && bursts != this.bursts) this.bursting = true;
+            this.bursts = bursts;
             this.mood = Mood.values()[Math.clamp(tag.getInt(MOOD), 0, Mood.values().length - 1)];
             this.prey = tag.contains(PREY) ? ComponentSerialization.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), tag.get(PREY)).result().orElse(null) : null;
             this.pilot = tag.hasUUID(PILOT) ? tag.getUUID(PILOT) : null;

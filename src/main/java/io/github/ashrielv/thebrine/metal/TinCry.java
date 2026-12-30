@@ -35,6 +35,11 @@ public final class TinCry extends PrismPower {
     }
 
     @Override
+    public boolean isLoading() {
+        return this.rest > 0;
+    }
+
+    @Override
     public boolean work(ServerLevel level, boolean fueled) {
         Vec3 mouth = this.ahead(level, 0);
         TinBlaze self = this.self(level, TinBlaze.class, mouth);

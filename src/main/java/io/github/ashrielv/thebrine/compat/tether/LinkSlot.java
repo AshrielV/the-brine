@@ -26,14 +26,15 @@ final class LinkSlot extends ValueBoxTransform {
     public Vec3 getLocalOffset(LevelAccessor level, BlockPos pos, BlockState state) {
         Direction facing = state.getValue(TetherLink.FACING);
         double along = this.upper ? UPPER : LOWER;
-        if (facing.getAxis().isHorizontal()) return VecHelper.rotateCentered(VecHelper.voxelSpace(8, along, HIGH), AngleHelper.horizontalAngle(facing), Direction.Axis.Y);
-        return VecHelper.rotateCentered(VecHelper.voxelSpace(8, HIGH, along), facing == Direction.DOWN ? 180 : 0, Direction.Axis.X);
+        boolean turned = state.getValue(TetherLink.TURNED);
+        if (facing.getAxis().isHorizontal()) return VecHelper.rotateCentered(turned ? VecHelper.voxelSpace(16 - along, 8, HIGH) : VecHelper.voxelSpace(8, along, HIGH), AngleHelper.horizontalAngle(facing), Direction.Axis.Y);
+        return VecHelper.rotateCentered(VecHelper.rotateCentered(VecHelper.voxelSpace(8, HIGH, along), facing == Direction.DOWN ? 180 : 0, Direction.Axis.X), turned ? -90 : 0, Direction.Axis.Y);
     }
 
     @Override
     public void rotate(LevelAccessor level, BlockPos pos, BlockState state, PoseStack poseStack) {
         Direction facing = state.getValue(TetherLink.FACING);
-        float yaw = facing.getAxis().isVertical() ? 0 : AngleHelper.horizontalAngle(facing) + 180, pitch = facing == Direction.UP ? 90 : facing == Direction.DOWN ? 270 : 0;
+        float yaw = facing.getAxis().isVertical() ? state.getValue(TetherLink.TURNED) ? -90 : 0 : AngleHelper.horizontalAngle(facing) + 180, pitch = facing == Direction.UP ? 90 : facing == Direction.DOWN ? 270 : 0;
         poseStack.mulPose(new Quaternionf().rotateY((float) Math.toRadians(yaw)).rotateX((float) Math.toRadians(pitch)));
     }
 
