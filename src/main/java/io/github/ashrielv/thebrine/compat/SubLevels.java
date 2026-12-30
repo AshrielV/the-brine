@@ -39,6 +39,16 @@ public final class SubLevels {
         return LOADED && Sable.at(level, block) != null;
     }
 
+    /** Whether these two blocks belong to the same one, or both to none, so that nothing ever moves them apart. */
+    public static boolean areTogether(Level level, BlockPos one, BlockPos other) {
+        return !LOADED || Sable.at(level, one) == Sable.at(level, other);
+    }
+
+    /** How far apart the middles of two blocks really are, squared. */
+    public static double distanceSqr(Level level, BlockPos one, BlockPos other) {
+        return areTogether(level, one, other) ? one.distSqr(other) : outside(level, one, Vec3.atCenterOf(one)).distanceToSqr(outside(level, other, Vec3.atCenterOf(other)));
+    }
+
     /** Where this place next to a block really is. */
     public static Vec3 outside(Level level, BlockPos block, Vec3 at) {
         return LOADED ? Sable.outside(level, block, at) : at;

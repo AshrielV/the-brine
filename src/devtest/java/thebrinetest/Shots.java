@@ -1149,6 +1149,22 @@ public final class Shots {
             this.add("ship_sea_above", 10);
             this.add("ship_sea_low", 10, "tp @s -3.5 64 -47 -25 -14");
         }
+        // The tank has been chosen while it was still on the ground. Later its deck leans, and turns.
+        if (has.test("ship_copper")) {
+            clean.run();
+            this.add(null, 30, "tp @s 0.5 66.5 -8.5 0 17", "setblock 0 63 0 " + pylon.apply("copper", 1000), "setblock 4 63 1 create:fluid_tank", "fill -6 63 -1 -4 63 1 oak_planks", "setblock -4 63 -1 lantern", "setblock -5 64 0 create:fluid_tank");
+            this.add(null, 2, level -> {
+                Work.pour(level, new int[][]{{4, 1}}, new int[][]{{-5, 0}}, "embers:molten_copper");
+                var pipes = new io.github.ashrielv.thebrine.metal.Pipework();
+                pipes.click(new net.minecraft.core.BlockPos(4, 63, 1));
+                pipes.click(new net.minecraft.core.BlockPos(-5, 64, 0));
+                io.github.ashrielv.thebrine.compat.create.ArmPlacement.assign(level, new net.minecraft.core.BlockPos(0, 63, 0), pipes);
+                Ship.assemble(level, new net.minecraft.core.BlockPos(-6, 63, -1), new net.minecraft.core.BlockPos(-4, 64, 1));
+                Ship.lean(-5, 65.5, 0.5, 0.45);
+            });
+            int[] tick = {0};
+            for (int i = 0; i < 110; i++) this.add("ship_copper_%03d".formatted(i), 1, level -> Ship.turn(tick[0]++ < 60 ? 0 : 0.6));
+        }
         if (has.test("ship_gate")) {
             clean.run();
             List<String> blocks = new ArrayList<>(List.of("tp @s 0.5 70 -14 8 18", "setblock 5 65 0 air", "fill 1 64 -2 3 64 2 oak_planks", "fill 1 65 -2 1 65 2 oak_fence", "setblock 3 65 -2 lantern"));
@@ -1640,6 +1656,17 @@ public final class Shots {
             var handle = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
             var fall = handle.getLinearVelocity(new org.joml.Vector3d()).negate();
             handle.addLinearAndAngularVelocity(fall, roll == 0 ? new org.joml.Vector3d() : handle.getAngularVelocity(new org.joml.Vector3d()).negate().add(0, 0, roll));
+        }
+
+        /** Puts the last one here, tilted by this much. */
+        static void lean(double x, double y, double z, double angle) {
+            dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(ship.getLevel()).physicsSystem().getPipeline().teleport(ship, new org.joml.Vector3d(x, y, z), new org.joml.Quaterniond().rotationZ(angle));
+        }
+
+        /** Holds the last one in the air, and turns it around like a leaf in the water. */
+        static void turn(double speed) {
+            var handle = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
+            handle.addLinearAndAngularVelocity(handle.getLinearVelocity(new org.joml.Vector3d()).negate(), handle.getAngularVelocity(new org.joml.Vector3d()).negate().add(0, speed, 0));
         }
 
         /** A signal for the prisms on the last one, as long as they point to the west. */

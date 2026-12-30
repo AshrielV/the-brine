@@ -55,11 +55,12 @@ final class PipeChoice {
 
     /** The pylon has been put down here. Returns what there is to say about that. */
     static List<Component> settle(BlockPos pos) {
+        Level level = Minecraft.getInstance().level;
         Pipework pipes = CHOSEN.map(place -> place.subtract(pos));
-        int outside = (int) pipes.places().stream().filter(place -> !Cupbearers.isWithin(place, Cupbearers.FAR)).count();
-        pipes.removeIf(place -> !Cupbearers.isWithin(place, Cupbearers.FAR));
-        pipes.tidy(place -> Cupbearers.isPylon(Minecraft.getInstance().level, pos.offset(place)));
-        int inputs = pipes.routes().size(), outputs = pipes.places().size() - inputs, far = (int) pipes.places().stream().filter(place -> !Cupbearers.isWithin(place, Cupbearers.NEAR)).count();
+        int outside = (int) pipes.places().stream().filter(place -> !Cupbearers.isWithin(level, pos, place, Cupbearers.FAR)).count();
+        pipes.removeIf(place -> !Cupbearers.isWithin(level, pos, place, Cupbearers.FAR));
+        pipes.tidy(place -> Cupbearers.isPylon(level, pos.offset(place)));
+        int inputs = pipes.routes().size(), outputs = pipes.places().size() - inputs, far = (int) pipes.places().stream().filter(place -> !Cupbearers.isWithin(level, pos, place, Cupbearers.NEAR)).count();
         List<Component> lines = new ArrayList<>();
         if (inputs > 0) lines.add(Component.translatable("the_brine.pylon.pipes", inputs, outputs));
         if (outside > 0) lines.add(CreateLang.translateDirect("mechanical_arm.points_outside_range", outside).withStyle(ChatFormatting.RED));

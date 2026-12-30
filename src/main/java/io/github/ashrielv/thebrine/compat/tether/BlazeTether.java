@@ -122,10 +122,10 @@ public class BlazeTether extends KineticBlock implements IBE<TetherEntity>, ICog
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
-    /** If it does not only go somewhere else together with all around it, what it holds is a part of the world again. */
+    /** If it does not only go somewhere else together with all around it, what it holds is free. */
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
-        if (!moving && !next.is(this) && level instanceof ServerLevel server && level.getBlockEntity(pos) instanceof TetherEntity tether) tether.giveBack(server);
+        if (!moving && !next.is(this) && level instanceof ServerLevel server && level.getBlockEntity(pos) instanceof TetherEntity tether) tether.setFree(server);
         super.onRemove(state, level, pos, next, moving);
     }
 

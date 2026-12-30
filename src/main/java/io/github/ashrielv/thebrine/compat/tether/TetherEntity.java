@@ -298,11 +298,11 @@ public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLe
         return true;
     }
 
-    /** It is about to be gone. */
-    void giveBack(ServerLevel level) {
+    /** It is about to be gone. What it has held is a sub-level like any other from now on. */
+    void setFree(ServerLevel level) {
         LinkEntity link = this.link(level);
         if (link != null) link.setPowered(false);
-        this.rig.giveBack(level, this.worldPosition);
+        this.rig.setFree(level);
     }
 
     @Override
@@ -312,14 +312,13 @@ public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLe
         if (this.level != null && ALL.containsKey(this.level)) ALL.get(this.level).remove(this.id, this);
     }
 
-    /** All sides from which something powers the block itself, and not only whatever is next to it. Dust does not count. What it carries is still above it. */
+    /** All of its four sides from which something powers the block itself, and not only whatever is next to it. Dust does not count, and neither does anything above or below it. */
     private int signals(ServerLevel level) {
         int sides = 0;
-        for (Direction side : Direction.values()) {
+        for (Direction side : Direction.Plane.HORIZONTAL) {
             BlockPos near = this.worldPosition.relative(side);
             if (level.getDirectSignal(near, side) > 0 && !(level.getBlockState(near).getBlock() instanceof RedStoneWireBlock)) sides |= FieldOfFire.bit(side);
         }
-        if (level.getDirectSignal(this.rig.first(), Direction.UP) > 0) sides |= FieldOfFire.bit(Direction.UP);
         return sides;
     }
 

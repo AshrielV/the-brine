@@ -1090,7 +1090,7 @@ final class PylonActs {
         for (int i = 0; i < Cupbearers.RODS; i++) {
             Cupbearers.Rod rod = bearers.rod(i);
             float t = rod.ticks(partialTick), spin = age * 0.28F + i * 2;
-            Vec3 tip = rod.tip(partialTick), mouth = rod.mouth();
+            Vec3 tip = rod.tip(partialTick), mouth = rod.mouth(partialTick);
             FluidStack load = rod.load(), poured = rod.poured();
             if (!load.isEmpty()) {
                 float drawn = rod.stage() == Cupbearers.Stage.SCOOP ? Ease.smooth(t, Cupbearers.SCOOPED, Cupbearers.SCOOP - 6) : 1, around = t * 0.6F + i * 2.1F;
@@ -1100,7 +1100,7 @@ final class PylonActs {
             if (poured.isEmpty()) continue;
             if (rod.stage() == Cupbearers.Stage.POUR && t < Cupbearers.POURED + 9) {
                 float fallen = Ease.part(t, Cupbearers.POURED, Cupbearers.POURED + 8);
-                Vec3 end = mouth.subtract(Vec3.atLowerCornerOf(rod.face().getNormal()).scale(0.15));
+                Vec3 end = mouth.subtract(rod.ahead(partialTick).scale(0.15));
                 Liquid.drop(poured, tip.lerp(end, fallen * fallen), 1 - 0.75F * Ease.smooth(fallen, 0.45F, 1), 1 + 0.7F * Mth.sin(fallen * Mth.PI), spin, pos, poseStack, buffers);
             } else if (rod.stage() == Cupbearers.Stage.SPILL && t < 10) {
                 Liquid.drop(poured, tip.subtract(0, t * t * 0.012, 0), 1 - t / 10, 1 + t * 0.06F, spin, pos, poseStack, buffers);

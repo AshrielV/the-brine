@@ -195,6 +195,7 @@ Before you put it down, click on containers with the pylon in your hand. The fir
 - A left click takes a container out again.
 - Blue frames are inputs and yellow ones are outputs. Those that have nothing to do with the current input are darker.
 - Other pylons can be outputs too. A copper pylon looks at what is in its inputs and brings each of them the lava or molten metal that it burns, from any input, no matter which one you assigned it to. It fills them up when they are less than half full.
+- With Sable, inputs, outputs and the pylon itself can be on different sub-levels, or some of them on the ground. All that counts is how far apart they really are: 16 blocks, or 32 with fuel. The rods follow a ship that moves, and the pylon still knows its containers after they have become a part of a ship. What is too far away has to wait until it comes closer.
 
 It fills tanks, basins and spouts of Create, the containers of Embers, jars of Supplementaries, cauldrons, and everything else that holds fluids. The plaque has the same settings as that of a mechanical arm. A container with several tanks, such as the mixer centrifuge of Embers, gets each fluid in a tank of its own.
 
@@ -440,14 +441,14 @@ And its link:
 | Brass Plate | Transmitter | Brass Plate |
 | | Brass Plate | |
 
-Right-click an ordinary Flicker with the empty tether to catch it. As soon as you put that down, it takes the block above it, and everything glued or attached to that, and holds it as a sub-level of its own: up to 1024 blocks. Without a Flicker, and with one, it passes fluids between its bottom and whatever is on top of it, also into pipes, so you can fuel the pylon of the turret from below. Break the tether, and the turret is made of blocks again if there is room for that.
+Right-click an ordinary Flicker with the empty tether to catch it. As soon as you put that down, it takes the block above it, and everything glued or attached to that, and holds it as a sub-level of its own: up to 1024 blocks. Without a Flicker, and with one, it passes fluids between its bottom and whatever is on top of it, also into pipes, so you can fuel the pylon of the turret from below. Break the tether, and the turret is a sub-level like any other: nothing holds it any more.
 
 **Aiming.** Right-click the tether with a Tether Link, and put that link on the prism of the turret. Its antenna smolders like a match once both have found each other. Then the tether needs two things:
 
-- A strong redstone signal, for example from a lever on one of its sides. Repeaters that point at it, buttons, and a torch below it also work. Redstone dust and blocks of redstone are too weak. Then the rods of the Flicker come out like the teeth of a cogwheel.
+- A strong redstone signal, for example from a lever on one of its four sides. Buttons, and repeaters that point at it, also work. Redstone dust and blocks of redstone are too weak, and it ignores every signal from above or below. Then the rods of the Flicker come out like the teeth of a cogwheel.
 - A cogwheel next to it. The faster that is, the faster the turret turns. It takes 4 SU per rpm, and more for each kpg that it carries.
 
-The side with the signal is also where it aims: anywhere within 45 degrees around that direction. Signals on two sides next to each other cover everything in between as well, which makes half of all directions, and those on opposite sides do not. The turret takes the shortest way that is free. It never turns into blocks, and whatever it could only hit through a wall, or by turning through one, is no target. Without a target it goes back to how you built it.
+The side with the signal is also where it aims: anywhere within 45 degrees around that direction. Signals on two sides next to each other cover everything in between as well, and those on opposite sides do not. It never aims more than 45 degrees up or down, so if you need that, mount the tether itself at an angle. The turret takes the shortest way that is free. It never turns into blocks, and whatever it could only hit through a wall, or by turning through one, is no target. Without a target it goes back to how you built it.
 
 **Settings.** The two panels at the base of the tether choose who aims, and whether the prism fires by itself:
 

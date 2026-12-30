@@ -15,7 +15,6 @@ import dev.ryanhcode.sable.companion.math.BoundingBox3i;
 import dev.ryanhcode.sable.companion.math.BoundingBox3ic;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
-import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
 import io.github.ashrielv.thebrine.pet.BlazePylon;
 import io.github.ashrielv.thebrine.prism.BlazePrism;
 import net.minecraft.core.BlockPos;
@@ -23,7 +22,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -93,7 +91,7 @@ final class Rig {
         return ship == null ? new Quaterniond() : new Quaterniond(ship.logicalPose().orientation());
     }
 
-    // Taking it, and putting it back
+    // Taking it, and letting go of it
 
     /** Every tick. Returns whether it is still there. */
     boolean check(ServerLevel level, BlockPos tether) {
@@ -169,25 +167,12 @@ final class Rig {
         return state.getBlock() instanceof BlazePrism && there.getBlock() instanceof BlazePrism && BlazePrism.other(pos, state).equals(near);
     }
 
-    /** The tether is gone. If there is room for that, everything is what it has been before, or else it falls off. */
-    void giveBack(ServerLevel level, BlockPos tether) {
+    /** The tether is gone. Whatever it has held falls, or floats, on its own. */
+    void setFree(ServerLevel level) {
         ServerSubLevel ship = this.ship(level);
-        BlockPos first = this.first;
         this.forget();
-        if (ship == null) return;
-        List<BlockPos> blocks = blocks(level, ship);
-        BlockPos above = tether.above();
-        for (BlockPos block : blocks) {
-            BlockPos goal = block.subtract(first).offset(above);
-            if (level.isOutsideBuildHeight(goal) || !level.getBlockState(goal).canBeReplaced()) return;
-        }
-        if (blocks.isEmpty()) return;
-        SubLevelAssemblyHelper.AssemblyTransform back = new SubLevelAssemblyHelper.AssemblyTransform(first, above, 0, Rotation.NONE, level);
-        SubLevelAssemblyHelper.moveOtherStuff(level, back, blocks, BoundingBox3i.from(blocks));
-        SubLevelAssemblyHelper.moveBlocks(level, back, blocks);
-        moveGlue(level, blocks, first, above);
-        ServerSubLevelContainer container = SubLevelContainer.getContainer(level);
-        if (container != null && !ship.isRemoved() && container.getSubLevel(ship.getUniqueId()) == ship) container.removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+        ServerSubLevelContainer container = ship == null ? null : SubLevelContainer.getContainer(level);
+        if (container != null) container.physicsSystem().getPipeline().wakeUp(ship);
     }
 
     /**

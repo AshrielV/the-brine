@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.pet.Pylon;
 import io.github.ashrielv.thebrine.pet.PylonJob;
 import net.minecraft.core.BlockPos;
@@ -15,6 +16,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -30,8 +32,11 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.function.UnaryOperator;
 import java.util.stream.IntStream;
 
@@ -39,7 +44,7 @@ import java.util.stream.IntStream;
  * The rods of a copper blaze that carry fluids for its pylon, a bucket at a time. Each of them stands upright, stirs a cube of the fluid out of its input,
  * and tips it into one of the outputs. What does not fit in there goes back, and if that does not work either, the rod waits with it.
  * Other pylons among the outputs get what they burn out of any input that has some of it.
- * All places are seen from the pylon.
+ * All places are seen from the pylon. Those on another sub-level than that are very far away in this way, but what counts is where they really are, and the rods follow them there.
  */
 public final class Cupbearers implements PylonJob {
     public static final int RODS = 3, BUCKET = 1000;
@@ -55,7 +60,12 @@ public final class Cupbearers implements PylonJob {
     private static final double GAP = 0.6, BESIDE = 0.45, APART = 0.2;
     /** Ticks between two looks around, between two rods that leave, and until one without work goes home. */
     private static final int PAUSE = 4, STAGGER = 5, BORED = 8;
-    private static final String PIPES = "Pipes", LOADS = "Loads", FLUID = "Fluid", ROUTE = "Route", REACH = "Far", HABITS = "Habits", PLACE = "Place", SIDE = "Side";
+    /** How much further something may drift away while a rod is on its way there, and from where on nobody knows any more where it is. */
+    private static final int DRIFT = 2, LOST = 128;
+    private static final Vec3 UP = new Vec3(0, 1, 0);
+    /** All of them that there are, for whenever blocks go somewhere else. */
+    private static final Set<Cupbearers> ALL = Collections.newSetFromMap(new WeakHashMap<>());
+    private static final String PIPES = "Pipes", LOADS = "Loads", FLUID = "Fluid", ROUTE = "Route", REACH = "Far", FROM = "From", HABITS = "Habits", PLACE = "Place", SIDE = "Side";
 
     /** Which output is next, in the same order as the one of Create. */
     public enum Mode {
@@ -79,6 +89,13 @@ public final class Cupbearers implements PylonJob {
         private final int index;
         private Stage stage = Stage.HOME;
         private Vec3 from = Cupbearers.this.home(), to = this.from;
+        /** Which way its upper end has pointed when it has left. */
+        private Vec3 stood = UP;
+        /** The block that it goes to, if that moves on its own. Then its goal is seen from the corner of that block. */
+        @Nullable
+        private BlockPos deck;
+        /** Where that goal has been when somebody has last known, seen from the pylon. */
+        private Vec3 seen = this.from;
         /** On which side of a block it is when it has arrived. */
         private Direction face = Direction.UP;
         /** Since when it has been at this stage, and how long a flight takes. */
@@ -138,14 +155,44 @@ public final class Cupbearers implements PylonJob {
             return share * share * (3 - 2 * share);
         }
 
+        /** Where it goes to, or where it is, seen from the pylon. */
+        private Vec3 goal(float partialTick) {
+            if (this.deck == null) return this.to;
+            Vec3 now = Cupbearers.this.near(this.deck, this.to, partialTick);
+            if (now != null) this.seen = now;
+            return this.seen;
+        }
+
+        /** The same for a direction. */
+        private Vec3 turned(Vec3 way, float partialTick) {
+            if (this.deck == null) return way;
+            Vec3 here = Cupbearers.this.near(this.deck, this.to, partialTick), there = Cupbearers.this.near(this.deck, this.to.add(way), partialTick);
+            return here == null || there == null ? way : there.subtract(here);
+        }
+
+        /** Away from the block, on the side that it is on. */
+        public Vec3 ahead(float partialTick) {
+            return this.turned(Vec3.atLowerCornerOf(this.face.getNormal()), partialTick);
+        }
+
+        /** Which way is up for it. That is a bit different on the deck of something that rocks. */
+        private Vec3 up(float partialTick) {
+            if (this.stage == Stage.HOME) return UP;
+            Vec3 there = this.turned(UP, partialTick);
+            if (this.stage != Stage.FLY) return there;
+            Vec3 up = this.stood.lerp(there, this.share(partialTick));
+            return up.lengthSqr() < 0.01 ? there : up.normalize();
+        }
+
         private Vec3 base(float partialTick) {
             // The pylon may have been turned.
             if (this.stage == Stage.HOME) return Cupbearers.this.home();
-            if (this.stage != Stage.FLY) return this.to;
+            Vec3 to = this.goal(partialTick);
+            if (this.stage != Stage.FLY) return to;
             float share = this.share(partialTick);
             // Over a hill rather than along a string, away from what the pylon is on.
             Vec3 away = Vec3.atLowerCornerOf(Cupbearers.this.pylon.mount().top().getNormal());
-            return this.from.lerp(this.to, share).add(away.scale(Mth.sin(share * Mth.PI) * Math.min(0.7, this.from.distanceTo(this.to) * 0.09)));
+            return this.from.lerp(to, share).add(away.scale(Mth.sin(share * Mth.PI) * Math.min(0.7, this.from.distanceTo(to) * 0.09)));
         }
 
         /** How much it is stirring, from 0 to 1. */
@@ -159,30 +206,30 @@ public final class Cupbearers implements PylonJob {
         private Vec3 swing(float partialTick) {
             float around = (this.ticks + partialTick) * 0.6F + this.index * 2.1F;
             Vec3 ahead = Vec3.atLowerCornerOf(this.face.getNormal()), side = this.face.getAxis().isVertical() ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
-            return side.scale(Mth.cos(around)).add(ahead.cross(side).scale(Mth.sin(around)));
+            return this.turned(side.scale(Mth.cos(around)).add(ahead.cross(side).scale(Mth.sin(around))), partialTick);
         }
 
         /** Where the middle of it is. */
         public Vec3 at(float partialTick) {
             Vec3 at = this.base(partialTick);
             float stir = this.stir(partialTick);
-            if (stir > 0) at = at.add(this.swing(partialTick).scale(0.16 * stir)).subtract(Vec3.atLowerCornerOf(this.face.getNormal()).scale(0.24 * stir));
+            if (stir > 0) at = at.add(this.swing(partialTick).scale(0.16 * stir)).subtract(this.ahead(partialTick).scale(0.24 * stir));
             if (this.stage == Stage.HOLD) at = at.add(0, Mth.sin((this.ticks + partialTick) * 0.09F) * 0.05, 0);
             return at;
         }
 
         /** Which way its upper end points, where the fluid is. */
         public Vec3 axis(float partialTick) {
-            Vec3 up = new Vec3(0, 1, 0);
+            Vec3 up = this.up(partialTick);
             float t = this.ticks + partialTick, stir = this.stir(partialTick);
             if (stir > 0) return up.subtract(this.swing(partialTick).scale(0.45 * stir)).normalize();
             if (this.stage == Stage.FLY) {
-                Vec3 way = this.to.subtract(this.from).multiply(1, 0, 1);
+                Vec3 way = this.goal(partialTick).subtract(this.from).multiply(1, 0, 1);
                 return way.lengthSqr() < 0.01 ? up : up.add(way.normalize().scale(0.4 * Mth.sin(Mth.clamp(t / Math.max(this.length, 1), 0, 1) * Mth.PI))).normalize();
             }
             if (this.stage != Stage.POUR && this.stage != Stage.SPILL || this.face == Direction.DOWN) return up;
             float tip = this.stage == Stage.SPILL ? 1.2F * smooth(t / 5) * (1 - smooth((t - 7) / 5)) : (this.face == Direction.UP ? 2.2F : 1.9F) * smooth(t / (POURED - 1)) * (1 - smooth((t - POURED - 6) / (POUR - POURED - 6)));
-            return up.scale(Mth.cos(tip)).add(this.inwards().scale(Mth.sin(tip)));
+            return up.scale(Mth.cos(tip)).add(this.turned(this.inwards(), partialTick).scale(Mth.sin(tip)));
         }
 
         /** Which way it tips. */
@@ -196,8 +243,8 @@ public final class Cupbearers implements PylonJob {
         }
 
         /** Where the fluid comes from and goes to. */
-        public Vec3 mouth() {
-            return this.to.subtract(apart(this.index, this.face)).subtract(Vec3.atLowerCornerOf(this.face.getNormal()).scale(this.face == Direction.UP ? GAP : BESIDE));
+        public Vec3 mouth(float partialTick) {
+            return this.goal(partialTick).subtract(this.turned(apart(this.index, this.face).add(Vec3.atLowerCornerOf(this.face.getNormal()).scale(this.face == Direction.UP ? GAP : BESIDE)), partialTick));
         }
 
         /** From 0 if it is where it belongs to 1 if it is anywhere else. */
@@ -214,6 +261,8 @@ public final class Cupbearers implements PylonJob {
             buffer.writeEnum(this.stage);
             buffer.writeVector3f(this.from.toVector3f());
             buffer.writeVector3f(this.to.toVector3f());
+            buffer.writeVector3f(this.stood.toVector3f());
+            buffer.writeNullable(this.deck, BlockPos.STREAM_CODEC);
             buffer.writeEnum(this.face);
             buffer.writeVarInt(this.ticks);
             buffer.writeVarInt(this.length);
@@ -225,6 +274,9 @@ public final class Cupbearers implements PylonJob {
             this.stage = buffer.readEnum(Stage.class);
             this.from = new Vec3(buffer.readVector3f());
             this.to = new Vec3(buffer.readVector3f());
+            this.stood = new Vec3(buffer.readVector3f());
+            this.deck = buffer.readNullable(BlockPos.STREAM_CODEC);
+            if (this.deck == null) this.seen = this.to;
             this.face = buffer.readEnum(Direction.class);
             this.ticks = buffer.readVarInt();
             this.length = buffer.readVarInt();
@@ -240,6 +292,9 @@ public final class Cupbearers implements PylonJob {
     private final Pylon pylon;
     private final Rod[] rods = new Rod[RODS];
     private Pipework pipes = new Pipework();
+    /** Where the pylon has been when these places were seen from it. */
+    @Nullable
+    private BlockPos origin;
     private Mode mode = Mode.ROUND_ROBIN;
     private final List<Habit> habits = new ArrayList<>();
     /** Which output of an input was the last one. */
@@ -250,6 +305,9 @@ public final class Cupbearers implements PylonJob {
     public Cupbearers(Pylon pylon) {
         this.pylon = pylon;
         for (int i = 0; i < RODS; i++) this.rods[i] = new Rod(i);
+        synchronized (ALL) {
+            ALL.add(this);
+        }
     }
 
     /** Where they belong, seen from the corner of the block. */
@@ -262,12 +320,14 @@ public final class Cupbearers implements PylonJob {
     }
 
     public Pipework pipes() {
+        this.settleIn();
         return this.pipes;
     }
 
     /** Leaves out what is too far away in any case. */
     public void setPipes(Pipework pipes) {
-        pipes.removeIf(place -> !isWithin(place, FAR));
+        this.origin = this.pylon.pos().immutable();
+        pipes.removeIf(place -> !this.isWithin(place, FAR));
         pipes.tidy(place -> isPylon(this.pylon.level(), this.outside(place)));
         this.pipes = pipes;
         this.last.clear();
@@ -279,9 +339,106 @@ public final class Cupbearers implements PylonJob {
         this.mode = mode;
     }
 
-    /** @param place seen from the pylon */
-    public static boolean isWithin(BlockPos place, int reach) {
-        return place.distSqr(BlockPos.ZERO) <= reach * reach;
+    /**
+     * Whether something is close enough to a pylon. They may be on different sub-levels, and then only that counts how far apart they really are.
+     *
+     * @param place seen from the pylon
+     */
+    public static boolean isWithin(@Nullable Level level, BlockPos pylon, BlockPos place, int reach) {
+        return level != null && SubLevels.distanceSqr(level, pylon, pylon.offset(place)) <= reach * reach + 0.01;
+    }
+
+    private boolean isWithin(BlockPos place, int reach) {
+        return isWithin(this.pylon.level(), this.pylon.pos(), place, reach);
+    }
+
+    // Other sub-levels
+
+    /** Whether nothing keeps it from moving away from the pylon. */
+    private boolean isAdrift(BlockPos place) {
+        Level level = this.pylon.level();
+        return level != null && !SubLevels.areTogether(level, this.pylon.pos(), this.outside(place));
+    }
+
+    /**
+     * From what a block sees to what the pylon sees.
+     *
+     * @param at from the corner of the block
+     * @return null if that block is nowhere near, which means that nobody knows where its sub-level is
+     */
+    @Nullable
+    private Vec3 near(BlockPos place, Vec3 at, float partialTick) {
+        Level level = this.pylon.level();
+        if (level == null) return null;
+        BlockPos home = this.pylon.pos(), there = this.outside(place);
+        Vec3 real = Vec3.atLowerCornerOf(there).add(at);
+        real = level.isClientSide ? SubLevels.outsideShown(level, there, real, partialTick) : SubLevels.outside(level, there, real);
+        Vec3 near = (level.isClientSide ? SubLevels.insideShown(level, home, real, partialTick) : SubLevels.inside(level, home, real)).subtract(Vec3.atLowerCornerOf(home));
+        return near.lengthSqr() > LOST * LOST ? null : near;
+    }
+
+    /** Whether this can only be a place on another sub-level. All others are never that far away. */
+    private static boolean isBeyond(BlockPos place) {
+        return place.distSqr(BlockPos.ZERO) > FAR * FAR;
+    }
+
+    /** If a contraption has carried the pylon to somewhere else, what is on other sub-levels is still where it has been. */
+    private void settleIn() {
+        BlockPos now = this.pylon.pos(), before = this.origin;
+        if (now.equals(before)) return;
+        this.origin = now.immutable();
+        if (before == null || this.pipes.places().stream().noneMatch(Cupbearers::isBeyond)) return;
+        this.pipes = this.pipes.map(place -> isBeyond(place) ? place.offset(before).subtract(now) : place);
+        this.last.clear();
+        this.habits.clear();
+    }
+
+    /**
+     * Blocks are about to go to a sub-level, or away from one.
+     *
+     * @param blocks where they are now
+     * @param to     where each of them is going to be
+     */
+    public static void follow(ServerLevel level, Iterable<BlockPos> blocks, UnaryOperator<BlockPos> to) {
+        List<Cupbearers> all;
+        synchronized (ALL) {
+            all = new ArrayList<>(ALL);
+        }
+        // Not before it is a list of its own: the level may make another one while somebody looks for a pylon there.
+        all.removeIf(one -> one.pylon.level() != level || one.pipes.isEmpty() || Pylon.at(level, one.pylon.pos()) != one.pylon);
+        if (all.isEmpty()) return;
+        Set<BlockPos> moving = new HashSet<>();
+        for (BlockPos block : blocks) moving.add(block.immutable());
+        for (Cupbearers one : all) one.follow(level, moving, to);
+    }
+
+    private void follow(ServerLevel level, Set<BlockPos> moving, UnaryOperator<BlockPos> to) {
+        this.settleIn();
+        BlockPos before = this.pylon.pos().immutable(), now = moving.contains(before) ? to.apply(before) : before;
+        if (now.equals(before) && this.pipes.places().stream().map(before::offset).noneMatch(moving::contains)) return;
+        this.pipes = this.pipes.map(place -> {
+            BlockPos there = before.offset(place);
+            return (moving.contains(there) ? to.apply(there) : there).subtract(now);
+        });
+        this.origin = now;
+        this.last.clear();
+        this.habits.clear();
+        // Where they were heading is not there any more.
+        for (Rod rod : this.rods) if (rod.place != null || rod.deck != null) this.stop(rod);
+        this.pylon.setChanged();
+        if (now.equals(before)) level.sendBlockUpdated(before, level.getBlockState(before), level.getBlockState(before), Block.UPDATE_CLIENTS);
+    }
+
+    /** It stays in the air right where it is, and has to think of something else to do. */
+    private void stop(Rod rod) {
+        rod.from = rod.to = rod.seen = rod.base(0);
+        rod.stood = rod.up(0);
+        rod.deck = null;
+        rod.place = rod.goal = null;
+        rod.aim = Aim.NOTHING;
+        rod.poured = FluidStack.EMPTY;
+        this.begin(rod, Stage.HOLD);
+        rod.bored = BORED;
     }
 
     /** Whether it is one that has no use for anything but its own fuel, and gets that from every input. */
@@ -293,6 +450,7 @@ public final class Cupbearers implements PylonJob {
 
     @Override
     public boolean work(ServerLevel level, boolean fueled) {
+        this.settleIn();
         this.fueled = fueled;
         if (this.pause > 0) this.pause--;
         boolean busy = false, bored = false;
@@ -313,12 +471,16 @@ public final class Cupbearers implements PylonJob {
      */
     private boolean proceed(ServerLevel level, Rod rod, boolean on) {
         rod.ticks++;
+        if (rod.deck != null && rod.place != null && (rod.stage == Stage.FLY || rod.stage == Stage.HOLD) && !this.isWithin(rod.place, (rod.far || this.fueled ? FAR : NEAR) + DRIFT)) {
+            this.stop(rod);
+            return true;
+        }
         switch (rod.stage) {
             case FLY -> {
                 // On its way back it can turn around at any time.
                 if (!rod.hasArrived()) return rod.place == null && (rod.load.isEmpty() || rod.ticks % PAUSE == 0);
                 if (rod.place == null) {
-                    this.begin(rod, rod.to.equals(this.home()) ? Stage.HOME : Stage.HOLD);
+                    this.begin(rod, rod.deck == null && rod.to.equals(this.home()) ? Stage.HOME : Stage.HOLD);
                     return true;
                 }
                 if (rod.aim != Aim.FETCH) return this.arrive(level, rod, on);
@@ -381,23 +543,28 @@ public final class Cupbearers implements PylonJob {
         // Until one of the outputs needs it.
         rod.stuck = true;
         Vec3 perch = this.pylon.mount().place(WAITS).add(apart(rod.index, Direction.UP).scale(1.7));
-        if (!rod.to.equals(perch)) this.send(rod, null, perch, Direction.UP);
+        if (rod.deck != null || !rod.to.equals(perch)) this.send(rod, null, null, perch, Direction.UP);
     }
 
-    private void send(Rod rod, @Nullable BlockPos place, Vec3 to, Direction face) {
-        rod.from = rod.base(0);
+    /** @param deck the block from whose corner the goal is seen, or null if that is the pylon */
+    private void send(Rod rod, @Nullable BlockPos place, @Nullable BlockPos deck, Vec3 to, Direction face) {
+        Vec3 from = rod.base(0), stood = rod.up(0);
+        rod.from = from;
+        rod.stood = stood;
+        rod.deck = deck;
         rod.to = to;
+        rod.seen = deck == null ? to : from;
         rod.face = face;
         rod.place = place;
         if (place == null) rod.aim = Aim.NOTHING;
-        rod.length = 6 + (int) (rod.from.distanceTo(to) * 1.1);
+        rod.length = 6 + (int) (rod.from.distanceTo(rod.goal(0)) * 1.1);
         rod.bored = 0;
         this.begin(rod, Stage.FLY);
     }
 
     private void goHome(Rod rod) {
         Vec3 home = this.home();
-        if (!rod.to.equals(home)) this.send(rod, null, home, Direction.UP);
+        if (rod.deck != null || !rod.to.equals(home)) this.send(rod, null, null, home, Direction.UP);
     }
 
     // Where to go
@@ -416,13 +583,15 @@ public final class Cupbearers implements PylonJob {
     private void send(ServerLevel level, Rod rod, BlockPos place, @Nullable Vessel.Tap tap) {
         BlockPos pos = this.outside(place);
         Direction face = Direction.UP;
+        boolean adrift = this.isAdrift(place);
         if (!level.getBlockState(pos.above()).isAir()) {
             face = tap != null && tap.alone() ? tap.side() : null;
             for (boolean open : new boolean[]{true, false}) {
                 if (face != null) break;
                 double nearest = Double.MAX_VALUE;
                 for (Direction side : Direction.values()) {
-                    double distance = Vec3.atLowerCornerOf(place).add(Vec3.atLowerCornerOf(side.getNormal()).scale(0.5)).lengthSqr();
+                    Vec3 door = Vec3.atLowerCornerOf(side.getNormal()).scale(0.5), there = adrift ? this.near(place, door.add(0.5, 0.5, 0.5), 0) : null;
+                    double distance = (there == null ? Vec3.atLowerCornerOf(place).add(door) : there.subtract(0.5, 0.5, 0.5)).lengthSqr();
                     if (distance >= nearest || open && level.getBlockState(pos.relative(side)).isSolidRender(level, pos.relative(side))) continue;
                     nearest = distance;
                     face = side;
@@ -435,7 +604,8 @@ public final class Cupbearers implements PylonJob {
         Vec3 middle = box.getCenter(), out = Vec3.atLowerCornerOf(face.getNormal());
         double surface = face.getAxisDirection() == Direction.AxisDirection.POSITIVE ? box.max(face.getAxis()) : box.min(face.getAxis());
         Vec3 on = middle.with(face.getAxis(), surface);
-        this.send(rod, place, Vec3.atLowerCornerOf(place).add(on).add(out.scale(face == Direction.UP ? GAP : BESIDE)).add(apart(rod.index, face)), face);
+        Vec3 to = on.add(out.scale(face == Direction.UP ? GAP : BESIDE)).add(apart(rod.index, face));
+        this.send(rod, place, adrift ? place : null, adrift ? to : Vec3.atLowerCornerOf(place).add(to), face);
     }
 
     /** @param source where the fluid comes from: whatever is connected to that is no output for it */
@@ -494,7 +664,7 @@ public final class Cupbearers implements PylonJob {
     /** Which output is next. If it has to take turns it waits for a full one, but not for those that do not take this fluid at all. */
     @Nullable
     private BlockPos choose(ServerLevel level, Rod rod, Pipework.Route route, FluidStack fluid, int reach) {
-        List<BlockPos> outputs = this.outputs(level, route).stream().filter(place -> isWithin(place, reach)).toList();
+        List<BlockPos> outputs = this.outputs(level, route).stream().filter(place -> this.isWithin(place, reach)).toList();
         List<Vessel.Tap> source = Vessel.taps(level, this.outside(route.input()));
         int count = outputs.size(), start = this.mode == Mode.PREFER_FIRST ? 0 : this.last.getOrDefault(route.input(), -1) + 1, next = -1;
         boolean any = !rod.load.isEmpty();
@@ -540,7 +710,7 @@ public final class Cupbearers implements PylonJob {
 
     private boolean fetch(ServerLevel level, Rod rod, Pipework.Route route) {
         int reach = this.fueled ? FAR : NEAR;
-        if (!isWithin(route.input(), reach)) return false;
+        if (!this.isWithin(route.input(), reach)) return false;
         List<Vessel.Tap> taps = Vessel.taps(level, this.outside(route.input()));
         List<FluidStack> offers = new ArrayList<>();
         for (Vessel.Tap tap : taps) {
@@ -575,7 +745,7 @@ public final class Cupbearers implements PylonJob {
         FluidStack plan = rod.plan.copyWithAmount(BUCKET);
         // If they have to take turns it waits for its output anyway.
         int needed = this.mode == Mode.FORCED_ROUND_ROBIN ? BUCKET : 0;
-        for (BlockPos output : this.outputs(level, route)) if (needed < BUCKET && isWithin(output, rod.far ? FAR : NEAR)) needed += Math.max(0, this.need(level, rod, output, plan, source));
+        for (BlockPos output : this.outputs(level, route)) if (needed < BUCKET && this.isWithin(output, rod.far ? FAR : NEAR)) needed += Math.max(0, this.need(level, rod, output, plan, source));
         if (needed <= 0) return;
         for (Vessel.Tap tap : source) {
             FluidStack drawn = tap.tank().drain(plan.copyWithAmount(Math.min(needed, BUCKET)), IFluidHandler.FluidAction.EXECUTE);
@@ -593,7 +763,7 @@ public final class Cupbearers implements PylonJob {
 
     private void changed(ServerLevel level, Rod rod, SoundAction action, SoundEvent usual, FluidStack fluid) {
         SoundEvent sound = fluid.getFluidType().getSound(fluid, action);
-        Vec3 at = Vec3.atLowerCornerOf(this.pylon.pos()).add(rod.mouth());
+        Vec3 at = Vec3.atLowerCornerOf(this.pylon.pos()).add(rod.mouth(0));
         level.playSound(null, at.x, at.y, at.z, sound == null ? usual : sound, SoundSource.BLOCKS, 0.35F, 1.1F + level.random.nextFloat() * 0.2F);
         this.pylon.setChanged();
         this.news = true;
@@ -608,7 +778,7 @@ public final class Cupbearers implements PylonJob {
         rod.goal = null;
         rod.plan = FluidStack.EMPTY;
         if (goal != null) {
-            int need = this.need(level, rod, goal, rod.load, List.of());
+            int need = this.isWithin(goal, this.fueled || rod.far ? FAR : NEAR) ? this.need(level, rod, goal, rod.load, List.of()) : -1;
             if (need < 0 || need == 0 && this.mode != Mode.FORCED_ROUND_ROBIN) goal = null;
         }
         if (goal == null) goal = this.choose(level, rod, route, rod.load, this.fueled || rod.far ? FAR : NEAR);
@@ -626,7 +796,7 @@ public final class Cupbearers implements PylonJob {
 
     private boolean giveBack(ServerLevel level, Rod rod) {
         Pipework.Route route = this.route(rod);
-        Vessel.Inlet inlet = route == null ? null : this.inlet(level, route.input(), rod.load, List.of());
+        Vessel.Inlet inlet = route == null || !this.isWithin(route.input(), FAR) ? null : this.inlet(level, route.input(), rod.load, List.of());
         if (inlet == null || inlet.room() <= 0) return false;
         this.bring(level, rod, route.input(), Aim.RETURN);
         return true;
@@ -659,6 +829,7 @@ public final class Cupbearers implements PylonJob {
     /** They bring back what they have, or to an output if that is full. Without a redstone signal it is lost if neither of them takes it. */
     @Override
     public boolean pause(ServerLevel level, boolean free) {
+        this.settleIn();
         boolean busy = false;
         for (Rod rod : this.rods) {
             boolean over = rod.stage == Stage.FLY && rod.aim == Aim.FETCH || rod.aim == Aim.DELIVER && (rod.stage == Stage.FLY || rod.stage == Stage.HOLD);
@@ -682,13 +853,13 @@ public final class Cupbearers implements PylonJob {
         Pipework.Route route = this.route(rod);
         if (route != null) {
             for (BlockPos output : this.outputs(level, route)) {
-                if (this.room(level, rod, output, rod.load, List.of()) <= 0) continue;
+                if (!this.isWithin(output, FAR) || this.room(level, rod, output, rod.load, List.of()) <= 0) continue;
                 this.bring(level, rod, output, Aim.RETURN);
                 return;
             }
         }
         // Nobody knows about those that are not there right now.
-        if (!free || route != null && !(level.isLoaded(this.outside(route.input())) && route.outputs().stream().allMatch(output -> level.isLoaded(this.outside(output))))) {
+        if (!free || route != null && !(this.isThere(level, route.input()) && route.outputs().stream().allMatch(output -> this.isThere(level, output)))) {
             this.goHome(rod);
             return;
         }
@@ -700,8 +871,14 @@ public final class Cupbearers implements PylonJob {
             rod.poured = FluidStack.EMPTY;
             return;
         }
+        rod.stood = rod.up(0);
         rod.from = rod.to = rod.base(0);
+        rod.deck = null;
         this.begin(rod, Stage.SPILL);
+    }
+
+    private boolean isThere(ServerLevel level, BlockPos place) {
+        return level.isLoaded(this.outside(place)) && this.isWithin(place, FAR);
     }
 
     /** There is no time to bring it anywhere. */
@@ -710,8 +887,8 @@ public final class Cupbearers implements PylonJob {
         for (Rod rod : this.rods) {
             Pipework.Route route = this.route(rod);
             if (route == null) continue;
-            if (!rod.load.isEmpty()) this.fill(level, rod, route.input());
-            for (BlockPos output : this.outputs(level, route)) if (!rod.load.isEmpty()) this.fill(level, rod, output);
+            if (!rod.load.isEmpty() && this.isWithin(route.input(), FAR)) this.fill(level, rod, route.input());
+            for (BlockPos output : this.outputs(level, route)) if (!rod.load.isEmpty() && this.isWithin(output, FAR)) this.fill(level, rod, output);
         }
         this.forgetLoads();
     }
@@ -723,7 +900,7 @@ public final class Cupbearers implements PylonJob {
 
     @Override
     public void turn(UnaryOperator<BlockPos> turned) {
-        this.pipes = this.pipes.map(turned);
+        this.pipes = this.pipes.map(place -> isBeyond(place) ? place : turned.apply(place));
         this.last.clear();
         this.habits.clear();
         this.pylon.setChanged();
@@ -761,7 +938,7 @@ public final class Cupbearers implements PylonJob {
         boolean drawn = rod.stage == Stage.SCOOP && rod.ticks > SCOOPED && rod.ticks < SCOOP - 6, falls = rod.stage == Stage.POUR && rod.ticks > POURED + 4 && rod.ticks < POURED + 9, spills = rod.stage == Stage.SPILL && rod.ticks < 9;
         FluidStack fluid = drawn ? rod.load : rod.poured;
         if (!(drawn || falls || spills) || fluid.isEmpty() || level.random.nextInt(3) == 0) return;
-        Vec3 out = Vec3.atLowerCornerOf(rod.face.getNormal()), at = Vec3.atLowerCornerOf(this.pylon.pos()).add(spills ? rod.tip(0) : rod.mouth().add(out.scale(0.05)));
+        Vec3 out = rod.ahead(0), at = Vec3.atLowerCornerOf(this.pylon.pos()).add(spills ? rod.tip(0) : rod.mouth(0).add(out.scale(0.05)));
         level.addParticle(new Droplet(fluid.getFluid()), at.x + (level.random.nextDouble() - 0.5) * 0.3, at.y, at.z + (level.random.nextDouble() - 0.5) * 0.3,
                 out.x * 0.06 + (level.random.nextDouble() - 0.5) * 0.08, spills ? 0 : 0.08 + level.random.nextDouble() * 0.06, out.z * 0.06 + (level.random.nextDouble() - 0.5) * 0.08);
     }
@@ -769,7 +946,7 @@ public final class Cupbearers implements PylonJob {
     @Override
     public AABB extent() {
         AABB box = new AABB(0, 0, 0, 1, 1, 1);
-        for (Rod rod : this.rods) box = box.minmax(new AABB(rod.from, rod.from)).minmax(new AABB(rod.to, rod.to));
+        for (Rod rod : this.rods) box = box.minmax(new AABB(rod.from, rod.from)).minmax(new AABB(rod.goal(1), rod.goal(1)));
         return box.inflate(1.5);
     }
 
@@ -778,6 +955,7 @@ public final class Cupbearers implements PylonJob {
     @Override
     public void save(CompoundTag tag, HolderLookup.Provider registries) {
         tag.put(PIPES, this.pipes.save());
+        tag.put(FROM, Pipework.save(this.origin == null ? this.pylon.pos() : this.origin));
         ListTag loads = new ListTag(), habits = new ListTag();
         for (Rod rod : this.rods) {
             if (rod.load.isEmpty()) continue;
@@ -801,6 +979,7 @@ public final class Cupbearers implements PylonJob {
     @Override
     public void load(CompoundTag tag, HolderLookup.Provider registries) {
         this.pipes = Pipework.load(tag.getList(PIPES, Tag.TAG_COMPOUND));
+        this.origin = Pipework.load(tag.getIntArray(FROM));
         Level level = this.pylon.level();
         // Clients see what the rods hold in another way.
         if (level != null && level.isClientSide) return;

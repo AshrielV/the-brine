@@ -7,12 +7,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Where a turret may aim. Each side of its tether that has a signal opens a cone of 90 degrees in that direction. The cones of sides next to each other grow together with all that is between them, and those of opposite sides do not.
+ * Where a turret may aim. Each of the four sides of its tether that has a signal opens a cone of 90 degrees in that direction. The cones of sides next to each other grow together with all that is between them, and those of opposite sides do not.
+ * It never aims more than 45 degrees up or down. Whoever needs that turns the tether itself.
  * Sides come as a number with a bit for each of them, and directions are those that the tether itself sees.
  */
 public final class FieldOfFire {
     /** Half of the angle of a cone. */
     private static final double SIN = Math.sin(Math.toRadians(45.0001));
+    private static final Direction[] SIDES = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
 
     private FieldOfFire() {
     }
@@ -42,7 +44,8 @@ public final class FieldOfFire {
     private static boolean contains(int sides, Vec3 aim, double sin) {
         if (aim.lengthSqr() < 1.0E-8) return false;
         Vec3 way = aim.normalize();
-        Direction[] all = Direction.values();
+        if (Math.abs(way.y) > sin) return false;
+        Direction[] all = SIDES;
         for (int i = 0; i < all.length; i++) {
             if (!has(sides, all[i])) continue;
             Vec3 one = way(all[i]);
@@ -51,10 +54,6 @@ public final class FieldOfFire {
                 if (!has(sides, all[j]) || all[j].getAxis() == all[i].getAxis()) continue;
                 Vec3 two = way(all[j]);
                 if (isNear(way, one, two, sin)) return true;
-                // Between three of them there is a corner of the sphere that none of the pairs reaches.
-                for (int k = j + 1; k < all.length; k++) {
-                    if (has(sides, all[k]) && all[k].getAxis() != all[i].getAxis() && all[k].getAxis() != all[j].getAxis() && way.dot(one) >= 0 && way.dot(two) >= 0 && way.dot(way(all[k])) >= 0) return true;
-                }
             }
         }
         return false;
@@ -76,6 +75,13 @@ public final class FieldOfFire {
     public static Vec3 clamp(int sides, Vec3 aim) {
         if (sides == 0 || contains(sides, aim)) return aim;
         Vec3 way = aim.normalize(), best = null;
+        double flat = way.horizontalDistance();
+        if (flat > 1.0E-4 && Math.abs(way.y) > SIN) {
+            // Only too high or too low.
+            double level = Math.sqrt(0.5) / flat;
+            Vec3 lower = new Vec3(way.x * level, Math.copySign(Math.sqrt(0.5), way.y), way.z * level);
+            if (contains(sides, lower)) return lower;
+        }
         for (Vec3 middle : middles(sides)) {
             // From somewhere inside to the edge.
             double in = 1, out = 0;
@@ -93,7 +99,7 @@ public final class FieldOfFire {
     /** Something in each of the cones, and between those that belong together. */
     private static List<Vec3> middles(int sides) {
         List<Vec3> found = new ArrayList<>();
-        Direction[] all = Direction.values();
+        Direction[] all = SIDES;
         for (int i = 0; i < all.length; i++) {
             if (!has(sides, all[i])) continue;
             found.add(way(all[i]));

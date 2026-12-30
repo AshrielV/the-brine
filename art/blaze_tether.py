@@ -182,16 +182,19 @@ def stick(x, y1, y2, z, rows_):
     """One pixel thick, with the light and the dark side of its picture."""
     lit, dark = u(43, 20, 44, 20 + rows_), u(44, 20, 45, 20 + rows_)
     return box([x, y1, z], [x + 1, y2, z + 1], north=dark, west=lit, south=lit, east=dark, down=u(44, 31, 45, 32))
+# The nozzle of a prism is a bit narrower than a block, and its glass as well. So it stands on a foot that reaches down to them, and ends inside of anything else.
+SOLE, ANKLE = u(34, 30, 40, 36), u(44, 14, 50, 16)
 for state, name in ((0, ''), (1, '_smoldering'), (2, '_burning')):
     look = dict(base, textures=dict(TEXTURES, tip="the_brine:block/tether_link_tip" + name))
     # On the ground, with its upper end in the south.
     face = box([3, 0, 1], [13, 3, 15], up=FACE_, down=BACK, north=SHORT, south=SHORT, west=LONG, east=LONG); turn(face["faces"]["up"], 180)
-    floor = [face, box([13, 0, 12.5], [14.5, 1.5, 14.5], up=KNOB, south=KNOB, east=KNOB, north=KNOB), stick(13, .5, 11.5, 13, 11), head([12.5, 11.5, 12.5], [14.5, 13.5, 14.5], state)]
+    floor = [face, box([5, -2, 5], [11, 0, 11], down=SOLE, **{d: ANKLE for d in SIDES}), box([13, 0, 12.5], [14.5, 1.5, 14.5], up=KNOB, south=KNOB, east=KNOB, north=KNOB), stick(13, .5, 11.5, 13, 11), head([12.5, 11.5, 12.5], [14.5, 13.5, 14.5], state)]
     dump(f'models/block/tether_link{name}.json', dict(look, elements=floor))
     # On a wall in the south of it, and it looks north.
-    wall = [box([3, 1, 13], [13, 15, 16], north=FACE_, south=BACK, up=SHORT, down=SHORT, west=LONG, east=LONG), box([1.5, 5, 12.5], [3, 6.5, 14.5], up=KNOB, north=KNOB, west=KNOB, down=KNOB, south=KNOB),
+    wall = [box([3, 1, 13], [13, 15, 16], north=FACE_, south=BACK, up=SHORT, down=SHORT, west=LONG, east=LONG), box([5, 5, 16], [11, 11, 18], south=SOLE, up=ANKLE, down=ANKLE, west=ANKLE, east=ANKLE), box([1.5, 5, 12.5], [3, 6.5, 14.5], up=KNOB, north=KNOB, west=KNOB, down=KNOB, south=KNOB),
             stick(2, 5.5, 14.5, 13, 9), head([1.5, 14.5, 12.5], [3.5, 16.5, 14.5], state)]
-    for d in ('west', 'east'): turn(wall[0]["faces"][d], 90)
+    for d in ('west', 'east'):
+        for one in wall[:2]: turn(one["faces"][d], 90)
     dump(f'models/block/tether_link_wall{name}.json', dict(look, elements=wall))
 variants = {}
 for facing, x, y in (('up', 0, 0), ('down', 180, 0), ('north', 0, 0), ('east', 0, 90), ('south', 0, 180), ('west', 0, 270)):
