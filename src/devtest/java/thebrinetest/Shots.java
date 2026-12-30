@@ -449,7 +449,9 @@ public final class Shots {
                 boolean digs = shot[1].equals("platinum");
                 this.add(null, 80, Stream.concat(Stream.of(shot[4], digs ? "fill -10 63 -5 -3 68 5 stone" : "fill -11 63 -3 -10 68 3 stone_bricks", "setblock 5 65 0 air"), prismHangs.apply(shot[1], fuel).stream()).toArray(String[]::new));
                 this.series(name + "_wait", 10, Math.max(Integer.parseInt(shot[3]) / 10, 1), nothing);
-                this.series(name, Integer.parseInt(shot[2]), 1, nothing, prismSide, "summon pig 3.5 63 0.5 {NoAI:1b,Silent:1b,Rotation:[270f,0f]}");
+                this.series(name, Integer.parseInt(shot[2]), 1, nothing, Stream.concat(Stream.of(prismSide, "summon pig 3.5 63 0.5 {NoAI:1b,Silent:1b,Rotation:[270f,0f]}"),
+                        // Some more who turn to smoke.
+                        shot[1].equals("uranium") ? Stream.of("summon cow 0.5 63 3 {NoAI:1b,Silent:1b,Rotation:[200f,0f]}", "summon sheep 1 63 -2.5 {NoAI:1b,Silent:1b,Rotation:[160f,0f]}", "summon husk -1.5 63 0.5 {NoAI:1b,Silent:1b,Rotation:[270f,0f]}") : Stream.of()).toArray(String[]::new));
             }
         }
         for (String[] shot : new String[][]{{"prism_tether", "nickel", "0"}, {"prism_tethers", "nickel", "1000"}, {"prism_charges", "", "0"}, {"prism_fireball", "", "1000"}, {"prism_lift", "zinc", "0"}, {"prism_lifts", "zinc", "1000"}}) {

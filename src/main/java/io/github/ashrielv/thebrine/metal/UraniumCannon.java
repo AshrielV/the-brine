@@ -17,6 +17,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Clearable;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Explosion;
@@ -28,7 +29,11 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.EventHooks;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent;
 
 /** Gathers strength for as long as there is no signal, and puts all of that into a single beam once there is one. If it is fueled, that is worth twice as much, and tears a hole into the ground. A signal that stays only makes it radiate. */
 public final class UraniumCannon extends PrismPower {
@@ -49,6 +54,12 @@ public final class UraniumCannon extends PrismPower {
     /** All of the light is drawn in for a moment before it goes off, in ticks. */
     private static final int BLINK = 3;
 
+    /** How many of those who die at once can be heard. */
+    private static final int LOUD = 4;
+
+    /** Who is about to burn up in a beam, with everything they have. Only on the server. */
+    private static LivingEntity ashes;
+
     private int charge, shots;
     /** Ticks until the shot, or 0 if there is none to come, and the charge that goes into it. */
     private int blink, spent;
@@ -59,6 +70,21 @@ public final class UraniumCannon extends PrismPower {
 
     public UraniumCannon(Pylon pylon) {
         super(pylon);
+    }
+
+    public static void listen(IEventBus bus) {
+        // Before anybody else adds something to it.
+        bus.addListener(EventPriority.HIGHEST, (LivingDropsEvent event) -> {
+            if (burnsUp(event.getEntity())) event.setCanceled(true);
+        });
+        bus.addListener(EventPriority.HIGHEST, (LivingExperienceDropEvent event) -> {
+            if (burnsUp(event.getEntity())) event.setCanceled(true);
+        });
+    }
+
+    /** Players do not lose everything they carry. */
+    private static boolean burnsUp(LivingEntity one) {
+        return one == ashes && !(one instanceof Player);
     }
 
     @Override
@@ -98,17 +124,29 @@ public final class UraniumCannon extends PrismPower {
         EntityHitResult first = ProjectileUtil.getEntityHitResult(level, self, mouth, end, new AABB(mouth, end).inflate(1), one -> one instanceof LivingEntity living && this.isVictim(self, living), 0.3F);
         if (first != null) end = first.getLocation();
         float seconds = this.spent / 20F * (fueled ? 2 : 1), share = this.spent / (float) FULL;
+        // First the hole, so that the stains lie in it.
+        if (fueled) this.explode(level, self, end.subtract(aim.scale(0.5)), BLAST + seconds * MORE);
+        int dead = 0;
         for (LivingEntity one : level.getEntitiesOfClass(LivingEntity.class, new AABB(end, end).inflate(seconds + 0.5), one -> this.isVictim(self, one))) {
             // Whoever is hit by the beam itself is close enough, no matter how small that is.
             if (one.getBoundingBox().distanceToSqr(end) > seconds * seconds && (first == null || first.getEntity() != one)) continue;
-            one.hurt(level.damageSources().source(Content.GAMMA, self), seconds * DAMAGE);
-            Radiation.contaminate(level, one, fueled ? 2 : 1, 600, 1);
+            if (this.burn(level, self, one, seconds * DAMAGE)) Stain.vaporize(level, one, dead++ < LOUD);
+            else Radiation.contaminate(level, one, fueled ? 2 : 1, 600, 1);
         }
-        if (fueled) this.explode(level, self, end.subtract(aim.scale(0.5)), BLAST + seconds * MORE);
         this.dazzle(level, end, seconds, share);
         Flourish.show(level, Metal.URANIUM, mouth, end, Math.max(seconds, 0.5F), 34);
         this.shots++;
         this.spread();
+    }
+
+    /** Returns whether they have died of it. */
+    private boolean burn(ServerLevel level, UraniumBlaze self, LivingEntity one, float damage) {
+        ashes = one;
+        try {
+            return one.hurt(level.damageSources().source(Content.GAMMA, self), damage) && one.isDeadOrDying();
+        } finally {
+            ashes = null;
+        }
     }
 
     private boolean isVictim(UraniumBlaze self, LivingEntity one) {

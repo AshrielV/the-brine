@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.3
+
+- Whoever dies in the shot of a uranium prism turns to black smoke, as in the beam of the free blaze. They leave a stain, and drop neither things nor experience. Players still drop what they carry.
+- The stains of uranium blazes and prisms stay on the deck of a sub-level.
+- The glass of the Blaze Prism is clear, without any brass on it, so that you can see the blaze.
+
 ## 1.6.2
 
 - A Flicker that is out burns again after 3 seconds in lava or molten metal. It keeps its metal if it has one, and a wild one stays wild.

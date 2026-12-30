@@ -5,6 +5,7 @@ import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollVa
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.physics.config.dimension_physics.DimensionPhysicsData;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.compat.Hold;
 import io.github.ashrielv.thebrine.compat.Pull;
 import io.github.ashrielv.thebrine.compat.SubLevels;
@@ -38,6 +39,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
@@ -110,6 +112,12 @@ public final class PrismPowerTests {
     @GameTest(template = "pad", timeoutTicks = 900)
     public static void uraniumShoots(GameTestHelper helper) {
         Inside.uranium(helper);
+    }
+
+    /** Whoever burns up on a deck leaves the stain there, and not on the ground below. */
+    @GameTest(template = "pad", timeoutTicks = 900, batch = "ships")
+    public static void uraniumStainsDecks(GameTestHelper helper) {
+        Inside.deck(helper);
     }
 
     @GameTest(template = "pad", timeoutTicks = 900)
@@ -1216,10 +1224,25 @@ public final class PrismPowerTests {
             wall(sea, a, b, Blocks.STONE);
             Husk near = PrismTests.Inside.target(sea, -3, -11, 200), out = PrismTests.Inside.target(sea, -12, -14 + 3, 200), strong = PrismTests.Inside.target(sea, -3, 9, 200);
             int stones = left(sea, a, b, Blocks.STONE);
+            // Those die of it, with something in their hands and as if a player had hit them, and somebody else with a diamond does as well.
+            double[][] places = {{-4, -18}, {-4, -9.5}, {-4, 19}};
+            List<Husk> prey = java.util.Arrays.stream(places).map(place -> PrismTests.Inside.target(sea, place[0], place[1], 20)).toList();
+            ServerPlayer stranger = sea.player(-6.5, YARD, -14 + 4.5);
             PrismTests.Inside.wake(sea, cold, true);
             PrismTests.Inside.wake(sea, hot, true);
             sea.run(900, tick -> {
                 if (tick == UP - 30) PrismTests.Inside.fuel(sea, hot, "uranium");
+                if (tick == UP + 200) {
+                    for (Husk husk : prey) {
+                        husk.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.GOLDEN_SWORD));
+                        husk.setGuaranteedDrop(EquipmentSlot.MAINHAND);
+                        husk.setLastHurtByPlayer(player);
+                    }
+                    stranger.getInventory().clearContent();
+                    stranger.getInventory().add(new ItemStack(Items.DIAMOND));
+                }
+                // Without that it spares them.
+                if (tick == UP + 210 || tick == UP + 215) sea.level.getServer().setPvpAllowed(tick == UP + 210);
                 if (tick == UP) PrismTests.Inside.isUp(sea, cold, hot);
                 if (tick == UP + 210) {
                     PrismTests.Inside.trigger(sea, cold, true);
@@ -1229,6 +1252,15 @@ public final class PrismPowerTests {
                     helper.assertTrue(Math.abs(PrismTests.Inside.lost(near) - 30) < 1.1F && Math.abs(PrismTests.Inside.lost(strong) - 60) < 1.1F && PrismTests.Inside.lost(out) < 1.1F, "%s, %s and %s".formatted(PrismTests.Inside.lost(near), PrismTests.Inside.lost(strong), PrismTests.Inside.lost(out)));
                     helper.assertTrue(left(sea, a, b, Blocks.STONE) < stones - 10, "no hole: " + left(sea, a, b, Blocks.STONE) + " of " + stones);
                     helper.assertTrue(sea.level.getEntitiesOfClass(ItemEntity.class, AABB.encapsulatingFullBlocks(a, b).inflate(8)).isEmpty(), "something drops");
+                    for (int i = 0; i < places.length; i++) {
+                        helper.assertTrue(prey.get(i).isRemoved(), "still there: " + prey.get(i));
+                        BlockPos feet = BlockPos.containing(sea.origin.add(places[i][0], YARD + 0.1, places[i][1]));
+                        helper.assertTrue(BlockPos.betweenClosedStream(feet.below(8), feet).anyMatch(pos -> sea.level.getBlockState(pos).is(Content.STAIN)), "no stain below " + feet);
+                    }
+                    AABB all = new AABB(sea.origin.add(-20, YARD - 9, -26), sea.origin.add(20, YARD + 9, 26));
+                    helper.assertTrue(sea.level.getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, all).isEmpty(), "experience");
+                    List<ItemStack> things = sea.level.getEntitiesOfClass(ItemEntity.class, all).stream().map(ItemEntity::getItem).toList();
+                    helper.assertTrue(stranger.isDeadOrDying() && things.size() == 1 && things.getFirst().is(Items.DIAMOND), stranger.getHealth() + " left, and there is " + things);
                     near.heal(200);
                     near.removeAllEffects();
                     PrismTests.Inside.trigger(sea, cold, false);
@@ -1237,6 +1269,35 @@ public final class PrismPowerTests {
                 if (tick == UP + 215 + 40) PrismTests.Inside.trigger(sea, cold, true);
                 if (tick < UP + 215 + 45) return false;
                 helper.assertTrue(PrismTests.Inside.lost(near) < 1.1F, "a small one does not reach that far: " + PrismTests.Inside.lost(near));
+                return true;
+            });
+        }
+
+        static void deck(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 41, 28);
+            ServerPlayer player = sea.player(-24, YARD, 0);
+            BlockPos prism = PrismTests.Inside.hanging(sea, player, Metal.URANIUM, -20, 0), raft = CreateTests.Inside.at(sea, -4, 3).above(4);
+            wall(sea, CreateTests.Inside.at(sea, 0, -2), CreateTests.Inside.at(sea, 0, 2).above(3), Blocks.STONE);
+            Husk husk = PrismTests.Inside.target(sea, 20, 20, 20);
+            BlockPos[] at = {raft};
+            PrismTests.Inside.wake(sea, prism, true);
+            sea.run(900, tick -> {
+                if (tick == UP + 170) {
+                    wall(sea, raft, raft.offset(4, 0, 4), Blocks.IRON_BLOCK);
+                    at[0] = CreateTests.Inside.assemble(sea, raft, raft.offset(4, 0, 4));
+                }
+                if (tick < UP + 171) return false;
+                ServerSubLevel ship = PrismTests.Inside.ship(sea, at[0]);
+                hold(ship);
+                Vec3 middle = middle(ship);
+                if (tick == UP + 190) husk.teleportTo(middle.x, ship.boundingBox().maxY() + 0.05, middle.z);
+                if (tick == UP + 210) PrismTests.Inside.trigger(sea, prism, true);
+                if (tick < UP + 215) return false;
+                helper.assertTrue(husk.isRemoved(), "%s has %s left at %s, and the deck is at %s".formatted(husk, husk.getHealth(), husk.position(), middle));
+                List<BlockPos> stains = BlockPos.betweenClosedStream(at[0].offset(-6, -3, -6), at[0].offset(6, 3, 6)).filter(pos -> sea.level.getBlockState(pos).is(Content.STAIN)).map(BlockPos::immutable).toList();
+                helper.assertTrue(stains.size() == 1 && PrismTests.Inside.ship(sea, stains.getFirst()) == ship, "stains aboard: " + stains);
+                BlockPos ground = CreateTests.Inside.at(sea, 0, 0);
+                helper.assertTrue(BlockPos.betweenClosedStream(ground.offset(-12, -2, -12), ground.offset(12, 3, 12)).noneMatch(pos -> sea.level.getBlockState(pos).is(Content.STAIN)), "one on the ground");
                 return true;
             });
         }

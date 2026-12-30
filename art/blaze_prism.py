@@ -34,23 +34,23 @@ def plate(x0, y0, w, h, base=2):
             elif x == w - 1: c = min(c, base - 1)
             put(x0 + x, y0 + y, STEEL[max(0, c)])
 
-# A side of the chamber, 12 by 12: edges of steel, scrolls at the top and at the bottom, and glass with a few streaks of light between them. From outside at 0, from inside at 12.
+# A side of the chamber, 12 by 12: edges of steel around clear glass, with nothing but a streak of light in one corner, so that one can see the blaze. From outside at 0, from inside at 12.
 SIDE = ["444444444444",
-        "3.dc....dc.2",
-        "3.c.dccd.c.2",
-        "3..cb..cb..2",
         "3..........2",
         "3..........2",
         "3..........2",
         "3..........2",
-        "3..cb..cb..2",
-        "3.c.bccb.b.2",
-        "3.cb....cb.2",
+        "3..........2",
+        "3..........2",
+        "3..........2",
+        "3..........2",
+        "3..........2",
+        "3..........2",
         "222222222222"]
 for x0, dark in ((0, 0), (12, 2)):
     rows(x0, 0, SIDE, dark)
-    for x, y, a in ((3, 7, 120), (4, 6, 120), (5, 5, 120), (4, 7, 70), (5, 6, 70), (6, 5, 70), (8, 7, 90), (9, 6, 90)):
-        if not dark: put(x0 + x, y, GLASS, 255 if a > 100 else 0) if a > 100 else None
+    if not dark:
+        for x, y in ((2, 4), (3, 3), (4, 2)): put(x0 + x, y, GLASS)
 
 # Rings: 14 wide and 2 high, with rivets.
 for x in range(14):

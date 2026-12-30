@@ -32,6 +32,7 @@ import io.github.ashrielv.thebrine.metal.TinRod;
 import io.github.ashrielv.thebrine.metal.Truce;
 import io.github.ashrielv.thebrine.metal.Thrift;
 import io.github.ashrielv.thebrine.metal.Turret;
+import io.github.ashrielv.thebrine.metal.UraniumCannon;
 import io.github.ashrielv.thebrine.metal.ZincBlaze;
 import io.github.ashrielv.thebrine.metal.ZincFlicker;
 import io.github.ashrielv.thebrine.pet.BlazePylon;
@@ -122,6 +123,7 @@ public final class TheBrine {
         AluminumBlaze.listen(NeoForge.EVENT_BUS);
         Orders.listen(NeoForge.EVENT_BUS);
         Raised.listen(NeoForge.EVENT_BUS);
+        UraniumCannon.listen(NeoForge.EVENT_BUS);
         GuardNote.listen(NeoForge.EVENT_BUS);
         Encore.listen(NeoForge.EVENT_BUS);
         ForceField.listen(NeoForge.EVENT_BUS);
