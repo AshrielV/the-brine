@@ -125,7 +125,7 @@ public class PylonItem extends BlockItem {
         Direction front = player.getDirection().getOpposite();
         // Under a low ceiling it gets out further down, or to one of the sides.
         Vec3 there = Vec3.atBottomCenterOf(pos), at = soul.kind().map(type -> Soul.room(level, type, there, there.subtract(0, 1, 0), beside(pos, front), beside(pos, front.getClockWise()), beside(pos, front.getCounterClockWise()), beside(pos, front.getOpposite()))).orElse(there);
-        Blaze blaze = soul.release(level, at, front.toYRot());
+        Mob blaze = soul.release(level, at, front.toYRot());
         if (blaze == null) return;
         ItemStack stack = player.getItemInHand(hand), empty = stack.copyWithCount(1);
         empty.remove(Content.SOUL.get());
@@ -139,7 +139,7 @@ public class PylonItem extends BlockItem {
         level.sendParticles(soul.metal() == null ? ParticleTypes.FLAME : Glint.flame(soul.metal(), 1), blaze.getX(), blaze.getY(0.4), blaze.getZ(), 36, 0.3, 0.5, 0.3, 0.05);
         level.playSound(null, blaze, SoundEvents.FIRECHARGE_USE, SoundSource.NEUTRAL, 0.6F, 1.2F);
         level.playSound(null, player, SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.PLAYERS, 0.9F, 0.8F);
-        blaze.playSound(SoundEvents.BLAZE_AMBIENT, 0.8F, blaze.getVoicePitch());
+        if (blaze instanceof Blaze one) one.playSound(SoundEvents.BLAZE_AMBIENT, 0.8F, one.getVoicePitch());
         level.gameEvent(player, GameEvent.ENTITY_PLACE, blaze.position());
     }
 

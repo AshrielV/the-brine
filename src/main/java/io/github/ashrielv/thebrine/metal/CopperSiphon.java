@@ -73,6 +73,19 @@ public final class CopperSiphon extends PrismPower {
         super(pylon);
     }
 
+    /** Whether it would take this. With nothing but its rods that is only water, and all in its chamber has to be the same. */
+    public boolean takes(FluidState fluid) {
+        Level level = this.pylonLevel();
+        PrismEntity chamber = level == null ? null : this.chamber(level);
+        if (chamber == null || chamber.tank().getSpace() < PrismEntity.BUCKET || !this.pylon().isFueled() && !this.pylon().hasFuel() && !fluid.is(FluidTags.WATER)) return false;
+        return chamber.tank().isEmpty() || fluid.getType().isSame(chamber.tank().getFluid().getFluid());
+    }
+
+    @Override
+    public boolean isBusy() {
+        return this.cube != null;
+    }
+
     @Override
     public boolean work(ServerLevel level, boolean fueled) {
         Vec3 mouth = this.ahead(level, 0.05);

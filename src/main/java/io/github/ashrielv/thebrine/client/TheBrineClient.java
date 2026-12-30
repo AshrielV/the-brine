@@ -7,7 +7,9 @@ import io.github.ashrielv.thebrine.client.metal.FlourishParticle;
 import io.github.ashrielv.thebrine.client.metal.Lightning;
 import io.github.ashrielv.thebrine.client.metal.Overwater;
 import io.github.ashrielv.thebrine.client.metal.PrismHum;
+import io.github.ashrielv.thebrine.client.metal.TetherClient;
 import io.github.ashrielv.thebrine.compat.CreateMod;
+import io.github.ashrielv.thebrine.compat.Tethers;
 import io.github.ashrielv.thebrine.compat.create.ArmChoice;
 import io.github.ashrielv.thebrine.compat.create.EtcherScreen;
 import io.github.ashrielv.thebrine.compat.create.MasonScreen;
@@ -84,6 +86,7 @@ public final class TheBrineClient {
             EtcherScreen.listen(modBus);
             modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(PylonSummary::register));
         }
+        if (Tethers.isLoaded()) TetherClient.listen(modBus, NeoForge.EVENT_BUS);
         modBus.addListener((RegisterGuiLayersEvent event) -> {
             event.registerBelowAll(TheBrine.id("inside_bubble"), BubbleOverlay::render);
             event.registerAboveAll(TheBrine.id("flash"), Shock::render);

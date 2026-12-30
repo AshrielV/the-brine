@@ -14,9 +14,11 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.BaseTorchBlock;
 import net.minecraft.world.level.block.RedstoneWallTorchBlock;
 import net.minecraft.world.level.block.WallTorchBlock;
@@ -124,7 +126,12 @@ public final class PrismRenderer implements BlockEntityRenderer<PrismEntity> {
         if (prism.getLevel() == null || side.getAxis() == Direction.Axis.Y) return false;
         Vec3 way = mount.way(Vec3.atLowerCornerOf(side.getNormal()));
         Direction out = Direction.getNearest(way);
-        BlockState state = prism.getLevel().getBlockState(prism.getBlockPos().relative(mount.top()).relative(out));
+        return hangs(prism.getLevel(), prism.getBlockPos().relative(mount.top()), out);
+    }
+
+    /** Whether there is something like that on this side of a block. */
+    static boolean hangs(BlockGetter level, BlockPos pos, Direction out) {
+        BlockState state = level.getBlockState(pos.relative(out));
         if (state.hasProperty(BlockStateProperties.ATTACH_FACE)) {
             AttachFace face = state.getValue(BlockStateProperties.ATTACH_FACE);
             return out == (face == AttachFace.FLOOR ? Direction.UP : face == AttachFace.CEILING ? Direction.DOWN : state.getOptionalValue(BlockStateProperties.HORIZONTAL_FACING).orElse(null));

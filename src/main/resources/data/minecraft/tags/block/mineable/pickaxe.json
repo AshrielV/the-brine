@@ -8,6 +8,14 @@
     {
       "id": "the_brine:copycat_block",
       "required": false
+    },
+    {
+      "id": "the_brine:blaze_tether",
+      "required": false
+    },
+    {
+      "id": "the_brine:tether_link",
+      "required": false
     }
   ]
 }

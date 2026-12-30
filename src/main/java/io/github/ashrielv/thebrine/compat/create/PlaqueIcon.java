@@ -13,7 +13,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
 /** A sign on the plaque of a pylon that does not come from the picture with those of Create. */
-final class PlaqueIcon extends AllIcons {
+public final class PlaqueIcon extends AllIcons {
     private final ResourceLocation picture;
 
     private PlaqueIcon(ResourceLocation picture) {
@@ -21,7 +21,7 @@ final class PlaqueIcon extends AllIcons {
         this.picture = picture;
     }
 
-    static AllIcons of(String name) {
+    public static AllIcons of(String name) {
         return new PlaqueIcon(TheBrine.id("textures/gui/" + name + ".png"));
     }
 

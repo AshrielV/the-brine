@@ -13,7 +13,11 @@ import org.joml.Quaterniond;
 import org.joml.Quaterniondc;
 import org.joml.Vector3d;
 
-/** Keeps a sub-level of Sable just where it is in front of something, no matter how that moves and turns, without weighing that down. */
+import java.util.Collection;
+import java.util.List;
+import java.util.Set;
+
+/** Keeps a sub-level of Sable just where it is in front of something, no matter how that moves and turns, without weighing that down. Or the other way round, if there is only the ground in front of that: then it is the holder that stays where it is to the ground. */
 public final class Hold {
     private static final double TICK = 0.05;
     /** How much of the way that is left it goes in one tick, and how fast at most, on top of how fast the other one moves: in blocks and in radians per second. */
@@ -22,20 +26,32 @@ public final class Hold {
     /** What it holds, by a place on that, and how that is turned as the other one sees it. */
     private final Pull.Spot spot;
     private final Quaterniondc turn;
+    /** Whether it holds on to the world, and moves everything that the holder is on instead. */
+    private final boolean grounded;
     @Nullable
     private Vec3 speed;
     /** How much faster it gets every second, in blocks per second, on average. */
     private double haste;
 
-    private Hold(Pull.Spot spot, Quaterniondc turn) {
+    private Hold(Pull.Spot spot, Quaterniondc turn, boolean grounded) {
         this.spot = spot;
         this.turn = turn;
+        this.grounded = grounded;
     }
 
-    /** Null if this place is not on a sub-level, or on the same one as the block that wants to hold it. */
+    /** Null if this place is on the same sub-level as the block that wants to hold it, or if neither of them is on one that could move. */
     @Nullable
     public static Hold take(ServerLevel level, BlockPos holder, Pull.Spot spot) {
         return SubLevels.isLoaded() ? Sable.take(level, holder, spot) : null;
+    }
+
+    public boolean isGrounded() {
+        return this.grounded;
+    }
+
+    /** What all of that weighs that it moves, in kpg. */
+    public double mass(ServerLevel level, BlockPos holder) {
+        return Leap.mass(level, this.grounded ? holder : this.spot.block());
     }
 
     public Pull.Spot spot() {
@@ -54,7 +70,7 @@ public final class Hold {
      * @return false if it is gone
      */
     public boolean steer(ServerLevel level, BlockPos holder, Vec3 goal) {
-        Vec3 now = Sable.steer(level, holder, this.spot, this.turn, goal);
+        Vec3 now = this.grounded ? Sable.lever(level, holder, this.spot, this.turn, goal) : Sable.steer(level, holder, this.spot, this.turn, goal);
         if (now == null) return false;
         if (this.speed != null) this.haste += (now.distanceTo(this.speed) / TICK - this.haste) * 0.1;
         this.speed = now;
@@ -75,7 +91,60 @@ public final class Hold {
         @Nullable
         static Hold take(ServerLevel level, BlockPos holder, Pull.Spot spot) {
             ServerSubLevel ship = at(level, spot.block()), home = at(level, holder);
-            return ship == null || ship == home ? null : new Hold(spot, turned(home).conjugate().mul(turned(ship)));
+            if (ship == home) return null;
+            if (ship != null) return new Hold(spot, turned(home).conjugate().mul(turned(ship)), false);
+            // The hull keeps its heading, and not a turret on that, which may go on turning.
+            ServerSubLevel hull = heaviest(Leap.Sable.fleet(level, List.of(holder)));
+            return hull == null ? null : new Hold(spot, turned(hull), true);
+        }
+
+        @Nullable
+        private static ServerSubLevel heaviest(Collection<ServerSubLevel> fleet) {
+            ServerSubLevel best = null;
+            double most = 0;
+            for (ServerSubLevel ship : fleet) {
+                MassData mass = ship.getMassTracker();
+                if (mass == null || mass.isInvalid() || mass.getMass() <= most) continue;
+                most = mass.getMass();
+                best = ship;
+            }
+            return best;
+        }
+
+        /** Moves everything that the holder is on as if it was one piece, so whatever is mounted there can still turn. Returns how fast that has to be from now on, or null if it can not move, or if there is nothing to hold on to. */
+        @Nullable
+        static Vec3 lever(ServerLevel level, BlockPos holder, Pull.Spot spot, Quaterniondc turn, Vec3 goal) {
+            Set<ServerSubLevel> fleet = Leap.Sable.fleet(level, List.of(holder));
+            ServerSubLevel hull = heaviest(fleet);
+            RigidBodyHandle handle = hull == null ? null : RigidBodyHandle.of(hull);
+            if (handle == null || !handle.isValid() || !level.isLoaded(spot.block()) || level.getBlockState(spot.block()).isAir()) return null;
+            Vector3d heart = hull.logicalPose().transformPosition(new Vector3d(hull.getMassTracker().getCenterOfMass()));
+            Vector3d spin = spin(turned(hull), turn);
+            // It turns around its own middle, so where that has to be depends on where the place in front of the nozzle is then.
+            Quaterniond left = new Quaterniond(turn).mul(turned(hull).conjugate()).normalize();
+            Vector3d arm = left.transform(new Vector3d(goal.x, goal.y, goal.z).sub(heart));
+            Vector3d speed = new Vector3d(spot.at().x, spot.at().y, spot.at().z).sub(arm).sub(heart).mul(SHARE / TICK);
+            if (speed.length() > FASTEST) speed.normalize(FASTEST);
+            Vec3 pace = new Vec3(speed.x, speed.y, speed.z);
+            speed.sub(DimensionPhysicsData.getGravity(level).mul(TICK / 2, new Vector3d())).sub(handle.getLinearVelocity(new Vector3d()));
+            spin.sub(handle.getAngularVelocity(new Vector3d()));
+            for (ServerSubLevel ship : fleet) {
+                MassData mass = ship.getMassTracker();
+                RigidBodyHandle one = RigidBodyHandle.of(ship);
+                if (mass == null || mass.isInvalid() || one == null || !one.isValid()) continue;
+                Vector3d from = ship.logicalPose().transformPosition(new Vector3d(mass.getCenterOfMass())).sub(heart);
+                one.addLinearAndAngularVelocity(new Vector3d(spin).cross(from).add(speed), new Vector3d(spin));
+            }
+            return pace;
+        }
+
+        /** How fast it has to turn to get from the one to the other, in radians per second. */
+        private static Vector3d spin(Quaterniondc now, Quaterniondc wish) {
+            Quaterniond left = new Quaterniond(wish).mul(new Quaterniond(now).conjugate()).normalize();
+            if (left.w < 0) left.set(-left.x, -left.y, -left.z, -left.w);
+            Vector3d spin = new Vector3d(left.x, left.y, left.z);
+            double angle = 2 * Math.atan2(spin.length(), left.w);
+            return angle > 1.0E-5 ? spin.normalize(Math.min(angle * SHARE / TICK, FASTEST_TURN)) : spin;
         }
 
         /** Returns how fast it has to be from now on, or null if it is gone. */
@@ -86,11 +155,8 @@ public final class Hold {
             MassData mass = ship.getMassTracker();
             RigidBodyHandle handle = RigidBodyHandle.of(ship);
             if (mass == null || mass.isInvalid() || handle == null || !handle.isValid()) return null;
-            Quaterniond wish = turned(home).mul(turn), left = new Quaterniond(wish).mul(turned(ship).conjugate()).normalize();
-            if (left.w < 0) left.set(-left.x, -left.y, -left.z, -left.w);
-            Vector3d spin = new Vector3d(left.x, left.y, left.z);
-            double angle = 2 * Math.atan2(spin.length(), left.w);
-            if (angle > 1.0E-5) spin.normalize(Math.min(angle * SHARE / TICK, FASTEST_TURN));
+            Quaterniond wish = turned(home).mul(turn);
+            Vector3d spin = spin(turned(ship), wish);
             // It is steered by its middle, which is somewhere else than the place that it is held by.
             Vector3d heart = ship.logicalPose().transformPosition(new Vector3d(mass.getCenterOfMass())), arm = wish.transform(new Vector3d(mass.getCenterOfMass()).sub(spot.at().x, spot.at().y, spot.at().z));
             Vector3d speed = new Vector3d(goal.x, goal.y, goal.z).add(arm).sub(heart).mul(SHARE / TICK);

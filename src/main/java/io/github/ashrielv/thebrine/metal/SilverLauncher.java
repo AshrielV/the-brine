@@ -35,6 +35,17 @@ public final class SilverLauncher extends PrismPower {
         super(pylon);
     }
 
+    /** With fuel it is worth it to wait for all of the moonlight. */
+    @Override
+    public boolean isCharged(boolean boss) {
+        return this.loading <= 0 && (!this.pylon().isFueled() || this.waited >= STEP * (boss ? BOSS_STEPS : STEPS));
+    }
+
+    @Override
+    public double flight(double distance) {
+        return distance / SilverSpear.SPEED;
+    }
+
     @Override
     public boolean work(ServerLevel level, boolean fueled) {
         Vec3 mouth = this.ahead(level, 0.4);

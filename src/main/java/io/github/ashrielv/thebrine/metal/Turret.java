@@ -80,7 +80,7 @@ public abstract class Turret extends CagedBlaze {
     }
 
     /** A monster that nobody has tamed. */
-    static boolean isHostile(LivingEntity living) {
+    public static boolean isHostile(LivingEntity living) {
         return living instanceof Enemy && Bond.master(living) == null;
     }
 

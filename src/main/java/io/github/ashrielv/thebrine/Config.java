@@ -11,7 +11,7 @@ public final class Config {
     public static final ModConfigSpec.IntValue TRIAL_FLICKERS_TOTAL, TRIAL_BLAZES;
     public static final ModConfigSpec.IntValue PYLON_FUEL;
     public static final ModConfigSpec.DoubleValue PYLON_GYROSCOPE, PYLON_GYROSCOPE_FUELED;
-    public static final ModConfigSpec.DoubleValue PRISM_THRUST, PRISM_THRUST_FUELED, PRISM_BURST, PRISM_TELEPORT_COOLDOWN, PRISM_DASH_COOLDOWN, PRISM_TETHER, PRISM_TETHER_FUELED;
+    public static final ModConfigSpec.DoubleValue PRISM_THRUST, PRISM_THRUST_FUELED, PRISM_BURST, PRISM_TELEPORT_COOLDOWN, PRISM_DASH_COOLDOWN, PRISM_TETHER, PRISM_TETHER_FUELED, TETHER_WEIGHT;
     public static final ModConfigSpec.IntValue PRISM_POWDER;
     static final ModConfigSpec SPEC;
 
@@ -85,6 +85,9 @@ public final class Config {
         PRISM_POWDER = builder
                 .comment("For how many ticks one blaze powder keeps the wind of a fueled aluminum blaze in a Blaze Prism hot.")
                 .defineInRange("aluminumPrismPowder", 200, 1, 72000);
+        TETHER_WEIGHT = builder
+                .comment("How much more stress a Blaze Tether puts on whatever turns it for each kpg that it carries, in SU per rpm. Without anything on it that is 4.")
+                .defineInRange("blazeTetherStress", 0.25, 0, 1000.0);
         SPEC = builder.build();
     }
 

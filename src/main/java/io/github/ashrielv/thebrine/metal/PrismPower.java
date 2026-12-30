@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
@@ -198,6 +199,38 @@ public abstract class PrismPower extends CagedBlaze {
     /** The place of the muzzle, as the blocks see it. */
     protected Vec3 mouth() {
         return Vec3.atLowerCornerOf(this.pos()).add(this.place(MUZZLE));
+    }
+
+    // For somebody who points it at things, such as a tether
+
+    /**
+     * Whether it is worth it by now to give it a signal. Most of them do not have to wait for anything.
+     *
+     * @param boss whether it is about one of those
+     */
+    public boolean isCharged(boolean boss) {
+        return true;
+    }
+
+    /** Whether it does anything to this one right now. */
+    public boolean isAfter(ServerLevel level, LivingEntity one) {
+        return true;
+    }
+
+    /** Whether it is in the middle of something that would come to an end without the signal, such as holding a ship. */
+    public boolean isBusy() {
+        return false;
+    }
+
+    /** Where that really is if the nozzle should follow it, or null if it should stay where it is. */
+    @Nullable
+    public Vec3 grip(ServerLevel level) {
+        return null;
+    }
+
+    /** Ticks that whatever it shoots needs for so many blocks, or 0 if it is there at once. */
+    public double flight(double distance) {
+        return 0;
     }
 
     /** Whether it sends nothing but its rods up there. Its cage stays shut then, and there is no need for the sleeve. */

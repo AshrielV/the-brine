@@ -1,0 +1,39 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    },
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "sable"
+    }
+  ],
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_prism": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "the_brine:blaze_prism"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_prism"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "the_brine:blaze_tether_from_anchor_and_swivel_bearing",
+      "the_brine:blaze_tether_from_anchor_and_redstone",
+      "the_brine:blaze_tether_from_lodestone_and_swivel_bearing",
+      "the_brine:blaze_tether_from_lodestone_and_redstone",
+      "the_brine:tether_link"
+    ]
+  }
+}

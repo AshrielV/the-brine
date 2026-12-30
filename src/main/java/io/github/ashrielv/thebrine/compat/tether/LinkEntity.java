@@ -1,0 +1,279 @@
+package io.github.ashrielv.thebrine.compat.tether;
+
+import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
+import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
+import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import com.simibubi.create.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
+import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour;
+import com.simibubi.create.foundation.utility.CreateLang;
+import io.github.ashrielv.thebrine.compat.tether.Purpose.Filter;
+import io.github.ashrielv.thebrine.metal.Metal;
+import io.github.ashrielv.thebrine.metal.PrismPower;
+import io.github.ashrielv.thebrine.pet.Pylon;
+import io.github.ashrielv.thebrine.pet.Soul;
+import io.github.ashrielv.thebrine.prism.BlazePrism;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/** What a link knows: its tether, the prism that it is on, and what that should be pointed at. */
+public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformation {
+    private static final String TETHER = "Tether", METAL = "Metal", FUELED = "Fueled", ATTACK = "Attack", REACH = "Reach", WHY = "Why";
+    /** Nobody that a tether could do something with is in the pylon. */
+    private static final int NOBODY = -2, ORDINARY = -1;
+    private static final int PACE = 5;
+
+    /** Why it does not work, if it does not. */
+    enum Trouble {
+        NONE,
+        /** Nobody has clicked on a tether with it. */
+        LOST,
+        /** It is somewhere else than on a prism on top of its tether. */
+        PLACE,
+        /** That one already has another link. */
+        TAKEN
+    }
+
+    @Nullable
+    private UUID tether;
+    private Trouble trouble = Trouble.LOST;
+    private int metal = NOBODY;
+    private boolean fueled;
+    private AttackMode attack = AttackMode.HOSTILE;
+    private ReachMode reach = ReachMode.WORLD;
+    private Purpose purpose = Purpose.NONE;
+    private FilteringBehaviour filter;
+
+    public LinkEntity(BlockPos pos, BlockState state) {
+        super(TetherParts.LINK_ENTITY.get(), pos, state);
+    }
+
+    @Nullable
+    UUID tether() {
+        return this.tether;
+    }
+
+    Purpose purpose() {
+        return this.purpose;
+    }
+
+    /** What it should look for, or null if there is nothing. */
+    @Nullable
+    Quarry quarry() {
+        return !this.purpose.attacks().isEmpty() ? this.purpose.attacks().contains(this.attack) ? this.attack : this.purpose.attacks().getFirst()
+                : !this.purpose.reaches().isEmpty() ? this.purpose.reaches().contains(this.reach) ? this.reach : this.purpose.reaches().getFirst() : null;
+    }
+
+    /** What is in the lower slot, as long as it is about something that matters. */
+    Sieve sieve() {
+        Sieve sieve = this.level == null ? Sieve.NOTHING : Sieve.of(this.level, this.filter.getFilter());
+        return sieve.fits(this.purpose.filter()) ? sieve : Sieve.NOTHING;
+    }
+
+    // The panel
+
+    @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        this.filter = new FilteringBehaviour(this, new LinkSlot(false)) {
+            @Override
+            public MutableComponent getLabel() {
+                return Component.translatable("the_brine.link.filter");
+            }
+
+            /** It is about one thing, and not about how many of them. */
+            @Override
+            public boolean isCountVisible() {
+                return false;
+            }
+        };
+        this.filter.withPredicate(stack -> this.level != null && Sieve.of(this.level, stack).fits(this.purpose.filter()));
+        this.filter.onlyActiveWhen(() -> !this.purpose.filter().isEmpty());
+        behaviours.add(this.filter);
+    }
+
+    private void arrange() {
+        Purpose now = this.metal == NOBODY ? Purpose.NONE : Purpose.of(this.metal == ORDINARY ? null : Metal.values()[this.metal], this.fueled);
+        if (now.equals(this.purpose)) return;
+        this.purpose = now;
+        this.arrangePanel();
+    }
+
+    private void arrangePanel() {
+        this.removeBehaviour(ScrollValueBehaviour.TYPE);
+        if (this.purpose.attacks().size() > 1) {
+            Choice<AttackMode> panel = new Choice<>(AttackMode.class, this.purpose.attacks(), Component.translatable("the_brine.link.attacks"), this, new LinkSlot(true), false).set(this.attack);
+            panel.withCallback(value -> this.attack = panel.get());
+            this.attachBehaviourLate(panel);
+        } else if (this.purpose.reaches().size() > 1) {
+            Choice<ReachMode> panel = new Choice<>(ReachMode.class, this.purpose.reaches(), Component.translatable("the_brine.link.reaches"), this, new LinkSlot(true), false).set(this.reach);
+            panel.withCallback(value -> this.reach = panel.get());
+            this.attachBehaviourLate(panel);
+        }
+    }
+
+    /** For tests and the like: as if somebody had chosen that. */
+    public void choose(AttackMode mode) {
+        this.attack = mode;
+        this.arrangePanel();
+        this.notifyUpdate();
+    }
+
+    public void choose(ReachMode mode) {
+        this.reach = mode;
+        this.arrangePanel();
+        this.notifyUpdate();
+    }
+
+    public boolean filter(ItemStack stack) {
+        return this.filter.setFilter(stack);
+    }
+
+    // Its tether
+
+    /** The pylon below the prism that it is on, or null. */
+    @Nullable
+    Pylon pylon() {
+        if (this.level == null) return null;
+        BlockPos behind = TetherLink.behind(this.worldPosition, this.getBlockState());
+        BlockState prism = this.level.getBlockState(behind);
+        if (!(prism.getBlock() instanceof BlazePrism)) return null;
+        BlockPos below = BlazePrism.below(behind, prism);
+        BlockPos chamber = BlazePrism.on(this.level, below, this.level.getBlockState(below));
+        return chamber == null ? null : Pylon.at(this.level, below);
+    }
+
+    /** Whether it belongs to this tether, and is where it should be. */
+    boolean isTuned(TetherEntity tether) {
+        return !this.isRemoved() && tether.id().equals(this.tether) && this.trouble == Trouble.NONE;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (this.level instanceof ServerLevel server && (server.getGameTime() + this.worldPosition.hashCode()) % PACE == 0) this.look(server);
+    }
+
+    private void look(ServerLevel level) {
+        Pylon pylon = this.pylon();
+        TetherEntity tether = this.tether == null ? null : TetherEntity.find(level, this.tether);
+        Trouble trouble = this.tether == null ? Trouble.LOST : pylon == null && !this.isOnPrism() || tether == null || !tether.carries(level, this.worldPosition) ? Trouble.PLACE : tether.accept(level, this) ? Trouble.NONE : Trouble.TAKEN;
+        Soul soul = pylon == null ? null : pylon.soul();
+        int metal = trouble != Trouble.NONE || soul == null || !(pylon.power() instanceof PrismPower) ? NOBODY : soul.metal() == null ? ORDINARY : soul.metal().ordinal();
+        boolean fueled = metal != NOBODY && (pylon.isFueled() || pylon.hasFuel());
+        boolean news = trouble != this.trouble || metal != this.metal || fueled != this.fueled;
+        this.trouble = trouble;
+        this.metal = metal;
+        this.fueled = fueled;
+        if (news) {
+            this.arrange();
+            this.notifyUpdate();
+        }
+        BlockState state = this.getBlockState();
+        boolean linked = trouble == Trouble.NONE;
+        if (state.getValue(TetherLink.LINKED) != linked) level.setBlockAndUpdate(this.worldPosition, state.setValue(TetherLink.LINKED, linked).setValue(TetherLink.POWERED, linked && state.getValue(TetherLink.POWERED)));
+    }
+
+    private boolean isOnPrism() {
+        return this.level != null && this.level.getBlockState(TetherLink.behind(this.worldPosition, this.getBlockState())).getBlock() instanceof BlazePrism;
+    }
+
+    /** Right after somebody has put it down. */
+    void greet(@Nullable LivingEntity placer) {
+        if (!(this.level instanceof ServerLevel server)) return;
+        this.look(server);
+        if (placer instanceof Player player && this.trouble != Trouble.NONE) player.displayClientMessage(this.explain(), true);
+    }
+
+    private Component explain() {
+        return Component.translatable("the_brine.link." + this.trouble.name().toLowerCase(java.util.Locale.ROOT)).withStyle(ChatFormatting.GOLD);
+    }
+
+    /** Sets off the prism, or lets go of that. */
+    void setPowered(boolean powered) {
+        BlockState state = this.getBlockState();
+        if (this.level != null && state.getValue(TetherLink.POWERED) != powered) this.level.setBlockAndUpdate(this.worldPosition, state.setValue(TetherLink.POWERED, powered));
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
+        List<Component> lines = new ArrayList<>(List.of(Component.translatable("the_brine.link.title").withStyle(ChatFormatting.WHITE)));
+        if (this.trouble != Trouble.NONE) lines.add(this.explain());
+        else if (this.metal == NOBODY) lines.add(Component.translatable("the_brine.link.nobody").withStyle(ChatFormatting.GOLD));
+        else if (this.purpose.isNothing()) lines.add(Component.translatable("the_brine.link.manual").withStyle(ChatFormatting.GRAY));
+        else {
+            lines.add(Component.translatable("the_brine.link.tuned").withStyle(ChatFormatting.GREEN));
+            if (this.quarry() == AttackMode.BLOCKS && this.sieve().block() == null) lines.add(Component.translatable("the_brine.link.needs_block").withStyle(ChatFormatting.GOLD));
+        }
+        for (int i = 0; i < lines.size(); i++) CreateLang.builder().add(lines.get(i).copy()).forGoggles(tooltip, Math.min(i, 1));
+        return true;
+    }
+
+    // Saving
+
+    @Override
+    protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
+        super.write(tag, registries, clientPacket);
+        if (this.tether != null) tag.putUUID(TETHER, this.tether);
+        tag.putInt(METAL, this.metal);
+        tag.putBoolean(FUELED, this.fueled);
+        tag.putString(ATTACK, this.attack.name());
+        tag.putString(REACH, this.reach.name());
+        if (clientPacket) tag.putInt(WHY, this.trouble.ordinal());
+    }
+
+    @Override
+    protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
+        this.tether = tag.hasUUID(TETHER) ? tag.getUUID(TETHER) : null;
+        this.metal = tag.contains(METAL) ? Math.clamp(tag.getInt(METAL), NOBODY, Metal.values().length - 1) : NOBODY;
+        this.fueled = tag.getBoolean(FUELED);
+        AttackMode attack = named(AttackMode.values(), tag.getString(ATTACK));
+        ReachMode reach = named(ReachMode.values(), tag.getString(REACH));
+        boolean news = attack != this.attack || reach != this.reach;
+        this.attack = attack;
+        this.reach = reach;
+        if (clientPacket) this.trouble = Trouble.values()[Math.clamp(tag.getInt(WHY), 0, Trouble.values().length - 1)];
+        this.arrange();
+        if (news) this.arrangePanel();
+        super.read(tag, registries, clientPacket);
+    }
+
+    private static <E extends Enum<E>> E named(E[] all, String name) {
+        for (E one : all) if (one.name().equals(name)) return one;
+        return all[0];
+    }
+
+    /** From the item that somebody has clicked on a tether with. */
+    @Override
+    protected void applyImplicitComponents(DataComponentInput input) {
+        super.applyImplicitComponents(input);
+        UUID tether = input.get(TetherParts.TUNED.get());
+        if (tether != null) this.tether = tether;
+    }
+
+    @Override
+    protected void collectImplicitComponents(DataComponentMap.Builder builder) {
+        super.collectImplicitComponents(builder);
+        if (this.tether != null) builder.set(TetherParts.TUNED.get(), this.tether);
+    }
+
+    @Override
+    @Deprecated
+    public void removeComponentsFromTag(CompoundTag tag) {
+        super.removeComponentsFromTag(tag);
+        tag.remove(TETHER);
+    }
+}

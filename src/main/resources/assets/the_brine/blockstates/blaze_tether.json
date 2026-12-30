@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "axis=z": {
+      "model": "the_brine:block/blaze_tether"
+    },
+    "axis=x": {
+      "model": "the_brine:block/blaze_tether",
+      "y": 90
+    }
+  }
+}

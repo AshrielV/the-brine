@@ -24,7 +24,8 @@ import org.jetbrains.annotations.Nullable;
 /** A small rod that nails people to the wall behind them. It is an arrow, so it sticks to whatever it hits, also to the sub-levels of Sable, which it weighs down for as long as it is there. */
 public class LeadPin extends AbstractArrow {
     private static final String REST = "PinRest", FELL = "PinFell";
-    private static final double SPEED = 2.2, FORCE = 1.1;
+    static final double SPEED = 2.2;
+    private static final double FORCE = 1.1;
     private static final float DAMAGE = 3, WALL_DAMAGE = 1;
     /** How long it takes its victim along, for how long they are stuck, how far it may fly, and for how long it stays where it is, in ticks. */
     private static final int CARRY = 8, PIN = 30, FLIGHT = 100, LASTING = 6000;

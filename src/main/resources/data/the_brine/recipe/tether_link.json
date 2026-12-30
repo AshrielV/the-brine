@@ -1,0 +1,34 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    },
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "sable"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " r ",
+    "btb",
+    " b "
+  ],
+  "key": {
+    "r": {
+      "item": "the_brine:flickering_rod"
+    },
+    "b": {
+      "tag": "c:plates/brass"
+    },
+    "t": {
+      "item": "create:transmitter"
+    }
+  },
+  "result": {
+    "id": "the_brine:tether_link",
+    "count": 1
+  }
+}

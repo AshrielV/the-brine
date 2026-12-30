@@ -257,6 +257,7 @@ public final class Shots {
         this.planKindles(has);
         this.planPets(has);
         this.planWork(has);
+        this.planTethers(has);
         this.planBlood(has);
         if (has.test("dawnstone_comet")) {
             this.wipe();
@@ -354,6 +355,116 @@ public final class Shots {
             this.add("pet_items_heart", 10, level -> net.minecraft.client.Minecraft.getInstance().execute(() -> net.minecraft.client.Minecraft.getInstance().player.getInventory().selected = 6));
             this.add("pet_items_open", 15, level -> net.minecraft.client.Minecraft.getInstance().execute(() -> net.minecraft.client.Minecraft.getInstance().setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(net.minecraft.client.Minecraft.getInstance().player))), "gamemode survival");
             this.add(null, 5, level -> net.minecraft.client.Minecraft.getInstance().execute(() -> net.minecraft.client.Minecraft.getInstance().setScreen(null)), "clear @s", "gamemode spectator");
+        }
+    }
+
+    /** The same with Sable: tethers, their links, and turrets on top of them. */
+    private void planTethers(java.util.function.Predicate<String> has) {
+        Runnable clean = () -> {
+            this.wipe();
+            this.add(null, 4, "fill -20 63 -16 16 70 16 air", "fill -20 71 -16 16 95 16 air", "fill -16 62 -16 16 62 16 smooth_stone", "effect clear @s", "clear @s", "time set 5000", "gamemode spectator");
+            this.add(null, 2, "kill @e[type=item]");
+        };
+        String full = "the_brine:blaze_tether[occupied=true,axis=%s]{Soul:{id:\"the_brine:flicker\"},Id:[I;1,2,3,%d]}", link = "the_brine:tether_link[facing=%s]{Tether:[I;1,2,3,%d]}";
+        java.util.function.Consumer<ServerLevel> nothing = level -> {
+        };
+        if (has.test("tether_look")) {
+            clean.run();
+            this.add("tether_look", 30, "tp @s 0.5 63.4 -3.4 0 20", "setblock 2 63 0 the_brine:blaze_tether", "setblock 0 63 0 " + full.formatted("z", 4), "setblock -2 63 0 " + full.formatted("x", 5), "setblock 1 63 2 smooth_stone", "setblock 1 64 2 the_brine:tether_link", "setblock -1 63 2 smooth_stone", "setblock -1 63 1 the_brine:tether_link[facing=north]");
+            this.add("tether_look_near", 5, "tp @s -0.6 62.9 -1.6 -35 26");
+            this.add("tether_look_top", 5, "tp @s 0.5 65.4 -2 0 50");
+            this.add("tether_look_lever", 10, "tp @s 1.9 63.2 -2 40 26", "setblock -1 63 0 air", "setblock 0 63 -1 lever[face=wall,facing=north]", "setblock 1 63 0 stone_button[face=wall,facing=east]");
+            this.add("tether_look_night", 10, "time set 18000", "tp @s 0.5 63.4 -3.4 0 20");
+        }
+        if (has.test("tether_fluid")) {
+            clean.run();
+            this.add(null, 20, "tp @s 0.5 63 -2.6 0 20", "setblock 1 63 0 the_brine:blaze_tether", "setblock 1 64 0 create:fluid_tank", "setblock 0 63 0 " + full.formatted("z", 4), "setblock 0 64 0 create:fluid_tank", "setblock -1 63 0 " + full.formatted("z", 5), "setblock -1 64 0 create:fluid_tank");
+            for (int i = 0; i < 12; i++) {
+                int tick = i;
+                this.add(i % 4 == 3 ? "tether_fluid_%02d".formatted(i) : null, 3, level -> {
+                    for (int x = -1; x <= 1; x++) level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, new net.minecraft.core.BlockPos(x, 63, 0), net.minecraft.core.Direction.DOWN).fill(new net.neoforged.neoforge.fluids.FluidStack(x == 0 ? net.minecraft.world.level.material.Fluids.LAVA : net.minecraft.world.level.material.Fluids.WATER, 50), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+                });
+            }
+        }
+        for (String[] shot : new String[][]{{"tether_turret", "", "", "40"}, {"tether_silver", "silver", "", "70"}, {"tether_platinum", "platinum", "1000", "30"}}) {
+            if (!has.test(shot[0])) continue;
+            clean.run();
+            String soul = shot[1].isEmpty() ? "minecraft:blaze" : "the_brine:" + shot[1] + "_blaze", tank = shot[2].isEmpty() ? "" : ",Tank:{Fluid:{id:\"embers:molten_%s\",amount:%s}}".formatted(shot[1], shot[2]);
+            this.add(null, 130, level -> Glue.span(level, new net.minecraft.core.BlockPos(-3, 64, 0), new net.minecraft.core.BlockPos(0, 64, 0)), "tp @s -1 65 -6 0 18", "setblock 1 62 0 create:creative_motor[facing=up]{ScrollValue:64}", "setblock 1 63 0 create:cogwheel[axis=y]", "setblock 0 63 0 " + full.formatted("z", 4), "setblock 0 64 0 redstone_block",
+                    "setblock -1 64 0 the_brine:blaze_pylon[occupied=true,open=false,face=wall,facing=west]{Soul:{id:\"%s\"}%s}".formatted(soul, tank), "setblock -2 64 0 the_brine:blaze_prism[part=chamber,facing=west,axis=z]", "setblock -3 64 0 the_brine:blaze_prism[part=burner,facing=west,axis=z]", "setblock -3 65 0 " + link.formatted("up", 4));
+            this.add(shot[0] + "_rest", 5, nothing);
+            this.series(shot[0], Integer.parseInt(shot[3]), 2, nothing, "setblock -1 63 0 lever[face=wall,facing=west,powered=true]", "summon husk -9.5 63 -4.5 {NoAI:1b,Silent:1b,Rotation:[270f,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900}]}");
+            this.add(shot[0] + "_near", 5, "tp @s 0.9 62.9 -2.1 18 20");
+            this.add(shot[0] + "_link", 5, "tp @s -1 64.4 -3.2 40 24");
+        }
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        java.util.function.Consumer<ServerLevel> down = level -> mc.execute(() -> Work.hold(true)), up = level -> mc.execute(() -> Work.hold(false)), last = level -> mc.execute(Work::last);
+        String turret = "setblock -1 64 0 the_brine:blaze_pylon[occupied=true,open=false,face=wall,facing=west]{Soul:{id:\"minecraft:blaze\"}}";
+        if (has.test("tether_docs")) {
+            clean.run();
+            // Lava comes up from below, through the tether, and around a bend into the pylon.
+            this.add(null, 130, level -> {
+                Glue.span(level, new net.minecraft.core.BlockPos(-1, 64, 0), new net.minecraft.core.BlockPos(0, 64, 0));
+                Glue.span(level, new net.minecraft.core.BlockPos(-1, 64, 0), new net.minecraft.core.BlockPos(-1, 65, 0));
+            }, "tp @s -1.4 64 -4 0 14", "setblock 1 62 0 create:creative_motor[facing=up]{ScrollValue:64}", "setblock 1 63 0 create:cogwheel[axis=y]", "setblock 0 63 0 " + full.formatted("z", 4), "setblock 0 64 0 create:fluid_pipe[down=true,west=true,up=false,east=false,north=false,south=false]", "setblock -1 65 0 redstone_block", turret,
+                    "setblock -2 64 0 the_brine:blaze_prism[part=chamber,facing=west,axis=z]", "setblock -3 64 0 the_brine:blaze_prism[part=burner,facing=west,axis=z]", "setblock -3 65 0 " + link.formatted("up", 4));
+            java.util.function.Consumer<ServerLevel> lava = level -> level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, new net.minecraft.core.BlockPos(0, 63, 0), net.minecraft.core.Direction.DOWN).fill(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.LAVA, 20), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+            this.add("tether_docs_rest", 5, lava);
+            this.series("tether_docs", 30, 2, lava, "setblock -1 63 0 lever[face=wall,facing=west,powered=true]", "summon husk -9.5 63 -3.5 {NoAI:1b,Silent:1b,Rotation:[270f,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900}]}");
+            this.series("tether_docs_near", 6, 2, lava, "tp @s 0.6 62.8 -1.7 12 18");
+            this.series("tether_docs_link", 6, 2, lava, "tp @s -1.2 64.6 -2.9 48 30");
+        }
+        if (has.test("tether_panel")) {
+            clean.run();
+            this.add("tether_panel_control", 30, "gamemode creative", "setblock 0 63 0 " + full.formatted("z", 4), "tp @s 0.75 63 -1.2 0 50");
+            this.add("tether_panel_control_open", 24, down);
+            this.add("tether_panel_control_set", 15, last);
+            this.add("tether_panel_fire", 10, "tp @s 0.25 63 -1.2 0 50");
+            this.add("tether_panel_fire_open", 24, down);
+            this.add("tether_panel_fire_set", 15, last);
+            this.add(null, 5, "gamemode spectator");
+        }
+        if (has.test("tether_filter")) {
+            clean.run();
+            this.add(null, 70, level -> Glue.span(level, new net.minecraft.core.BlockPos(-1, 64, 0), new net.minecraft.core.BlockPos(0, 64, 0)), "gamemode creative", "setblock -3 64 -2 smooth_stone", "tp @s -2.5 65 -1.3 0 36.6", "setblock 0 63 0 " + full.formatted("z", 4), "setblock 0 64 0 redstone_block", turret,
+                    "setblock -2 64 0 the_brine:blaze_prism[part=chamber,facing=west,axis=z]", "setblock -3 64 0 the_brine:blaze_prism[part=burner,facing=west,axis=z]", "setblock -3 65 0 " + link.formatted("up", 4));
+            this.add("tether_filter_rest", 5, nothing);
+            this.add("tether_filter_open", 24, down);
+            this.add("tether_filter_set", 15, last);
+            this.add("tether_filter_lower", 15, "tp @s -2.5 65 -1.3 0 41.6", "item replace entity @s weapon.mainhand with sheep_spawn_egg");
+            this.add(null, 3, down);
+            this.add("tether_filter_egg", 20, up);
+            this.add("tether_filter_away", 20, "clear @s", "gamemode spectator", "tp @s -1.4 64.6 -1.6 40 30");
+        }
+        if (has.test("tether_steer")) {
+            clean.run();
+            this.add(null, 130, level -> Glue.span(level, new net.minecraft.core.BlockPos(-1, 64, 0), new net.minecraft.core.BlockPos(0, 64, 0)), "gamemode creative", "tp @s 0.5 63 -2.2 0 25", "setblock 1 62 0 create:creative_motor[facing=up]{ScrollValue:64}", "setblock 1 63 0 create:cogwheel[axis=y]", "setblock 0 63 0 " + full.formatted("z", 4).replace("{Soul", "{Control:\"MANUAL\",Soul"), "setblock 0 64 0 redstone_block", turret,
+                    "setblock -2 64 0 the_brine:blaze_prism[part=chamber,facing=west,axis=z]", "setblock -3 64 0 the_brine:blaze_prism[part=burner,facing=west,axis=z]", "setblock -3 65 0 " + link.formatted("up", 4), "setblock -1 63 0 lever[face=wall,facing=west,powered=true]");
+            this.add("tether_steer_before", 5, nothing);
+            this.add(null, 3, down);
+            this.add("tether_steer_taken", 10, up);
+            this.series("tether_steer_low", 5, 6, nothing, "tp @s 0.5 63 -2.2 75 20");
+            this.series("tether_steer_high", 5, 6, nothing, "tp @s 0.5 63 -2.2 100 -20");
+            this.add(null, 2, level -> mc.execute(() -> mc.options.keyAttack.setDown(true)));
+            this.series("tether_steer_fire", 10, 3, nothing);
+            this.add("tether_steer_end", 40, level -> mc.execute(() -> mc.options.keyAttack.setDown(false)));
+            this.add(null, 5, "gamemode spectator");
+        }
+        if (has.test("tether_items")) {
+            clean.run();
+            java.util.function.Consumer<ServerLevel> open = level -> net.minecraft.client.Minecraft.getInstance().execute(() -> net.minecraft.client.Minecraft.getInstance().setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(net.minecraft.client.Minecraft.getInstance().player)));
+            this.add("tether_items_hand", 30, "gamemode survival", "tp @s 0.5 63 -3 0 10", "item replace entity @s hotbar.0 with the_brine:blaze_tether[the_brine:soul={id:\"the_brine:flicker\"}]", "item replace entity @s hotbar.1 with the_brine:blaze_tether", "item replace entity @s hotbar.2 with the_brine:tether_link", "item replace entity @s hotbar.3 with the_brine:tether_link[the_brine:tether=[I;1,2,3,4]]", "item replace entity @s hotbar.4 with create:redstone_link", "item replace entity @s hotbar.5 with the_brine:blaze_prism",
+                    "summon item 1.5 63 0.5 {Age:-32768,PickupDelay:32767,Item:{id:\"the_brine:blaze_tether\",count:1,components:{\"the_brine:soul\":{id:\"the_brine:flicker\"}}}}", "summon item -0.5 63 0.5 {Age:-32768,PickupDelay:32767,Item:{id:\"the_brine:tether_link\",count:1}}");
+            this.add("tether_items_link", 15, level -> net.minecraft.client.Minecraft.getInstance().execute(() -> net.minecraft.client.Minecraft.getInstance().player.getInventory().selected = 2));
+            this.add("tether_items_open", 15, open);
+            this.add(null, 5, level -> net.minecraft.client.Minecraft.getInstance().execute(() -> net.minecraft.client.Minecraft.getInstance().setScreen(null)), "clear @s", "gamemode spectator");
+        }
+    }
+
+    /** Only ever loaded together with Create. */
+    private static final class Glue {
+        static void span(ServerLevel level, net.minecraft.core.BlockPos from, net.minecraft.core.BlockPos to) {
+            level.addFreshEntity(new com.simibubi.create.content.contraptions.glue.SuperGlueEntity(level, com.simibubi.create.content.contraptions.glue.SuperGlueEntity.span(from, to)));
         }
     }
 
@@ -1496,6 +1607,13 @@ public final class Shots {
         /** The first two are inputs, the others outputs. */
         static void choose(int[] places, int z) {
             for (int i = 0; i < places.length; i++) for (int clicks = 0; clicks < (i < 2 ? 1 : 2); clicks++) click(new net.minecraft.core.BlockPos(places[i], 63, z));
+        }
+
+        /** Lets go over the last thing that there is to choose. */
+        static void last() {
+            MC.options.keyUse.setDown(false);
+            if (MC.screen instanceof com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsScreen screen) screen.mouseReleased(screen.width, screen.height / 2.0, 1);
+            else DevTest.LOG.warn("SHOT without a panel: {}", MC.screen);
         }
 
         static void hold(boolean down) {

@@ -367,6 +367,8 @@ public final class UraniumTests {
             if (blaze.isAlive()) {
                 top[0] = Math.max(top[0], sea.offset(blaze).y - YARD);
                 middle[0] = blaze.position();
+                // The blaze floats around as it likes, and how much this one loses depends on how far away it is.
+                edge.setPos(blaze.getX() + (blaze.getX() > sea.origin.x ? -18 : 18), edge.getY(), blaze.getZ());
                 if (tick > 72) helper.assertTrue(blaze.moves().is(Move.MELTDOWN), "changed its mind: " + blaze.moves().current());
                 if (tick == 75) blaze.setHealth(blaze.getMaxHealth());
                 helper.assertTrue(close.getHealth() == 20, "hurts before it blows up");
@@ -386,7 +388,7 @@ public final class UraniumTests {
                 holes++;
                 widest = Math.max(widest, Math.sqrt(pos.distSqr(under)));
             }
-            DevTest.LOG.info("{} holes, up to {} away, the husk lost {}, rose to {}", holes, widest, lost(edge), top[0]);
+            DevTest.LOG.info("{} holes, up to {} away, the husk lost {}, rose to {}, floated to {}", holes, widest, lost(edge), top[0], middle[0].subtract(sea.origin));
             helper.assertTrue(holes > 330 && holes < 720 && widest > 11 && widest < 16, holes + " holes, up to " + widest + " away");
             helper.assertTrue(sea.level.getBlockState(safe).is(Blocks.OBSIDIAN), "destroyed obsidian");
             helper.assertTrue(close.isDeadOrDying(), "somebody close to it survived with " + close.getHealth());

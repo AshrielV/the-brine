@@ -30,7 +30,7 @@ public final class Lookout {
         });
     }
 
-    static List<LivingEntity> everybody(ServerLevel level) {
+    public static List<LivingEntity> everybody(ServerLevel level) {
         Lookout lookout = LEVELS.computeIfAbsent(level, one -> new Lookout());
         long now = level.getGameTime();
         if (now < lookout.since || now - lookout.since >= OLD || lookout.since == Long.MIN_VALUE) {

@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine;
 
 import io.github.ashrielv.thebrine.compat.CreateMod;
+import io.github.ashrielv.thebrine.compat.Tethers;
 import io.github.ashrielv.thebrine.effect.BubbledEffect;
 import io.github.ashrielv.thebrine.entity.Allegiance;
 import io.github.ashrielv.thebrine.entity.BlazeCooling;
@@ -99,6 +100,7 @@ public final class TheBrine {
                 event.accept(Content.OXIDIZED_PILE_ITEM.get());
                 event.accept(Content.BLAZE_PYLON_ITEM.get());
                 event.accept(Content.BLAZE_PRISM_ITEM.get());
+                Tethers.addItems(event::accept);
             }
             if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
                 event.accept(Content.BRINE_ROD.get());
@@ -110,6 +112,7 @@ public final class TheBrine {
                 .playToClient(CharNews.TYPE, CharNews.STREAM_CODEC, (news, context) -> news.handle(context.player()))
                 .playToServer(PatternMenu.Choice.TYPE, PatternMenu.Choice.STREAM_CODEC, (choice, context) -> choice.handle(context.player())));
         CreateMod.listen(modBus, NeoForge.EVENT_BUS);
+        Tethers.listen(modBus, NeoForge.EVENT_BUS);
 
         Allegiance.listen(NeoForge.EVENT_BUS);
         RuinGuards.listen(NeoForge.EVENT_BUS);

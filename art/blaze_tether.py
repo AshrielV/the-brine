@@ -1,0 +1,213 @@
+"""Draws the Blaze Tether and the Tether Link, and writes their models: python art/blaze_tether.py
+
+What moves is not in here: the rods and the head of the Flicker, and whatever flows through the cage, see TetherRenderer.
+"""
+import json
+import os
+import random
+
+from PIL import Image
+
+A = os.path.join(os.path.dirname(__file__), '../src/main/resources/assets/the_brine'); B = A + '/textures/block/'
+# The same steel and the same brass as those of the prism.
+STEEL = [(22, 19, 32), (28, 32, 46), (32, 46, 61), (42, 63, 80), (58, 85, 103), (86, 118, 135), (134, 164, 176)]
+BRASS = {'a': (92, 58, 28), 'b': (139, 94, 42), 'c': (184, 134, 58), 'd': (222, 178, 86), 'e': (247, 219, 140)}
+VIOLET, HOLE, DEEP = (104, 28, 92), (13, 11, 18), (7, 6, 10)
+rnd = random.Random(5)
+sheet = Image.new('RGBA', (64, 64))
+def put(x, y, c, a=255): sheet.putpixel((x, y), c + (a,))
+def rows(x0, y0, text, dark=0):
+    for y, row in enumerate(text):
+        for x, c in enumerate(row):
+            if c in BRASS: put(x0 + x, y0 + y, BRASS[c] if not dark else tuple(int(v * .6) for v in BRASS[c]))
+            elif c == 'v': put(x0 + x, y0 + y, VIOLET)
+            elif c == '_': put(x0 + x, y0 + y, DEEP)
+            elif c != '.': put(x0 + x, y0 + y, STEEL[max(0, int(c) - dark)])
+
+# From above and from below, 16 by 16 at 0: a rim, scrolls of brass in the corners, and a pipe that ends in the middle. The dark hole in it is only painted.
+FACE = ["5555555555555554",
+        "5edcb444444bcde3",
+        "5d..b......b..d3",
+        "5c.dc......cd.c3",
+        "5bb.c.4444.c.bb3",
+        "54...cddddc...43",
+        "54..4d____c4..43",
+        "54..4d____c4..43",
+        "54..4d____b4..43",
+        "54..4c____b4..43",
+        "54...bcbbbb...43",
+        "5bb.b.3333.b.bb3",
+        "5c.cb......bc.b3",
+        "5c..b......b..b3",
+        "5dcbb444444bbcb2",
+        "4333333333333322"]
+for y in range(16):
+    for x in range(16):
+        r = rnd.random(); put(x, y, STEEL[3 if r < .12 else 1 if r > .88 else 2])
+rows(0, 0, FACE)
+# The mouth of that pipe is as wide as those of others, and gets darker towards its middle.
+for y in range(6, 10):
+    for x in range(6, 10): put(x, y, DEEP if 7 <= x <= 8 and 7 <= y <= 8 else HOLE)
+
+# The ledges of the plates, which one sees from the other side, 16 by 16 at 16: plain, with a rivet of brass in each corner.
+for y in range(16):
+    for x in range(16):
+        d = min(x, y, 15 - x, 15 - y); r = rnd.random()
+        put(16 + x, y, BRASS['d'] if d == 0 and x in (0, 15) and y in (0, 15) else STEEL[4 if x < y else 3] if d == 0 else STEEL[3 if r < .15 else 1 if r > .85 else 2])
+
+# The sides of the plates, from the wide end to the narrow one: 16 by 2 with filigree, 14 by 1 and 12 by 1.
+rows(0, 17, ["e55dd55ed55dd55e", "3cc33cc33cc33cc3"])
+rows(0, 20, ["34444344443444"[:13] + "2"]); rows(0, 22, ["cdcdcdcdcdcb"])
+# One of the two square panels next to each other, 6 by 6, with a dark field for its setting, and its edge.
+rows(0, 24, ["eddddc",
+             "d....b",
+             "d....b",
+             "d....b",
+             "d....b",
+             "cbbbba"])
+for y in range(4):
+    for x in range(4): put(1 + x, 25 + y, STEEL[0 if y == 0 or x == 0 else 1 if (x + y) % 5 else 2])
+rows(0, 31, ["dcccdb"])
+
+# The cage, 10 by 8 at 32: like that of a spawner, only as narrow as the chamber of a prism. From outside, and from inside at 42.
+CAGE = ["5454545454",
+        "4.3..4..3v",
+        "5.3..3..33",
+        "4434444343",
+        "4.3..3..33",
+        "5.3..4..3v",
+        "4.3..3..32",
+        "3323323322"]
+rows(32, 0, CAGE); rows(42, 0, CAGE, 2)
+
+# What holds a lever or a button on a side of it, 8 by 12 at 0, 34. TetherRenderer draws that.
+rows(0, 34, ["55555554",
+             "5d3443d3",
+             "53222233",
+             "54222233",
+             "54222233",
+             "54222233",
+             "54222233",
+             "54222233",
+             "54222233",
+             "53222233",
+             "5b3333a2",
+             "43333322"])
+
+# The link. Its face, 10 by 14 at 32, 10: a frame of brass around two sockets, one above the other.
+LINK = ["eddddddddc",
+        "d54444443c",
+        "d4cddddc3c",
+        "d4d....b3c",
+        "d4d....b3b",
+        "d4d....b3b",
+        "d4d....b3b",
+        "d4ccccbb3b",
+        "d4d....b3b",
+        "c4d....b3b",
+        "c4d....b3b",
+        "c4d....b3b",
+        "c3cbbbba2b",
+        "cbbbbbbbba"]
+rows(32, 10, LINK)
+for y0, high in ((13, 4), (18, 4)):
+    for y in range(high):
+        for x in range(4): put(35 + x, y0 + y, STEEL[0 if y == 0 or x == 0 else 1])
+# Its edges, 14 by 3 and 10 by 3, and its back.
+rows(43, 10, ["cdddcddddcdddb", "44443444434443", "22223222232222"]); rows(43, 14, ["cddcddcddb", "4443443443", "2222322322"])
+for y in range(14):
+    for x in range(10): put(32 + x, 26 + y, STEEL[1 if rnd.random() < .7 else 2])
+# The stick of its antenna, 2 by 12 at 43, 20: brass below, then steel, and charred where it has burnt.
+for y in range(12):
+    c = ('d', 'b') if y > 8 else (4, 2) if y > 3 else (1, 0)
+    for x in range(2): put(43 + x, 20 + y, BRASS[c[x]] if isinstance(c[x], str) else STEEL[c[x]] if y > 3 else ((44, 36, 34), (28, 23, 24))[x])
+rows(46, 20, ["dc", "cb"])
+sheet.save(B + 'blaze_tether.png', optimize=True)
+
+# The head of the match: cold, smoldering, and burning. 16 by 16 with 4 by 4 pictures of it below each other for the frames.
+def tip(name, frames, mcmeta=None):
+    img = Image.new('RGBA', (16, 16 * len(frames)))
+    for f, (low, high, spots) in enumerate(frames):
+        r = random.Random(3)
+        for y in range(16):
+            for x in range(16):
+                p = r.random() + (.25 if (x // 4 + y // 4 + f) % 3 == 0 else 0)
+                c = high if p > spots else low
+                img.putpixel((x, 16 * f + y), c + (255,))
+    img.save(B + name + '.png', optimize=True)
+    if mcmeta: open(B + name + '.png.mcmeta', 'w', newline='').write(json.dumps({"animation": mcmeta}, indent=2) + '\n')
+tip('tether_link_tip', [((58, 30, 30), (92, 40, 36), .6)])
+tip('tether_link_tip_smoldering', [((120, 28, 14), (226, 92, 22), .75), ((140, 34, 14), (240, 116, 28), .65), ((168, 46, 16), (252, 146, 40), .55), ((140, 34, 14), (240, 116, 28), .65)], {"frametime": 9, "interpolate": True})
+tip('tether_link_tip_burning', [((250, 150, 40), (255, 236, 150), .5), ((252, 170, 52), (255, 246, 190), .45)], {"frametime": 3, "interpolate": True})
+
+# Models
+SIDES = ('north', 'east', 'south', 'west')
+def dump(path, o):
+    os.makedirs(os.path.dirname(A + '/' + path), exist_ok=True); open(A + '/' + path, 'w', newline='').write(json.dumps(o, indent=2) + '\n')
+def u(x1, y1, x2, y2): return [x1 / 4, y1 / 4, x2 / 4, y2 / 4]
+def box(a, b, texture='#tether', **faces): return {"from": a, "to": b, "faces": {d: {"uv": uv, "texture": texture} for d, uv in faces.items() if uv}}
+def turn(face, by): face["rotation"] = by; return face
+FULL, LEDGE = u(0, 0, 16, 16), u(16, 0, 32, 16)
+tether = []
+for low in (True, False):
+    y = lambda a, b: (a, b) if low else (16 - b, 16 - a)
+    wide, middle, narrow = u(0, 17, 16, 19), u(0, 20, 14, 21), u(0, 22, 12, 23)
+    # The lower one stands on its head, so that its wide end is the lower one.
+    flip = (lambda uv: [uv[2], uv[3], uv[0], uv[1]]) if low else (lambda uv: uv)
+    a, b = y(0, 2); e = box([0, a, 0], [16, b, 16], up=LEDGE if low else FULL, down=FULL if low else LEDGE, **{d: flip(wide) for d in SIDES})
+    for d in SIDES: e["faces"][d]["cullface"] = d
+    e["faces"]['down' if low else 'up']["cullface"] = 'down' if low else 'up'
+    tether.append(e)
+    a, b = y(2, 3); tether.append(box([1, a, 1], [15, b, 15], **{d: flip(middle) for d in SIDES}, **{'up' if low else 'down': u(17, 1, 31, 15)}))
+    a, b = y(3, 4); tether.append(box([2, a, 2], [14, b, 14], **{d: flip(narrow) for d in SIDES}, **{'up' if low else 'down': u(18, 2, 30, 14)}))
+OUT, IN = u(32, 0, 42, 8), u(42, 0, 52, 8)
+for front, back, a, b in (('north', 'south', [3, 4, 3], [13, 12, 3]), ('south', 'north', [3, 4, 13], [13, 12, 13]), ('west', 'east', [3, 4, 3], [3, 12, 13]), ('east', 'west', [13, 4, 3], [13, 12, 13])):
+    tether.append(box(a, b, **{front: OUT, back: IN}))
+PLAQUE, EDGE = u(0, 24, 6, 30), u(0, 31, 6, 32)
+# They leave a pixel free at the edges of the block, and two in between.
+for z, side in ((-1, 'north'), (16, 'south')):
+    for x in (1, 9): tether.append(box([x, 0, z], [x + 6, 6, z + 1], **{side: PLAQUE, 'north' if side == 'south' else 'south': u(32, 27, 38, 33)}, up=EDGE, down=EDGE, west=u(0, 24, 1, 30), east=u(5, 24, 6, 30)))
+TEXTURES = {"particle": "the_brine:block/blaze_prism_dust", "tether": "the_brine:block/blaze_tether"}
+base = {"parent": "minecraft:block/block", "render_type": "minecraft:cutout", "ambientocclusion": False, "textures": TEXTURES}
+dump('models/block/blaze_tether.json', dict(base, elements=tether))
+dump('blockstates/blaze_tether.json', {"variants": {f"axis={axis}": dict({"model": "the_brine:block/blaze_tether"}, **({"y": 90} if axis == 'x' else {})) for axis in 'zx'}})
+
+STICK, KNOB, FACE_, BACK = u(43, 20, 45, 32), u(46, 20, 48, 22), u(32, 10, 42, 24), u(32, 26, 42, 40)
+LONG, SHORT = u(43, 10, 57, 13), u(43, 14, 53, 17)
+def head(a, b, state):
+    e = box(a, b, '#tip', **{d: [0, 0, 2, 2] if d in ('north', 'south') else [2, 2, 4, 4] if d in ('east', 'west') else [4, 4, 6, 6] for d in SIDES + ('up', 'down')})
+    if state: e["neoforge_data"] = {"block_light": 15, "sky_light": 15}
+    return e
+def stick(x, y1, y2, z, rows_):
+    """One pixel thick, with the light and the dark side of its picture."""
+    lit, dark = u(43, 20, 44, 20 + rows_), u(44, 20, 45, 20 + rows_)
+    return box([x, y1, z], [x + 1, y2, z + 1], north=dark, west=lit, south=lit, east=dark, down=u(44, 31, 45, 32))
+for state, name in ((0, ''), (1, '_smoldering'), (2, '_burning')):
+    look = dict(base, textures=dict(TEXTURES, tip="the_brine:block/tether_link_tip" + name))
+    # On the ground, with its upper end in the south.
+    face = box([3, 0, 1], [13, 3, 15], up=FACE_, down=BACK, north=SHORT, south=SHORT, west=LONG, east=LONG); turn(face["faces"]["up"], 180)
+    floor = [face, box([13, 0, 12.5], [14.5, 1.5, 14.5], up=KNOB, south=KNOB, east=KNOB, north=KNOB), stick(13, .5, 11.5, 13, 11), head([12.5, 11.5, 12.5], [14.5, 13.5, 14.5], state)]
+    dump(f'models/block/tether_link{name}.json', dict(look, elements=floor))
+    # On a wall in the south of it, and it looks north.
+    wall = [box([3, 1, 13], [13, 15, 16], north=FACE_, south=BACK, up=SHORT, down=SHORT, west=LONG, east=LONG), box([1.5, 5, 12.5], [3, 6.5, 14.5], up=KNOB, north=KNOB, west=KNOB, down=KNOB, south=KNOB),
+            stick(2, 5.5, 14.5, 13, 9), head([1.5, 14.5, 12.5], [3.5, 16.5, 14.5], state)]
+    for d in ('west', 'east'): turn(wall[0]["faces"][d], 90)
+    dump(f'models/block/tether_link_wall{name}.json', dict(look, elements=wall))
+variants = {}
+for facing, x, y in (('up', 0, 0), ('down', 180, 0), ('north', 0, 0), ('east', 0, 90), ('south', 0, 180), ('west', 0, 270)):
+    for linked in ('false', 'true'):
+        for powered in ('false', 'true'):
+            v = {"model": "the_brine:block/tether_link" + ('_wall' if facing not in ('up', 'down') else '') + ('_burning' if powered == 'true' else '_smoldering' if linked == 'true' else '')}
+            if x: v["x"] = x
+            if y: v["y"] = y
+            variants[f"facing={facing},linked={linked},powered={powered}"] = v
+dump('blockstates/tether_link.json', {"variants": variants})
+dump('models/item/tether_link.json', {"parent": "the_brine:block/tether_link", "display": {
+    "gui": {"rotation": [30, 45, 0], "translation": [0, 2, 0], "scale": [.75] * 3},
+    "ground": {"rotation": [0, 0, 0], "translation": [0, 3, 0], "scale": [.4] * 3},
+    "fixed": {"rotation": [270, 0, 0], "translation": [0, 0, -3], "scale": [.7] * 3},
+    "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 2], "scale": [.4] * 3},
+    "firstperson_righthand": {"rotation": [0, 45, 0], "translation": [0, 3, 0], "scale": [.45] * 3},
+    "firstperson_lefthand": {"rotation": [0, 225, 0], "translation": [0, 3, 0], "scale": [.45] * 3}}})
+pylon = json.load(open(A + '/models/item/blaze_pylon.json'))
+dump('models/item/blaze_tether.json', {"parent": "minecraft:builtin/entity", "gui_light": "side", "textures": {"particle": "the_brine:block/blaze_prism_dust"}, "display": pylon["display"]})

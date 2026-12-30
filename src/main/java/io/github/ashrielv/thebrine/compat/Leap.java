@@ -26,7 +26,9 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -82,15 +84,33 @@ public final class Leap {
     }
 
     /** Only ever loaded together with the mod. */
-    private static final class Sable {
-        /** Those that these blocks are on, whatever they are mounted on, and all that is mounted on them. */
+    static final class Sable {
+        /** Those that these blocks are on, whatever they are mounted on, and all that is mounted on them. What a blaze tether on the ground holds does not go anywhere. */
         static Set<ServerSubLevel> fleet(ServerLevel level, List<BlockPos> blocks) {
             Set<ServerSubLevel> fleet = new LinkedHashSet<>();
             for (BlockPos pos : blocks) {
-                if (!(SableCompanion.INSTANCE.getContaining(level, pos) instanceof ServerSubLevel home) || home.isRemoved() || !fleet.add(home)) continue;
-                for (SubLevel one : SubLevelHelper.getConnectedChain(home)) if (one instanceof ServerSubLevel ship && !ship.isRemoved()) fleet.add(ship);
+                if (!(SableCompanion.INSTANCE.getContaining(level, pos) instanceof ServerSubLevel home) || home.isRemoved() || fleet.contains(home)) continue;
+                Set<ServerSubLevel> all = all(level, home);
+                if (all != null) fleet.addAll(all);
             }
             return fleet;
+        }
+
+        /** Sable itself only knows what is mounted on something, and not the other way round. Null if some of it is held by the ground. */
+        @Nullable
+        private static Set<ServerSubLevel> all(ServerLevel level, ServerSubLevel first) {
+            Set<ServerSubLevel> all = new LinkedHashSet<>();
+            Deque<ServerSubLevel> open = new ArrayDeque<>(List.of(first));
+            while (!open.isEmpty()) {
+                ServerSubLevel ship = open.poll();
+                if (!all.add(ship)) continue;
+                for (SubLevel one : SubLevelHelper.getConnectedChain(ship)) if (one instanceof ServerSubLevel next && !next.isRemoved()) open.add(next);
+                BlockPos tether = Tethers.holder(level, ship.getUniqueId());
+                if (tether == null) continue;
+                if (!(SableCompanion.INSTANCE.getContaining(level, tether) instanceof ServerSubLevel below) || below.isRemoved()) return null;
+                open.add(below);
+            }
+            return all;
         }
 
         static List<BlockPos> touching(ServerLevel level, AABB box) {

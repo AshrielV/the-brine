@@ -6,6 +6,7 @@ import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.pet.Soul;
 import net.createmod.catnip.lang.FontHelper;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -24,8 +25,13 @@ public final class PylonSummary {
             int line = event.getItemStack().has(Content.SOUL.get()) ? 3 : 1;
             event.getToolTip().addAll(Math.min(line, event.getToolTip().size()), summary.getCurrentLines());
         });
-        TooltipModifier.REGISTRY.register(Content.BLAZE_PRISM_ITEM.get(), event -> {
-            ItemDescription summary = ItemDescription.create(PRISM, FontHelper.Palette.STANDARD_CREATE);
+        describe(Content.BLAZE_PRISM_ITEM.get(), PRISM);
+    }
+
+    /** One that is always the same, right below the name. */
+    public static void describe(Item item, String key) {
+        TooltipModifier.REGISTRY.register(item, event -> {
+            ItemDescription summary = ItemDescription.create(key, FontHelper.Palette.STANDARD_CREATE);
             if (summary != null) event.getToolTip().addAll(Math.min(1, event.getToolTip().size()), summary.getCurrentLines());
         });
     }

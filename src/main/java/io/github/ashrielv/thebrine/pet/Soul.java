@@ -15,6 +15,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Blaze;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.FluidState;
@@ -43,7 +44,7 @@ public final class Soul {
     }
 
     /** The blaze itself is still there afterwards. */
-    public static Soul of(Blaze blaze) {
+    public static Soul of(Mob blaze) {
         CompoundTag tag = new CompoundTag();
         tag.putString("id", BuiltInRegistries.ENTITY_TYPE.getKey(blaze.getType()).toString());
         blaze.saveWithoutId(tag);
@@ -105,13 +106,19 @@ public final class Soul {
     /** One like it, which is not in the world yet. Null if there are no such blazes, because their mod is gone. */
     @Nullable
     public Blaze create(Level level) {
-        return EntityType.create(this.blaze.copy(), level).orElse(null) instanceof Blaze blaze ? blaze : null;
+        return this.somebody(level) instanceof Blaze blaze ? blaze : null;
+    }
+
+    /** The same for somebody who may not be a blaze. */
+    @Nullable
+    public Mob somebody(Level level) {
+        return EntityType.create(this.blaze.copy(), level).orElse(null) instanceof Mob mob ? mob : null;
     }
 
     /** Puts it back into the world. Null if that did not work, then it is still only in here. */
     @Nullable
-    public Blaze release(ServerLevel level, Vec3 at, float yaw) {
-        Blaze blaze = this.create(level);
+    public Mob release(ServerLevel level, Vec3 at, float yaw) {
+        Mob blaze = this.somebody(level);
         if (blaze == null) return null;
         // Somebody in creative mode has made more of it.
         if (isAround(level, blaze.getUUID())) blaze.setUUID(UUID.randomUUID());
@@ -134,13 +141,13 @@ public final class Soul {
     }
 
     /** Where there is room for a blaze: right there, or else on one of these sides. */
-    static Vec3 room(ServerLevel level, EntityType<?> type, Vec3 at, Vec3... others) {
+    public static Vec3 room(ServerLevel level, EntityType<?> type, Vec3 at, Vec3... others) {
         if (level.noCollision(type.getSpawnAABB(at.x, at.y, at.z))) return at;
         for (Vec3 other : others) if (level.noCollision(type.getSpawnAABB(other.x, other.y, other.z))) return other;
         return at;
     }
 
-    Optional<EntityType<?>> kind() {
+    public Optional<EntityType<?>> kind() {
         return Optional.ofNullable(this.type());
     }
 

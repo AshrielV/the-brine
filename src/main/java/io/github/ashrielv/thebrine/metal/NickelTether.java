@@ -80,6 +80,17 @@ public final class NickelTether extends PrismPower {
     }
 
     @Override
+    public boolean isBusy() {
+        return this.phase == Phase.OUT || this.phase == Phase.HELD;
+    }
+
+    @Override
+    @Nullable
+    public Vec3 grip(ServerLevel level) {
+        return this.phase == Phase.HELD ? SubLevels.outside(level, this.block, this.at) : null;
+    }
+
+    @Override
     public boolean work(ServerLevel level, boolean fueled) {
         Vec3 mouth = this.ahead(level, 0);
         if (this.self(level, NickelBlaze.class, mouth) == null) return false;

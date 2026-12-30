@@ -1,0 +1,46 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    },
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "sable"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "better_respawn:broken_anchor"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "simulated:swivel_bearing"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "group": "blaze_tether",
+  "pattern": [
+    "rir",
+    "ici",
+    "rpr"
+  ],
+  "key": {
+    "r": {
+      "item": "the_brine:flickering_rod"
+    },
+    "i": {
+      "item": "create:industrial_iron_block"
+    },
+    "c": {
+      "item": "better_respawn:broken_anchor"
+    },
+    "p": {
+      "item": "simulated:swivel_bearing"
+    }
+  },
+  "result": {
+    "id": "the_brine:blaze_tether",
+    "count": 1
+  }
+}

@@ -34,6 +34,12 @@ public final class LeadForge extends PrismPower {
         super(pylon);
     }
 
+    /** The large one also takes a while until it is off. */
+    @Override
+    public double flight(double distance) {
+        return this.pylon().isFueled() ? distance / LeadPin.SPEED : distance / LeadBolt.SPEED + (this.ticks < 0 ? 0 : Math.max(SHOT - this.ticks, 0));
+    }
+
     @Override
     public boolean work(ServerLevel level, boolean fueled) {
         Vec3 mouth = this.ahead(level, 0.3);

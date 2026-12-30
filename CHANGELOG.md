@@ -21,6 +21,9 @@
 - With Create, a Blaze Prism comes out of mechanical crafters: 8 blocks of industrial iron, 4 flickering rods, 4 brass sheets, 4 blocks of clear glass, 2 of tinted glass, a smooth quartz block and redstone. The old recipe for the crafting table is only there without Create.
 - With both JEI and EMI, the window for laser crafting often showed the names of recipes instead of pictures. That also was so right after joining a world.
 - Jade shows again how much ember a pylon has, what an invar one lacks, and which disc a brass one plays. Since 1.6.2 it only did that for a few.
+- Blaze Tether, with Create and Sable: it holds what is on top of it as a sub-level of its own, and passes fluids through from below. Right-click an ordinary Flicker with it to catch that. It is made of four flickering rods, three blocks of industrial iron, a Broken Anchor of Better Respawn or else a lodestone, and a Swivel Bearing of Create Aeronautics or else a block of redstone. With a strong redstone signal the rods of the Flicker come out and take power from cogwheels, and the heavier the turret is, the more stress that takes.
+- Tether Link, made of a transmitter, a flickering rod and three brass sheets: tune it to a tether, and put it on the Blaze Prism on top of that. Then the turret finds targets by itself, turns to them without hitting anything on its way, and sets off the prism, or you aim it by hand. It aims within 45 degrees around every side with a signal. What it looks for depends on the blaze: hostile mobs, everybody, bosses, sub-levels, the ground, blocks, fluids or whatever takes ember. A spawn egg, a page of the Field Guide, a block or a bucket in its lower slot narrows that down.
+- A fueled zinc prism on a sub-level holds on to the ground if there is nothing else in front of it, and pulls or lifts its own sub-level there. How much zinc that takes depends on what the sub-level weighs.
 
 ## 1.6.2
 

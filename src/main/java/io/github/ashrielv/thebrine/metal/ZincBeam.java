@@ -2,7 +2,6 @@ package io.github.ashrielv.thebrine.metal;
 
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.compat.Hold;
-import io.github.ashrielv.thebrine.compat.Leap;
 import io.github.ashrielv.thebrine.compat.Pull;
 import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.pet.Pylon;
@@ -14,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.level.ClipContext;
@@ -35,6 +35,7 @@ import java.util.UUID;
 /**
  * Its blaze stays in the cage, and only sends its rods up to the nozzle. As long as there is a signal, they carry every mob that comes into its beam to a block of zinc close to the prism.
  * One that is fueled has four more of them, and holds a sub-level of Sable in front of the nozzle instead. That takes the more zinc the more it weighs, and the more it gets shaken.
+ * If it is on a sub-level itself, and there is only the ground in front of it, it holds on to that, and moves its own sub-level like that.
  */
 public final class ZincBeam extends PrismPower {
     public static final int RANGE = 32, FUELED_RANGE = 64, NEAR = 3;
@@ -93,6 +94,24 @@ public final class ZincBeam extends PrismPower {
 
     private static int away(BlockPos one, BlockPos other) {
         return Math.max(Math.abs(one.getX() - other.getX()), Math.max(Math.abs(one.getY() - other.getY()), Math.abs(one.getZ() - other.getZ())));
+    }
+
+    /** Not after it has just put them down, and not if they already are where it would put them. */
+    @Override
+    public boolean isAfter(ServerLevel level, LivingEntity one) {
+        if (this.pylon().isFueled()) return true;
+        if (!(one instanceof Mob) || one.getType().is(Tags.EntityTypes.BOSSES) || this.moved.getOrDefault(one.getUUID(), 0L) > level.getGameTime()) return false;
+        List<BlockPos> perches = this.perches(level);
+        return !perches.isEmpty() && perches.stream().noneMatch(perch -> isThere(level, perch, one));
+    }
+
+    private static boolean isThere(ServerLevel level, BlockPos perch, Entity one) {
+        return SubLevels.outside(level, perch, Vec3.atBottomCenterOf(perch.above())).distanceTo(one.position()) < 0.7;
+    }
+
+    @Override
+    public boolean isBusy() {
+        return this.hold != null || this.guest != null;
     }
 
     @Override
@@ -174,7 +193,7 @@ public final class ZincBeam extends PrismPower {
         List<BlockPos> perches = this.perches(level);
         // It is there already, or there is no place for it.
         Mob found = best;
-        if (perches.isEmpty() || perches.stream().anyMatch(perch -> SubLevels.outside(level, perch, Vec3.atBottomCenterOf(perch.above())).distanceTo(found.position()) < 0.7)) return;
+        if (perches.isEmpty() || perches.stream().anyMatch(perch -> isThere(level, perch, found))) return;
         this.guest = best;
         this.perch = perches.get(level.random.nextInt(perches.size()));
         this.shown = best.getId();
@@ -201,7 +220,7 @@ public final class ZincBeam extends PrismPower {
             return;
         }
         this.length = Mth.approach((float) this.length, this.distance, (float) DRIFT);
-        double mass = Leap.mass(level, this.hold.spot().block());
+        double mass = this.hold.mass(level, this.pos());
         this.thirst += mass / SHIP_PER_MB / 20 * (1 + this.hold.haste() / WEIGHT);
         int sips = (int) this.thirst;
         this.thirst -= sips;

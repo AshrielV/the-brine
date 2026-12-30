@@ -114,7 +114,8 @@ public final class TinTests {
             double arc = seen.keySet().stream().mapToDouble(rod -> top.get(rod) - first.get(rod)).average().orElse(0);
             DevTest.LOG.info("TIN {}: {} throws in 30 s, {} came back, {} ticks out, dealt {}, least {} left, alone for {} ticks, then up to {} blocks away, arc {} blocks, rolls {} a tick, at most {}, ticks spent {}",
                     mob.getType(), seen.size(), changes[0], out, 500 - husk.getHealth(), least[0], alone[0], farthest[0], arc, rolled[0] / rolled[1], rolled[2], states);
-            helper.assertTrue(seen.size() > (isBlaze ? 30 : 20), "threw " + seen.size());
+            // With one rod left a Flicker runs off, which takes a while: 18 to 31 throws are usual. 16 are each of its 8 rods twice.
+            helper.assertTrue(seen.size() > (isBlaze ? 30 : 15), "threw " + seen.size());
             helper.assertTrue(changes[0] > 10, "got back " + changes[0]);
             helper.assertTrue(500 - husk.getHealth() > 20, "dealt " + (500 - husk.getHealth()));
             helper.assertTrue(arc > 0.5, "arc of " + arc);

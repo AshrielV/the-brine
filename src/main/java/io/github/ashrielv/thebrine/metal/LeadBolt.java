@@ -25,7 +25,7 @@ import java.util.Set;
 
 /** A rod as long as a block and a half that still glows from being welded. It goes through everybody and through several blocks, the fewer the harder they are, until it is melted away. */
 public class LeadBolt extends Projectile {
-    private static final double SPEED = 1.8;
+    static final double SPEED = 1.8;
     private static final float DAMAGE = 30;
     /** How much hardness it goes through, how much each block takes of that at least, and how much somebody does. */
     private static final float HARDNESS = 12, LEAST = 0.4F, FLESH = 3;

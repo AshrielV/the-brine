@@ -156,6 +156,30 @@ final class Liquid {
     }
 
     /**
+     * A thin stream that rises straight up, as in a pipe of glass. The origin is the corner of the block, and everything is in pixels.
+     *
+     * @param wide half of that
+     */
+    static void pipe(FluidStack fluid, BlockPos pos, float x, float z, float wide, float low, float high, PoseStack poseStack, MultiBufferSource buffers) {
+        Level level = Minecraft.getInstance().level;
+        if (level == null || wide <= 0.05F) return;
+        IClientFluidTypeExtensions looks = IClientFluidTypeExtensions.of(fluid.getFluid());
+        Look look = look(level, pos, fluid.getFluid(), looks.getFlowingTexture(fluid), looks.getTintColor(fluid), true, 7);
+        VertexConsumer buffer = buffers.getBuffer(SHEET);
+        PoseStack.Pose pose = poseStack.last();
+        for (int side = 0; side < 4; side++) {
+            float nx = side == 0 ? 0 : side == 1 ? 1 : side == 2 ? 0 : -1, nz = side == 0 ? -1 : side == 1 ? 0 : side == 2 ? 1 : 0, shade = nx == 0 ? 0.88F : 0.75F;
+            int color = FastColor.ARGB32.color(FastColor.ARGB32.alpha(look.color), (int) (FastColor.ARGB32.red(look.color) * shade), (int) (FastColor.ARGB32.green(look.color) * shade), (int) (FastColor.ARGB32.blue(look.color) * shade));
+            for (int i = 0; i < 4; i++) {
+                boolean top = i == 0 || i == 3;
+                float along = i < 2 ? -1 : 1, u = (8 + along * wide) / PIXELS, v = (top ? high - low : 0) / PIXELS;
+                // The picture of a stream runs down, so this one is upside down.
+                buffer.addVertex(pose, (x + (nx - nz * along) * wide) / PIXELS, (top ? high : low) / PIXELS, (z + (nz + nx * along) * wide) / PIXELS).setColor(color).setUv(look.u(u), look.v(v)).setOverlay(OverlayTexture.NO_OVERLAY).setLight(look.light).setNormal(0, 1, 0);
+            }
+        }
+    }
+
+    /**
      * A cube with the same pictures as a pool, around its middle. It tumbles like the one in a copper blaze.
      *
      * @param turned for how many ticks it has done that

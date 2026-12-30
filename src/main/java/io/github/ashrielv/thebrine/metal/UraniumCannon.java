@@ -87,6 +87,12 @@ public final class UraniumCannon extends PrismPower {
         return one == ashes && !(one instanceof Player);
     }
 
+    /** It only gathers strength without a signal. */
+    @Override
+    public boolean isCharged(boolean boss) {
+        return this.charge >= FULL;
+    }
+
     @Override
     public boolean work(ServerLevel level, boolean fueled) {
         Vec3 mouth = this.ahead(level, 0.2);

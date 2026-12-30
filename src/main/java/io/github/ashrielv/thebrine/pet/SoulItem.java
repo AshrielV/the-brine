@@ -18,13 +18,13 @@ public class SoulItem extends Item {
     }
 
     /** Shows who it is. */
-    static void describe(ItemStack stack, Item.TooltipContext context, List<Component> lines) {
+    public static void describe(ItemStack stack, Item.TooltipContext context, List<Component> lines) {
         Soul soul = stack.get(Content.SOUL.get());
         if (soul != null && context.registries() != null) lines.add(soul.name(context.registries()).copy().withStyle(ChatFormatting.GRAY));
     }
 
     /** Neither fire nor explosions nor a cactus destroy somebody's pet while it lies around. */
-    static boolean isVulnerable(ItemStack stack, DamageSource source) {
+    public static boolean isVulnerable(ItemStack stack, DamageSource source) {
         return !stack.has(Content.SOUL.get()) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
     }
 

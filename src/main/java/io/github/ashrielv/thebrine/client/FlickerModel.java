@@ -13,8 +13,8 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.util.Mth;
 
 /** The model of a blaze without its middle layer of rods. */
-class FlickerModel extends HierarchicalModel<Flicker> {
-    static final ModelLayerLocation LAYER = new ModelLayerLocation(TheBrine.id("flicker"), "main");
+public class FlickerModel extends HierarchicalModel<Flicker> {
+    public static final ModelLayerLocation LAYER = new ModelLayerLocation(TheBrine.id("flicker"), "main");
     private static final int LAYERS = 2, PER_LAYER = 4, RODS = LAYERS * PER_LAYER;
     /** Distance from the middle, height, speed and phase of each layer. The outer one turns the other way, as on a blaze. */
     private static final float[] RADIUS = {7.5F, 5}, HEIGHT = {1.5F, 8}, SPEED = {-0.09F * Mth.PI, 0.05F * Mth.PI}, PHASE = {0, Mth.PI / 4};

@@ -395,7 +395,7 @@ Without Create there are no mechanical crafters. Then it is an amethyst cluster 
 | Mithril | The sub-level dashes up to 32 blocks ahead, as far as you set. It stops short of solid blocks, but goes right through other ships. The heavier it is, the longer it rests: the marks around the nozzle light up one after the other, and goggles show the seconds. | Up to 128 blocks. Two strands of light wind up along the prism instead of the marks. |
 | Dawnstone | A burning beam of 32 blocks that brings 100 ember per tick to the receptor it hits. The glass takes that from cells and crystals beside it, or through the mechanical core of Embers, like any machine of that. It also fills up the pylon that way, at any time, with up to 24000 ember for when they run dry. | 3 blocks wide, 64 long and 200 ember per tick, shared by all receptors in it. It breaks the blocks in its way. Only a receptor or a block of dawnstone in its middle stops it. |
 | Nickel | Its rods fly off as one large anchor, up to 64 blocks. It slides along the wall that it hits, and its link holds the sub-level at the distance that you set: blue while it pushes, red while it pulls. If the signal comes from one side of the prism only, the anchor stays on a rail in that direction. | 128 blocks, and five times as strong. |
-| Zinc | A tractor beam that picks up mobs within 32 blocks and puts them down on a block of zinc within 3 blocks of the prism. The cage stays shut. | Its other four rods take hold of a sub-level up to 64 blocks away. That stays in front of the nozzle at the distance that you set, also while the prism turns. The heavier it is, the more zinc that takes. |
+| Zinc | A tractor beam that picks up mobs within 32 blocks and puts them down on a block of zinc within 3 blocks of the prism. The cage stays shut. | Its other four rods take hold of a sub-level up to 64 blocks away. That stays in front of the nozzle at the distance that you set, also while the prism turns. If the prism is on a sub-level and there is only the ground in front of it, it holds on to that, and pulls or lifts its own sub-level there instead. The heavier what it moves is, the more zinc that takes. |
 | Aluminum | Wind like that of a fan at full speed, 32 blocks long. It washes and smokes things like one, and pushes a sub-level twice as hard. Thin air makes it weaker. | 3 by 3 blocks, and nine times as hard as a fan. With blaze powder in its glass it blasts things and pushes twice as hard as that. |
 | Invar | Makes things out of what is in its glass and puts them into an inventory within 7 blocks, see [below](#laser-crafting). | The same with the recipes of the machines of Create. |
 
@@ -415,6 +415,59 @@ An invar blaze in a prism makes things without a crafting table. Its rods fly to
 With molten invar it also does what the machines of Create do: mechanical crafting, mixing, pressing, compacting, deploying, filling, also of buckets, bottles and potions, applying things to blocks, and whole assembly lines, with all of their loops and the same chance to fail. It only needs the ingredients. Fluids come through the ports, or right out of tanks within 3 blocks of the prism, which get a rune while it drinks from them.
 
 Goggles tell you what is missing. Nothing comes out of the glass again until you break it. If it holds something that a new recipe does not need, it waits until you change that back.
+
+### Blaze Tether
+
+With [Create](https://www.curseforge.com/minecraft/mc-mods/create) and [Sable](https://www.curseforge.com/minecraft/mc-mods/sable) installed, a tether turns a prism into a turret. Without both of them there is no such block.
+
+![A turret on a Blaze Tether next to a cogwheel leans down and shoots a large fireball, with lava from a pipe on top of the tether and a Tether Link on its prism, and the two panels at the base of the tether](docs/blaze_tether.png)
+
+The tether, in a crafting table:
+
+| | | |
+|:-:|:-:|:-:|
+| Flickering Rod | Block of Industrial Iron | Flickering Rod |
+| Block of Industrial Iron | Broken Anchor | Block of Industrial Iron |
+| Flickering Rod | Swivel Bearing | Flickering Rod |
+
+Without Better Respawn, a lodestone takes the place of the Broken Anchor. Without Create Aeronautics, a block of redstone takes the place of the Swivel Bearing.
+
+And its link:
+
+| | | |
+|:-:|:-:|:-:|
+| | Flickering Rod | |
+| Brass Plate | Transmitter | Brass Plate |
+| | Brass Plate | |
+
+Right-click an ordinary Flicker with the empty tether to catch it. As soon as you put that down, it takes the block above it, and everything glued or attached to that, and holds it as a sub-level of its own: up to 1024 blocks. Without a Flicker, and with one, it passes fluids between its bottom and whatever is on top of it, also into pipes, so you can fuel the pylon of the turret from below. Break the tether, and the turret is made of blocks again if there is room for that.
+
+**Aiming.** Right-click the tether with a Tether Link, and put that link on the prism of the turret. Its antenna smolders like a match once both have found each other. Then the tether needs two things:
+
+- A strong redstone signal, for example from a lever on one of its sides. Repeaters that point at it, buttons, and a torch below it also work. Redstone dust and blocks of redstone are too weak. Then the rods of the Flicker come out like the teeth of a cogwheel.
+- A cogwheel next to it. The faster that is, the faster the turret turns. It takes 4 SU per rpm, and more for each kpg that it carries.
+
+The side with the signal is also where it aims: anywhere within 45 degrees around that direction. Signals on two sides next to each other cover everything in between as well, which makes half of all directions, and those on opposite sides do not. The turret takes the shortest way that is free. It never turns into blocks, and whatever it could only hit through a wall, or by turning through one, is no target. Without a target it goes back to how you built it.
+
+**Settings.** The two panels at the base of the tether choose who aims, and whether the prism fires by itself:
+
+- **Finds targets itself** or **Aimed by hand**. By hand, click it with an empty hand: the turret points wherever you look, the attack key fires, and sneaking lets go. You have to stay within 8 blocks.
+- **Sets off its prism** or **Only aims**, if you want to fire with redstone of your own. A silver or uranium one gets its signal when it is charged, all others for as long as there is a target.
+
+The link has two slots. The upper one says what to aim at, and the lower one takes something to be more precise:
+
+| Prism | Upper slot | Lower slot |
+| --- | --- | --- |
+| Ordinary, iron, lead, uranium | Hostile mobs, everybody but you, your team and pets, or sub-levels | A spawn egg or a block |
+| Silver | The same, or bosses only | The same |
+| Platinum | The same as the ordinary one, or blocks of the kind in the lower slot | The same |
+| Tin, aluminum | Hostile mobs or everybody | A spawn egg |
+| Zinc | With fuel: the ground, if the tether is on a sub-level itself, or other sub-levels. Without fuel: mobs | A block or a spawn egg |
+| Nickel | The ground or sub-levels | A block |
+| Copper | Fluids in the world or on sub-levels | A bucket or a bottle |
+| Dawnstone | Whatever takes ember, in the world or on sub-levels, or mobs | A block or a spawn egg |
+
+An egg stands for all mobs of that kind and for nothing else, whatever the upper slot says, also for babies, and also if they are friendly. With the [Field Guide](https://github.com/evanbones/FieldGuide), a page about a mob does the same. Everything that only works right in front of the nozzle or on its own ship, such as gold, bronze, brass, electrum, invar, constantan and mithril, can only be aimed by hand.
 
 ### Blazes
 
@@ -843,6 +896,7 @@ In `config/the_brine-common.toml`, or in the game under Mods:
 | `nickelPrismForce` | 2000 | How hard a nickel one keeps its distance to the anchor at most, in pN. |
 | `nickelPrismForceFueled` | 10000 | The same for one with fuel. |
 | `aluminumPrismPowder` | 200 | For how many ticks one blaze powder keeps the wind of an aluminum one hot. |
+| `blazeTetherStress` | 0.25 | How much more stress a [Blaze Tether](#blaze-tether) puts on whatever turns it for each kpg that it carries, in SU per rpm. |
 
 With a data pack you can change these tags:
 

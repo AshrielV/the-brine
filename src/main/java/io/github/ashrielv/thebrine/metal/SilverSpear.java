@@ -12,7 +12,7 @@ import net.neoforged.neoforge.common.Tags;
 /** Long and fast. It takes away a part of all the health that somebody can have, no matter how much of that is left. For bosses that part is a small one. */
 public class SilverSpear extends SilverSpike {
     private static final String SHARE = "SpearShare", BOSS_SHARE = "SpearBossShare", LEAST = "SpearLeast";
-    private static final double SPEED = 2.6;
+    static final double SPEED = 2.6;
 
     private float share, bossShare, least;
 

@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine.pet;
 
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.compat.Tethers;
 import io.github.ashrielv.thebrine.entity.Flicker;
 import io.github.ashrielv.thebrine.kindle.Kindle;
 import io.github.ashrielv.thebrine.metal.BoneBlaze;
@@ -93,7 +94,7 @@ public final class Taming {
             if (mob.level() instanceof ServerLevel level) tame(level, mob, player, stack);
             return true;
         }
-        if (PylonItem.capture(player, mob, hand, stack)) return true;
+        if (PylonItem.capture(player, mob, hand, stack) || Tethers.capture(player, mob, hand, stack)) return true;
         // Nobody tells these what to do.
         if (mob instanceof BoneBlaze) return false;
         boolean owned = bond != null && bond.owner().equals(player.getUUID());

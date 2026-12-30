@@ -69,8 +69,7 @@ public class BrisingrHeart extends SoulItem {
     private void revive(ServerLevel level, ItemEntity item, ItemStack stack, Soul soul, ParticleOptions flame) {
         Vec3 at = item.position();
         if (soul.kind().isPresent()) at = Soul.room(level, soul.kind().get(), at, at.add(0, 0.5, 0), at.add(0, 1, 0), at.add(1, 0.5, 0), at.add(-1, 0.5, 0), at.add(0, 0.5, 1), at.add(0, 0.5, -1));
-        Blaze blaze = soul.release(level, at, level.random.nextFloat() * 360);
-        if (blaze == null) {
+        if (!(soul.release(level, at, level.random.nextFloat() * 360) instanceof Blaze blaze)) {
             item.removeData(Content.REVIVAL);
             return;
         }
