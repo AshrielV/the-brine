@@ -81,6 +81,11 @@ public final class Bastion extends CagedBlaze {
     /** From the middle to its walls, without fuel and with it, and how much of that it gets larger in a tick. */
     public static final double SMALL = 4.5, LARGE = 8.5;
     private static final double GROWTH = 0.5;
+    /** The same for a single wall in front of a prism, and what that can take. */
+    public static final double PANE = 4.5, LARGE_PANE = 7.5;
+    public static final float PANE_HEALTH = 30, LARGE_PANE_HEALTH = 60;
+    /** From the middle of the pylon to the end of the nozzle, how much closer or further away the wall gets in a tick, and how far behind it everything is safe from explosions. */
+    private static final double NOZZLE = 2.5, PACE = 0.25, SHADOW = 64;
     /** Ticks until a broken wall is back, as with those of the free ones. */
     public static final int DOWN = 40;
     /** Ticks for which one can still see something of a wall that is gone. */
@@ -89,7 +94,7 @@ public final class Bastion extends CagedBlaze {
     public static final int RIPPLE = 14;
     /** Ticks between two looks at whether everybody still belongs to the same team. */
     private static final int REVIEW = 40;
-    private static final String WALLS = "Walls", HALF = "Half";
+    private static final String WALLS = "Walls", HALF = "Half", FAR = "Far";
     private static final Direction[] SIDES = Direction.values();
     private static final Logger LOGGER = LogUtils.getLogger();
 
@@ -123,6 +128,10 @@ public final class Bastion extends CagedBlaze {
         }
     }
 
+    /** Whether there is only the wall in front of a prism. Its cube then is behind that wall, and nothing but a way to reckon with it. */
+    private final boolean pane;
+    private int distance = 1;
+    private double far = 1, farO = 1;
     private final float[] health = new float[6];
     /** How often each wall was hit, and where the last time, seen from the middle. */
     private final byte[] hits = new byte[6];
@@ -156,7 +165,13 @@ public final class Bastion extends CagedBlaze {
     private Vec3 lookedAt = Vec3.ZERO;
 
     public Bastion(Pylon pylon) {
+        this(pylon, false);
+    }
+
+    Bastion(Pylon pylon, boolean pane) {
         super(pylon);
+        this.pane = pane;
+        if (pane) this.half = this.halfO = PANE;
         Arrays.fill(this.spots, Vec3.ZERO);
         Arrays.fill(this.ended, LEFTOVER);
         for (int i = 0; i < 6; i++) {
@@ -177,21 +192,29 @@ public final class Bastion extends CagedBlaze {
 
     private boolean isThere(Level level) {
         if (!this.up || this.pylonLevel() != level || !level.isLoaded(this.pos())) return false;
-        Pylon pylon = Pylon.at(level, this.pos());
-        return pylon != null && pylon.job() == this;
+        return at(level, this.pos()) == this;
+    }
+
+    /** The one of this pylon that is at work, or null. */
+    @Nullable
+    static Bastion at(Level level, BlockPos pos) {
+        Pylon pylon = level.isLoaded(pos) ? Pylon.at(level, pos) : null;
+        if (pylon == null) return null;
+        if (pylon.power() instanceof Bulwark bulwark && bulwark.shield().up) return bulwark.shield();
+        return pylon.job() instanceof Bastion bastion ? bastion : null;
     }
 
     /** Joins the others, or leaves them, and finds out what has changed about them. */
     private void mingle(Level level) {
         Realm realm = this.up ? REALMS.computeIfAbsent(level, one -> new Realm()) : REALMS.get(level);
-        boolean full = this.up && this.fueled && this.half == LARGE;
+        boolean full = !this.pane && this.up && this.fueled && this.half == LARGE;
         if (realm != null) {
             realm.check(level);
             if (this.up ? !realm.all.contains(this) && realm.all.add(this) : realm.all.remove(this)) realm.changes++;
             if (full != this.full) realm.changes++;
         }
         this.full = full;
-        if (realm != null && this.seen != realm.changes || this.cube == null || this.cube.half() != this.half) {
+        if (realm != null && this.seen != realm.changes || this.cube == null || this.cube.half() != this.half || this.pane && !this.cube.middle().equals(this.middle())) {
             this.seen = realm == null ? -1 : realm.changes;
             this.join(realm == null ? List.of() : realm.all);
         }
@@ -200,7 +223,24 @@ public final class Bastion extends CagedBlaze {
     // Its shape
 
     Vec3 middle() {
-        return Vec3.atCenterOf(this.pos());
+        Vec3 middle = Vec3.atCenterOf(this.pos());
+        return this.pane ? middle.add(this.offset(this.far, this.half)) : middle;
+    }
+
+    private Vec3 offset(double far, double half) {
+        return Vec3.atLowerCornerOf(this.mount().top().getNormal()).scale(NOZZLE + far - half);
+    }
+
+    /** On clients: where its middle is, seen from the middle of the pylon. */
+    public Vec3 offset(float partialTick) {
+        return this.pane ? this.offset(Mth.lerp(partialTick, this.farO, this.far), this.half(partialTick)) : Vec3.ZERO;
+    }
+
+    /** How far the wall is away from the nozzle, in blocks. */
+    void setDistance(int distance) {
+        if (this.distance == distance) return;
+        this.distance = distance;
+        this.spread();
     }
 
     /** Only while it is up. */
@@ -259,8 +299,15 @@ public final class Bastion extends CagedBlaze {
             for (int i = 0; i < 6; i++) if (this.health[i] > 0) this.health[i] = Math.min(this.health[i] + Math.max(more, 0), this.strength());
             this.spread();
         }
-        this.cube = new Cube(this.middle(), this.half, joined.size() == 1 ? null : this.gone(), joined.stream().map(one -> Cube.room(one.middle(), one == this ? this.half : LARGE)).toList());
+        this.cube = new Cube(this.middle(), this.half, joined.size() == 1 ? null : this.gone(), this.pane ? List.of(this.shadow()) : joined.stream().map(one -> Cube.room(one.middle(), one == this ? this.half : LARGE)).toList());
         this.layout++;
+    }
+
+    /** Everything behind a single wall. Whether something gets there through that wall is another question. */
+    private AABB shadow() {
+        Direction top = this.mount().top();
+        Vec3 wall = this.middle().add(Vec3.atLowerCornerOf(top.getNormal()).scale(this.half));
+        return AABB.ofSize(wall, SHADOW * 2, SHADOW * 2, SHADOW * 2).move(Vec3.atLowerCornerOf(top.getNormal()).scale(-SHADOW));
     }
 
     /** The cells of its walls that are inside of another cube. If two walls are in the same place, only one of them has the cells there. */
@@ -286,7 +333,7 @@ public final class Bastion extends CagedBlaze {
 
     /** How much one of its walls can take. */
     public float strength() {
-        return HEALTH + BUFF * (this.joined.size() - 1);
+        return this.pane ? this.fueled ? LARGE_PANE_HEALTH : PANE_HEALTH : HEALTH + BUFF * (this.joined.size() - 1);
     }
 
     /** How many cubes are one, with this one. */
@@ -299,7 +346,11 @@ public final class Bastion extends CagedBlaze {
     }
 
     public boolean stands(Direction side) {
-        return this.up && this.health[side.ordinal()] > 0;
+        return this.up && this.health[side.ordinal()] > 0 && this.has(side);
+    }
+
+    private boolean has(Direction side) {
+        return !this.pane || side == this.mount().top();
     }
 
     Mode mode() {
@@ -319,17 +370,26 @@ public final class Bastion extends CagedBlaze {
         if (this.self(level, ConstantanBlaze.class, this.outside(this.middle())) == null) return false;
         if (!this.up) {
             this.up = true;
+            // It springs up right where it belongs.
+            this.far = this.farO = this.distance;
             Arrays.fill(this.health, 0);
             Arrays.fill(this.down, ConstantanBlaze.SQUEEZE);
             this.spread();
         }
         this.know(level);
+        if (this.pane && this.fueled != fueled) {
+            // Whatever it has lost stays lost.
+            float before = this.strength();
+            this.fueled = fueled;
+            for (int i = 0; i < 6; i++) if (this.health[i] > 0) this.health[i] = Math.clamp(this.health[i] + Math.max(this.strength() - before, 0), 1, this.strength());
+            this.spread();
+        }
         this.grow(fueled);
         this.mingle(level);
         boolean raises = false;
         for (Direction side : SIDES) {
             int i = side.ordinal();
-            if (this.health[i] > 0) continue;
+            if (this.health[i] > 0 || !this.has(side)) continue;
             // As a free one would, it pulls itself together for a moment before that.
             if (this.down[i] == ConstantanBlaze.SQUEEZE && (this.ticks < 0 || this.ticks >= ConstantanBlaze.SQUEEZE)) {
                 this.ticks = 0;
@@ -342,7 +402,7 @@ public final class Bastion extends CagedBlaze {
             raises = true;
         }
         if (raises) {
-            play(level, this.outside(this.middle()), Content.CONSTANTAN_SPRING.get(), 1.6F, (this.full ? 0.8F : 0.95F) + level.random.nextFloat() * 0.1F);
+            play(level, this.outside(this.middle()), Content.CONSTANTAN_SPRING.get(), 1.6F, (this.full || this.pane ? 0.8F : 0.95F) + level.random.nextFloat() * 0.1F);
             this.spread();
         }
         if (this.ticks >= 0 && ++this.ticks >= ConstantanBlaze.WALL_END) {
@@ -362,7 +422,7 @@ public final class Bastion extends CagedBlaze {
             this.walls = null;
         }
         if (!wanted || this.walls != null) return;
-        this.walls = new BastionWalls(level, this.middle());
+        this.walls = new BastionWalls(level, Vec3.atCenterOf(this.pos()));
         level.addFreshEntity(this.walls);
     }
 
@@ -373,8 +433,10 @@ public final class Bastion extends CagedBlaze {
     private void grow(boolean fueled) {
         this.fueled = fueled;
         this.halfO = this.half;
-        double goal = fueled ? LARGE : SMALL;
+        double goal = this.pane ? fueled ? LARGE_PANE : PANE : fueled ? LARGE : SMALL;
         this.half = this.half < goal ? Math.min(this.half + GROWTH, goal) : Math.max(this.half - GROWTH, goal);
+        this.farO = this.far;
+        this.far = this.far < this.distance ? Math.min(this.far + PACE, this.distance) : Math.max(this.far - PACE, this.distance);
     }
 
     @Override
@@ -391,7 +453,7 @@ public final class Bastion extends CagedBlaze {
     private void drop(ServerLevel level) {
         this.up = false;
         this.ticks = -1;
-        this.half = SMALL;
+        this.half = this.pane ? PANE : SMALL;
         Arrays.fill(this.health, 0);
         this.paths.clear();
         this.block(level, false);
@@ -407,6 +469,7 @@ public final class Bastion extends CagedBlaze {
         for (int i = 0; i < 6; i++) walls.add(FloatTag.valueOf(this.health[i] > 0 ? this.health[i] : -this.down[i]));
         tag.put(WALLS, walls);
         tag.putDouble(HALF, this.half);
+        if (this.pane) tag.putDouble(FAR, this.far);
     }
 
     @Override
@@ -415,6 +478,7 @@ public final class Bastion extends CagedBlaze {
         if (walls.size() != 6) return;
         this.up = true;
         this.half = this.halfO = tag.getDouble(HALF);
+        if (tag.contains(FAR)) this.distance = (int) Math.round(this.far = this.farO = tag.getDouble(FAR));
         for (int i = 0; i < 6; i++) {
             this.health[i] = Math.max(walls.getFloat(i), 0);
             this.down[i] = (int) Math.max(-walls.getFloat(i), 0);
@@ -651,6 +715,7 @@ public final class Bastion extends CagedBlaze {
     public void write(RegistryFriendlyByteBuf buffer) {
         this.writeTicks(buffer);
         buffer.writeBoolean(this.up);
+        buffer.writeVarInt(this.distance);
         buffer.writeEnum(this.mode);
         buffer.writeUtf(this.owner);
         buffer.writeBoolean(this.pvp);
@@ -664,7 +729,10 @@ public final class Bastion extends CagedBlaze {
     @Override
     public void read(RegistryFriendlyByteBuf buffer) {
         this.readTicks(buffer);
+        boolean before = this.up;
         this.up = buffer.readBoolean();
+        this.distance = buffer.readVarInt();
+        if (this.up && !before) this.far = this.farO = this.distance;
         this.mode = buffer.readEnum(Mode.class);
         this.owner = buffer.readUtf();
         this.pvp = buffer.readBoolean();
@@ -701,7 +769,10 @@ public final class Bastion extends CagedBlaze {
             this.grow(fueled);
             Level level = this.pylonLevel();
             if (level != null) this.mingle(level);
-        } else this.halfO = this.half;
+        } else {
+            this.halfO = this.half;
+            this.farO = this.far;
+        }
         this.held.tick(this.up ? 1 : 0);
         this.jolt.tick(0);
         this.glance.tick(this.looks > 0 ? 1 : 0);
@@ -784,6 +855,6 @@ public final class Bastion extends CagedBlaze {
         AABB box = this.mount().box(new AABB(-1, 0, -1, 2, 3, 2));
         boolean any = this.up;
         for (int ended : this.ended) any |= ended < LEFTOVER;
-        return any ? box.minmax(new AABB(BlockPos.ZERO).inflate(this.half + 1)) : box;
+        return any ? box.minmax(new AABB(BlockPos.ZERO).move(this.offset(1)).inflate(this.half + 1)) : box;
     }
 }

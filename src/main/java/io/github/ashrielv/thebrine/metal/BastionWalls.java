@@ -58,8 +58,7 @@ public class BastionWalls extends Entity {
 
     @Nullable
     private Bastion bastion() {
-        Pylon pylon = this.level().isLoaded(this.blockPosition()) ? Pylon.at(this.level(), this.blockPosition()) : null;
-        return pylon != null && pylon.job() instanceof Bastion bastion ? bastion : null;
+        return Bastion.at(this.level(), this.blockPosition());
     }
 
     private void arrange() {

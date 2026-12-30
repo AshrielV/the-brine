@@ -1,10 +1,19 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.pet.Pylon;
+import io.github.ashrielv.thebrine.prism.PrismEntity;
+import io.github.ashrielv.thebrine.prism.PrismStore;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -18,6 +27,8 @@ public abstract class PrismPower extends CagedBlaze {
 
     /** Whether there is a signal, and whether that is new. One that was there when the world was loaded is not. */
     private boolean signaled = true, struck;
+    /** How strong that is, from 0 to 15, and from which sides it comes, with a bit for each of them. */
+    private int strength, sides;
 
     protected PrismPower(Pylon pylon) {
         super(pylon);
@@ -32,6 +43,14 @@ public abstract class PrismPower extends CagedBlaze {
             case COPPER -> new CopperSiphon(pylon);
             case LEAD -> new LeadForge(pylon);
             case SILVER -> new SilverLauncher(pylon);
+            case TIN -> new TinCry(pylon);
+            case BRONZE -> new SoulAura(pylon);
+            case BRASS -> new ChimeAura(pylon);
+            case PLATINUM -> new PlatinumDrill(pylon);
+            case URANIUM -> new UraniumCannon(pylon);
+            case ELECTRUM -> new ElectrumGate(pylon);
+            case MITHRIL -> new MithrilDash(pylon);
+            case CONSTANTAN -> new Bulwark(pylon);
             default -> null;
         };
     }
@@ -42,7 +61,15 @@ public abstract class PrismPower extends CagedBlaze {
      * @param chamber where the lower half of the prism is, or null if it is gone
      */
     public void look(ServerLevel level, @Nullable BlockPos chamber) {
-        boolean signal = chamber != null && (level.hasNeighborSignal(chamber) || level.hasNeighborSignal(chamber.relative(this.mount().top())));
+        this.strength = this.sides = 0;
+        Direction top = this.mount().top();
+        if (chamber != null) for (BlockPos part : new BlockPos[]{chamber, chamber.relative(top)}) for (Direction side : Direction.values()) {
+            int power = level.getSignal(part.relative(side), side);
+            if (power <= 0) continue;
+            this.strength = Math.max(this.strength, power);
+            if (side.getAxis() != top.getAxis()) this.sides |= 1 << side.ordinal();
+        }
+        boolean signal = this.strength > 0;
         this.struck = signal && !this.signaled;
         this.signaled = signal;
     }
@@ -51,9 +78,30 @@ public abstract class PrismPower extends CagedBlaze {
         return this.signaled;
     }
 
+    /** From 0 to 15. */
+    protected int signal() {
+        return this.strength;
+    }
+
+    /** Whether the signal comes from this side, as the blocks see it. */
+    protected boolean isSignaledFrom(Direction side) {
+        return (this.sides & 1 << side.ordinal()) != 0;
+    }
+
     /** Whether the signal has come up in this tick. */
     protected boolean isStruck() {
         return this.struck;
+    }
+
+    /** The block entity of its prism, or null if it is gone. */
+    @Nullable
+    protected PrismEntity chamber(Level level) {
+        return level.getBlockEntity(this.pos().relative(this.mount().top())) instanceof PrismEntity chamber ? chamber : null;
+    }
+
+    /** How many more of these it wants to have in its chamber, on both sides. */
+    public int room(ItemStack stack, PrismStore store) {
+        return 0;
     }
 
     /** Where this place in front of the nozzle really is. */
@@ -64,6 +112,22 @@ public abstract class PrismPower extends CagedBlaze {
     /** Where the nozzle really points. */
     protected Vec3 aim(ServerLevel level) {
         return this.ahead(level, 1).subtract(this.ahead(level, 0)).normalize();
+    }
+
+    /** On both sides: where the nozzle really is, and where it points. */
+    protected Vec3 nozzle(Level level) {
+        return SubLevels.outside(level, this.pos(), this.mouth());
+    }
+
+    protected Vec3 bearing(Level level) {
+        return SubLevels.outside(level, this.pos(), this.mouth().add(this.way())).subtract(this.nozzle(level)).normalize();
+    }
+
+    /** The first thing that is in the way of something without any width that leaves the nozzle. Only the position of that block is the one on its ship. It ends where the world is not loaded. */
+    protected static BlockHitResult ray(Level level, Vec3 from, Vec3 aim, double range, ClipContext.Block shape) {
+        double far = 0;
+        while (far < range && level.hasChunkAt(BlockPos.containing(from.add(aim.scale(Math.min(far + 8, range)))))) far = Math.min(far + 8, range);
+        return SubLevels.clip(level, new ClipContext(from, from.add(aim.scale(Math.max(far, 0.1))), shape, ClipContext.Fluid.NONE, CollisionContext.empty()));
     }
 
     /** Where the nozzle points as the blocks see it. */

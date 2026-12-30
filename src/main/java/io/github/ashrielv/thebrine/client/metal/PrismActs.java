@@ -2,13 +2,20 @@ package io.github.ashrielv.thebrine.client.metal;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.ashrielv.thebrine.metal.Bulwark;
 import io.github.ashrielv.thebrine.metal.CopperSiphon;
-import io.github.ashrielv.thebrine.metal.GoldAura;
+import io.github.ashrielv.thebrine.metal.Aura;
+import io.github.ashrielv.thebrine.metal.ElectrumGate;
+import io.github.ashrielv.thebrine.metal.Gale;
+import io.github.ashrielv.thebrine.metal.MithrilDash;
+import io.github.ashrielv.thebrine.metal.PlatinumDrill;
+import io.github.ashrielv.thebrine.metal.TinCry;
 import io.github.ashrielv.thebrine.metal.IronJet;
 import io.github.ashrielv.thebrine.metal.LeadForge;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.PrismPower;
 import io.github.ashrielv.thebrine.metal.SilverLauncher;
+import io.github.ashrielv.thebrine.metal.UraniumCannon;
 import io.github.ashrielv.thebrine.pet.Mount;
 import io.github.ashrielv.thebrine.pet.PylonJob;
 import io.github.ashrielv.thebrine.prism.Ascent;
@@ -59,7 +66,14 @@ final class PrismActs {
 
     static void pose(PylonJob power, PylonActs.Scene now) {
         if (power instanceof IronJet jet) iron(jet, now);
-        else if (power instanceof GoldAura aura) gold(aura, now);
+        else if (power instanceof Aura aura) PrismFields.aura(aura, now);
+        else if (power instanceof TinCry cry) PrismFields.cry(cry, now);
+        else if (power instanceof Bulwark bulwark) PrismFields.bulwark(bulwark, now);
+        else if (power instanceof Gale gale) PrismGusts.gale(gale, now);
+        else if (power instanceof PlatinumDrill drill) PrismBeams.drill(drill, now);
+        else if (power instanceof UraniumCannon cannon) PrismBeams.cannon(cannon, now);
+        else if (power instanceof ElectrumGate gate) PrismBeams.gate(gate, now);
+        else if (power instanceof MithrilDash dash) PrismBeams.dash(dash, now);
         else if (power instanceof CopperSiphon siphon) copper(siphon, now);
         else if (power instanceof LeadForge forge) lead(forge, now);
         else if (power instanceof SilverLauncher launcher) silver(launcher, now);
@@ -67,19 +81,28 @@ final class PrismActs {
 
     /** What glows. The origin is the corner of the pylon, and nothing is turned. */
     static void light(PylonJob power, Mount mount, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
+        // That knows by itself which way it points.
+        if (power instanceof Bulwark bulwark) FieldPanes.draw(bulwark.shield(), age, partialTick, poseStack, buffers);
         poseStack.pushPose();
         poseStack.translate(0.5F, 0.5F, 0.5F);
         poseStack.mulPose(mount.turn());
         poseStack.translate(-0.5F, -0.5F, -0.5F);
         if (power instanceof IronJet jet) iron(jet, age, partialTick, poseStack, buffers);
-        else if (power instanceof GoldAura aura) gold(aura, age, partialTick, poseStack, buffers);
+        else if (power instanceof Aura aura) PrismFields.aura(aura, age, partialTick, poseStack, buffers);
+        else if (power instanceof TinCry cry) PrismFields.cry(cry, age, partialTick, poseStack, buffers);
+        else if (power instanceof Bulwark bulwark) PrismFields.bulwark(bulwark, age, partialTick, poseStack, buffers);
+        else if (power instanceof Gale gale) PrismGusts.gale(gale, age, partialTick, poseStack, buffers);
+        else if (power instanceof PlatinumDrill drill) PrismBeams.drill(drill, age, partialTick, poseStack, buffers);
+        else if (power instanceof UraniumCannon cannon) PrismBeams.cannon(cannon, age, partialTick, poseStack, buffers);
+        else if (power instanceof ElectrumGate gate) PrismBeams.gate(gate, age, partialTick, poseStack, buffers);
+        else if (power instanceof MithrilDash dash) PrismBeams.dash(dash, age, partialTick, poseStack, buffers);
         else if (power instanceof LeadForge forge) lead(forge, age, partialTick, poseStack, buffers);
         else if (power instanceof SilverLauncher launcher) silver(launcher, age, partialTick, poseStack, buffers);
         poseStack.popPose();
     }
 
     /** Fills the glass with light. */
-    private static void fill(PoseStack poseStack, MultiBufferSource buffers, int color, int core, float strength, float age) {
+    static void fill(PoseStack poseStack, MultiBufferSource buffers, int color, int core, float strength, float age) {
         if (strength <= 0.01F) return;
         float near = 2.4F / 16, far = 1 - near, low = 1 + 2.1F / 16, high = 1 + 13.9F / 16;
         box(poseStack, Light.bright(buffers), new AABB(near, low, near, far, high, far), Light.fadeAlpha(color, 0.34F * strength), Light.fadeAlpha(color, 0.34F * strength));
@@ -89,7 +112,7 @@ final class PrismActs {
     }
 
     /** All sides of a box, with one color for its lower and one for its upper end. */
-    private static void box(PoseStack poseStack, VertexConsumer buffer, AABB box, int low, int high) {
+    static void box(PoseStack poseStack, VertexConsumer buffer, AABB box, int low, int high) {
         PoseStack.Pose pose = poseStack.last();
         float x0 = (float) box.minX, y0 = (float) box.minY, z0 = (float) box.minZ, x1 = (float) box.maxX, y1 = (float) box.maxY, z1 = (float) box.maxZ;
         float[][] corners = {{x0, z0}, {x1, z0}, {x1, z1}, {x0, z1}};
@@ -134,48 +157,6 @@ final class PrismActs {
         float left = 1 - since / 14, strength = 0.4F + 0.6F * jet.strength();
         Light.glow(poseStack, buffers, mouth.add(0, 0.4, 0), 7 * strength * left, 0xFFC080, left);
         for (int i = 0; i < 2; i++) Light.pixelRing(poseStack, buffers, mouth.add(0, 0.1 + i * 0.5 * since / 14, 0), 0.4F + (float) Math.sqrt(since) * (0.75F - i * 0.25F) * strength, 1.6F, Metal.IRON.flame, 0xFFF0D0, left * left);
-    }
-
-    // Gold
-
-    /** They open like a crown. */
-    private static void gold(GoldAura aura, PylonActs.Scene now) {
-        float shown = Ease.smooth(aura.shown(now.partialTick()));
-        if (shown <= 0) return;
-        for (int i = 0; i < RODS; i++) {
-            float around = now.around(i);
-            now.pose().rod(i).move(Mth.cos(around) * shown, -shown * (13 + Mth.sin(now.age() * 0.13F + i * Mth.HALF_PI) * 0.8F), Mth.sin(around) * shown).lean(around, shown * 0.42F);
-            now.pose().rod(i).heat = shown * 0.35F;
-        }
-        now.pose().head().heat = shown * 0.3F;
-    }
-
-    /** A pale box of light through which bright squares rise. */
-    private static void gold(GoldAura aura, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
-        float shown = Ease.smooth(aura.shown(partialTick)), wide = Ease.smooth(aura.wide(partialTick));
-        if (shown <= 0) return;
-        AABB small = GoldAura.SMALL, large = GoldAura.LARGE;
-        double half = Mth.lerp(wide, small.getXsize(), large.getXsize()) / 2, low = small.minY + 0.04, high = low + Mth.lerp(wide, small.getYsize(), large.getYsize()) * shown;
-        int color = Metal.GOLD.flame, core = Metal.GOLD.core;
-        // It covers what is behind it, as adding to a bright sky would only turn it white.
-        box(poseStack, Light.solid(buffers), new AABB(0.5 - half, low, 0.5 - half, 0.5 + half, high, 0.5 + half), Light.fadeAlpha(color, 0.4F * shown), Light.fadeAlpha(core, 0.1F * shown));
-        int rings = 3 + (int) (wide * 2);
-        for (int i = 0; i < rings; i++) {
-            float rise = Mth.frac(age * 0.014F + i / (float) rings), strength = shown * Math.min(Math.min(rise * 6, (1 - rise) * 3), 1);
-            // By whole pixels, like everything else.
-            double y = Math.round(Mth.lerp(rise, low, high) * 16) / 16.0;
-            square(poseStack, buffers, y, half, color, core, strength * 0.75F);
-        }
-        square(poseStack, buffers, low, half, color, core, shown);
-        Light.glow(poseStack, buffers, PrismPower.MUZZLE.add(0, 0.1, 0), 1.6F * shown, color, 0.6F);
-    }
-
-    private static void square(PoseStack poseStack, MultiBufferSource buffers, double y, double half, int color, int core, float strength) {
-        Vec3[] corners = {new Vec3(0.5 - half, y, 0.5 - half), new Vec3(0.5 + half, y, 0.5 - half), new Vec3(0.5 + half, y, 0.5 + half), new Vec3(0.5 - half, y, 0.5 + half)};
-        for (int i = 0; i < 4; i++) {
-            Light.bar(poseStack, buffers, corners[i], corners[(i + 1) % 4], 2 * Light.PIXEL, color, strength * 0.5F, false);
-            Light.bar(poseStack, buffers, corners[i], corners[(i + 1) % 4], Light.PIXEL * 0.75F, core, strength * 0.9F, false);
-        }
     }
 
     // Copper

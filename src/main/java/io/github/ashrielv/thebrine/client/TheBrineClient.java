@@ -3,6 +3,7 @@ package io.github.ashrielv.thebrine.client;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.TheBrine;
+import io.github.ashrielv.thebrine.client.metal.FlourishParticle;
 import io.github.ashrielv.thebrine.client.metal.Lightning;
 import io.github.ashrielv.thebrine.compat.CreateMod;
 import io.github.ashrielv.thebrine.compat.create.ArmChoice;
@@ -167,6 +168,7 @@ public final class TheBrineClient {
         event.registerSpriteSet(Content.DRIFTING_SPARK.get(), sprites -> new GlintParticle.Provider(sprites, GlintParticle.Kind.DRIFT));
         event.registerSpecial(Content.DROPLET.get(), new DropletParticle.Provider());
         event.registerSpecial(Content.ARC.get(), new ArcParticle.Provider());
+        event.registerSpecial(Content.FLOURISH.get(), new FlourishParticle.Provider());
         event.registerSpriteSet(Content.CHIME.get(), ChimeParticle.Provider::new);
         event.registerSpriteSet(Content.TUNE.get(), TuneParticle.Provider::new);
     }

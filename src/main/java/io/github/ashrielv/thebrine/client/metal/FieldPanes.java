@@ -77,7 +77,8 @@ public final class FieldPanes {
                 if (panes.layout != bastion.layout()) panes.arrange(bastion);
                 buffer = Light.solid(buffers);
                 poseStack.pushPose();
-                poseStack.translate(0.5F, 0.5F, 0.5F);
+                Vec3 offset = bastion.offset(partialTick);
+                poseStack.translate(0.5F + offset.x, 0.5F + offset.y, 0.5F + offset.z);
             }
             // While it is not full it is a cube without any gaps, of any size.
             Face face = bastion.isFull() && bastion.joined() > 1 ? panes.faces[side.ordinal()] : Face.whole(Math.max(CELL, Math.round(half * 2 * CELL)));

@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -27,7 +28,7 @@ import org.jetbrains.annotations.Nullable;
 
 /** The chamber of a prism. It only holds what the blaze puts in there, and what that is comes out of the ports on its sides. */
 public class PrismEntity extends BlockEntity implements Clearable {
-    private static final String TANK = "Tank";
+    private static final String TANK = "Tank", ITEMS = "Items";
     public static final int BUCKET = 1000, CAPACITY = 27 * BUCKET;
     /** Ticks between two messages about how much there is in it, and between two looks at whether the pylon is still there. */
     private static final int NEWS = 4, LOOK = 10;
@@ -35,11 +36,11 @@ public class PrismEntity extends BlockEntity implements Clearable {
     private final FluidTank tank = new FluidTank(CAPACITY) {
         @Override
         protected void onContentsChanged() {
-            PrismEntity.this.setChanged();
-            PrismEntity.this.news = true;
+            PrismEntity.this.tell();
         }
     };
     private final IFluidHandler outlet = new Outlet(this.tank);
+    private final PrismStore store = new PrismStore(this);
     private boolean news;
     // Only on clients: how high it looks as if it was filled, from 0 to 1, and with what.
     private float height, heightO;
@@ -51,6 +52,7 @@ public class PrismEntity extends BlockEntity implements Clearable {
 
     public static void register(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, Content.PRISM_ENTITY.get(), (entity, side) -> side == null || entity.isPort(side) ? entity.outlet : null);
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, Content.PRISM_ENTITY.get(), (entity, side) -> side == null || entity.isPort(side) ? entity.store : null);
     }
 
     public Mount mount() {
@@ -65,6 +67,17 @@ public class PrismEntity extends BlockEntity implements Clearable {
     /** For the blaze. Everybody else only gets something out of it. */
     public FluidTank tank() {
         return this.tank;
+    }
+
+    /** The items that somebody has put in there for the blaze. */
+    public PrismStore store() {
+        return this.store;
+    }
+
+    /** What is in there has changed. */
+    void tell() {
+        this.setChanged();
+        this.news = true;
     }
 
     /** The pylon that it is on, or null if it is on none. */
@@ -108,18 +121,21 @@ public class PrismEntity extends BlockEntity implements Clearable {
     @Override
     public void clearContent() {
         this.tank.setFluid(FluidStack.EMPTY);
+        this.store.clear();
     }
 
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.put(TANK, this.tank.writeToNBT(registries, new CompoundTag()));
+        tag.put(ITEMS, this.store.save(registries));
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         this.tank.readFromNBT(registries, tag.getCompound(TANK));
+        this.store.load(tag.getList(ITEMS, Tag.TAG_COMPOUND), registries);
         if (this.level != null || this.tank.isEmpty()) return;
         // Whoever sees it for the first time does not see it fill up, and there may never be any ticks.
         this.shown = this.tank.getFluid().copy();

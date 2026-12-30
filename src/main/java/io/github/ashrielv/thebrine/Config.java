@@ -11,7 +11,8 @@ public final class Config {
     public static final ModConfigSpec.IntValue TRIAL_FLICKERS_TOTAL, TRIAL_BLAZES;
     public static final ModConfigSpec.IntValue PYLON_FUEL;
     public static final ModConfigSpec.DoubleValue PYLON_GYROSCOPE, PYLON_GYROSCOPE_FUELED;
-    public static final ModConfigSpec.DoubleValue PRISM_THRUST, PRISM_THRUST_FUELED, PRISM_BURST;
+    public static final ModConfigSpec.DoubleValue PRISM_THRUST, PRISM_THRUST_FUELED, PRISM_BURST, PRISM_TELEPORT_COOLDOWN, PRISM_DASH_COOLDOWN;
+    public static final ModConfigSpec.IntValue PRISM_POWDER;
     static final ModConfigSpec SPEC;
 
     static {
@@ -68,6 +69,15 @@ public final class Config {
         PRISM_BURST = builder
                 .comment("How hard the blow is with which a fueled one lets go of all that it has built up in 20 seconds without a signal, in pN for a second.")
                 .defineInRange("ironPrismBurst", 6000, 0, 10_000_000.0);
+        PRISM_TELEPORT_COOLDOWN = builder
+                .comment("For how many seconds a fueled electrum blaze in a Blaze Prism has to rest after it has teleported a sub-level of Sable, for each kpg that this weighs. Most blocks weigh 1 kpg.")
+                .defineInRange("electrumPrismCooldown", 0.1, 0, 1000.0);
+        PRISM_DASH_COOLDOWN = builder
+                .comment("The same for a mithril blaze whose sub-level has dashed ahead.")
+                .defineInRange("mithrilPrismCooldown", 0.05, 0, 1000.0);
+        PRISM_POWDER = builder
+                .comment("For how many ticks one blaze powder keeps the wind of a fueled aluminum blaze in a Blaze Prism hot.")
+                .defineInRange("aluminumPrismPowder", 200, 1, 72000);
         SPEC = builder.build();
     }
 

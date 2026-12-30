@@ -2,6 +2,8 @@ package io.github.ashrielv.thebrine.metal;
 
 import io.github.ashrielv.thebrine.Content;
 import java.util.Comparator;
+import java.util.Optional;
+import io.github.ashrielv.thebrine.pet.Bond;
 import javax.annotation.Nullable;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -9,11 +11,14 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Blaze;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.EventHooks;
 
 /** What is left of a blaze, raised by a tame bronze one: the skull of a skeleton, and charred bones instead of rods. It puffs out one charge of blue fire after the other. */
 public class BoneBlaze extends MetalBlaze {
@@ -32,6 +37,8 @@ public class BoneBlaze extends MetalBlaze {
     @Nullable
     private Patrol patrol;
     private boolean returns;
+    /** For how many more ticks it follows somebody, or 0 if it is not there for that. */
+    private int escort;
     /** Where it was a tick ago, and where that is on the sub-level. */
     @Nullable
     private Vec3 wake, wakeAboard;
@@ -64,8 +71,41 @@ public class BoneBlaze extends MetalBlaze {
         return this.patrol;
     }
 
+    // As the companion of somebody
+
+    /** Comes out of the ground there for this player, and falls to pieces after so many ticks. */
+    @Nullable
+    static BoneBlaze raise(ServerLevel level, Player player, Vec3 at, int ticks) {
+        BoneBlaze mob = Content.BONE_BLAZE.get().create(level);
+        if (mob == null) return null;
+        mob.moveTo(at.x, at.y, at.z, player.getYRot(), 0);
+        EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.MOB_SUMMONED, null);
+        mob.setData(Content.BOND, new Bond(player.getUUID(), Bond.Order.FOLLOW, mob.blockPosition(), 0, Optional.empty()));
+        mob.escort = ticks;
+        Raised.begin(level, mob);
+        return level.addFreshEntity(mob) ? mob : null;
+    }
+
+    /** Whether it has come out of an aura for this player. */
+    boolean follows(Player player) {
+        Bond bond = Bond.of(this);
+        return this.escort > 0 && bond != null && bond.owner().equals(player.getUUID());
+    }
+
+    void stayFor(int ticks) {
+        this.escort = Math.max(this.escort, ticks);
+    }
+
+    int escort() {
+        return this.escort;
+    }
+
     @Override
     protected void serverTick(ServerLevel level) {
+        if (this.escort > 0 && --this.escort == 0) {
+            Raised.crumble(this);
+            return;
+        }
         if (this.patrol == null) return;
         if (!this.patrol.commands(this)) {
             Raised.crumble(this);

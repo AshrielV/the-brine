@@ -32,6 +32,15 @@ public final class Thrust {
         strike(level, pos, at, force.scale(TICK));
     }
 
+    /**
+     * Every tick, for something that moves air. The faster it goes that way already, the less that helps.
+     *
+     * @param flow how fast that air is, in blocks per second
+     */
+    public static void blow(ServerLevel level, BlockPos pos, Vec3 at, Vec3 force, double flow) {
+        if (SubLevels.isLoaded()) push(level, pos, at, force.scale(Sable.grip(level, pos, force, flow)));
+    }
+
     /** Every tick. Pulls it down there as something would that is this heavy, in kpg. */
     public static void weigh(ServerLevel level, BlockPos pos, Vec3 at, double mass) {
         if (SubLevels.isLoaded()) Sable.weigh(level, pos, at, mass);
@@ -43,6 +52,14 @@ public final class Thrust {
             if (!(SableCompanion.INSTANCE.getContaining(level, pos) instanceof ServerSubLevel ship) || ship.isRemoved()) return;
             RigidBodyHandle handle = RigidBodyHandle.of(ship);
             if (handle != null && handle.isValid()) handle.applyImpulseAtPoint(new Vector3d(at.x, at.y, at.z), new Vector3d(impulse.x, impulse.y, impulse.z));
+        }
+
+        static double grip(ServerLevel level, BlockPos pos, Vec3 force, double flow) {
+            if (!(SableCompanion.INSTANCE.getContaining(level, pos) instanceof ServerSubLevel ship) || ship.isRemoved()) return 0;
+            RigidBodyHandle handle = RigidBodyHandle.of(ship);
+            if (handle == null || !handle.isValid() || flow <= 0) return 0;
+            Vector3d way = ship.logicalPose().transformNormal(new Vector3d(force.x, force.y, force.z)).normalize();
+            return Math.clamp((flow - handle.getLinearVelocity(new Vector3d()).dot(way)) / flow, 0, 1);
         }
 
         static void weigh(ServerLevel level, BlockPos pos, Vec3 at, double mass) {

@@ -122,15 +122,22 @@ public final class PrismTests {
     }
 
     /** The game goes through all classes with tests in them, also without Create, so nothing above may mention it. */
-    private static final class Inside {
+    static final class Inside {
         /** Until the blaze is up there: the cage has to open first. */
-        private static final int UP = 90;
+        static final int UP = 90;
 
         /** A pylon on a wall with a prism on it that points along the x axis, right above the floor. Its nozzle ends three blocks further. */
         static BlockPos hanging(Sea sea, ServerPlayer player, Metal metal, int x, int z) {
-            BlockPos wall = CreateTests.Inside.at(sea, x - 1, z), pos = wall.east();
+            return hanging(sea, player, metal, x, 0, z);
+        }
+
+        static BlockPos hanging(Sea sea, ServerPlayer player, Metal metal, int x, int high, int z) {
+            BlockPos wall = CreateTests.Inside.at(sea, x - 1, z).above(high), pos = wall.east();
             sea.level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+            // A plain click with one of bronze sends that off to guard the place.
+            player.setShiftKeyDown(metal == Metal.BRONZE);
             PylonTests.useOn(player, CreateTests.Inside.packed(sea, player, metal), wall, Direction.EAST);
+            player.setShiftKeyDown(false);
             player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             sea.helper.assertTrue(PylonTests.cell(sea, pos) != null && Mount.of(sea.level.getBlockState(pos)).top() == Direction.EAST, "the pylon does not hang there: " + sea.level.getBlockState(pos));
             put(sea, player, pos);

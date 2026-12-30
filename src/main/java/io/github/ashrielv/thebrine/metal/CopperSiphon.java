@@ -96,11 +96,6 @@ public final class CopperSiphon extends PrismPower {
         return true;
     }
 
-    @Nullable
-    private PrismEntity chamber(ServerLevel level) {
-        return level.getBlockEntity(this.pos().relative(this.mount().top())) instanceof PrismEntity chamber ? chamber : null;
-    }
-
     // Taking it
 
     @SuppressWarnings("deprecation")

@@ -9,9 +9,9 @@ import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.compat.CreateMod;
 import io.github.ashrielv.thebrine.compat.create.FilterSlot;
 import io.github.ashrielv.thebrine.metal.Bastion;
-import io.github.ashrielv.thebrine.metal.CopperSiphon;
 import io.github.ashrielv.thebrine.metal.Mason;
 import io.github.ashrielv.thebrine.metal.MetalBlaze;
+import io.github.ashrielv.thebrine.metal.PrismPower;
 import io.github.ashrielv.thebrine.pet.BlazePylon;
 import io.github.ashrielv.thebrine.pet.LitPylon;
 import io.github.ashrielv.thebrine.pet.Mount;
@@ -159,10 +159,10 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
         return true;
     }
 
-    /** A field of force, and whatever flies to a building site, can be seen from further away than a blaze. */
+    /** A field of force, whatever flies to a building site, and what comes out of a prism can be seen from further away than a blaze. */
     @Override
     public boolean shouldRender(BlockEntity entity, Vec3 camera) {
-        double far = entity instanceof Pylon.Holder holder && (holder.pylon().job() instanceof Bastion || holder.pylon().job() instanceof Mason || holder.pylon().power() instanceof CopperSiphon && holder.pylon().ascent().isAway()) ? 160 : this.getViewDistance();
+        double far = entity instanceof Pylon.Holder holder && (holder.pylon().job() instanceof Bastion || holder.pylon().job() instanceof Mason || holder.pylon().power() instanceof PrismPower && holder.pylon().ascent().isAway()) ? 160 : this.getViewDistance();
         return Vec3.atCenterOf(entity.getBlockPos()).closerThan(camera, far);
     }
 

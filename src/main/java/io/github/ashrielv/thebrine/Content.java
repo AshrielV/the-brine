@@ -37,7 +37,9 @@ import io.github.ashrielv.thebrine.metal.Droplet;
 import io.github.ashrielv.thebrine.metal.ElectrumBlaze;
 import io.github.ashrielv.thebrine.metal.ElectrumFlicker;
 import io.github.ashrielv.thebrine.metal.ElectrumRod;
+import io.github.ashrielv.thebrine.metal.Encore;
 import io.github.ashrielv.thebrine.metal.FirstOfTag;
+import io.github.ashrielv.thebrine.metal.Flourish;
 import io.github.ashrielv.thebrine.metal.FluidCube;
 import io.github.ashrielv.thebrine.metal.ForceField;
 import io.github.ashrielv.thebrine.metal.Forged;
@@ -606,6 +608,8 @@ public final class Content {
     public static final DeferredHolder<ParticleType<?>, Droplet.Type> DROPLET = PARTICLES.register("droplet", Droplet.Type::new);
     /** The lightning of the electrum ones. */
     public static final DeferredHolder<ParticleType<?>, Arc.Type> ARC = PARTICLES.register("arc", Arc.Type::new);
+    /** Large things that come out of a prism. */
+    public static final DeferredHolder<ParticleType<?>, Flourish.Type> FLOURISH = PARTICLES.register("flourish", Flourish.Type::new);
     /** The sound of a bronze blaze, on its way to somebody. */
     public static final DeferredHolder<ParticleType<?>, Chime.Type> CHIME = PARTICLES.register("chime", Chime.Type::new);
     /** The music of the brass ones. */
@@ -676,6 +680,11 @@ public final class Content {
             AttachmentType.<GuardNote>builder(() -> {
                 throw new IllegalStateException("no note");
             }).serialize(GuardNote.CODEC).sync(GuardNote.STREAM_CODEC).build());
+    /** On those whose effects a brass blaze in a prism makes last longer. Never ask for it without checking, there is no default. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Encore>> ENCORE = ATTACHMENTS.register("encore", () ->
+            AttachmentType.<Encore>builder(() -> {
+                throw new IllegalStateException("no encore");
+            }).serialize(Encore.CODEC).build());
     /** On blazes: for how many ticks they have been away from the Nether. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> COOLING = ATTACHMENTS.register("cooling", () ->
             AttachmentType.builder(() -> 0).serialize(Codec.INT).build());
