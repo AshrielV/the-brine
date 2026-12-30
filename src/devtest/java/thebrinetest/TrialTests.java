@@ -79,7 +79,8 @@ public final class TrialTests {
         sea.run(1180, tick -> {
             player.setHealth(20);
             player.getFoodData().setFoodLevel(20);
-            List<Mob> mobs = sea.level.getEntitiesOfClass(Mob.class, new AABB(pos).inflate(8), mob -> mob.isAlive() && !(mob instanceof net.minecraft.world.entity.monster.Slime));
+            // Some baby zombies bring a chicken to ride on, and that is nobody whom the spawner has sent.
+            List<Mob> mobs = sea.level.getEntitiesOfClass(Mob.class, new AABB(pos).inflate(8), mob -> mob.isAlive() && !(mob instanceof net.minecraft.world.entity.monster.Slime) && !(mob instanceof net.minecraft.world.entity.animal.Chicken));
             most[0] = Math.max(most[0], mobs.size());
             for (Mob mob : mobs) {
                 seen.putIfAbsent(mob.getUUID(), mob.getType());
