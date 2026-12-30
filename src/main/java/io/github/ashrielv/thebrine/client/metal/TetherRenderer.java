@@ -38,8 +38,9 @@ public final class TetherRenderer implements BlockEntityRenderer<TetherEntity> {
     private static final float ROD = 0.875F, HEAD = 0.74F;
     /** How far the rods are from the middle while they stand around the cage and while they are teeth, and where their upper end is, in pixels. */
     private static final float CLOSE = 6, WIDE = 8, TOP = 11.5F;
-    /** Where the fluid is if there is a head in its way, how thick it is there and without one, and where it comes from and goes to. */
-    private static final float ASIDE = 3.95F, THIN = 0.8F, THICK = 2.5F, LOW = 3.9F, HIGH = 12.1F;
+    /** Where the fluid comes from and goes to. It is as wide as the pipes at both ends, but it has to get around a head if there is one, so it fills the cage there. */
+    private static final float LOW = 3.9F, HIGH = 12.1F, PIPE = 2.5F;
+    private static final float[] STRAIGHT = {LOW, HIGH}, AROUND = {LOW, 4.6F, 11.4F, HIGH}, NARROW = {PIPE}, WIDER = {PIPE, 4.85F, PIPE};
     /** At least as bright as a free one. */
     private static final int OWN_LIGHT = 11, FAR = 128;
 
@@ -68,15 +69,17 @@ public final class TetherRenderer implements BlockEntityRenderer<TetherEntity> {
             if (held[side.get2DDataValue()]) bracket(side, poseStack, buffers, light, overlay);
         }
         boolean full = tether.soul() != null;
-        float stream = tether.stream(partialTick);
-        if (stream > 0 && !tether.flow().isEmpty()) {
-            if (!full) Liquid.pipe(tether.flow(), pos, 8, 8, THICK * stream, LOW, HIGH, poseStack, buffers);
-            else for (int i = 0; i < 4; i++) Liquid.pipe(tether.flow(), pos, 8 + (i % 2 * 2 - 1) * ASIDE, 8 + (i / 2 * 2 - 1) * ASIDE, THIN * stream, LOW, HIGH, poseStack, buffers);
-        }
+        float front = tether.front(partialTick), tail = tether.tail(partialTick);
+        boolean wet = front > tail && !tether.flow().isEmpty();
         if (full) {
             // Seen from the other end, a cogwheel turns the other way round.
             float turn = KineticBlockEntityRenderer.getAngleForBe(tether, pos, mount.top().getAxis()) * mount.top().getAxisDirection().getStep();
-            this.draw(tether.reach(partialTick), turn, tether.yaw(partialTick), tether.pitch(partialTick), PylonRenderer.age(pos, partialTick), held, poseStack, buffers, light);
+            this.draw(tether.reach(partialTick), turn, tether.yaw(partialTick), tether.pitch(partialTick), PylonRenderer.age(pos, partialTick), held, wet, poseStack, buffers, light);
+        }
+        // One would not see the head through it if that came later.
+        if (wet) {
+            boolean rising = tether.isRising();
+            Liquid.stream(tether.flow(), pos, full ? AROUND : STRAIGHT, full ? WIDER : NARROW, Mth.lerp(rising ? tail : 1 - front, LOW, HIGH), Mth.lerp(rising ? front : 1 - tail, LOW, HIGH), rising, poseStack, buffers);
         }
         poseStack.popPose();
     }
@@ -87,8 +90,9 @@ public final class TetherRenderer implements BlockEntityRenderer<TetherEntity> {
      * @param reach how far the rods are out, from 0 to 1
      * @param turn  where the teeth of a cogwheel would be, in radians
      * @param held  on which sides there is something in their way
+     * @param wet   whether there is a fluid around the head
      */
-    private void draw(float reach, float turn, float yaw, float pitch, float age, boolean[] held, PoseStack poseStack, MultiBufferSource buffers, int light) {
+    private void draw(float reach, float turn, float yaw, float pitch, float age, boolean[] held, boolean wet, PoseStack poseStack, MultiBufferSource buffers, int light) {
         light = LightTexture.pack(Math.max(LightTexture.block(light), OWN_LIGHT), LightTexture.sky(light));
         int glow = Light.fade(0xFFFFFF, 0.55F + 0.12F * Mth.sin(age * 0.13F) + 0.08F * Mth.sin(age * 0.37F));
         for (int layer = 0; layer < 2; layer++) {
@@ -99,7 +103,8 @@ public final class TetherRenderer implements BlockEntityRenderer<TetherEntity> {
             poseStack.mulPose(Axis.YP.rotationDegrees(180 - yaw));
             poseStack.scale(-HEAD, -HEAD, HEAD);
             this.head.xRot = pitch * Mth.DEG_TO_RAD;
-            this.head.render(poseStack, buffer, light, OverlayTexture.NO_OVERLAY, color);
+            // The glow of a wet one shines through that, so it cannot wait until later.
+            this.head.render(poseStack, layer == 1 && wet ? buffers.getBuffer(EMBERS) : buffer, light, OverlayTexture.NO_OVERLAY, color);
             poseStack.popPose();
             this.rods(Mth.sin(reach * Mth.HALF_PI), turn, age, held, poseStack, buffer, light, color);
         }
@@ -171,7 +176,7 @@ public final class TetherRenderer implements BlockEntityRenderer<TetherEntity> {
         public void renderByItem(ItemStack stack, ItemDisplayContext context, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
             Minecraft minecraft = Minecraft.getInstance();
             minecraft.getBlockRenderer().renderSingleBlock(TetherParts.BLAZE_TETHER.get().defaultBlockState(), poseStack, buffers, light, overlay);
-            if (stack.has(Content.SOUL.get())) this.renderer.draw(0, 0, 0, 0, PylonRenderer.age(BlockPos.ZERO, minecraft.getTimer().getGameTimeDeltaPartialTick(true)), FREE, poseStack, buffers, light);
+            if (stack.has(Content.SOUL.get())) this.renderer.draw(0, 0, 0, 0, PylonRenderer.age(BlockPos.ZERO, minecraft.getTimer().getGameTimeDeltaPartialTick(true)), FREE, false, poseStack, buffers, light);
         }
     }
 }

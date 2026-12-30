@@ -13,6 +13,7 @@ import io.github.ashrielv.thebrine.pet.Mount;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
@@ -44,6 +45,8 @@ final class Liquid {
     private static final float FLOW = 7;
     /** How large the cube is with a single bucket in it and when it is full, in blocks. */
     private static final float SMALLEST = 0.2F, LARGEST = 0.36F;
+    /** How much one sees of a stream that is not clear, as there may be somebody in it. */
+    private static final float MURKY = 0.88F;
 
     /** @param half whether only half of the texture belongs to one side of a block, as with those of flowing fluids */
     record Look(TextureAtlasSprite sprite, int color, int light, boolean half) {
@@ -156,27 +159,61 @@ final class Liquid {
     }
 
     /**
-     * A thin stream that rises straight up, as in a pipe of glass. The origin is the corner of the block, and everything is in pixels.
+     * A stream that goes straight up or down, as in a pipe of glass, but not everywhere as wide. The origin is the corner of the block, it is in the middle of that, and everything is in pixels.
      *
-     * @param wide half of that
+     * @param steps  where each part of it begins, from below, and at last where it ends
+     * @param widths half of how wide each of them is
+     * @param low    there is nothing of it below here
+     * @param high   nor above here
+     * @param rising which way it goes
      */
-    static void pipe(FluidStack fluid, BlockPos pos, float x, float z, float wide, float low, float high, PoseStack poseStack, MultiBufferSource buffers) {
+    static void stream(FluidStack fluid, BlockPos pos, float[] steps, float[] widths, float low, float high, boolean rising, PoseStack poseStack, MultiBufferSource buffers) {
         Level level = Minecraft.getInstance().level;
-        if (level == null || wide <= 0.05F) return;
+        if (level == null || high - low <= 0.05F) return;
         IClientFluidTypeExtensions looks = IClientFluidTypeExtensions.of(fluid.getFluid());
         Look look = look(level, pos, fluid.getFluid(), looks.getFlowingTexture(fluid), looks.getTintColor(fluid), true, 7);
+        // One can still see a bit of what is in there, also in lava.
+        boolean clear = ItemBlockRenderTypes.getRenderLayer(fluid.getFluid().defaultFluidState()) == RenderType.translucent();
         VertexConsumer buffer = buffers.getBuffer(SHEET);
         PoseStack.Pose pose = poseStack.last();
+        for (int part = 0; part < widths.length; part++) {
+            float from = Math.max(low, steps[part]), to = Math.min(high, steps[part + 1]), wide = widths[part];
+            if (from >= to) continue;
+            for (int side = 0; side < 4; side++) {
+                float nx = side == 1 ? 1 : side == 3 ? -1 : 0, nz = side == 0 ? -1 : side == 2 ? 1 : 0;
+                int color = shade(look.color, nx == 0 ? 1 : 0.9F, clear ? 1 : MURKY);
+                for (int i = 0; i < 4; i++) {
+                    boolean top = i == 0 || i == 3;
+                    float along = i < 2 ? -1 : 1, y = top ? to : from;
+                    // The picture of a stream runs down.
+                    corner(buffer, pose, look, 8 + (nx - nz * along) * wide, y, 8 + (nz + nx * along) * wide, 8 + along * wide, rising ? y - steps[0] : steps[steps.length - 1] - y, color);
+                }
+            }
+            // Where it ends for now, or where it gets as narrow as its neighbor.
+            float below = from > steps[part] || part == 0 ? 0 : widths[part - 1], above = to < steps[part + 1] || part == widths.length - 1 ? 0 : widths[part + 1];
+            if (below < wide) ledge(buffer, pose, look, from, below, wide, shade(look.color, 0.6F, clear ? 1 : MURKY));
+            if (above < wide) ledge(buffer, pose, look, to, above, wide, shade(look.color, 1, clear ? 1 : MURKY));
+        }
+    }
+
+    /** A level square with a hole in the middle. Both are half as wide as they are. */
+    private static void ledge(VertexConsumer buffer, PoseStack.Pose pose, Look look, float y, float hole, float wide, int color) {
         for (int side = 0; side < 4; side++) {
-            float nx = side == 0 ? 0 : side == 1 ? 1 : side == 2 ? 0 : -1, nz = side == 0 ? -1 : side == 1 ? 0 : side == 2 ? 1 : 0, shade = nx == 0 ? 0.88F : 0.75F;
-            int color = FastColor.ARGB32.color(FastColor.ARGB32.alpha(look.color), (int) (FastColor.ARGB32.red(look.color) * shade), (int) (FastColor.ARGB32.green(look.color) * shade), (int) (FastColor.ARGB32.blue(look.color) * shade));
+            float nx = side == 1 ? 1 : side == 3 ? -1 : 0, nz = side == 0 ? -1 : side == 2 ? 1 : 0;
             for (int i = 0; i < 4; i++) {
-                boolean top = i == 0 || i == 3;
-                float along = i < 2 ? -1 : 1, u = (8 + along * wide) / PIXELS, v = (top ? high - low : 0) / PIXELS;
-                // The picture of a stream runs down, so this one is upside down.
-                buffer.addVertex(pose, (x + (nx - nz * along) * wide) / PIXELS, (top ? high : low) / PIXELS, (z + (nz + nx * along) * wide) / PIXELS).setColor(color).setUv(look.u(u), look.v(v)).setOverlay(OverlayTexture.NO_OVERLAY).setLight(look.light).setNormal(0, 1, 0);
+                float far = i == 0 || i == 3 ? hole : wide, along = i < 2 ? -far : far, x = 8 + nx * far - nz * along, z = 8 + nz * far + nx * along;
+                corner(buffer, pose, look, x, y, z, x, z, color);
             }
         }
+    }
+
+    private static void corner(VertexConsumer buffer, PoseStack.Pose pose, Look look, float x, float y, float z, float u, float v, int color) {
+        // As bright as in a tank, no matter which way it lies.
+        buffer.addVertex(pose, x / PIXELS, y / PIXELS, z / PIXELS).setColor(color).setUv(look.u(u / PIXELS), look.v(v / PIXELS)).setOverlay(OverlayTexture.NO_OVERLAY).setLight(look.light).setNormal(0, 1, 0);
+    }
+
+    private static int shade(int color, float bright, float dense) {
+        return FastColor.ARGB32.color((int) (FastColor.ARGB32.alpha(color) * dense), (int) (FastColor.ARGB32.red(color) * bright), (int) (FastColor.ARGB32.green(color) * bright), (int) (FastColor.ARGB32.blue(color) * bright));
     }
 
     /**

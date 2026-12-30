@@ -477,13 +477,37 @@ public final class Shots {
         }
         if (has.test("tether_fluid")) {
             clean.run();
-            this.add(null, 20, "tp @s 0.5 63 -2.6 0 20", "setblock 1 63 0 the_brine:blaze_tether", "setblock 1 64 0 create:fluid_tank", "setblock 0 63 0 " + full.formatted("z", 4), "setblock 0 64 0 create:fluid_tank", "setblock -1 63 0 " + full.formatted("z", 5), "setblock -1 64 0 create:fluid_tank");
-            for (int i = 0; i < 12; i++) {
-                int tick = i;
-                this.add(i % 4 == 3 ? "tether_fluid_%02d".formatted(i) : null, 3, level -> {
-                    for (int x = -1; x <= 1; x++) level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, new net.minecraft.core.BlockPos(x, 63, 0), net.minecraft.core.Direction.DOWN).fill(new net.neoforged.neoforge.fluids.FluidStack(x == 0 ? net.minecraft.world.level.material.Fluids.LAVA : net.minecraft.world.level.material.Fluids.WATER, 50), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
-                });
+            // Two with their rods close, two with those out, one where it comes down, and one without anybody in there.
+            String[] fluids = {"minecraft:lava", "embers:molten_copper", "minecraft:water", "embers:molten_copper", "minecraft:lava", "minecraft:water"};
+            List<String> row = new ArrayList<>(List.of("tp @s 0.5 62.6 -1.7 0 12"));
+            for (int i = 0; i < 6; i++) {
+                int x = 3 * i - 6;
+                row.add("setblock %d 63 0 %s".formatted(x, i == 5 ? "the_brine:blaze_tether" : full.formatted("z", 10 + i)));
+                row.add("setblock %d 64 0 create:fluid_tank".formatted(x));
+                if (i == 2 || i == 3) row.add("setblock %d 63 1 lever[face=wall,facing=south,powered=true]".formatted(x));
             }
+            this.add(null, 20, row.toArray(String[]::new));
+            java.util.function.BiFunction<ServerLevel, net.minecraft.core.BlockPos, net.neoforged.neoforge.fluids.capability.IFluidHandler> tank = (level, pos) -> level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, pos, net.minecraft.core.Direction.DOWN);
+            java.util.function.BiFunction<Integer, Integer, net.neoforged.neoforge.fluids.FluidStack> some = (i, amount) -> new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.core.registries.BuiltInRegistries.FLUID.get(net.minecraft.resources.ResourceLocation.parse(fluids[i])), amount);
+            var now = net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE;
+            this.add(null, 10, level -> tank.apply(level, new net.minecraft.core.BlockPos(6, 64, 0)).fill(some.apply(4, 8000), now));
+            java.util.function.Consumer<ServerLevel> flows = level -> {
+                for (int i = 0; i < 6; i++) {
+                    var through = tank.apply(level, new net.minecraft.core.BlockPos(3 * i - 6, 63, 0));
+                    int amount = i == 4 ? through.drain(50, now).getAmount() : through.fill(some.apply(i, 50), now);
+                    if (amount < 50) DevTest.LOG.info("SHOTS only {} of {} went through", amount, fluids[i]);
+                }
+            };
+            for (int i = 0; i < 12; i++) this.add("tether_fluid_%02d".formatted(i), 1, flows);
+            for (int i = 0; i < 6; i++) this.add("tether_fluid_near_%d".formatted(i), 4, flows, "tp @s %s 62.3 -0.7 16 14".formatted(3 * i - 6 + 0.9));
+            this.add(null, 4, flows, "tp @s 9.5 62.3 -1 0 8");
+            for (int i = 0; i < 24; i++) this.add("tether_fluid_out_%02d".formatted(i), 1);
+        }
+        if (has.test("pylon_bottom")) {
+            clean.run();
+            String pylon = "the_brine:blaze_pylon[occupied=true,face=%s,facing=north]{Soul:{id:\"the_brine:%s_blaze\"}}";
+            this.add("pylon_bottom", 40, "tp @s 1.6 63.2 -1.4 24 -44", "setblock 0 67 0 " + pylon.formatted("floor", "copper"), "setblock 2 67 0 the_brine:blaze_tether", "setblock -2 67 0 " + pylon.formatted("floor", "gold"), "setblock -2 66 0 create:fluid_pipe[up=true,down=true,north=false,south=false,east=false,west=false]", "setblock 0 67 -3 " + pylon.formatted("wall", "tin"));
+            this.add("pylon_bottom_wall", 5, "tp @s 1.6 66.4 0.6 142 14");
         }
         for (String[] shot : new String[][]{{"tether_turret", "", "", "40"}, {"tether_silver", "silver", "", "70"}, {"tether_platinum", "platinum", "1000", "30"}}) {
             if (!has.test(shot[0])) continue;

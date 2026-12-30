@@ -88,6 +88,12 @@ public final class TetherTests {
         Inside.recipes(helper);
     }
 
+    /** What is next to a link hears of it as well, and so does what is behind a block next to it. */
+    @GameTest(template = "pad", timeoutTicks = 100, batch = "small")
+    public static void linkPowersOthers(GameTestHelper helper) {
+        Inside.chain(helper);
+    }
+
     /** Through pumps and pipes on both sides of it, also if they are not on the same sub-level. */
     @GameTest(template = "pad", timeoutTicks = 400, batch = "pipes")
     public static void feedsThroughPipes(GameTestHelper helper) {
@@ -473,6 +479,7 @@ public final class TetherTests {
                 DevTest.LOG.info("TETHER aims: {} points at {}, wanted {}, the target has lost {}", turret.mood(), turret.aim(), wish, PrismTests.Inside.lost(north));
                 turret.is("aimed");
                 helper.assertTrue(turret.aim().dot(wish) > 0.995 && turret.fires(), "points at " + turret.aim() + ", not " + wish);
+                for (Direction side : Direction.values()) helper.assertTrue(sea.level.getSignal(turret.link, side) == 15 && sea.level.getDirectSignal(turret.link, side) == 15, "nothing else hears of that " + side);
                 helper.assertTrue(turret.pivot().distanceTo(Vec3.atCenterOf(turret.tether.above())) < 0.1, "it moves away: " + turret.pivot());
             });
             plan.then(40, () -> {
@@ -485,6 +492,7 @@ public final class TetherTests {
             plan.then(5, () -> {
                 turret.is("aimed");
                 helper.assertTrue(!turret.fires(), "still fires");
+                for (Direction side : Direction.values()) helper.assertTrue(sea.level.getSignal(turret.link, side) == 0 && sea.level.getDirectSignal(turret.link, side) == 0, "still powers what is " + side);
                 north.discard();
             });
             plan.then(90, () -> {
@@ -680,13 +688,17 @@ public final class TetherTests {
             plan.then(30, () -> {
                 helper.assertTrue(sea.level.getBlockState(at[0].above()).getBlock() == AllBlocks.FLUID_TANK.get(), "takes it without a Flicker");
                 helper.assertTrue(sea.level.getBlockState(at[1].above()).isAir(), "does not take it");
-                for (int i = 0; i < 2; i++) {
+                for (int one = 0; one < 2; one++) {
+                    int i = one;
+                    java.util.function.BooleanSupplier rises = () -> ((TetherEntity) sea.level.getBlockEntity(at[i])).getUpdateTag(sea.level.registryAccess()).getBoolean("Rising");
                     int in = pipe.apply(i).fill(new FluidStack(Fluids.LAVA, 700), IFluidHandler.FluidAction.EXECUTE);
+                    helper.assertTrue(rises.getAsBoolean(), "it seems to sink");
                     FluidStack out = pipe.apply(i).drain(200, IFluidHandler.FluidAction.EXECUTE), rest = pipe.apply(i).getFluidInTank(0);
                     DevTest.LOG.info("TETHER fluids {}: {} in, {} out, {} left", i, in, out, rest);
                     helper.assertTrue(in == 700 && out.is(Fluids.LAVA) && out.getAmount() == 200 && rest.getAmount() == 500, "%s in, %s out, %s left".formatted(in, out, rest));
                     CompoundTag tag = ((TetherEntity) sea.level.getBlockEntity(at[i])).getUpdateTag(sea.level.registryAccess());
                     helper.assertTrue(tag.contains("Flow"), "nobody can see it flow");
+                    helper.assertTrue(!rises.getAsBoolean(), "it still seems to rise");
                 }
             });
             plan.then(30, () -> helper.assertTrue(!((TetherEntity) sea.level.getBlockEntity(at[1])).getUpdateTag(sea.level.registryAccess()).contains("Flow"), "still flows"));
@@ -1196,6 +1208,43 @@ public final class TetherTests {
                 player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, husk.getBoundingBox().getCenter());
                 return plan.run(tick);
             });
+        }
+
+        static void chain(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 20, 12);
+            var prism = io.github.ashrielv.thebrine.Content.BLAZE_PRISM.get().defaultBlockState();
+            BlockPos at = CreateTests.Inside.at(sea, 0, 0).above(3), link = at.north();
+            sea.level.setBlock(at, prism, 2 | 16);
+            sea.level.setBlock(at.above(), prism.setValue(io.github.ashrielv.thebrine.prism.BlazePrism.PART, io.github.ashrielv.thebrine.prism.BlazePrism.Part.BURNER), 2 | 16);
+            BlockState off = TetherParts.TETHER_LINK.get().defaultBlockState().setValue(TetherLink.FACING, Direction.NORTH).setValue(TetherLink.LINKED, true), on = off.setValue(TetherLink.POWERED, true);
+            // One lamp next to it, one behind a stone, and dust on top of another one.
+            BlockPos[] lamps = {link.west(), link.north(2)};
+            for (BlockPos lamp : lamps) sea.level.setBlockAndUpdate(lamp, Blocks.REDSTONE_LAMP.defaultBlockState());
+            for (BlockPos stone : new BlockPos[]{link.north(), link.east()}) sea.level.setBlockAndUpdate(stone, Blocks.STONE.defaultBlockState());
+            BlockPos dust = link.east().above();
+            sea.level.setBlockAndUpdate(dust, Blocks.REDSTONE_WIRE.defaultBlockState());
+            java.util.function.BiConsumer<String, Boolean> check = (when, lit) -> {
+                for (BlockPos lamp : lamps) helper.assertTrue(sea.level.getBlockState(lamp).getValue(net.minecraft.world.level.block.RedstoneLampBlock.LIT) == lit, when + ": the lamp " + lamp.subtract(link) + " of it is " + sea.level.getBlockState(lamp));
+                int power = sea.level.getBlockState(dust).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWER);
+                helper.assertTrue(power == (lit ? 15 : 0), when + ": the dust has " + power);
+            };
+            Plan plan = new Plan();
+            plan.then(1, () -> {
+                sea.level.setBlockAndUpdate(link, off);
+                check.accept("silent", false);
+                sea.level.setBlockAndUpdate(link, on);
+                check.accept("on", true);
+            });
+            // It belongs to no tether, so it soon goes out by itself.
+            plan.then(14, () -> {
+                helper.assertTrue(!sea.level.getBlockState(link).getValue(TetherLink.POWERED), "still on");
+                check.accept("off", false);
+                sea.level.setBlockAndUpdate(link, on);
+                check.accept("on again", true);
+                sea.level.removeBlock(link, false);
+            });
+            plan.then(8, () -> check.accept("gone", false));
+            sea.run(60, plan::run);
         }
 
         static void linesUp(GameTestHelper helper) {

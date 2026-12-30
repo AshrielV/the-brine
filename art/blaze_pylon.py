@@ -32,6 +32,21 @@ bottom = new()
 for y in range(16):
     for x in range(16):
         d = min(x, y, 15 - x, 15 - y); bottom.putpixel((x, y), (IRON[0] if d == 0 else IRON[3] if d == 1 and (x < y) else IRON[1 if rnd.random() < .6 else 2]) + (255,))
+# In the middle of it, the mouth of the pipe that its molten metal comes through, as wide as those of others: a flange with four bolts, a ring of brass, and a hole that one sees the lower wall of.
+MOUTH = [".33333333.",
+         "3e222222e2",
+         "32dddddc21",
+         "32d____b21",
+         "32d_..xb21",
+         "32d_.xxb21",
+         "32c_xxyb21",
+         "32cbbbba21",
+         "3e222222e1",
+         ".22111111."]
+SHADES = {'a': BRASS[0], 'b': BRASS[1], 'c': BRASS[2], 'd': BRASS[3], 'e': BRASS[3], '_': (5, 5, 8), '.': (9, 9, 13), 'x': (17, 16, 21), 'y': IRON[0]}
+for y, row in enumerate(MOUTH):
+    for x, c in enumerate(row):
+        if c != '.' or 2 < x < 7 and 2 < y < 7: bottom.putpixel((3 + x, 3 + y), (SHADES[c] if c in SHADES else IRON[int(c) + 1]) + (255,))
 save(bottom, B + 'blaze_pylon_bottom.png')
 
 # All the rest on one picture. Rows 0 to 2: the side of the plinth, and the hinges on the right. From row 4: posts (0 to 1) and their caps (3 to 5). From row 8 on the right: filigree. Lower left: coals. To the right of them: the plaque.

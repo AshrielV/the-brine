@@ -32,7 +32,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.EnumMap;
 import java.util.Map;
 
-/** Belongs onto a prism that a tether holds. It says what that should be pointed at, and gives it a signal when it is. Its antenna smolders for as long as it knows its tether. */
+/** Belongs onto a prism that a tether holds. It says what that should be pointed at, and gives off a strong signal when it is, for the prism and for everything else around it. Its antenna smolders for as long as it knows its tether. */
 public class TetherLink extends DirectionalBlock implements IBE<LinkEntity>, IWrenchable {
     public static final MapCodec<TetherLink> CODEC = simpleCodec(TetherLink::new);
     /** Whether it has found its tether, and whether it gives a signal. */
@@ -108,6 +108,13 @@ public class TetherLink extends DirectionalBlock implements IBE<LinkEntity>, IWr
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
         IBE.onRemove(state, level, pos, next);
+        if (isPowered(state) && !isPowered(next)) this.tell(level, pos);
+    }
+
+    @Override
+    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState before, boolean moving) {
+        super.onPlace(state, level, pos, before, moving);
+        if (isPowered(state) && !isPowered(before)) this.tell(level, pos);
     }
 
     @Override
@@ -134,10 +141,25 @@ public class TetherLink extends DirectionalBlock implements IBE<LinkEntity>, IWr
         return true;
     }
 
-    /** Only for what it is fixed to. */
+    /** On all sides, so that other things can go off together with the prism. */
     @Override
     protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
-        return state.getValue(POWERED) && side == state.getValue(FACING) ? 15 : 0;
+        return state.getValue(POWERED) ? 15 : 0;
+    }
+
+    /** It is a strong one, so blocks next to it pass it on. */
+    @Override
+    protected int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
+        return this.getSignal(state, level, pos, side);
+    }
+
+    private static boolean isPowered(BlockState state) {
+        return state.getBlock() instanceof TetherLink && state.getValue(POWERED);
+    }
+
+    /** Those next to it hear of it anyway, but those behind them have to as well. */
+    private void tell(Level level, BlockPos pos) {
+        for (Direction side : Direction.values()) level.updateNeighborsAt(pos.relative(side), this);
     }
 
     /** Where the head of the match is, seen from the corner of the block. It always points up if it is on a wall. */

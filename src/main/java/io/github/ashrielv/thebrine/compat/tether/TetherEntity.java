@@ -61,11 +61,13 @@ import java.util.WeakHashMap;
 public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLevelActor, IDisplayAssemblyExceptions {
     /** So long the signal of a click lasts at least, in ticks. */
     private static final int CLICK = 2;
-    private static final String SOUL = "Soul", ID = "Id", CONTROL = "Control", FIRE = "Fire", RIG = "Rig", LINK = "Link", YAW = "Yaw", PITCH = "Pitch", REST = "Rest", MOOD = "Mood", PREY = "Prey", PILOT = "Pilot", FLOW = "Flow", WEIGHT = "Weight", HELD = "Held", OFFERED = "Offered", BURSTS = "Bursts";
+    private static final String SOUL = "Soul", ID = "Id", CONTROL = "Control", FIRE = "Fire", RIG = "Rig", LINK = "Link", YAW = "Yaw", PITCH = "Pitch", REST = "Rest", MOOD = "Mood", PREY = "Prey", PILOT = "Pilot", FLOW = "Flow", RISING = "Rising", WEIGHT = "Weight", HELD = "Held", OFFERED = "Offered", BURSTS = "Bursts";
     /** What it takes to turn nothing at all, for each rpm. */
     private static final float IMPACT = 4;
     /** Ticks until it goes back to where it rests if there is nothing to do, how long one can see that a fluid goes through it, and how often it looks at what is around it. */
     private static final int LINGER = 60, FLOWING = 12, PACE = 20;
+    /** How much of the way through it a fluid gets in a tick. */
+    private static final float SPEED = 0.14F;
     /** How far away somebody can be who aims with it, in blocks, and how far they see. */
     private static final double ARM = 8, VIEW = 128;
     /** Degrees per tick: for each rpm, and in any case. */
@@ -125,11 +127,15 @@ public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLe
     @Nullable
     private Component prey;
     // Fluids.
-    private final IFluidHandler up = new Passage(this::above, this::flow), down = new Passage(this::below, this::flow);
+    private final IFluidHandler up = new Passage(this::above, this::flow), down = new Passage(this::below, (some, there) -> this.flow(some, !there));
     private FluidStack flow = FluidStack.EMPTY;
     private int flowing;
+    /** Whether it comes in at the base. */
+    private boolean rising = true;
     // Only on clients.
-    private float yaw, yawO, pitch, pitchO, reach, reachO, stream, streamO;
+    private float yaw, yawO, pitch, pitchO, reach, reachO;
+    /** How far whatever flows through it has got, and how far the last of it has, from 0 to 1. */
+    private float front, frontO, tail, tailO;
     private boolean seen, bursting;
 
     public TetherEntity(BlockPos pos, BlockState state) {
@@ -703,8 +709,9 @@ public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLe
         return this.level instanceof ServerLevel server && server.isLoaded(below) ? Plumbing.at(server, below, mount.top()) : null;
     }
 
-    private void flow(FluidStack some) {
-        boolean news = this.flowing <= 0 || !FluidStack.isSameFluidSameComponents(some, this.flow);
+    private void flow(FluidStack some, boolean rising) {
+        boolean news = this.flowing <= 0 || rising != this.rising || !FluidStack.isSameFluidSameComponents(some, this.flow);
+        this.rising = rising;
         this.flowing = FLOWING;
         if (!news) return;
         this.flow = some.copyWithAmount(1);
@@ -719,8 +726,7 @@ public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLe
         boolean active = state.getValue(BlazeTether.ACTIVE);
         this.reachO = this.reach;
         this.reach = this.seen ? Mth.approach(this.reach, active ? 1 : 0, 0.12F) : active ? 1 : 0;
-        this.streamO = this.stream;
-        this.stream = Mth.approach(this.stream, this.flowing > 0 ? 1 : 0, 0.15F);
+        this.stream();
         this.seen = true;
         if (this.bursting) this.burst(level);
         this.yawO = this.yaw;
@@ -743,6 +749,17 @@ public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLe
             level.addParticle(ParticleTypes.SMALL_FLAME, at.x, at.y, at.z, 0, 0.01, 0);
         }
         if (random.nextInt(200) == 0) level.playLocalSound(this.worldPosition, SoundEvents.BLAZE_BURN, SoundSource.BLOCKS, 0.25F, 1.3F + random.nextFloat() * 0.4F, false);
+    }
+
+    /** It comes in at one end, fills the cage, and once there is no more of it, the last of it goes out at the other end. */
+    private void stream() {
+        if (this.tail >= 1) this.front = this.tail = 0;
+        if (!this.seen && this.flowing > 0) this.front = 1;
+        this.frontO = this.front;
+        this.tailO = this.tail;
+        if (this.flowing <= 0 && this.front <= 0) return;
+        this.front = Mth.approach(this.front, 1, SPEED);
+        this.tail = Mth.approach(this.tail, this.flowing > 0 ? 0 : 1, SPEED);
     }
 
     /** Out of all four sides of the cage at once. */
@@ -775,13 +792,24 @@ public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLe
         return Mth.lerp(partialTick, this.pitchO, this.pitch);
     }
 
-    /** What goes through it, and how much there is of that to see, from 0 to 1. */
+    /** What goes through it. */
     public FluidStack flow() {
         return this.flow;
     }
 
-    public float stream(float partialTick) {
-        return Mth.lerp(partialTick, this.streamO, this.stream);
+    /** Whether that goes from the base to the top. */
+    public boolean isRising() {
+        return this.rising;
+    }
+
+    /** How far that has got, from 0 to 1. */
+    public float front(float partialTick) {
+        return Mth.lerp(partialTick, this.frontO, this.front);
+    }
+
+    /** How far the last of it has got. */
+    public float tail(float partialTick) {
+        return Mth.lerp(partialTick, this.tailO, this.tail);
     }
 
     @Override
@@ -817,6 +845,7 @@ public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLe
             if (this.prey != null) ComponentSerialization.CODEC.encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), this.prey).ifSuccess(name -> tag.put(PREY, name));
             if (this.pilot != null) tag.putUUID(PILOT, this.pilot);
             if (this.flowing > 0) tag.put(FLOW, this.flow.saveOptional(registries));
+            tag.putBoolean(RISING, this.rising);
             return;
         }
         tag.putUUID(ID, this.id);
@@ -859,7 +888,8 @@ public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLe
             this.prey = tag.contains(PREY) ? ComponentSerialization.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), tag.get(PREY)).result().orElse(null) : null;
             this.pilot = tag.hasUUID(PILOT) ? tag.getUUID(PILOT) : null;
             this.flowing = tag.contains(FLOW) ? FLOWING : 0;
-            // It is still there while it fades away.
+            this.rising = tag.getBoolean(RISING);
+            // It is still there while the last of it goes out.
             if (this.flowing > 0) this.flow = FluidStack.parseOptional(registries, tag.getCompound(FLOW));
             return;
         }

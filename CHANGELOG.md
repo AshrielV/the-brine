@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.5
+
+- A Tether Link that sets off its prism now also gives off a strong redstone signal on all of its sides, so other things can go off together with the prism: dust, lamps, more prisms, or whatever is behind a block next to the link.
+- One can see fluids go through a Blaze Tether. They come in at one end, fill the cage around the head of the Flicker, and run out at the other end, up or down.
+- There is the mouth of a pipe in the bottom of a Blaze Pylon, where its molten metal goes in.
+
 ## 1.6.4
 
 - A Blaze Tether no longer takes what is on top of it by itself. Right-click it with an empty hand to assemble that, as with a Swivel Bearing. Crouch and right-click to put it back. The Flicker in it sighs, and fire bursts out of its cage. With Create Aeronautics it also takes what honey glue holds together. Turrets that are already up stay up.

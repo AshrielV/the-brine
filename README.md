@@ -460,6 +460,8 @@ Right-click an ordinary Flicker with the empty tether to catch it. Put that down
 
 The side with the signal is also where it aims: anywhere within 45 degrees around that direction. Signals on two sides next to each other cover everything in between as well, and those on opposite sides do not. It never aims more than 45 degrees up or down. If you need that, put the tether on a wall: there "up" is away from the wall, so with a signal from above it aims at the sky, and with one from the side along the wall. The turret takes the shortest way that is free. It never turns into blocks, and whatever it could only hit through a wall, or by turning through one, is no target. Without a target it goes back to how you built it.
 
+**Chain reactions.** While the link sets off its prism, it gives off a strong redstone signal of 15 on all of its sides. Dust or a lamp next to it, a second prism, or whatever is behind a solid block next to it goes off at the same time.
+
 **Settings.** The two panels at the base of the tether choose who aims, and whether the prism fires by itself:
 
 - **Finds targets itself** or **Aimed by hand**. By hand, click it with an empty hand: the turret points wherever you look, the attack key fires, and sneaking lets go. You have to stay within 8 blocks. Hold the attack key, and a prism that has to load first fires as soon as it is ready.
