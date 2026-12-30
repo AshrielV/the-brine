@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.7
+
+- The Blaze Seeker has a panel now, in the middle of the bottom edge on two of its sides. It says which of the two may turn to the side: both, only the tether, only the seeker, or none of them. A locked tether still aims up and down. If you link a tether that has another axis than the seeker, the panel changes to "Tether locked" by itself, and you can change it back. That also goes for those that you have already built.
+- The strength of the redstone signal sets how wide the arc of a Blaze Tether or a Blaze Seeker is at that side: 90 degrees at 15, and 6 less for each step below that. Sides next to each other only grow together if both have a signal of 15.
+- If all four sides of the tether are powered, a Blaze Seeker does nothing, and says so through goggles.
+
 ## 1.6.6
 
 - New: the Blaze Seeker, a base for turrets that turns all the way round. Put an empty Blaze Tether into a crafting table by itself to get one. It needs a Flicker, holds what is on top of it, and turns a Blaze Tether on that towards its targets, so that the tether only has to aim up and down. A Tether Link that is tuned to the tether goes on one of the sides of the seeker, and says where and what it looks for. Seekers go on top of each other as well.

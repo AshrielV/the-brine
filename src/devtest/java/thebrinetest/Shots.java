@@ -535,18 +535,22 @@ public final class Shots {
         if (has.test("seeker_docs")) {
             clean.run();
             net.minecraft.core.BlockPos foot = new net.minecraft.core.BlockPos(0, 64, 0), base = foot.below();
-            this.add(null, 125, level -> {
+            this.add(null, 10, level -> {
                 Glue.span(level, foot, foot.offset(1, 2, 0));
                 Glue.span(level, foot.offset(2, 1, 0), foot.offset(2, 1, -1));
-                Glue.click(level, foot.offset(1, 1, 0));
             }, "tp @s -4.6 65.6 -4.6 -45 14", "setblock 1 62 0 create:creative_motor[facing=up]{ScrollValue:48}", "setblock 1 63 0 create:cogwheel[axis=y]", "setblock 0 63 0 " + seeker.formatted(5), "fill 0 64 0 0 65 0 create:industrial_iron_block", "setblock 0 66 0 create:creative_motor[facing=east]{ScrollValue:48}", "setblock 1 66 0 create:cogwheel[axis=x]",
                     "setblock 1 65 0 the_brine:blaze_tether[facing=east,axis=x,occupied=true]{Soul:{id:\"the_brine:flicker\"},Id:[I;1,2,3,4]}", "setblock 1 65 -1 lever[face=wall,facing=north,powered=true]", "setblock 2 65 0 redstone_block",
                     "setblock 2 65 -1 the_brine:blaze_pylon[occupied=true,open=false,face=wall,facing=north]{Soul:{id:\"minecraft:blaze\"},Tank:{Fluid:{id:\"minecraft:lava\",amount:1000}}}", "setblock 2 65 -2 the_brine:blaze_prism[part=chamber,facing=north,axis=x]", "setblock 2 65 -3 the_brine:blaze_prism[part=burner,facing=north,axis=x]", "setblock 2 66 -3 " + link.formatted("up", 4));
+            // Nobody knows whether the commands or the click get there first if they are sent together.
+            this.add(null, 125, level -> Glue.click(level, foot.offset(1, 1, 0)));
             this.add("seeker_docs_rest", 30, level -> Glue.click(level, base));
             this.series("seeker_docs", 40, 2, nothing, "setblock -1 63 0 " + link.formatted("west", 4), "summon husk -9.5 63 -2.5 {NoAI:1b,Silent:1b,Rotation:[270f,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900}]}");
             this.series("seeker_docs_side", 12, 2, nothing, "tp @s -4.4 65 3.4 -136 14");
             this.series("seeker_docs_near", 4, 3, nothing, "tp @s -2 62.9 1.9 -128 24");
             this.series("seeker_docs_high", 30, 2, nothing, "tp @s -4.6 65.6 -4.6 -45 14", "kill @e[type=husk]", "summon husk -7.5 72.5 2.5 {NoAI:1b,NoGravity:1b,Silent:1b,Rotation:[270f,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900}]}");
+            this.add("seeker_lock", 10, "gamemode creative", "tp @s 0.5 62.9 -1.7 0 41");
+            this.add("seeker_lock_open", 24, down);
+            this.add("seeker_lock_set", 15, last);
             this.add("seeker_docs_panel", 10, "gamemode creative", "tp @s -2.2 62.9 0.5 -90 26");
             this.add("seeker_docs_panel_open", 24, down);
             this.add("seeker_docs_panel_set", 15, last);

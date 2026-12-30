@@ -93,6 +93,8 @@ final class Hunt {
     private Prey prey;
     @Nullable
     private Pose pose;
+    /** What that points at, which is a bit ahead of somebody who runs. */
+    private Vec3 spot = Vec3.ZERO;
     private final Deque<Task> tasks = new ArrayDeque<>();
     private final List<Prey> found = new ArrayList<>();
     private final Deque<Prey> queue = new ArrayDeque<>();
@@ -113,6 +115,11 @@ final class Hunt {
     @Nullable
     Prey prey() {
         return this.prey;
+    }
+
+    /** Where a shot at that should go. */
+    Vec3 spot() {
+        return this.spot;
     }
 
     /** Whether there would be something, if only it could turn there, or see it. */
@@ -226,6 +233,7 @@ final class Hunt {
             this.stuck = true;
             return null;
         }
+        this.spot = at;
         return pose;
     }
 

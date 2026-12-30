@@ -458,7 +458,7 @@ Right-click an ordinary Flicker with the empty tether to catch it. Put that down
 - A strong redstone signal, for example from a lever on one of its four sides. Buttons, and repeaters that point at it, also work. Redstone dust and blocks of redstone are too weak, and it ignores every signal from above or below. Then the rods of the Flicker come out like the teeth of a cogwheel.
 - A cogwheel next to it. The faster that is, the faster the turret turns. It takes 4 SU per rpm, and more for each kpg that it carries.
 
-The side with the signal is also where it aims: anywhere within 45 degrees around that direction. Signals on two sides next to each other cover everything in between as well, and those on opposite sides do not. It never aims more than 45 degrees up or down. If you need that, put the tether on a wall: there "up" is away from the wall, so with a signal from above it aims at the sky, and with one from the side along the wall. The turret takes the shortest way that is free. It never turns into blocks, and whatever it could only hit through a wall, or by turning through one, is no target. Without a target it goes back to how you built it.
+The side with the signal is also where it aims: anywhere within 45 degrees around that direction, so 90 degrees in all. That is for a signal of 15, and each step below that makes it 6 degrees narrower, to the sides as well as up and down. An Analog Lever or a comparator is good for that. Two sides next to each other with a signal of 15 cover everything in between as well. Weaker ones, and those on opposite sides, only count for themselves. It never aims more than 45 degrees up or down. If you need that, put the tether on a wall: there "up" is away from the wall, so with a signal from above it aims at the sky, and with one from the side along the wall. The turret takes the shortest way that is free. It never turns into blocks, and whatever it could only hit through a wall, or by turning through one, is no target. Without a target it goes back to how you built it.
 
 **Chain reactions.** While the link sets off its prism, it gives off a strong redstone signal of 15 on all of its sides. Dust or a lamp next to it, a second prism, or whatever is behind a solid block next to it goes off at the same time.
 
@@ -494,7 +494,7 @@ A seeker is the base for a turret that turns all the way round. It holds what is
 
 ![A Blaze Seeker with a Tether Link at its side has turned a column with a Blaze Tether on it, and the turret of that shoots](docs/blaze_seeker.png)
 
-Put an empty Blaze Tether into any crafting table, by itself, to get one. One with a Flicker in it does not work. A seeker needs a Flicker as well, and you catch it, let it out, assemble what is on top and put that back in the same way. It also passes fluids through, right into a tether on top of it, and it has no panels.
+Put an empty Blaze Tether into any crafting table, by itself, to get one. One with a Flicker in it does not work. A seeker needs a Flicker as well, and you catch it, let it out, assemble what is on top and put that back in the same way. It also passes fluids through, right into a tether on top of it.
 
 A turret with both of them works like this:
 
@@ -502,7 +502,16 @@ A turret with both of them works like this:
 2. Give the tether its lever and its turret as usual, and assemble that. Then assemble what is on the seeker.
 3. Right-click the tether with a Tether Link, and put the link on one of the four sides of the seeker. The rods of the seeker come out, and it needs a cogwheel next to it.
 
-The seeker looks for targets by itself, anywhere within 45 degrees to the left and right of the side with the link, no matter how high they are. Strong redstone signals on its other sides add those directions, with everything in between if they are next to each other. It turns until the nearest powered side of the tether is in front of the target. If the tether only has a signal from above or below, it turns the tether so that this only has to turn and not to tip over. It leaves out everything that the tether could not point at from there, and it never looks further than the prism on the tether reaches. If you aim with the tether by hand, the seeker follows your eyes as well.
+The seeker looks for targets by itself, anywhere within 45 degrees to the left and right of the side with the link, no matter how high they are. Strong redstone signals on its other sides add those directions, and the weaker they are, the narrower, as with a tether. The side with the link always counts as a signal of 15. It turns until the middle of a powered side of the tether is in front of the target. If several sides of that are powered, it takes the one that gets there first from where it is. If all four are, there is nothing to line up: it does nothing, and says so if you look at it through goggles. If the tether only has a signal from above or below, it turns the tether so that this only has to turn and not to tip over. Without a target it goes back to how you built it after three seconds, like the tether. It leaves out everything that the tether could not point at from there, and it never looks further than the prism on the tether reaches. If you aim with the tether by hand, the seeker follows your eyes as well.
+
+**Settings.** The panel at the base of the seeker chooses which of the two may turn to the side:
+
+- **Both turn freely.** The seeker turns the tether towards the target, and the tether does the rest in any direction. This is what it starts with.
+- **Seeker locked.** It stays where you have built it, and only the tether turns.
+- **Tether locked.** The seeker does all of the turning, and the tether only aims up and down.
+- **Both locked.** The tether aims up and down, and only hits what comes in front of it.
+
+If you link a tether that has another axis than the seeker, for example one that hangs at the side of a column on it, the panel changes to "Tether locked" by itself, as that one can aim up and down without tipping over. You can still choose something else.
 
 The link on a seeker also has two slots. The upper one is for hostile mobs, everybody, sub-levels or the world, and the lower one works like on a prism. For the world it needs a block in there, unless the seeker is on a sub-level itself, or the prism knows what it wants, like one of copper.
 

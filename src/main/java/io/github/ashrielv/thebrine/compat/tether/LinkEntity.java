@@ -63,6 +63,8 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
     /** Whether it is on a seeker, and how far away from that the prism is at the end, in blocks. */
     private boolean seeking;
     private int arm;
+    /** Whether somebody has just put it down, and whether the seeker has changed its panel because of that. */
+    private boolean fresh, locks;
     private AttackMode attack = AttackMode.HOSTILE;
     private ReachMode reach = ReachMode.WORLD;
     private Purpose purpose = Purpose.NONE;
@@ -233,7 +235,11 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
 
     private Trouble look(ServerLevel level, SeekerEntity seeker, @Nullable HolderEntity tether) {
         if (seeker.side(this) == null) return Trouble.SIDE;
-        return tether == null || !seeker.carries(level, tether.getBlockPos()) ? Trouble.PLACE : seeker.accept(level, this) ? Trouble.NONE : Trouble.TAKEN;
+        if (tether == null || !seeker.carries(level, tether.getBlockPos())) return Trouble.PLACE;
+        if (!seeker.accept(level, this)) return Trouble.TAKEN;
+        this.locks |= seeker.meet(tether, this.fresh);
+        this.fresh = false;
+        return Trouble.NONE;
     }
 
     private boolean isOnPrism() {
@@ -243,8 +249,13 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
     /** Right after somebody has put it down. */
     void greet(@Nullable LivingEntity placer) {
         if (!(this.level instanceof ServerLevel server)) return;
+        this.fresh = true;
+        this.locks = false;
         this.look(server);
-        if (placer instanceof Player player && this.trouble != Trouble.NONE) player.displayClientMessage(this.explain(), true);
+        this.fresh = false;
+        if (!(placer instanceof Player player)) return;
+        if (this.trouble != Trouble.NONE) player.displayClientMessage(this.explain(), true);
+        else if (this.locks) player.displayClientMessage(Component.translatable("the_brine.link.seeker.locks").withStyle(ChatFormatting.GREEN), true);
     }
 
     private Component explain() {

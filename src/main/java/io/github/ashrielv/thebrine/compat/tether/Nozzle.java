@@ -18,15 +18,25 @@ import java.util.List;
  *
  * @param home   what the tether itself is on, or null
  * @param muzzle where the nozzle is if nothing has been turned, seen from the middle of the block above the tether
+ * @param rail   where it has to stay if a seeker does the rest, or null
  */
-record Nozzle(BlockPos tether, Mount own, @Nullable ServerSubLevel home, Swivel swivel, Vec3 muzzle) implements Sight {
+record Nozzle(BlockPos tether, Mount own, @Nullable ServerSubLevel home, Swivel swivel, Vec3 muzzle, @Nullable Rail rail) implements Sight {
     /**
      * @param own   how the tether itself is mounted
      * @param first where the block is now that has been right above the tether
      */
     static Nozzle of(BlockPos tether, Mount own, @Nullable ServerSubLevel home, BlockPos first, Pylon pylon) {
+        return of(tether, own, home, first, pylon, null, 0);
+    }
+
+    /**
+     * @param seeker how the seeker is mounted that leaves only a part of the work to the tether, or null
+     * @param sides  where the tether may aim
+     */
+    static Nozzle of(BlockPos tether, Mount own, @Nullable ServerSubLevel home, BlockPos first, Pylon pylon, @Nullable Mount seeker, int sides) {
         Mount mount = pylon.mount();
-        return new Nozzle(tether, own, home, Swivel.of(own.wayBack(mount.top())), own.wayBack(Vec3.atLowerCornerOf(pylon.pos()).add(mount.place(PrismPower.MUZZLE)).subtract(Vec3.atCenterOf(first))));
+        Swivel swivel = Swivel.of(own.wayBack(mount.top()));
+        return new Nozzle(tether, own, home, swivel, own.wayBack(Vec3.atLowerCornerOf(pylon.pos()).add(mount.place(PrismPower.MUZZLE)).subtract(Vec3.atCenterOf(first))), seeker == null ? null : Rail.of(seeker, own, sides, swivel.rest()));
     }
 
     // As the tether sees it, which believes that it is upright, from the middle of the block above it
@@ -58,7 +68,17 @@ record Nozzle(BlockPos tether, Mount own, @Nullable ServerSubLevel home, Swivel 
 
     @Override
     public boolean mayAim(int sides, Pose pose, Vec3 real) {
-        return FieldOfFire.contains(sides, this.aim(pose));
+        return FieldOfFire.contains(sides, this.aim(pose)) && (this.rail == null || this.rail.isNear(this.inside(real), this.turned(pose, this.muzzle).dot(this.rail.across())));
+    }
+
+    /** If it is on rails, how far away from that plane the nozzle is, which may be next to what everything turns around, and which way that is. */
+    Vec3 shift(Vec3 way, Pose now) {
+        return this.rail == null ? Vec3.ZERO : this.rail.across().scale(this.turned(this.swivel.towards(way, now), this.muzzle).dot(this.rail.across()));
+    }
+
+    /** The closest direction to this one that it may point to. */
+    Vec3 clamp(int sides, Vec3 way) {
+        return this.rail == null ? FieldOfFire.clamp(sides, way) : this.rail.flat(FieldOfFire.clamp(this.rail.only(sides), this.rail.ahead(way)));
     }
 
     @Override
@@ -68,7 +88,7 @@ record Nozzle(BlockPos tether, Mount own, @Nullable ServerSubLevel home, Swivel 
 
     @Override
     public List<Vec3> spread(int sides, double degrees) {
-        return FieldOfFire.spread(sides, degrees);
+        return this.rail == null ? FieldOfFire.spread(sides, degrees) : this.rail.spread(sides, FieldOfFire.finer(sides, degrees) / 2);
     }
 
     @Override
@@ -77,11 +97,17 @@ record Nozzle(BlockPos tether, Mount own, @Nullable ServerSubLevel home, Swivel 
         return new Ray(pose, this.real(this.aim(pose)));
     }
 
-    /** Null if that is too close for it. */
+    /** Null if that is too close for it. On rails, it gets as close as it can. */
     @Override
     @Nullable
     public Pose pose(Vec3 real, Pose now) {
-        Vec3 goal = this.inside(real), way = goal;
+        Vec3 goal = this.inside(real);
+        if (this.rail != null) {
+            Vec3 flat = this.rail.flat(goal);
+            if (flat.lengthSqr() < 1.0E-4 || this.rail.front() != null && flat.dot(Rail.way(this.rail.front())) <= 0) return null;
+            goal = flat.add(this.shift(this.rail.front() == null ? flat : Rail.way(this.rail.front()), now));
+        }
+        Vec3 way = goal;
         if (goal.length() < this.muzzle.length() + 0.25) return null;
         Pose pose = now;
         for (int i = 0; i < 6; i++) {

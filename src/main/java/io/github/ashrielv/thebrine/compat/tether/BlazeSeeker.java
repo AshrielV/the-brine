@@ -10,7 +10,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
-/** A tether that turns another one instead of a prism, and only around its own axis. It has no panels, as a link on one of its sides says all that there is to say. */
+/** A tether that turns another one instead of a prism, and only around its own axis. It only has one panel in the middle, for which of the two may turn, as a link on one of its sides says all the rest. */
 public class BlazeSeeker extends BlazeTether {
     public static final MapCodec<BlazeSeeker> CODEC = simpleCodec(BlazeSeeker::new);
 

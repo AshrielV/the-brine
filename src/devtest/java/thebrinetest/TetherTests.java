@@ -242,7 +242,7 @@ public final class TetherTests {
     }
 
     static final class Inside {
-        static final String[] MOODS = {"empty", "bare", "rigid", "loose", "still", "homing", "free", "steered", "searching", "blocked", "turning", "aimed", "jammed"};
+        static final String[] MOODS = {"empty", "bare", "rigid", "loose", "still", "homing", "free", "steered", "searching", "blocked", "turning", "aimed", "jammed", "locked", "spoilt"};
 
         /** What a test has built. The places of the last three are on the turret as soon as there is one. */
         static final class Turret {
@@ -418,6 +418,14 @@ public final class TetherTests {
                     {east | west, new Vec3(-1, 0.5, 0), true}, {east | west, new Vec3(0, 1, 0), false}, {east | west, new Vec3(0, 0, 1), false},
                     {up, new Vec3(0, 1, 0), false}, {all4, new Vec3(0, 1, 0), false}, {all4, new Vec3(0.3, 0.2, -1), true}, {east | west | north, new Vec3(-1, 0, -1), true}, {east | west | north, new Vec3(0.2, 0, 1), false}, {0, new Vec3(1, 0, 0), false}};
             for (Object[] one : all) helper.assertTrue(FieldOfFire.contains((int) one[0], (Vec3) one[1]) == (boolean) one[2], one[0] + " and " + one[1]);
+            // Six degrees for each step. Only two of the widest ones have something between them.
+            int narrow = FieldOfFire.bits(Direction.EAST, 5), thin = FieldOfFire.bits(Direction.EAST, 1);
+            java.util.function.BiFunction<Integer, Double, Boolean> level = (sides, degrees) -> FieldOfFire.contains(sides, new Vec3(Math.cos(Math.toRadians(degrees)), 0, -Math.sin(Math.toRadians(degrees))));
+            java.util.function.BiFunction<Integer, Double, Boolean> tall = (sides, degrees) -> FieldOfFire.contains(sides, new Vec3(Math.cos(Math.toRadians(degrees)), Math.sin(Math.toRadians(degrees)), 0));
+            for (int strength = 1; strength <= 15; strength++) for (double sign : new double[]{1, -1}) for (var way : List.of(level, tall))
+                helper.assertTrue(way.apply(FieldOfFire.bits(Direction.EAST, strength), sign * (3 * strength - 0.1)) && !way.apply(FieldOfFire.bits(Direction.EAST, strength), sign * (3 * strength + 0.1)), "wrong angle for " + strength);
+            helper.assertTrue(FieldOfFire.bits(Direction.EAST, 0) == 0 && !level.apply(narrow | north, 30.0) && level.apply(narrow | north, 14.0) && level.apply(narrow | north, 46.0) && !level.apply(narrow | thin << 8, 45.0), "something between them");
+            helper.assertTrue(level.apply(thin, 0.0) && FieldOfFire.contains(narrow, FieldOfFire.clamp(narrow, new Vec3(1, 3, 1))), "nothing in the narrow ones");
             // Whatever is outside goes to the edge, and not further.
             for (Vec3 way : new Vec3[]{new Vec3(0, 0, 1), new Vec3(-1, 0.2, 0), new Vec3(1, 3, 1)}) {
                 Vec3 edge = FieldOfFire.clamp(east, way);

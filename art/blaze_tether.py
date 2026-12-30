@@ -129,10 +129,10 @@ for y in range(12):
 rows(46, 20, ["dc", "cb"])
 sheet.save(B + 'blaze_tether.png', optimize=True)
 
-# The seeker: the same without the panels and the link, and everything of brass is of zinc.
+# The seeker: the same without the link, and everything of brass is of zinc.
 zinc = Image.new('RGBA', (64, 64))
 swap = {tuple(int(v * s) for v in BRASS[c]): tuple(int(v * s) for v in ZINC[c]) for c in BRASS for s in (1, .6)}
-for box_ in ((0, 0, 32, 23), (32, 0, 52, 8), (0, 34, 8, 46)):
+for box_ in ((0, 0, 32, 32), (32, 0, 52, 8), (0, 34, 8, 46), (32, 26, 42, 40)):
     for y in range(box_[1], box_[3]):
         for x in range(box_[0], box_[2]):
             r, g, b_, a_ = sheet.getpixel((x, y)); zinc.putpixel((x, y), swap.get((r, g, b_), (r, g, b_)) + (a_,))
@@ -180,12 +180,17 @@ for front, back, a, b in (('north', 'south', [3, 4, 3], [13, 12, 3]), ('south', 
 bare = list(tether)
 PLAQUE, EDGE = u(0, 24, 6, 30), u(0, 31, 6, 32)
 # They leave a pixel free at the edges of the block, and two in between.
-for z, side in ((-1, 'north'), (16, 'south')):
-    for x in (1, 9): tether.append(box([x, 0, z], [x + 6, 6, z + 1], **{side: PLAQUE, 'north' if side == 'south' else 'south': u(32, 27, 38, 33)}, up=EDGE, down=EDGE, west=u(0, 24, 1, 30), east=u(5, 24, 6, 30)))
+def plaque(x, z, side): return (box([x, 0, z], [x + 6, 6, z + 1], **{side: PLAQUE, 'north' if side == 'south' else 'south': u(32, 27, 38, 33)}, up=EDGE, down=EDGE, west=u(0, 24, 1, 30), east=u(5, 24, 6, 30)))
+PLACES = ((-1, 'north'), (16, 'south'))
+for z, side in PLACES:
+    for x in (1, 9): tether.append(plaque(x, z, side))
+# There is only one on a seeker, in the middle.
+seeker = bare + [plaque(5, z, side) for z, side in PLACES]
 TEXTURES = {"particle": "the_brine:block/blaze_prism_dust", "tether": "the_brine:block/blaze_tether"}
 base = {"parent": "minecraft:block/block", "render_type": "minecraft:cutout", "ambientocclusion": False, "textures": TEXTURES}
 dump('models/block/blaze_tether.json', dict(base, elements=tether))
-dump('models/block/blaze_seeker.json', dict(base, textures=dict(TEXTURES, tether="the_brine:block/blaze_seeker"), elements=bare))
+zincy = dict(base, textures=dict(TEXTURES, tether="the_brine:block/blaze_seeker"))
+dump('models/block/blaze_seeker.json', dict(zincy, elements=seeker))
 
 
 def quarter(element):
@@ -204,10 +209,9 @@ def quarter(element):
 
 # On a wall there is no quarter turn around its own axis, so that is another model.
 dump('models/block/blaze_tether_turned.json', dict(base, elements=[quarter(e) for e in tether]))
+dump('models/block/blaze_seeker_turned.json', dict(zincy, elements=[quarter(e) for e in seeker]))
 WAYS = {"up": {}, "down": {"x": 180, "y": 180}, "north": {"x": 90}, "east": {"x": 90, "y": 90}, "south": {"x": 90, "y": 180}, "west": {"x": 90, "y": 270}}
-dump('blockstates/blaze_tether.json', {"variants": {f"axis={axis},facing={way}": dict({"model": "the_brine:block/blaze_tether" + ("_turned" if axis == 'x' else "")}, **turned) for way, turned in WAYS.items() for axis in 'zx'}})
-# Without panels it looks the same from all sides.
-dump('blockstates/blaze_seeker.json', {"variants": {f"facing={way}": dict({"model": "the_brine:block/blaze_seeker"}, **turned) for way, turned in WAYS.items()}})
+for name in ('blaze_tether', 'blaze_seeker'): dump(f'blockstates/{name}.json', {"variants": {f"axis={axis},facing={way}": dict({"model": f"the_brine:block/{name}" + ("_turned" if axis == 'x' else "")}, **turned) for way, turned in WAYS.items() for axis in 'zx'}})
 
 STICK, KNOB, FACE_, BACK = u(43, 20, 45, 32), u(46, 20, 48, 22), u(32, 10, 42, 24), u(32, 26, 42, 40)
 LONG, SHORT = u(43, 10, 57, 13), u(43, 14, 53, 17)

@@ -13,14 +13,16 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
 import org.joml.Quaternionf;
 
-/** The two frames next to each other on the plaques at the base of a tether, which are on two of its sides. */
+/** The two frames next to each other on the plaques at the base of a tether, which are on two of its sides, or the only one of a seeker. */
 final class TetherSlot extends CenteredSideValueBoxTransform {
     private final double along;
 
-    /** @param left whether it is the left one for somebody in front of it */
-    TetherSlot(boolean left) {
+    /** For somebody in front of it. */
+    static final double LEFT = 4, MIDDLE = 8, RIGHT = 12;
+
+    TetherSlot(double along) {
         super((state, side) -> BlazeTether.mount(state).wayBack(side).getAxis() == state.getValue(BlazeTether.PANELS));
-        this.along = left ? 4 : 12;
+        this.along = along;
     }
 
     @Override

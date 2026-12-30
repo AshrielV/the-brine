@@ -1,29 +1,56 @@
 {
   "variants": {
-    "facing=up": {
+    "axis=z,facing=up": {
       "model": "the_brine:block/blaze_seeker"
     },
-    "facing=down": {
+    "axis=x,facing=up": {
+      "model": "the_brine:block/blaze_seeker_turned"
+    },
+    "axis=z,facing=down": {
       "model": "the_brine:block/blaze_seeker",
       "x": 180,
       "y": 180
     },
-    "facing=north": {
+    "axis=x,facing=down": {
+      "model": "the_brine:block/blaze_seeker_turned",
+      "x": 180,
+      "y": 180
+    },
+    "axis=z,facing=north": {
       "model": "the_brine:block/blaze_seeker",
       "x": 90
     },
-    "facing=east": {
+    "axis=x,facing=north": {
+      "model": "the_brine:block/blaze_seeker_turned",
+      "x": 90
+    },
+    "axis=z,facing=east": {
       "model": "the_brine:block/blaze_seeker",
       "x": 90,
       "y": 90
     },
-    "facing=south": {
+    "axis=x,facing=east": {
+      "model": "the_brine:block/blaze_seeker_turned",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z,facing=south": {
       "model": "the_brine:block/blaze_seeker",
       "x": 90,
       "y": 180
     },
-    "facing=west": {
+    "axis=x,facing=south": {
+      "model": "the_brine:block/blaze_seeker_turned",
+      "x": 90,
+      "y": 180
+    },
+    "axis=z,facing=west": {
       "model": "the_brine:block/blaze_seeker",
+      "x": 90,
+      "y": 270
+    },
+    "axis=x,facing=west": {
+      "model": "the_brine:block/blaze_seeker_turned",
       "x": 90,
       "y": 270
     }

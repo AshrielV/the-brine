@@ -27,21 +27,29 @@ record Compass(BlockPos tether, Mount own, @Nullable ServerSubLevel home, Vec3 h
     /** So close to the axis, seen from the pivot, everything is always in front of it. */
     private static final double STEEP = 0.05;
 
-    /** @param first where the block is now that has been right above the seeker */
-    static Compass of(BlockPos seeker, Mount own, @Nullable ServerSubLevel home, BlockPos first, HolderEntity head, int faces) {
-        Mount mounted = head.mount();
-        Vec3 pivot = own.wayBack(Vec3.atLowerCornerOf(head.getBlockPos().relative(mounted.top()).subtract(first)));
+    /**
+     * @param first   where the block is now that has been right above the seeker
+     * @param head    where the tether is, or the other seeker
+     * @param mounted how that is mounted
+     * @param nozzle  what the tether points with if it is on rails, or null
+     */
+    static Compass of(BlockPos seeker, Mount own, @Nullable ServerSubLevel home, BlockPos first, BlockPos head, Mount mounted, int faces, boolean isFlat, @Nullable Nozzle nozzle) {
+        // One that must not turn only points towards one of its sides.
+        int open = nozzle == null || nozzle.rail() == null ? faces : nozzle.rail().only(faces);
+        Vec3 pivot = own.wayBack(Vec3.atLowerCornerOf(head.relative(mounted.top()).subtract(first)));
         List<Vec3> fronts = new ArrayList<>();
         for (Direction side : Direction.Plane.HORIZONTAL) {
             Direction there = own.wayBack(mounted.way(side));
-            if (FieldOfFire.has(faces, side) && there.getAxis().isHorizontal()) fronts.add(Vec3.atLowerCornerOf(there.getNormal()));
+            if (FieldOfFire.has(open, side) && there.getAxis().isHorizontal()) fronts.add(Vec3.atLowerCornerOf(there.getNormal()));
         }
         if (fronts.isEmpty()) {
             Direction across = own.wayBack(mounted.top()).getClockWise(Direction.Axis.Y);
             fronts.add(Vec3.atLowerCornerOf(across.getNormal()));
             fronts.add(Vec3.atLowerCornerOf(across.getOpposite().getNormal()));
         }
-        return new Compass(seeker, own, home, pivot, List.copyOf(fronts), mounted, faces, head instanceof SeekerEntity);
+        // Then it has to be the nozzle that comes in front of the target, as the tether cannot make up for the rest.
+        if (nozzle != null) pivot = pivot.add(own.wayBack(mounted.way(nozzle.shift(mounted.wayBack(own.way(fronts.getFirst())), Pose.HOME))));
+        return new Compass(seeker, own, home, pivot, List.copyOf(fronts), mounted, open, isFlat);
     }
 
     // As the seeker sees it, which believes that it is upright, from its pivot
@@ -114,7 +122,7 @@ record Compass(BlockPos tether, Mount own, @Nullable ServerSubLevel home, Vec3 h
 
     @Override
     public List<Vec3> spread(int sides, double degrees) {
-        return FieldOfFire.spread(degrees, way -> isInArcs(sides, way));
+        return FieldOfFire.spread(FieldOfFire.finer(sides, degrees), way -> isInArcs(sides, way));
     }
 
     @Override

@@ -77,7 +77,7 @@ public abstract class HolderEntity extends KineticBlockEntity implements BlockEn
 
     /** What it is up to, for those who look at it through goggles. */
     enum Mood implements StringRepresentable {
-        EMPTY, BARE, RIGID, LOOSE, STILL, HOMING, FREE, STEERED, SEARCHING, BLOCKED, TURNING, AIMED, JAMMED;
+        EMPTY, BARE, RIGID, LOOSE, STILL, HOMING, FREE, STEERED, SEARCHING, BLOCKED, TURNING, AIMED, JAMMED, LOCKED, SPOILT;
 
         @Override
         public String getSerializedName() {
@@ -185,6 +185,13 @@ public abstract class HolderEntity extends KineticBlockEntity implements BlockEn
     static HolderEntity holder(ServerLevel level, UUID ship) {
         for (HolderEntity tether : ALL.getOrDefault(level, Map.of()).values()) if (!tether.isRemoved() && tether.level == level && ship.equals(tether.rig.ship())) return tether;
         return null;
+    }
+
+    /** The seeker that turns this one, as it stands on what that holds, and as there is a link for it. */
+    @Nullable
+    SeekerEntity seeker(ServerLevel level) {
+        ServerSubLevel home = Rig.home(level, this.worldPosition);
+        return home != null && holder(level, home.getUniqueId()) instanceof SeekerEntity seeker && seeker.head(level) == this ? seeker : null;
     }
 
     /** This sub-level, and all that others hold which are on it. */
@@ -377,13 +384,13 @@ public abstract class HolderEntity extends KineticBlockEntity implements BlockEn
         if (this.level != null && ALL.containsKey(this.level)) ALL.get(this.level).remove(this.id, this);
     }
 
-    /** All of its four sides from which something powers the block itself, and not only whatever is next to it. Dust does not count, and neither does anything above or below it. */
+    /** All of its four sides from which something powers the block itself, and not only whatever is next to it, and how much. Dust does not count, and neither does anything above or below it. */
     int signals(ServerLevel level) {
         int sides = 0;
         for (Direction side : Direction.Plane.HORIZONTAL) {
             Direction real = this.mount().way(side);
             BlockPos near = this.worldPosition.relative(real);
-            if (level.getDirectSignal(near, real) > 0 && !(level.getBlockState(near).getBlock() instanceof RedStoneWireBlock)) sides |= FieldOfFire.bit(side);
+            if (!(level.getBlockState(near).getBlock() instanceof RedStoneWireBlock)) sides |= FieldOfFire.bits(side, level.getDirectSignal(near, real));
         }
         return sides;
     }
@@ -687,7 +694,7 @@ public abstract class HolderEntity extends KineticBlockEntity implements BlockEn
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
-        boolean good = this.mood == Mood.AIMED || this.mood == Mood.STEERED, bad = this.mood == Mood.JAMMED || this.mood == Mood.BLOCKED || this.mood == Mood.EMPTY || this.mood == Mood.STILL || this.mood == Mood.LOOSE;
+        boolean good = this.mood == Mood.AIMED || this.mood == Mood.STEERED, bad = this.mood == Mood.JAMMED || this.mood == Mood.BLOCKED || this.mood == Mood.EMPTY || this.mood == Mood.STILL || this.mood == Mood.LOOSE || this.mood == Mood.SPOILT;
         CreateLang.builder().add(Component.translatable(this.key() + "title").withStyle(ChatFormatting.WHITE)).forGoggles(tooltip);
         CreateLang.builder().add(Component.translatable(this.key() + this.mood.getSerializedName()).withStyle(good ? ChatFormatting.GREEN : bad ? ChatFormatting.GOLD : ChatFormatting.GRAY)).forGoggles(tooltip, 1);
         if (this.prey != null) CreateLang.builder().add(Component.translatable("the_brine.tether.prey", this.prey.copy().withStyle(ChatFormatting.WHITE)).withStyle(ChatFormatting.GRAY)).forGoggles(tooltip, 1);

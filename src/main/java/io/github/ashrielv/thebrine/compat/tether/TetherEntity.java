@@ -62,10 +62,10 @@ public class TetherEntity extends HolderEntity {
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         super.addBehaviours(behaviours);
-        Choice<ControlMode> control = new Choice<>(ControlMode.class, List.of(ControlMode.values()), Component.translatable("the_brine.tether.control"), this, new TetherSlot(true), false);
+        Choice<ControlMode> control = new Choice<>(ControlMode.class, List.of(ControlMode.values()), Component.translatable("the_brine.tether.control"), this, new TetherSlot(TetherSlot.LEFT), false);
         control.withCallback(value -> this.control = control.get());
         behaviours.add(control);
-        Choice<FireMode> fire = new Choice<>(FireMode.class, List.of(FireMode.values()), Component.translatable("the_brine.tether.fire"), this, new TetherSlot(false), true);
+        Choice<FireMode> fire = new Choice<>(FireMode.class, List.of(FireMode.values()), Component.translatable("the_brine.tether.fire"), this, new TetherSlot(TetherSlot.RIGHT), true);
         fire.withCallback(value -> this.fire = fire.get());
         behaviours.add(fire);
     }
@@ -110,7 +110,7 @@ public class TetherEntity extends HolderEntity {
             this.hunt.clear();
             return link == null || power == null ? Mood.LOOSE : Mood.STILL;
         }
-        Nozzle sight = Nozzle.of(this.worldPosition, this.mount(), Rig.home(level, this.worldPosition), this.rig.first(), power.pylon());
+        Nozzle sight = this.sight(level, power.pylon(), sides);
         // Another prism, which points somewhere else. It has to be straight for that.
         if (!sight.swivel().equals(this.swivel) && this.isHome()) {
             this.swivel = sight.swivel();
@@ -134,6 +134,20 @@ public class TetherEntity extends HolderEntity {
         this.dismiss();
         this.fires = this.hunt(level, sight, ship, sides, link, power);
         return this.hunt.prey() != null || power.isBusy() && this.fires ? this.aimed ? Mood.AIMED : Mood.TURNING : this.hunt.isBlocked() ? Mood.BLOCKED : Mood.SEARCHING;
+    }
+
+    /** With a seeker below it that wants to do a part of the work. */
+    private Nozzle sight(ServerLevel level, Pylon pylon, int sides) {
+        SeekerEntity seeker = this.seeker(level);
+        return Nozzle.of(this.worldPosition, this.mount(), Rig.home(level, this.worldPosition), this.rig.first(), pylon, seeker != null && seeker.lock().holdsTether() ? seeker.mount() : null, sides);
+    }
+
+    /** What it points with if a seeker leaves only a part of the work to it, and otherwise null. */
+    @Nullable
+    Nozzle railed(ServerLevel level, int sides) {
+        Pylon pylon = this.pylon(level);
+        Nozzle sight = pylon == null ? null : this.sight(level, pylon, sides);
+        return sight == null || sight.rail() == null ? null : sight;
     }
 
     @Override
@@ -227,7 +241,7 @@ public class TetherEntity extends HolderEntity {
         if (power.isBusy() && link.getBlockState().getValue(TetherLink.POWERED)) {
             Vec3 grip = power.grip(level);
             Pose pose = grip == null ? this.pose : sight.pose(grip, this.pose);
-            if (pose != null && FieldOfFire.contains(sides, sight.aim(pose))) {
+            if (pose != null && (grip == null ? FieldOfFire.contains(sides, sight.aim(pose)) : sight.mayAim(sides, pose, grip))) {
                 this.goal = pose;
                 this.aimed = true;
                 return true;
@@ -246,7 +260,9 @@ public class TetherEntity extends HolderEntity {
     private boolean isAimed(Nozzle sight, ServerSubLevel ship, Prey prey, Pose pose, double distance) {
         // Once it is there it may be a bit further off.
         double most = Math.clamp(Math.atan2(prey.size(), distance), Math.toRadians(0.6), Math.toRadians(6)) * (this.aimed ? 1.8 : 1);
-        return Math.acos(Math.clamp(sight.bearing(ship).dot(sight.real(sight.aim(pose))), -1, 1)) <= most;
+        // On rails, it may be as close as it gets, and still have to wait for the seeker.
+        Vec3 way = sight.rail() == null ? sight.aim(pose) : sight.wayTo(this.hunt.spot(), pose).normalize();
+        return Math.acos(Math.clamp(sight.bearing(ship).dot(sight.real(way)), -1, 1)) <= most;
     }
 
     // In somebody's hands
@@ -324,7 +340,7 @@ public class TetherEntity extends HolderEntity {
         if (way.lengthSqr() < 1.0E-4) return fire;
         Pose pose = sight.pose(real, this.pose);
         // Further than it may, it follows along the edge.
-        if (pose == null || !FieldOfFire.contains(sides, sight.aim(pose))) pose = this.swivel.towards(FieldOfFire.clamp(sides, pose == null ? way : sight.aim(pose)), this.pose);
+        if (pose == null || !FieldOfFire.contains(sides, sight.aim(pose))) pose = this.swivel.towards(sight.clamp(sides, pose == null ? way : sight.aim(pose)), this.pose);
         this.goal = pose;
         return fire;
     }
