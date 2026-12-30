@@ -28,7 +28,7 @@ public class SilverSpikeRenderer extends EntityRenderer<SilverSpike> {
     public void render(SilverSpike spike, float yaw, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light) {
         float yRot = Mth.rotLerp(partialTick, spike.yRotO, spike.getYRot()) * Mth.DEG_TO_RAD, xRot = Mth.lerp(partialTick, spike.xRotO, spike.getXRot()) * Mth.DEG_TO_RAD;
         Vec3 way = new Vec3(Mth.sin(yRot) * Mth.cos(xRot), Mth.sin(xRot), Mth.cos(yRot) * Mth.cos(xRot)), at = new Vec3(0, spike.getBbHeight() / 2, 0);
-        this.shape.draw(poseStack, buffers.getBuffer(Extras.spikes()), at, way, 1, 1);
+        this.shape.draw(poseStack, Overwater.of(buffers).getBuffer(Extras.spikes()), at, way, 1, 1);
         Light.glow(poseStack, buffers, at.add(way.scale(this.shine)), this.glow, Metal.SILVER.flame, 0.25F);
         super.render(spike, yaw, partialTick, poseStack, buffers, light);
     }

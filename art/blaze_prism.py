@@ -1,7 +1,7 @@
 """Draws the Blaze Prism and writes its models: python art/blaze_prism.py
 
 It is two blocks high. The lower one is a chamber of glass between two rings of steel, the upper one a burner with a nozzle of wire. What moves is not in here:
-the sleeve that comes down over the pylon and the lens in the nozzle, see PrismRenderer.
+the sleeve that comes down over the pylon, the lens in the nozzle and the crown around that, see PrismRenderer.
 """
 import json
 import os
@@ -201,11 +201,12 @@ burner.append(box([4.5, 4, 4.5], [11.5, 9, 11.5], **{d: HOLE for d in SIDES}))
 burner.append(box([4, 10, 4], [12, 11, 12], up=u(26, 19, 34, 27), **{d: u(40, 9, 48, 10) for d in SIDES}))
 for d, back, a, b in (('north', 'south', [3.5, 11, 3.5], [12.5, 15, 3.5]), ('south', 'north', [3.5, 11, 12.5], [12.5, 15, 12.5]), ('west', 'east', [3.5, 11, 3.5], [3.5, 15, 12.5]), ('east', 'west', [12.5, 11, 3.5], [12.5, 15, 12.5])):
     burner.append(box(a, b, **{d: u(44, 0, 53, 4), back: u(44, 5, 53, 9)}))
-# Flat like the wire, and each side leans outwards.
+# Flat like the wire, and each side leans outwards. Only the item has this, as in the world it lies against the wire until the crystal shines, see PrismRenderer.
+crown = []
 CROWN_OUT, CROWN_IN = u(40, 17, 51, 21), u(40, 22, 51, 26)
 for d, back, a, b, axis, angle in (('north', 'south', [2.5, 12.5, 3.4], [13.5, 16.5, 3.4], 'x', -22.5), ('south', 'north', [2.5, 12.5, 12.6], [13.5, 16.5, 12.6], 'x', 22.5),
                                    ('west', 'east', [3.4, 12.5, 2.5], [3.4, 16.5, 13.5], 'z', 22.5), ('east', 'west', [12.6, 12.5, 2.5], [12.6, 16.5, 13.5], 'z', -22.5)):
-    burner.append(box(a, b, {"origin": [a[0] if axis == 'z' else 8, 12.5, a[2] if axis == 'x' else 8], "axis": axis, "angle": angle}, **{d: CROWN_OUT, back: CROWN_IN}))
+    crown.append(box(a, b, {"origin": [a[0] if axis == 'z' else 8, 12.5, a[2] if axis == 'x' else 8], "axis": axis, "angle": angle}, **{d: CROWN_OUT, back: CROWN_IN}))
 
 TEXTURES = {"particle": "the_brine:block/blaze_prism", "prism": "the_brine:block/blaze_prism"}
 base = {"parent": "minecraft:block/block", "render_type": "minecraft:cutout", "ambientocclusion": False, "textures": dict(TEXTURES, particle="the_brine:block/blaze_prism_dust")}
@@ -246,7 +247,7 @@ for y in range(16):
         if a: item_lens.putpixel((x, y), (int(r * .92), int(g * .97), b, a))
 os.makedirs(A + '/textures/item', exist_ok=True); item_lens.save(B + 'blaze_prism_lens.png', optimize=True)
 dump('models/item/blaze_prism.json', {"parent": "minecraft:block/block", "render_type": "minecraft:translucent", "textures": dict(base["textures"], lens="the_brine:block/blaze_prism_lens"),
-    "elements": small(chamber + ports, 0) + small(burner, 16) + [crystal], "display": {
+    "elements": small(chamber + ports, 0) + small(burner + crown, 16) + [crystal], "display": {
     "gui": {"rotation": [30, 225, 0], "translation": [0, 0, 0], "scale": [.95] * 3},
     "ground": {"rotation": [0, 0, 0], "translation": [0, 3, 0], "scale": [.45] * 3},
     "fixed": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [.8] * 3},

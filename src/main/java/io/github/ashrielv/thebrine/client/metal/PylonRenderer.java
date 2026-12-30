@@ -93,6 +93,7 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
         this.ordinary = MetalModel.plain(models.bakeLayer(MetalModel.LAYER), RODS);
         this.headgear = headgear;
         Records.forget();
+        Overwater.forget();
         current = this;
     }
 
@@ -264,7 +265,7 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
 
     /** Rings of fire shoot out of the brazier around it, one after the other, and go out at the other end. They leave its face alone. If that looks out of the cage they are nowhere near it. */
     private static void jets(Soul soul, Mount mount, Vector3f up, float fire, float wider, float age, PoseStack poseStack, MultiBufferSource buffers) {
-        VertexConsumer buffer = buffers.getBuffer(JETS);
+        VertexConsumer buffer = Overwater.of(buffers).getBuffer(JETS);
         float side = RING * (float) Math.tan(Math.PI / PIECES) / 16, high = 6 / 16F;
         for (int ring = 0; ring < RINGS; ring++) {
             float t = Mth.frac(age / RING_TICKS + ring / (float) RINGS), alpha = fire * Math.min(t * 8, 1) * (1 - Ease.smooth(t, 0.55F, 1)), y = 2.5F + 17 * Ease.out(t, 0, 1);
@@ -342,7 +343,7 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
     private static void flames(Soul soul, Mount mount, Vector3f up, float fire, float age, PoseStack poseStack, MultiBufferSource buffers) {
         int flame = FastColor.ARGB32.opaque(soul.flame()), core = FastColor.ARGB32.opaque(soul.core());
         coals(flame, up, age, poseStack, buffers);
-        VertexConsumer buffer = buffers.getBuffer(FLAMES);
+        VertexConsumer buffer = Overwater.of(buffers).getBuffer(FLAMES);
         // As much room as there is for it, from the middle of the block.
         float low = mount.top() == Direction.UP ? -4 : -6.5F, stretch = 1 + fire * (mount.top() == Direction.UP ? 0.3F : mount.isOnWall() ? 0.1F : 0);
         for (int side = 0; side < 4; side++) {
@@ -357,7 +358,7 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
 
     /** What the fire burns on. */
     private static void coals(int flame, Vector3f up, float age, PoseStack poseStack, MultiBufferSource buffers) {
-        VertexConsumer embers = buffers.getBuffer(EMBERS);
+        VertexConsumer embers = Overwater.of(buffers).getBuffer(EMBERS);
         PoseStack.Pose ground = poseStack.last();
         int glow = FastColor.ARGB32.color((int) (205 + 50 * Mth.sin(age * 0.13F)), flame);
         float near = 3 / 16F, far = 13 / 16F, top = 4.05F / 16, end = 10 / 16F;
@@ -393,7 +394,7 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
     }
 
     static VertexConsumer flames(MultiBufferSource buffers) {
-        return buffers.getBuffer(FLAMES);
+        return Overwater.of(buffers).getBuffer(FLAMES);
     }
 
     /** One side of a fire with its hot part. The one in front is lower. */

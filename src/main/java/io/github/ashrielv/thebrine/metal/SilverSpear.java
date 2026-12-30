@@ -9,7 +9,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.Tags;
 
-/** Long and fast. It takes away a part of the health that somebody still has. Bosses only lose a small part of all that they can have. */
+/** Long and fast. It takes away a part of all the health that somebody can have, no matter how much of that is left. For bosses that part is a small one. */
 public class SilverSpear extends SilverSpike {
     private static final String SHARE = "SpearShare", BOSS_SHARE = "SpearBossShare", LEAST = "SpearLeast";
     private static final double SPEED = 2.6;
@@ -31,8 +31,7 @@ public class SilverSpear extends SilverSpike {
     @Override
     protected float damage(Entity victim) {
         if (!(victim instanceof LivingEntity living)) return this.least;
-        // Somebody who is nearly dead still feels it.
-        return victim.getType().is(Tags.EntityTypes.BOSSES) ? Math.max(living.getMaxHealth() * this.bossShare, this.least) : Math.max(living.getHealth() * this.share, 1);
+        return victim.getType().is(Tags.EntityTypes.BOSSES) ? Math.max(living.getMaxHealth() * this.bossShare, this.least) : living.getMaxHealth() * this.share;
     }
 
     @Override

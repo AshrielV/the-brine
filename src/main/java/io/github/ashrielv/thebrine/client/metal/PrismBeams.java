@@ -301,5 +301,73 @@ final class PrismBeams {
             }
         }
         Light.glow(poseStack, buffers, PrismPower.MUZZLE.add(0, 0.1, 0), 0.4F + 0.8F * ready + 2 * flash, color, 0.6F + 0.4F * flash);
+        float fueled = dash.fueled(partialTick), done = Ease.hit(dash.sinceReady(partialTick), 0, 14);
+        dial(ready, 1 - fueled, done, age, poseStack, buffers);
+        coil(ready, fueled, done, age, poseStack, buffers);
+        if (done > 0) Light.pixelRing(poseStack, buffers, new Vec3(0.5, DIAL_HEIGHT, 0.5), DIAL + (1 - done) * (0.6F + 0.8F * fueled), 1.3F, color, core, done);
+    }
+
+    /** How many marks there are around the nozzle, how far away from its axis, and how high. */
+    private static final int MARKS = 16;
+    private static final float DIAL = 0.74F;
+    private static final double DIAL_HEIGHT = 2.84;
+
+    /** Without fuel: marks around the nozzle like those of a clock, which light up one after the other. */
+    private static void dial(float ready, float strength, float done, float age, PoseStack poseStack, MultiBufferSource buffers) {
+        if (strength <= 0.02F) return;
+        int color = Metal.MITHRIL.flame, core = Metal.MITHRIL.core;
+        for (int i = 0; i < MARKS; i++) {
+            float around = Mth.TWO_PI * i / MARKS, lit = Mth.clamp(ready * MARKS - i, 0, 1), jump = lit >= 1 ? 0 : Mth.sin(lit * Mth.PI), wave = ready < 1 ? 0 : Math.max(Mth.sin(age * 0.12F - around), 0);
+            Vec3 out = new Vec3(Mth.cos(around), 0, Mth.sin(around)), across = new Vec3(-out.z, 0, out.x);
+            Vec3 at = new Vec3(0.5, DIAL_HEIGHT + (jump * 1.5 + wave) * Light.PIXEL, 0.5).add(out.scale(DIAL + done * 0.12));
+            // Every fourth one is longer.
+            double high = (i % 4 == 0 ? 2 : 1.25) * Light.PIXEL * (0.8 + 0.2 * lit);
+            Light.tile(poseStack, buffers, at, across.scale(Light.PIXEL), new Vec3(0, high, 0), Light.mix(Light.mix(0x2A3A44, color, lit), core, Math.max(jump, done)), strength * (0.35F + 0.6F * lit));
+            if (lit > 0) Light.shine(poseStack, buffers, at.add(out.scale(0.01)), across.scale(Light.PIXEL * 1.7), new Vec3(0, high + Light.PIXEL * 0.7, 0), color, strength * lit * (0.22F + 0.3F * done + 0.2F * wave));
+        }
+    }
+
+    /** How far apart the bits of the coil are, how often it goes round, and where it begins and ends. */
+    private static final int BITS = 40;
+    /** What the light of mithril fades to where it is weak, so that one can tell its waves apart. */
+    private static final int DEEP = 0x4FA37A;
+    private static final float TURNS = 1.75F;
+    private static final double COIL_LOW = 1.05, COIL_HIGH = 3.05;
+
+    /** With fuel: two strands that wind up along the whole prism, between two rings that turn against each other. As soon as they are at the top, they stream on and on. */
+    private static void coil(float ready, float strength, float done, float age, PoseStack poseStack, MultiBufferSource buffers) {
+        if (strength <= 0.02F) return;
+        int color = Metal.MITHRIL.flame, core = Metal.MITHRIL.core, deep = DEEP;
+        float turn = age * (0.05F + 0.13F * ready), stream = ready < 1 ? 0 : Mth.frac(age * 0.35F);
+        for (int strand = 0; strand < 2; strand++) {
+            for (int i = 0; i < BITS; i++) {
+                float t = (i + stream) / BITS, tip = Mth.clamp(1 - (ready - t) * 6, 0, 1);
+                if (t > ready) break;
+                float around = strand * Mth.PI + t * TURNS * Mth.TWO_PI - turn, wide = DIAL + 0.05F * done;
+                Vec3 at = new Vec3(0.5 + Mth.cos(around) * wide, Mth.lerp(t, COIL_LOW, COIL_HIGH), 0.5 + Mth.sin(around) * wide), across = new Vec3(-Mth.sin(around), 0, Mth.cos(around));
+                // Waves of light run up along them.
+                float bright = Math.max(ready < 1 ? tip : 0, 0.5F + 0.5F * Mth.sin((t * 5 - age * 0.09F) * Mth.TWO_PI));
+                double half = Light.PIXEL * (0.6 + 0.35 * bright);
+                Light.tile(poseStack, buffers, at, across.scale(half), new Vec3(0, half, 0), bright < 0.5F ? Light.mix(deep, color, bright * 2) : Light.mix(color, core, bright * 2 - 1), strength * 0.95F);
+                Light.shine(poseStack, buffers, at, across.scale(half * 1.9), new Vec3(0, half * 1.9, 0), deep, strength * (0.12F + 0.2F * bright));
+            }
+            if (ready < 1) {
+                float around = strand * Mth.PI + ready * TURNS * Mth.TWO_PI - turn;
+                Light.star(poseStack, buffers, new Vec3(0.5 + Mth.cos(around) * DIAL, Mth.lerp(ready, COIL_LOW, COIL_HIGH), 0.5 + Mth.sin(around) * DIAL), 2, color, core, strength);
+            }
+            hoop(strand == 0 ? COIL_LOW : COIL_HIGH, strand == 0 ? turn : -turn, strand == 0 ? 1 : Ease.smooth(ready, 0.85F, 1), strength, done, poseStack, buffers);
+        }
+    }
+
+    /** A ring with gaps, so that one can see it turn. */
+    private static void hoop(double y, float turn, float there, float strength, float done, PoseStack poseStack, MultiBufferSource buffers) {
+        if (there <= 0) return;
+        for (int i = 0; i < MARKS * 2; i++) {
+            if (i % 8 > 4) continue;
+            float around = Mth.TWO_PI * i / (MARKS * 2) + turn * 1.6F, wide = DIAL + 0.08F + done * 0.12F;
+            Vec3 at = new Vec3(0.5 + Mth.cos(around) * wide, y, 0.5 + Mth.sin(around) * wide), across = new Vec3(-Mth.sin(around), 0, Mth.cos(around));
+            Light.tile(poseStack, buffers, at, across.scale(Light.PIXEL * 1.3), new Vec3(0, Light.PIXEL * 0.6, 0), i % 8 == 4 ? Metal.MITHRIL.core : Light.mix(Light.mix(DEEP, Metal.MITHRIL.flame, i % 8 / 4F), Metal.MITHRIL.core, done), strength * there * 0.95F);
+            Light.shine(poseStack, buffers, at, across.scale(Light.PIXEL * 1.6), new Vec3(0, Light.PIXEL * 1.5, 0), DEEP, strength * there * 0.2F);
+        }
     }
 }

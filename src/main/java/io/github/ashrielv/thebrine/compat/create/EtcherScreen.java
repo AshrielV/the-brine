@@ -78,6 +78,8 @@ public final class EtcherScreen extends AbstractSimiContainerScreen<PatternMenu>
     private int row;
     private float scroll, seen;
     private boolean pulling;
+    /** Ticks since it has asked for pictures. */
+    private int asked;
 
     public EtcherScreen(PatternMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -118,6 +120,8 @@ public final class EtcherScreen extends AbstractSimiContainerScreen<PatternMenu>
     protected void containerTick() {
         super.containerTick();
         this.refresh();
+        // EMI and JEI may still be busy when somebody opens this right after they have joined.
+        if (++this.asked % 20 == 0 && this.entries.stream().anyMatch(entry -> entry.view == null)) this.arrange(RecipeViews.of(this.target, this.options));
         for (Entry entry : this.entries) if (entry.view != null) entry.view.tick();
     }
 
@@ -132,20 +136,27 @@ public final class EtcherScreen extends AbstractSimiContainerScreen<PatternMenu>
         List<Etcher.Option> options = etcher.options(this.target);
         if (options.equals(this.options)) return;
         this.options = options;
+        this.entries = List.of();
+        this.arrange(RecipeViews.of(this.target, options));
+        this.scroll = this.seen = 0;
+        // What somebody has chosen is there at once.
+        Etcher.Option choice = etcher.choice(this.target);
+        for (Entry entry : this.entries) if (choice != null && entry.option.id().equals(choice.id())) this.scroll = this.seen = Mth.clamp(entry.top, 0, this.most());
+    }
+
+    /** One below the other, as long as there are more pictures of them than before. */
+    private void arrange(Map<ResourceLocation, RecipeViews.View> views) {
+        if (!this.entries.isEmpty() && views.size() <= this.entries.stream().filter(entry -> entry.view != null).count()) return;
         this.entries = new ArrayList<>();
-        Map<ResourceLocation, RecipeViews.View> views = RecipeViews.of(this.target, options);
         int top = 0;
-        for (Etcher.Option option : options) {
-            RecipeViews.View view = views.get(option.id());
+        for (Etcher.Option option : this.options) {
+            RecipeViews.View view = views.get(option.picture());
             Entry entry = new Entry(option, view, this.lines(option), top, 0);
             int height = view == null ? ROW + (entry.name.size() - 1) * LINE : Math.round(view.height() * entry.scale()) + 2 * EDGE;
             this.entries.add(new Entry(option, view, entry.name, top, height));
             top += height + 1;
         }
-        this.scroll = this.seen = 0;
-        // What somebody has chosen is there at once.
-        Etcher.Option choice = etcher.choice(this.target);
-        for (Entry entry : this.entries) if (choice != null && entry.option.id().equals(choice.id())) this.scroll = this.seen = Mth.clamp(entry.top, 0, this.most());
+        this.scroll = Mth.clamp(this.scroll, 0, this.most());
     }
 
     /** All of its name. If that is too long, there is a new line behind a slash. */

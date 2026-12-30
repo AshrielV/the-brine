@@ -21,6 +21,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix3f;
+import org.joml.Quaternionf;
 
 /** Draws things that are made of light: flares, flames and beams. */
 final class Light extends RenderStateShard {
@@ -72,7 +74,7 @@ final class Light extends RenderStateShard {
     /** A soft glow that faces the camera. */
     static void glow(PoseStack poseStack, MultiBufferSource buffers, Vec3 at, float size, int color, float strength) {
         if (size <= 0.01F || strength <= 0.01F) return;
-        sprite(poseStack, buffers.getBuffer(GLOW), at, size, 0, fade(color, strength), 0, 1);
+        sprite(poseStack, Overwater.of(buffers).getBuffer(GLOW), at, size, 0, fade(color, strength), 0, 1);
     }
 
     /** A flare: the glow, a hot core, and a cross of light that turns. */
@@ -84,7 +86,7 @@ final class Light extends RenderStateShard {
         poseStack.translate(at.x, at.y, at.z);
         poseStack.mulPose(Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation());
         poseStack.mulPose(Axis.ZP.rotation(age * 0.13F));
-        VertexConsumer buffer = buffers.getBuffer(BRIGHT);
+        VertexConsumer buffer = Overwater.of(buffers).getBuffer(BRIGHT);
         for (int i = 0; i < 4; i++) {
             poseStack.mulPose(Axis.ZP.rotation(Mth.HALF_PI));
             float length = size * (0.85F + 0.25F * Mth.sin(age * 1.3F + i * 2)), width = size * 0.07F;
@@ -104,13 +106,21 @@ final class Light extends RenderStateShard {
 
     /** A lick of fire. Those with the same frame should be drawn one after the other, as each change costs time. */
     static void flame(PoseStack poseStack, MultiBufferSource buffers, Vec3 at, float size, int color, int frame, float alpha) {
-        sprite(poseStack, buffers.getBuffer(FLAMES[frame]), at, size, 0, FastColor.ARGB32.color((int) (255 * Mth.clamp(alpha, 0, 1)), color), 0, 1);
+        sprite(poseStack, Overwater.of(buffers).getBuffer(FLAMES[frame]), at, size, 0, FastColor.ARGB32.color((int) (255 * Mth.clamp(alpha, 0, 1)), color), 0, 1);
+    }
+
+    /** Whatever comes next faces the camera, also if all of it has been turned before, as on a wall or on a sub-level. */
+    private static void face(PoseStack poseStack) {
+        Matrix3f turned = new Matrix3f(poseStack.last().pose());
+        // In an inventory the game takes care of that by itself, and everything there is much larger.
+        if (Math.abs(turned.determinant() - 1) < 0.01F) poseStack.mulPose(turned.getNormalizedRotation(new Quaternionf()).invert());
+        poseStack.mulPose(Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation());
     }
 
     static void sprite(PoseStack poseStack, VertexConsumer buffer, Vec3 at, float size, float roll, int color, float v0, float v1) {
         poseStack.pushPose();
         poseStack.translate(at.x, at.y, at.z);
-        poseStack.mulPose(Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation());
+        face(poseStack);
         if (roll != 0) poseStack.mulPose(Axis.ZP.rotation(roll));
         poseStack.scale(size, size, size);
         PoseStack.Pose pose = poseStack.last();
@@ -145,13 +155,13 @@ final class Light extends RenderStateShard {
         to = from.add(way = way.normalize().scale(length));
         Vec3 ahead = way.scale(1 / length), side = Math.abs(ahead.y) > 0.99 ? new Vec3(1, 0, 0) : ahead.cross(new Vec3(0, 1, 0)).normalize(), up = side.cross(ahead);
         float wider = end / width, pulse = width * (0.4F + 0.6F * power) * (1 + 0.07F * Mth.sin(age * 2.3F) + 0.05F * Mth.sin(age * 3.7F));
-        VertexConsumer bright = buffers.getBuffer(BRIGHT);
+        VertexConsumer bright = Overwater.of(buffers).getBuffer(BRIGHT);
         tube(poseStack, bright, from, ahead, side, up, length, wider, pulse * 2.6F, fadeAlpha(color, 0.16F * power), age);
         tube(poseStack, bright, from, ahead, side, up, length, wider, pulse * 1.7F, fadeAlpha(color, 0.3F * power), age);
-        VertexConsumer solid = buffers.getBuffer(SOLID);
+        VertexConsumer solid = Overwater.of(buffers).getBuffer(SOLID);
         tube(poseStack, solid, from, ahead, side, up, length, wider, pulse * 1.15F, fadeAlpha(mix(color, core, 0.5F), 0.6F * power), age);
         tube(poseStack, solid, from, ahead, side, up, length, wider, pulse * 0.7F, fadeAlpha(core, 0.96F * power), age);
-        bright = buffers.getBuffer(BRIGHT);
+        bright = Overwater.of(buffers).getBuffer(BRIGHT);
         for (int strand = 0; strand < 2; strand++) helix(poseStack, bright, from, ahead, side, up, length, wider, pulse * 1.75F, fadeAlpha(core, 0.75F * power), age, strand * Mth.PI);
         flare(poseStack, buffers, from, Math.max(width, end * 0.7F) * 5 * power, color, core, age);
         flare(poseStack, buffers, to.subtract(ahead.scale(0.08)), Math.max(width * 6.5F, end * 4) * power, color, core, -age);
@@ -163,7 +173,7 @@ final class Light extends RenderStateShard {
         float length = (float) way.length();
         if (length < 0.05F || strength <= 0.01F) return;
         Vec3 ahead = way.scale(1 / length), side = Math.abs(ahead.y) > 0.99 ? new Vec3(1, 0, 0) : ahead.cross(new Vec3(0, 1, 0)).normalize(), up = side.cross(ahead);
-        VertexConsumer buffer = buffers.getBuffer(BRIGHT);
+        VertexConsumer buffer = Overwater.of(buffers).getBuffer(BRIGHT);
         PoseStack.Pose pose = poseStack.last();
         for (int i = 0; i < SIDES; i++) {
             float a = Mth.TWO_PI * i / SIDES, b = a + Mth.TWO_PI / SIDES;
@@ -183,7 +193,7 @@ final class Light extends RenderStateShard {
     static void wake(PoseStack poseStack, MultiBufferSource buffers, Vec3 at, Vec3 back, float radius, float length, int strands, float phase, float twist, int color, float strength) {
         if (strength <= 0.01F) return;
         Vec3 side = Math.abs(back.y) > 0.99 ? new Vec3(1, 0, 0) : back.cross(new Vec3(0, 1, 0)).normalize(), up = side.cross(back);
-        VertexConsumer buffer = buffers.getBuffer(BRIGHT);
+        VertexConsumer buffer = Overwater.of(buffers).getBuffer(BRIGHT);
         PoseStack.Pose pose = poseStack.last();
         float step = 0.125F;
         int steps = (int) (length / step);
@@ -209,7 +219,7 @@ final class Light extends RenderStateShard {
         float length = (float) way.length();
         if (length < 0.001F) return;
         Vec3 ahead = way.scale(1 / length), side = Math.abs(ahead.y) > 0.99 ? new Vec3(1, 0, 0) : ahead.cross(new Vec3(0, 1, 0)).normalize(), up = side.cross(ahead);
-        VertexConsumer buffer = buffers.getBuffer(adds ? BRIGHT : SOLID);
+        VertexConsumer buffer = Overwater.of(buffers).getBuffer(adds ? BRIGHT : SOLID);
         PoseStack.Pose pose = poseStack.last();
         int tint = fadeAlpha(color, strength);
         // A little longer than it has to be, so that there are no gaps at the corners.
@@ -228,7 +238,7 @@ final class Light extends RenderStateShard {
         Vec3 way = to.subtract(from);
         if (strength <= 0.01F || way.lengthSqr() < 1.0E-5) return;
         Vec3 ahead = way.normalize(), side = Math.abs(ahead.y) > 0.99 ? new Vec3(1, 0, 0) : ahead.cross(new Vec3(0, 1, 0)).normalize(), up = side.cross(ahead), middle = from.add(way.scale(0.5));
-        VertexConsumer buffer = buffers.getBuffer(BRIGHT);
+        VertexConsumer buffer = Overwater.of(buffers).getBuffer(BRIGHT);
         PoseStack.Pose pose = poseStack.last();
         int full = fadeAlpha(color, strength), none = fadeAlpha(color, 0);
         for (Vec3 across : new Vec3[]{side.scale(width), up.scale(width)}) {
@@ -243,7 +253,7 @@ final class Light extends RenderStateShard {
     static void ring(PoseStack poseStack, MultiBufferSource buffers, Vec3 at, Vec3 ahead, float radius, float width, int color, float strength) {
         if (strength <= 0.01F) return;
         Vec3 side = Math.abs(ahead.y) > 0.99 ? new Vec3(1, 0, 0) : ahead.cross(new Vec3(0, 1, 0)).normalize(), up = side.cross(ahead);
-        VertexConsumer buffer = buffers.getBuffer(BRIGHT);
+        VertexConsumer buffer = Overwater.of(buffers).getBuffer(BRIGHT);
         PoseStack.Pose pose = poseStack.last();
         int steps = 28, none = fadeAlpha(color, 0), full = fadeAlpha(color, strength);
         for (int i = 0; i < steps; i++) {
@@ -259,12 +269,12 @@ final class Light extends RenderStateShard {
 
     /** A flat glowing piece, half as large as these two sides are long. */
     static void tile(PoseStack poseStack, MultiBufferSource buffers, Vec3 middle, Vec3 across, Vec3 along, int color, float strength) {
-        tile(poseStack, buffers.getBuffer(SOLID), middle, across, along, color, strength);
+        tile(poseStack, Overwater.of(buffers).getBuffer(SOLID), middle, across, along, color, strength);
     }
 
     /** The same, but it only adds to what is behind it. */
     static void shine(PoseStack poseStack, MultiBufferSource buffers, Vec3 middle, Vec3 across, Vec3 along, int color, float strength) {
-        tile(poseStack, buffers.getBuffer(BRIGHT), middle, across, along, color, strength);
+        tile(poseStack, Overwater.of(buffers).getBuffer(BRIGHT), middle, across, along, color, strength);
     }
 
     private static void tile(PoseStack poseStack, VertexConsumer buffer, Vec3 middle, Vec3 across, Vec3 along, int color, float strength) {
@@ -281,12 +291,12 @@ final class Light extends RenderStateShard {
 
     /** What glows without adding to what is behind it, for those that draw their own shapes with it. */
     static VertexConsumer solid(MultiBufferSource buffers) {
-        return buffers.getBuffer(SOLID);
+        return Overwater.of(buffers).getBuffer(SOLID);
     }
 
     /** The same with what only adds to it. */
     static VertexConsumer bright(MultiBufferSource buffers) {
-        return buffers.getBuffer(BRIGHT);
+        return Overwater.of(buffers).getBuffer(BRIGHT);
     }
 
     /** A little cube around this point. */
@@ -312,7 +322,7 @@ final class Light extends RenderStateShard {
         }
         PoseStack.Pose pose = poseStack.last();
         for (int layer = 0; layer < 2; layer++) {
-            VertexConsumer buffer = buffers.getBuffer(layer == 0 ? BRIGHT : SOLID);
+            VertexConsumer buffer = Overwater.of(buffers).getBuffer(layer == 0 ? BRIGHT : SOLID);
             int tint = layer == 0 ? fadeAlpha(color, 0.3F * strength) : fadeAlpha(mix(color, core, 0.35F), strength);
             for (long cell : cells) {
                 cube(buffer, pose, (float) middle.x + BlockPos.getX(cell) * PIXEL, (float) middle.y, (float) middle.z + BlockPos.getZ(cell) * PIXEL, PIXEL * thickness * (layer == 0 ? 1.1F : 0.5F), tint);
@@ -351,7 +361,7 @@ final class Light extends RenderStateShard {
         PoseStack.Pose pose = poseStack.last();
         Vec3 shift = base.subtract(origin);
         for (int layer = 0; layer < 2; layer++) {
-            VertexConsumer buffer = buffers.getBuffer(layer == 0 ? BRIGHT : SOLID);
+            VertexConsumer buffer = Overwater.of(buffers).getBuffer(layer == 0 ? BRIGHT : SOLID);
             for (Long2FloatMap.Entry cell : cells.long2FloatEntrySet()) {
                 float left = cell.getFloatValue();
                 if (left <= 0) continue;
@@ -366,9 +376,9 @@ final class Light extends RenderStateShard {
         if (strength <= 0.02F || length < 1) return;
         poseStack.pushPose();
         poseStack.translate(at.x, at.y, at.z);
-        poseStack.mulPose(Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation());
+        face(poseStack);
         PoseStack.Pose pose = poseStack.last();
-        VertexConsumer buffer = buffers.getBuffer(SOLID);
+        VertexConsumer buffer = Overwater.of(buffers).getBuffer(SOLID);
         for (int arm = 0; arm < 4; arm++) {
             int dx = arm == 0 ? 1 : arm == 1 ? -1 : 0, dy = arm == 2 ? 1 : arm == 3 ? -1 : 0;
             for (int i = arm == 0 ? 0 : 1; i <= length; i++) {
@@ -382,6 +392,30 @@ final class Light extends RenderStateShard {
         }
         poseStack.popPose();
         glow(poseStack, buffers, at, length * PIXEL * 1.6F, color, strength * 0.5F);
+    }
+
+    /** A little picture that glows and faces the camera. In its rows, # stands for a pixel of the core, + for one of the other color, and everything else for nothing. */
+    static void picture(PoseStack poseStack, MultiBufferSource buffers, Vec3 at, String[] rows, float size, int color, int core, float strength) {
+        if (strength <= 0.02F) return;
+        poseStack.pushPose();
+        poseStack.translate(at.x, at.y, at.z);
+        face(poseStack);
+        poseStack.scale(size * PIXEL, size * PIXEL, size * PIXEL);
+        PoseStack.Pose pose = poseStack.last();
+        VertexConsumer buffer = Overwater.of(buffers).getBuffer(SOLID);
+        for (int row = 0; row < rows.length; row++) {
+            for (int column = 0; column < rows[row].length(); column++) {
+                char kind = rows[row].charAt(column);
+                if (kind != '#' && kind != '+') continue;
+                float x = column - rows[row].length() / 2F, y = rows.length / 2F - row;
+                int tint = fadeAlpha(kind == '#' ? core : color, strength);
+                buffer.addVertex(pose, x, y - 1, 0).setColor(tint);
+                buffer.addVertex(pose, x + 1, y - 1, 0).setColor(tint);
+                buffer.addVertex(pose, x + 1, y, 0).setColor(tint);
+                buffer.addVertex(pose, x, y, 0).setColor(tint);
+            }
+        }
+        poseStack.popPose();
     }
 
     static int fadeAlpha(int color, float alpha) {
@@ -428,7 +462,7 @@ final class Light extends RenderStateShard {
     /** What the eye still sees of a rod that whirls around: a sector of a ring that fades out behind it, or in front of it if the span is negative. Angles count like atan2(z, x). */
     static void trail(PoseStack poseStack, MultiBufferSource buffers, float height, float inner, float outer, float angle, float span, int color, float strength) {
         if (strength <= 0.01F || Math.abs(span) <= 0.01F) return;
-        VertexConsumer buffer = buffers.getBuffer(BRIGHT);
+        VertexConsumer buffer = Overwater.of(buffers).getBuffer(BRIGHT);
         PoseStack.Pose pose = poseStack.last();
         int steps = 10;
         for (int i = 0; i < steps; i++) {

@@ -144,7 +144,7 @@ final class InvarEtcher extends Etcher {
 
     @Override
     public List<Option> options(ItemStack target) {
-        for (Target one : this.known()) if (ItemStack.isSameItemSameComponents(one.item, target)) return one.crafts.stream().map(craft -> new Option(craft.recipe, craft.fueled)).toList();
+        for (Target one : this.known()) if (ItemStack.isSameItemSameComponents(one.item, target)) return one.crafts.stream().map(craft -> new Option(craft.recipe, craft.fueled, craft.picture)).toList();
         return List.of();
     }
 

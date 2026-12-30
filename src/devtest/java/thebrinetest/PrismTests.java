@@ -111,6 +111,12 @@ public final class PrismTests {
         Inside.weights(helper);
     }
 
+    /** Five wide and six high, and never the other one at the same time. */
+    @GameTest(template = "pad")
+    public static void prismComesOutOfCrafters(GameTestHelper helper) {
+        Inside.recipe(helper);
+    }
+
     @GameTest(template = "pad", timeoutTicks = 1200)
     public static void silverTakesShares(GameTestHelper helper) {
         Inside.silver(helper);
@@ -124,6 +130,31 @@ public final class PrismTests {
 
     /** The game goes through all classes with tests in them, also without Create, so nothing above may mention it. */
     static final class Inside {
+        static void recipe(GameTestHelper helper) {
+            var things = java.util.Map.of('x', com.simibubi.create.AllBlocks.INDUSTRIAL_IRON_BLOCK.asStack(), 'q', new ItemStack(Items.SMOOTH_QUARTZ), 'r', new ItemStack(Items.REDSTONE), 's', new ItemStack(Content.FLICKERING_ROD.get()),
+                    'a', new ItemStack(Items.TINTED_GLASS), 'b', com.simibubi.create.AllItems.BRASS_SHEET.asStack(), 'g', new ItemStack(Items.GLASS));
+            for (ItemStack glass : List.of(new ItemStack(Items.GLASS), new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("create:framed_glass"))), new ItemStack(Items.RED_STAINED_GLASS))) {
+                List<ItemStack> grid = (".xqx." + ".xrx." + "xsasx" + "bg.gb" + "bg.gb" + "xsasx").chars().mapToObj(one -> one == 'g' ? glass : things.getOrDefault((char) one, ItemStack.EMPTY)).toList();
+                // As the crafters hand them on to each other. There, up is up.
+                net.minecraft.nbt.ListTag cells = new net.minecraft.nbt.ListTag();
+                for (int i = 0; i < grid.size(); i++) {
+                    net.minecraft.nbt.CompoundTag cell = new net.minecraft.nbt.CompoundTag();
+                    cell.putInt("x", i % 5);
+                    cell.putInt("y", 5 - i / 5);
+                    cell.put("item", grid.get(i).saveOptional(helper.getLevel().registryAccess()));
+                    cells.add(cell);
+                }
+                net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+                tag.put("Grid", cells);
+                ItemStack made = com.simibubi.create.content.kinetics.crafter.RecipeGridHandler.tryToApplyRecipe(helper.getLevel(), com.simibubi.create.content.kinetics.crafter.RecipeGridHandler.GroupedItems.read(tag, helper.getLevel().registryAccess()));
+                DevTest.LOG.info("PRISM crafters: {} makes {}", glass, made);
+                helper.assertTrue(glass.is(Items.RED_STAINED_GLASS) ? made == null : made != null && made.is(Content.BLAZE_PRISM_ITEM.get()) && made.getCount() == 1, glass + " makes " + made);
+            }
+            var all = helper.getLevel().getRecipeManager().getRecipes().stream().filter(recipe -> recipe.value().getResultItem(helper.getLevel().registryAccess()).is(Content.BLAZE_PRISM_ITEM.get())).map(net.minecraft.world.item.crafting.RecipeHolder::id).toList();
+            helper.assertTrue(all.size() == 1, "there are " + all);
+            helper.succeed();
+        }
+
         /** Until the blaze is up there: the cage has to open first. */
         static final int UP = 90;
 
@@ -636,7 +667,8 @@ public final class PrismTests {
                     for (BlockPos pos : new BlockPos[]{cold, armored, boss}) trigger(sea, pos, true);
                 }
                 if (plain.getHealth() < last[0]) {
-                    helper.assertTrue(Math.abs(last[0] - plain.getHealth() - last[0] * 0.3F) < 0.1F, "takes %s of %s".formatted(last[0] - plain.getHealth(), last[0]));
+                    // Always as much as the first time, however little is left.
+                    helper.assertTrue(Math.abs(last[0] - plain.getHealth() - Math.min(60, last[0])) < 0.1F, "takes %s of %s".formatted(last[0] - plain.getHealth(), last[0]));
                     if (hits[0]++ > 0) helper.assertTrue(tick - hits[1] == 81 || tick - hits[1] == 80, "reloads for " + (tick - hits[1]));
                     hits[1] = tick;
                     last[0] = plain.getHealth();
@@ -652,7 +684,7 @@ public final class PrismTests {
                 }
                 if (tick == UP + 280) helper.assertTrue(lost(waited) == 100 && lost(strong) == 120, "after waiting: %s of 200 and %s of a boss with 1000".formatted(lost(waited), lost(strong)));
                 // The next one has not waited, but still has fuel.
-                if (tick == UP + 370) helper.assertTrue(Math.abs(lost(waited) - 130) < 0.1F && lost(strong) == 150, "right after that: %s and %s".formatted(lost(waited), lost(strong)));
+                if (tick == UP + 370) helper.assertTrue(Math.abs(lost(waited) - 160) < 0.1F && lost(strong) == 150, "right after that: %s and %s".formatted(lost(waited), lost(strong)));
                 return tick > UP + 370 && hits[0] >= 3;
             });
         }

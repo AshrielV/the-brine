@@ -19,7 +19,6 @@ public final class SeenPrism extends BlazePrism implements IProxyHoveringInforma
 
     @Override
     public BlockPos getInformationSource(Level level, BlockPos pos, BlockState state) {
-        BlockPos chamber = state.getValue(PART) == Part.BURNER ? other(pos, state) : pos;
-        return chamber.relative(mount(state).top(), -1);
+        return below(pos, state);
     }
 }

@@ -15,10 +15,10 @@ public final class SilverLauncher extends PrismPower {
     private static final String LOADING = "Loading", WAITED = "Waited";
     /** Ticks until the next spear is ready, and between two steps in which it gets stronger. */
     public static final int RELOAD = 80, STEP = 40;
-    /** What it takes away from whatever health somebody has left, and how much more with each step. */
+    /** Which part of their full health it takes away from somebody, and how much more with each step. */
     private static final float SHARE = 0.3F, MORE = 0.1F;
     private static final int STEPS = 2;
-    /** The same for bosses, where it is a part of the health that they can have. It is never less than this much damage, and nothing more than that without fuel. */
+    /** The same for bosses. It is never less than this much damage, and nothing more than that without fuel. */
     private static final float BOSS_SHARE = 0.03F, LEAST = 10;
     public static final int BOSS_STEPS = 3;
 
@@ -27,7 +27,7 @@ public final class SilverLauncher extends PrismPower {
 
     private int loading = RELOAD, waited, shots;
     // Only on clients.
-    private int sinceShot = 100;
+    private int sinceShot = 100, sinceFull, sinceLoaded;
     private boolean known;
     private float glow, glowO;
 
@@ -89,6 +89,16 @@ public final class SilverLauncher extends PrismPower {
         return Mth.lerp(partialTick, this.glowO, this.glow);
     }
 
+    /** For how many ticks it cannot get any stronger, or less than 0 while it still does. */
+    public float sinceFull(float partialTick) {
+        return this.sinceFull == 0 ? -1 : this.sinceFull - 1 + partialTick;
+    }
+
+    /** For how many ticks the spear is ready, or less than 0 while there is none. */
+    public float sinceLoaded(float partialTick) {
+        return this.sinceLoaded == 0 ? -1 : this.sinceLoaded - 1 + partialTick;
+    }
+
     public float sinceShot(float partialTick) {
         return this.sinceShot + partialTick;
     }
@@ -118,6 +128,8 @@ public final class SilverLauncher extends PrismPower {
         boolean there = this.pylon().ascent().isThere();
         if (there && this.loading > 0) this.loading--;
         else if (there && fueled && this.waited < STEP * BOSS_STEPS) this.waited++;
+        this.sinceLoaded = there && this.loading == 0 ? this.sinceLoaded + 1 : 0;
+        this.sinceFull = there && fueled && this.loading == 0 && this.waited >= STEP * BOSS_STEPS ? this.sinceFull + 1 : 0;
         this.glow = Mth.approach(this.glow, there && fueled ? this.waited / (float) (STEP * BOSS_STEPS) : 0, this.waited == 0 ? 0.2F : 0.02F);
     }
 

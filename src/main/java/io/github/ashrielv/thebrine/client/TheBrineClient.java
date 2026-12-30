@@ -5,6 +5,7 @@ import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.client.metal.FlourishParticle;
 import io.github.ashrielv.thebrine.client.metal.Lightning;
+import io.github.ashrielv.thebrine.client.metal.Overwater;
 import io.github.ashrielv.thebrine.client.metal.PrismHum;
 import io.github.ashrielv.thebrine.compat.CreateMod;
 import io.github.ashrielv.thebrine.compat.create.ArmChoice;
@@ -92,6 +93,8 @@ public final class TheBrineClient {
         NeoForge.EVENT_BUS.addListener(MithrilMotions::holdHead);
         NeoForge.EVENT_BUS.addListener(BronzeFire::render);
         NeoForge.EVENT_BUS.addListener(GuardNotes::render);
+        // Before the next ones, as those only begin with some of what they draw at the very end.
+        NeoForge.EVENT_BUS.addListener(Overwater::render);
         NeoForge.EVENT_BUS.addListener(FieldPanes::render);
         NeoForge.EVENT_BUS.addListener(PylonRenderer::renderLate);
         NeoForge.EVENT_BUS.addListener(Lightning::render);

@@ -13,6 +13,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -227,8 +228,9 @@ public final class EmberCaster extends LinkedBlaze {
         return this.raised.get(partialTick);
     }
 
-    @Override
-    public Component caption() {
+    /** How much ember there is, or null if there is no such thing. */
+    @Nullable
+    public Component stock() {
         return EmberLinks.LOADED ? Component.translatable("the_brine.pylon.ember", (int) this.ember, (int) CAPACITY) : null;
     }
 

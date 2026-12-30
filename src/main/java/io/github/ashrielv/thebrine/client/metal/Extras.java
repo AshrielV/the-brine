@@ -215,7 +215,7 @@ final class Extras {
 
     /** A spike that is not ready to fly yet, such as the one on the bow of the silver Flicker. */
     static void spike(PoseStack poseStack, MultiBufferSource buffers, Vec3 at, Vec3 look, float size) {
-        SilverShape.SPIKE.draw(poseStack, buffers.getBuffer(SPIKE), at, look, size, 0.4F + 0.6F * Math.min(size, 1));
+        SilverShape.SPIKE.draw(poseStack, Overwater.of(buffers).getBuffer(SPIKE), at, look, size, 0.4F + 0.6F * Math.min(size, 1));
         Light.glow(poseStack, buffers, at.add(look.scale(0.35)), size * 0.7F, Metal.SILVER.flame, 0.6F);
     }
 
@@ -241,7 +241,7 @@ final class Extras {
             Vec3 way = at.subtract(0, 1.62, 0).normalize();
             if (silver.moves().phase() == 1 && shot == fired) way = way.lerp(look, Ease.smooth((t - 1) % SilverBlaze.INTERVAL, 1, 8)).normalize();
             at = at.add(0, Mth.sin((silver.tickCount + partialTick) * 0.14F + spike) * 0.025, 0);
-            SilverShape.SPIKE.draw(poseStack, buffers.getBuffer(SPIKE), at, way, size, Math.min(size, 1));
+            SilverShape.SPIKE.draw(poseStack, Overwater.of(buffers).getBuffer(SPIKE), at, way, size, Math.min(size, 1));
             Light.glow(poseStack, buffers, at, size * 0.8F, Metal.SILVER.flame, 0.45F);
         }
     }

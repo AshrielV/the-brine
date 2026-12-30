@@ -386,6 +386,58 @@ public final class Shots {
         java.util.function.BiFunction<String, Integer, List<String>> prismHangs = (metal, fuel) -> new ArrayList<>(List.of("fill 5 64 0 7 64 1 air", "fill 8 63 0 8 65 0 smooth_stone", half.formatted(6, 64, "chamber", "west", "z"), half.formatted(5, 64, "burner", "west", "z"), "setblock 8 64 0 redstone_block",
                 "setblock 7 64 0 " + pylon.apply(metal, fuel).replace("blaze_pylon[", "blaze_pylon[face=wall,facing=west,")));
         String prismSignal = "setblock 0 65 1 redstone_block", prismSide = "setblock 5 65 0 redstone_block", prismNear = "tp @s -1.7 64.3 -2.7 -35 14";
+        // Over the open sea, behind colored glass, half in the water, and deep in it: light has to be in front of what is behind it, and behind what is in front of it.
+        for (String look : List.of("sea", "sea_best")) {
+            if (!has.test(look)) continue;
+            clean.run();
+            var graphics = look.equals("sea") ? net.minecraft.client.GraphicsStatus.FANCY : net.minecraft.client.GraphicsStatus.FABULOUS;
+            java.util.function.IntFunction<List<String>> row = y -> {
+                List<String> blocks = new ArrayList<>(List.of("time set 6000"));
+                String[] who = {"mithril", "silver", "ember"};
+                for (int i = 0; i < 3; i++) {
+                    int x = 4 - i * 4;
+                    if (i < 2) blocks.addAll(List.of("setblock %d %d -40 the_brine:blaze_prism[part=chamber,facing=up,axis=x]".formatted(x, y + 1), "setblock %d %d -40 the_brine:blaze_prism[part=burner,facing=up,axis=x]".formatted(x, y + 2)));
+                    blocks.add("setblock %d %d -40 ".formatted(x, y) + pylon.apply(i < 2 ? who[i] : "gold", 1000));
+                    blocks.add("setblock %d %d -40 redstone_block".formatted(x, y - 1));
+                }
+                return blocks;
+            };
+            this.add(null, 5, level -> MC.execute(() -> {
+                MC.options.graphicsMode().set(graphics);
+                MC.levelRenderer.allChanged();
+            }), "tp @s 0.5 70 -46 0 45", "fill -8 63 -44 8 72 -36 air");
+            List<String> all = row.apply(64);
+            all.addAll(List.of("summon the_brine:electrum_flicker 2.5 64 -38 {NoAI:1b,NoGravity:1b,Rotation:[180f,0f]}", "summon the_brine:uranium_blaze -1.5 64 -38 {NoAI:1b,NoGravity:1b,Rotation:[180f,0f]}", "summon the_brine:kindle -6 64.5 -38 {NoAI:1b,NoGravity:1b,Rotation:[180f,0f]}"));
+            this.add(null, 260, all.toArray(String[]::new));
+            this.add(look + "_above", 10);
+            this.add(look + "_steep", 10, "tp @s 0.5 74 -43 0 72");
+            this.add(look + "_low", 10, "tp @s 0.5 62.2 -46 0 -14");
+            this.series(look + "_arcs", 10, 2, level -> {
+                var way = new org.joml.Vector3f(-9, 1, 0);
+                for (var player : level.players()) {
+                    level.sendParticles(player, new io.github.ashrielv.thebrine.metal.Arc(way, 3, 12, 4), true, 5, 67, -39, 1, 0, 0, 0, 0);
+                    for (var metal : List.of(io.github.ashrielv.thebrine.metal.Metal.MITHRIL, io.github.ashrielv.thebrine.metal.Metal.ELECTRUM))
+                        level.sendParticles(player, new io.github.ashrielv.thebrine.metal.Flourish(metal, way, 1.5F, 24), true, 5, metal == io.github.ashrielv.thebrine.metal.Metal.MITHRIL ? 64 : 69, -37, 1, 0, 0, 0, 0);
+                }
+            }, "tp @s 0.5 70 -46 0 45");
+            this.add(null, 5, "fill -8 63 -43 0 72 -43 blue_stained_glass", "tp @s 0.5 67 -48 0 14");
+            this.add(look + "_glass", 10);
+            this.wipe();
+            this.add(null, 5, "fill -8 63 -44 8 72 -36 air", "tp @s 0.5 67 -46 0 32");
+            for (int y : new int[]{61, 56}) {
+                List<String> low = row.apply(y);
+                low.addAll(0, List.of("fill -8 53 -44 8 62 -36 water"));
+                this.add(null, 260, low.toArray(String[]::new));
+                this.add(look + (y == 61 ? "_half" : "_deep"), 10);
+                this.add(look + (y == 61 ? "_half" : "_deep") + "_steep", 10, "tp @s 0.5 70 -43.5 0 72");
+                this.add(look + (y == 61 ? "_half" : "_deep") + "_dive", 10, "tp @s 0.5 56 -46 0 " + (y == 61 ? -30 : 4));
+                this.add(null, 5, "fill -8 53 -44 8 62 -36 water", "fill -8 63 -44 8 72 -36 air", "tp @s 0.5 67 -46 0 32");
+            }
+            this.add(null, 5, level -> MC.execute(() -> {
+                MC.options.graphicsMode().set(net.minecraft.client.GraphicsStatus.FANCY);
+                MC.levelRenderer.allChanged();
+            }));
+        }
         // From close up: what is behind the glass.
         for (String[] shot : new String[][]{{"prism_near_iron", "iron", "400"}, {"prism_near_silver", "silver", "200"}}) {
             if (!has.test(shot[0])) continue;
@@ -402,6 +454,34 @@ public final class Shots {
                 blocks.set(2, blocks.get(2) + "{Tank:{Fluid:{id:\"%s\",amount:%d}}}".formatted(i == 3 ? "embers:molten_gold" : i == 2 ? "lava" : "water", 27000 / (4 - i)));
                 this.add("prism_near_copper_" + i, i == 0 ? 90 : 60, blocks.toArray(String[]::new));
             }
+        }
+        // How it recovers after a dash, as if that had just been.
+        for (int fuel = 0; fuel <= 1000; fuel += 1000) {
+            String name = fuel == 0 ? "prism_rest" : "prism_rests";
+            if (!has.test(name)) continue;
+            clean.run();
+            List<String> blocks = prismStands.apply("mithril", fuel);
+            blocks.set(blocks.size() - 1, blocks.getLast().replaceFirst("\\}$", ",Power:{Rest:180,Long:110}}"));
+            this.add(null, 80, Stream.concat(Stream.of("tp @s -1.9 65.4 -2.6 -38 14"), blocks.stream()).toArray(String[]::new));
+            this.series(name, 130, 1, nothing);
+        }
+        for (int fuel = 0; fuel <= 1000; fuel += 1000) {
+            String name = fuel == 0 ? "prism_loaded" : "prism_full";
+            if (!has.test(name)) continue;
+            clean.run();
+            this.add(null, fuel == 0 ? 125 : 235, Stream.concat(Stream.of("tp @s -2.6 66 -3.6 -36 2"), prismStands.apply("silver", fuel).stream()).toArray(String[]::new));
+            this.series(name, 70, 1, nothing);
+        }
+        if (has.test("prism_levers")) {
+            clean.run();
+            this.add(null, 80, Stream.concat(Stream.of("tp @s -1.9 65.9 -2.4 -38 20"), prismStands.apply("iron", 0).stream()).toArray(String[]::new));
+            this.add("prism_levers_upright", 10, "setblock -1 65 0 lever[face=wall,facing=west]", "setblock 0 65 -1 stone_button[face=wall,facing=north]");
+            this.add(null, 5, "setblock -1 65 0 air", "setblock 0 65 -1 air");
+            this.add("prism_levers_torch", 10, "setblock -1 65 0 redstone_wall_torch[facing=west]", "setblock 0 65 -1 lever[face=wall,facing=north,powered=true]");
+            clean.run();
+            this.add(null, 80, Stream.concat(Stream.of("tp @s 3.4 64.9 -2.6 -30 14", "setblock 5 65 0 air"), prismHangs.apply("iron", 0).stream()).toArray(String[]::new));
+            this.add("prism_levers_lying", 10, "setblock 5 65 0 lever[face=floor,facing=north]", "setblock 5 64 -1 lever[face=wall,facing=north]", "setblock 5 63 0 lever[face=ceiling,facing=north]");
+            this.add(null, 5, "setblock 5 65 0 air", "setblock 5 64 -1 air", "setblock 5 63 0 air");
         }
         if (has.test("prism_climb")) {
             clean.run();
@@ -548,6 +628,17 @@ public final class Shots {
             this.add(null, 20, Stream.concat(Stream.of("gamemode creative", "effect give @s levitation 1 0", "tp @s 4.5 63 -3 -30 10", "setblock 5 65 0 air", "give @s create:filter", "give @s iron_block 3"), prismHangs.apply("invar", 1000).stream()).toArray(String[]::new));
             for (Etching.Step step : Etching.STEPS) this.add("prism_window_" + step.name(), 25, step::act);
             this.add(null, 5, level -> MC.execute(() -> MC.setScreen(null)), "gamemode spectator", "clear @s");
+        }
+        if (has.test("prism_notes_rest")) {
+            for (String metal : List.of("electrum", "mithril")) {
+                clean.run();
+                List<String> blocks = prismHangs.apply(metal, 1000);
+                blocks.set(blocks.size() - 1, blocks.getLast().replaceFirst("\\}$", ",Power:{Rest:180,Long:150}}"));
+                this.add(null, 20, Stream.concat(Stream.of("item replace entity @s armor.head with create:goggles", "gamemode creative", "tp @s 6.5 63 -2.6 0 3", "setblock 5 65 0 air"), blocks.stream()).toArray(String[]::new));
+                this.add("prism_notes_rest_" + metal, 80, nothing);
+                this.add("prism_notes_ready_" + metal, 140, nothing);
+            }
+            this.add(null, 5, "gamemode spectator", "clear @s");
         }
         if (has.test("prism_notes")) {
             clean.run();
@@ -938,6 +1029,23 @@ public final class Shots {
             this.add(null, 2, level -> Ship.assemble(level, new net.minecraft.core.BlockPos(-8, 64, -2), new net.minecraft.core.BlockPos(-4, 65, 2)));
             this.series(shot[0], 70, 1, nothing, prismSide);
         }
+        // On the open sea, with all of the water behind it.
+        if (has.test("ship_sea")) {
+            clean.run();
+            this.add(null, 20, "tp @s 0.5 76 -47 0 42", "time set 6000", "fill -1 58 -41 1 65 -39 stone_bricks", "fill -2 66 -42 2 66 -38 oak_planks", "setblock 0 66 -40 redstone_block", "setblock -2 67 -42 lantern", half.formatted(0, 68, "chamber", "up", "x").replace(" 0 the_brine", " -40 the_brine"),
+                    half.formatted(0, 69, "burner", "up", "x").replace(" 0 the_brine", " -40 the_brine"), "setblock 0 67 -40 " + pylon.apply("silver", 1000));
+            this.add(null, 260, level -> Ship.assemble(level, new net.minecraft.core.BlockPos(-2, 66, -42), new net.minecraft.core.BlockPos(2, 69, -38)));
+            this.add("ship_sea_above", 10);
+            this.add("ship_sea_low", 10, "tp @s -3.5 64 -47 -25 -14");
+        }
+        if (has.test("ship_gate")) {
+            clean.run();
+            List<String> blocks = new ArrayList<>(List.of("tp @s 0.5 70 -14 8 18", "setblock 5 65 0 air", "fill 1 64 -2 3 64 2 oak_planks", "fill 1 65 -2 1 65 2 oak_fence", "setblock 3 65 -2 lantern"));
+            blocks.addAll(prismHangs.apply("electrum", 1000));
+            this.add(null, 78, blocks.toArray(String[]::new));
+            this.add(null, 2, level -> Ship.assemble(level, new net.minecraft.core.BlockPos(1, 64, -2), new net.minecraft.core.BlockPos(3, 65, 2)), "summon pig 2.5 65 0.5 {NoAI:1b,Silent:1b,Rotation:[90f,0f]}");
+            this.series("ship_gate", 45, 1, nothing, prismSide);
+        }
         for (String[] shot : new String[][]{{"ship_dash", "mithril"}, {"ship_bolt", "electrum"}}) {
             if (!has.test(shot[0])) continue;
             clean.run();
@@ -1221,6 +1329,14 @@ public final class Shots {
             this.add(null, 10, level -> MC.execute(() -> Work.hold(false)), "clear @s");
             this.add("hang_panel_under", 30, "fill -3 66 0 3 66 0 smooth_stone", "setblock 0 65 0 " + hung.apply(pylon.apply("lead", 0), under), "tp @s 0.5 63 -1.6 0 -37", "setblock 0 63 -2 air");
             this.add("hang_panel_high", 30, "setblock 0 65 0 air", "setblock 0 66 0 " + hung.apply(pylon.apply("lead", 0), onWall), "tp @s 0.5 63 -0.9 0 -38");
+        }
+        if (has.test("work_jade_ember")) {
+            clean.run();
+            List<String> blocks = prismStands.apply("dawnstone", 1000);
+            this.add("work_jade_ember_pylon", 60, Stream.concat(Stream.of("gamemode creative", "clear @s", "tp @s 0.5 63 -2 0 25", "setblock 1 64 0 embers:copper_cell"), blocks.stream()).toArray(String[]::new));
+            this.add("work_jade_ember_chamber", 20, "tp @s 0.5 63 -2 0 0");
+            this.add("work_jade_ember_burner", 20, "tp @s 0.5 63 -2 0 -22");
+            this.add(null, 5, "setblock 1 64 0 air", "gamemode spectator");
         }
         if (has.test("work_jade")) {
             clean.run();
@@ -3194,6 +3310,11 @@ String shown = "summon item_display %s 64.6 0.5 {item:{id:\"the_brine:%s\",count
                 }), new Step("sequence", level -> {
                     power(level).setFilter(item("create:precision_mechanism"));
                     point(0.5, 0.3);
+                }), new Step("pressed", level -> {
+                    point(0.02, 0.02);
+                    power(level).setFilter(item("create:iron_sheet"));
+                }), new Step("cake", level -> power(level).setFilter(item("create:blaze_cake"))), new Step("bucket", level -> power(level).setFilter(new ItemStack(net.minecraft.world.item.Items.LAVA_BUCKET))), new Step("potion", level -> {
+                    power(level).setFilter(net.minecraft.world.item.alchemy.PotionContents.createItemStack(net.minecraft.world.item.Items.POTION, net.minecraft.world.item.alchemy.Potions.SWIFTNESS));
                 }), new Step("list", level -> {
                     point(0.02, 0.02);
                     ItemStack filter = item("create:filter");

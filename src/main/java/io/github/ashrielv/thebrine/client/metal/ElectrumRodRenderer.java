@@ -74,7 +74,7 @@ public class ElectrumRodRenderer extends EntityRenderer<ElectrumRod> {
         }
         if (entity.isSilver()) {
             // Deeper in the ground than a rod, with nothing but its end out there.
-            SilverShape.SPIKE.draw(poseStack, buffers.getBuffer(Extras.spikes()), shown, pointing, 1, 1);
+            SilverShape.SPIKE.draw(poseStack, Overwater.of(buffers).getBuffer(Extras.spikes()), shown, pointing, 1, 1);
             Light.glow(poseStack, buffers, shown, 0.9F + heat * 0.6F, Metal.SILVER.flame, 0.5F + heat * 0.4F);
             super.render(entity, yaw, partialTick, poseStack, buffers, light);
             return;

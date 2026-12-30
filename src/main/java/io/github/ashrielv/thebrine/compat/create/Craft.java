@@ -1,17 +1,27 @@
 package io.github.ashrielv.thebrine.compat.create;
 
 import com.simibubi.create.AllRecipeTypes;
+import com.simibubi.create.Create;
+import com.simibubi.create.content.fluids.potion.PotionFluidHandler;
+import com.simibubi.create.content.fluids.transfer.FillingRecipe;
+import com.simibubi.create.content.fluids.transfer.GenericItemFilling;
 import com.simibubi.create.content.kinetics.deployer.ItemApplicationRecipe;
 import com.simibubi.create.content.processing.recipe.ProcessingOutput;
 import com.simibubi.create.content.processing.recipe.ProcessingRecipe;
+import com.simibubi.create.content.processing.recipe.StandardProcessingRecipe;
 import com.simibubi.create.content.processing.sequenced.SequencedAssemblyRecipe;
 import com.simibubi.create.content.processing.sequenced.SequencedRecipe;
+import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -20,6 +30,11 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
+import net.neoforged.neoforge.fluids.crafting.DataComponentFluidIngredient;
 import net.neoforged.neoforge.fluids.crafting.FluidIngredient;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 import org.jetbrains.annotations.Nullable;
@@ -65,7 +80,7 @@ final class Craft {
     }
 
     /** All kinds of recipes of Create that only ask for ingredients. */
-    private static final Set<AllRecipeTypes> BASIC = Set.of(AllRecipeTypes.MIXING, AllRecipeTypes.COMPACTING, AllRecipeTypes.PRESSING, AllRecipeTypes.DEPLOYING, AllRecipeTypes.ITEM_APPLICATION);
+    private static final Set<AllRecipeTypes> BASIC = Set.of(AllRecipeTypes.MIXING, AllRecipeTypes.COMPACTING, AllRecipeTypes.PRESSING, AllRecipeTypes.DEPLOYING, AllRecipeTypes.ITEM_APPLICATION, AllRecipeTypes.FILLING);
 
     final RecipeHolder<?> recipe;
     /** Whether that takes more than a crafting table. */
@@ -73,9 +88,16 @@ final class Craft {
     final List<Need> needs = new ArrayList<>();
     final List<Drink> drinks = new ArrayList<>();
     final ItemStack product;
+    /** What EMI and JEI call it. */
+    final ResourceLocation picture;
     private Maker maker;
 
     private Craft(RecipeHolder<?> recipe, boolean fueled, ItemStack product) {
+        this(recipe, fueled, product, recipe.id());
+    }
+
+    private Craft(RecipeHolder<?> recipe, boolean fueled, ItemStack product, ResourceLocation picture) {
+        this.picture = picture;
         this.recipe = recipe;
         this.fueled = fueled;
         this.product = product.copy();
@@ -99,6 +121,10 @@ final class Craft {
         for (RecipeHolder<?> holder : level.getRecipeManager().getRecipes()) {
             Craft craft = read(level, holder, items);
             if (craft != null && craft.needs.stream().noneMatch(need -> need.what.hasNoItems()) && !craft.isIdle()) crafts.add(craft);
+        }
+        for (ItemStack target : targets) {
+            Craft craft = fill(level, target);
+            if (craft != null && crafts.stream().noneMatch(other -> other.id().equals(craft.id()))) crafts.add(craft);
         }
         crafts.sort(Comparator.comparing((Craft craft) -> craft.fueled).thenComparing(Craft::id));
         return crafts;
@@ -209,8 +235,40 @@ final class Craft {
         return craft;
     }
 
+    /** Spouts also fill buckets, bottles and whatever else holds a fluid, and there are no recipes for those. Create only makes them up for EMI and JEI, and this does the same. */
+    @Nullable
+    private static Craft fill(Level level, ItemStack target) {
+        ItemStack full = target.copyWithCount(1), empty = new ItemStack(Items.GLASS_BOTTLE);
+        FluidStack fluid;
+        ResourceLocation id, picture = Create.asResource("potions");
+        if (PotionFluidHandler.isPotionItem(full)) {
+            fluid = PotionFluidHandler.getFluidFromPotionItem(full);
+            ResourceLocation item = BuiltInRegistries.ITEM.getKey(full.getItem());
+            String potion = full.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).potion().flatMap(Holder::unwrapKey).map(key -> key.location().toString().replace(':', '/')).orElse("custom");
+            id = picture.withPath("potions/%s/%s/%s".formatted(item.getNamespace(), item.getPath(), potion));
+        } else {
+            IFluidHandlerItem tank = full.getCapability(Capabilities.FluidHandler.ITEM);
+            if (tank == null || tank.getTanks() != 1 || tank.getFluidInTank(0).getAmount() < Math.max(tank.getTankCapacity(0), 1)) return null;
+            fluid = tank.drain(Integer.MAX_VALUE, IFluidHandler.FluidAction.EXECUTE);
+            empty = tank.getContainer().copy();
+            if (fluid.isEmpty() || empty.isEmpty()) return null;
+            ResourceLocation item = BuiltInRegistries.ITEM.getKey(empty.getItem()), what = BuiltInRegistries.FLUID.getKey(fluid.getFluid());
+            id = picture = picture.withPath("fill_%s_%s_with_%s_%s".formatted(item.getNamespace(), item.getPath(), what.getNamespace(), what.getPath()));
+        }
+        // A spout has to be able to do that, out of something that is the same for everybody.
+        if (!ItemStack.isSameItemSameComponents(empty, new ItemStack(empty.getItem())) || !GenericItemFilling.canItemBeFilled(level, empty) || GenericItemFilling.getRequiredAmountForItem(level, empty, fluid.copy()) != fluid.getAmount()
+                || !ItemStack.isSameItemSameComponents(GenericItemFilling.fillItem(level, fluid.getAmount(), empty.copy(), fluid.copy()), target)) return null;
+        FillingRecipe recipe = new StandardProcessingRecipe.Builder<>(FillingRecipe::new, id).withItemIngredients(Ingredient.of(empty.getItem()))
+                .withFluidIngredients(new SizedFluidIngredient(DataComponentFluidIngredient.of(false, fluid), fluid.getAmount())).withSingleItemOutput(target.copyWithCount(1)).build();
+        return process(new RecipeHolder<>(id, recipe), recipe, recipe.getRollableResults(), picture);
+    }
+
     private static Craft process(RecipeHolder<?> holder, ProcessingRecipe<?, ?> recipe, List<ProcessingOutput> outputs) {
-        Craft craft = new Craft(holder, true, outputs.getFirst().getStack());
+        return process(holder, recipe, outputs, holder.id());
+    }
+
+    private static Craft process(RecipeHolder<?> holder, ProcessingRecipe<?, ?> recipe, List<ProcessingOutput> outputs, ResourceLocation picture) {
+        Craft craft = new Craft(holder, true, outputs.getFirst().getStack(), picture);
         if (recipe instanceof ItemApplicationRecipe application) {
             craft.need(application.getProcessedItem(), 1, Use.SPENT);
             craft.hold(application, 1);

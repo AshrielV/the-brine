@@ -354,19 +354,26 @@ Click on one of the plaques to open the window of the pylon. It has a slot for a
 - To change something in there, turn the pylon off first. If you take the schematic out, the blaze gives back what it has not put back yet.
 - This works on sub-levels of Sable as well, and they do not come apart in there. Wherever a block is missing, something takes its place at once that holds the ship together until the real one is back. You can walk through it, and build in its place. Without it, for example when the pylon goes off, everything that hangs on it falls off.
 
-With [Jade](https://www.curseforge.com/minecraft/mc-mods/jade) you see who is in a pylon and how much fuel it has.
+With [Jade](https://www.curseforge.com/minecraft/mc-mods/jade) you see who is in a pylon and how much fuel it has. For a dawnstone one that also goes for its ember, and you can look at the prism on top of it as well.
 
 ### Blaze Prism
 
 ![An iron blaze up in a prism, and what comes out of the nozzle: a jet of fire, the rod of a lead one, the cube of water that a copper one fetches, and the spear of a silver one](docs/pylon_prism.png)
 
-A glass chamber with a burner on top of it, two blocks high. It goes on top of a Blaze Pylon, whichever way that points, and does not shut it. A redstone signal on the pylon makes the blaze fly up into the glass, and its rods come out at the top and circle around it. While it is up there, it does not do its usual job. Instead, a **second signal, on one of the two blocks of the prism**, sets off a power that goes where the nozzle points. Fuel still goes into the base of the pylon. Without Create, a prism does nothing.
+A glass chamber with a burner on top of it, two blocks high. It goes on top of a Blaze Pylon, whichever way that points, and does not shut it. A redstone signal on the pylon makes the blaze fly up into the glass, its rods come out at the top and circle around it, and the spikes around the nozzle flare open. While it is up there, it does not do its usual job. Instead, a **second signal, on one of the two blocks of the prism**, sets off a power that goes where the nozzle points. Levers and buttons fit on the sides of the upper one. Fuel still goes into the base of the pylon. Without Create, a prism does nothing.
 
-| | | |
-|:-:|:-:|:-:|
-| Iron Bars | Amethyst Cluster | Iron Bars |
-| Iron Ingot | Flickering Rod | Iron Ingot |
-| Glass | Iron Ingot | Glass |
+You make it with mechanical crafters, five wide and six high. Any clear glass will do.
+
+| | | | | |
+|:-:|:-:|:-:|:-:|:-:|
+| | Block of Industrial Iron | Smooth Quartz Block | Block of Industrial Iron | |
+| | Block of Industrial Iron | Redstone Dust | Block of Industrial Iron | |
+| Block of Industrial Iron | Flickering Rod | Tinted Glass | Flickering Rod | Block of Industrial Iron |
+| Brass Sheet | Glass | | Glass | Brass Sheet |
+| Brass Sheet | Glass | | Glass | Brass Sheet |
+| Block of Industrial Iron | Flickering Rod | Tinted Glass | Flickering Rod | Block of Industrial Iron |
+
+Without Create there are no mechanical crafters. Then it is an amethyst cluster between two iron bars, a flickering rod between two iron ingots, and an iron ingot between two blocks of glass, from top to bottom.
 
 ![Six more powers: the beam of a dawnstone one, the thin beam and the cubic shock waves of a platinum one, the wall of a constantan one, the lightning of an electrum one, the anchor of a nickel one, and the large fireball of an ordinary one](docs/pylon_prism_powers.png)
 
@@ -376,17 +383,17 @@ A glass chamber with a burner on top of it, two blocks high. It goes on top of a
 | Gold | An aura in front of the nozzle, 2 blocks long and 1 block wide. Friends in there get half a golden heart every second, up to 6 hearts. | 3 blocks long, wide and high, and 12 golden hearts at once. |
 | Copper | If the nozzle points at water within 64 blocks, it fetches a cube of 3 by 3 by 3 blocks, or whatever is left in there. The chamber holds 27 buckets. Pump them out of the ports in its sides. As long as there is a signal, it goes back for more. | Any fluid, and 5 by 5 by 5 blocks. What does not fit in waits in front of the nozzle, also while the ship moves. Without a signal, the cube falls and becomes fluid again where it lands. |
 | Lead | Its rods weld a large one that flies off glowing, deals 30 damage and goes through several blocks, the fewer the harder they are. It takes 8 seconds for the next one. | Three small ones per second that pin people to walls. They stay for 5 minutes, and on a sub-level each of them weighs 1 kpg. |
-| Silver | A long spear every 4 seconds. It takes 30 % of the health that somebody has left, and 10 points from bosses. | For every 2 seconds that it waits it takes 10 % more, up to 50 %. Bosses lose 3 % of their full health and 3 % more for each step, up to 12 %, but at least 10 points. |
+| Silver | A long spear every 4 seconds. It takes 30 % of the full health that somebody can have, and 10 points from bosses. | For every 2 seconds that it waits it takes 10 % more, up to 50 %. Moons circle around it once it is fully charged. Bosses lose 3 % of their full health and 3 % more for each step, up to 12 %, but at least 10 points. |
 | Ordinary | Two of its small fireballs every second. They pass by friends and pets. | A fireball like that of a ghast every 3 seconds. It explodes and leaves fire behind, but not where `mobGriefing` is off, and the blast does not hurt friends either. |
 | Tin | A shriek in a cone of 64 blocks that makes everybody in it weak, or only enemies. Again every 8 seconds. | 128 blocks, twice as weak, and slow as well. |
-| Bronze | An aura of soulfire, 2 blocks long. Players who step into it get 2 skeletons of blazes that follow them for 3 minutes. Stepping into it again brings back those that are gone. | 3 blocks long, wide and high, with 4 of them for 6 minutes. |
+| Bronze | An aura of soulfire, 2 blocks long. Players who step into it get 2 skeletons of blazes that follow them for 3 minutes. Stepping into it again brings back those that are gone. | 3 blocks long, wide and high, with 4 of them for 6 minutes. Two of those four fall apart as soon as the pylon has no fuel or no signal, or is not loaded. |
 | Brass | A soft melody in an aura of 2 blocks. All effects of friends in there last for at least 3 minutes. | 3 blocks long, wide and high, and 6 minutes. Three of them are gone again when the music stops. |
 | Constantan | A wall of force in front of the nozzle, 9 blocks wide and high. The stronger the signal, the further away it is, up to 15 blocks. It takes 30 damage, and stops the same things as the cube of its pylon. | 15 blocks wide and high, and 60 damage. |
 | Platinum | A thin beam that digs a tunnel of 3 by 3 blocks, 16 long, as fast as an iron pickaxe: where it ends, cubes of light shake the rock loose. It burns whoever is in the beam or right where it digs for 5 damage twice a second, like the beam of the free one. You choose whether the blocks drop anything. | 9 by 9 blocks, 32 long, as fast as a diamond pickaxe with Efficiency. |
 | Uranium | Charges for up to 10 seconds while there is no signal. Then it strikes whatever is within 64 blocks, and deals up to 30 damage and radiation to everybody around that. Whoever dies from it turns to black smoke, as in the beam of the free one, leaves a stain, and drops nothing. Only players still drop what they carry. Do not look at it. A signal that stays on only makes the prism radiate. | 128 blocks, twice as wide, up to 60 damage, and a crater that swallows all drops. |
-| Electrum | A bolt of lightning, up to 128 blocks long. Everybody in the 3 blocks in front of the nozzle comes out at its other end, or only friends. Again every 10 seconds. | For a second one can hear it tear the air, and then it takes along the whole sub-level, with all that is on it. The heavier that is, the longer it rests. |
-| Mithril | The sub-level dashes up to 32 blocks ahead, as far as you set. It stops short of solid blocks, but goes right through other ships. The heavier it is, the longer it rests. | Up to 128 blocks. |
-| Dawnstone | A burning beam of 32 blocks that brings 100 ember per tick to the receptor it hits. The glass takes that from cells and crystals beside it, or through the mechanical core of Embers, like any machine of that. | 3 blocks wide, 64 long and 200 ember per tick, shared by all receptors in it. It breaks the blocks in its way. Only a receptor or a block of dawnstone in its middle stops it. |
+| Electrum | A bolt of lightning, up to 128 blocks long. Everybody in the 3 blocks in front of the nozzle comes out at its other end, or only friends. Again every 10 seconds. | For a second one can hear it tear the air, and then it takes along the whole sub-level that it is on, with all that is on it. If it stands on the ground, it takes along every sub-level that reaches into the 3 blocks in front of the nozzle, and everybody there as well. The heavier that is, the longer it rests, and goggles tell you for how long. |
+| Mithril | The sub-level dashes up to 32 blocks ahead, as far as you set. It stops short of solid blocks, but goes right through other ships. The heavier it is, the longer it rests: the marks around the nozzle light up one after the other, and goggles show the seconds. | Up to 128 blocks. Two strands of light wind up along the prism instead of the marks. |
+| Dawnstone | A burning beam of 32 blocks that brings 100 ember per tick to the receptor it hits. The glass takes that from cells and crystals beside it, or through the mechanical core of Embers, like any machine of that. It also fills up the pylon that way, at any time, with up to 24000 ember for when they run dry. | 3 blocks wide, 64 long and 200 ember per tick, shared by all receptors in it. It breaks the blocks in its way. Only a receptor or a block of dawnstone in its middle stops it. |
 | Nickel | Its rods fly off as one large anchor, up to 64 blocks. It slides along the wall that it hits, and its link holds the sub-level at the distance that you set: blue while it pushes, red while it pulls. If the signal comes from one side of the prism only, the anchor stays on a rail in that direction. | 128 blocks, and five times as strong. |
 | Zinc | A tractor beam that picks up mobs within 32 blocks and puts them down on a block of zinc within 3 blocks of the prism. The cage stays shut. | Its other four rods take hold of a sub-level up to 64 blocks away. That stays in front of the nozzle at the distance that you set, also while the prism turns. The heavier it is, the more zinc that takes. |
 | Aluminum | Wind like that of a fan at full speed, 32 blocks long. It washes and smokes things like one, and pushes a sub-level twice as hard. Thin air makes it weaker. | 3 by 3 blocks, and nine times as hard as a fan. With blaze powder in its glass it blasts things and pushes twice as hard as that. |
@@ -401,11 +408,11 @@ Armor protects against all of this as usual. The rod of a lead blaze only breaks
 An invar blaze in a prism makes things without a crafting table. Its rods fly to the first inventory in front of the nozzle, a chest, a depot, a belt or a vault, and etch them right into it.
 
 1. Click the panel of the pylon, and then the slot with whatever it shall make. You keep the item. A list filter of Create works as well, and stands for everything that is on it.
-2. If there are several recipes, choose one. With EMI or JEI you see them as in there, otherwise by their names.
+2. If there are several recipes, choose one. With EMI or JEI, or both, you see them as in there, otherwise by their names.
 3. Put the ingredients into the glass, by hand or through the ports in its sides: with hoppers, funnels, pipes, or a packager. It only takes what the recipe needs, enough for 64 at once. Things that do not stack only get in for a single one.
 4. Every redstone signal makes it use up as much of that as it can. A signal that stays keeps it going.
 
-With molten invar it also does what the machines of Create do: mechanical crafting, mixing, pressing, compacting, deploying, applying things to blocks, and whole assembly lines, with all of their loops and the same chance to fail. It only needs the ingredients. Fluids come through the ports, or right out of tanks within 3 blocks of the prism, which get a rune while it drinks from them.
+With molten invar it also does what the machines of Create do: mechanical crafting, mixing, pressing, compacting, deploying, filling, also of buckets, bottles and potions, applying things to blocks, and whole assembly lines, with all of their loops and the same chance to fail. It only needs the ingredients. Fluids come through the ports, or right out of tanks within 3 blocks of the prism, which get a rune while it drinks from them.
 
 Goggles tell you what is missing. Nothing comes out of the glass again until you break it. If it holds something that a new recipe does not need, it waits until you change that back.
 
@@ -419,7 +426,7 @@ Flickers and blazes shiver where it is freezing, and take damage after about 20 
 
 With [Legendary Survival Overhaul](https://www.curseforge.com/minecraft/mc-mods/legendary-survival-overhaul), its temperature decides instead. They shiver where it is cold for you, such as in a snowy plain by day, and take damage where you would get frostbite, such as in the same place at night. Fires and lava nearby keep them warm.
 
-A blaze with something warm on its head, such as a leather cap, does not mind the cold at all. With Legendary Survival Overhaul, that is everything that gives you resistance to cold or warms you.
+A blaze with something warm on its head, such as a leather cap, does not mind the cold at all. With Legendary Survival Overhaul, that is everything that gives you resistance to cold or warms you. Bone blazes never mind it, nor powder snow and snowballs.
 
 ## Sparklings, scorchlings and kindles
 
@@ -496,7 +503,7 @@ They never turn up in the wild, and metal blazes do not cool down outside the Ne
 | **Brass** | 24 | Rings like a bell, and everyone from up to 48 blocks around comes for you. Its harp gives them notes that each stop a hit. Its hum is unbearable: Slowness IV, Blindness and Wither for up to 8 seconds. |
 | **Constantan** | 24 | Puts up walls of force around you, one every 2 seconds. Then they close in on you and bash you against the ground and the ceiling, 3 damage each time. |
 | **Invar** | 26 | Makes up to six forgelings, small cubes with one glowing eye that roll after it and shoot fire. In lava or molten metal it turns them into Flickers. |
-| **Mithril** | 24 | Sweeps around you in wide curves. The images it leaves behind turn into sparks that take away your good effects. Then it waits for your blow, runs you through, and lifts you up on its lance. |
+| **Mithril** | 24 | Sweeps around you in wide curves. The images it leaves behind turn into sparks that take away your good effects. Then it waits for your blow, runs you through, and lifts you up on its lance. Hits for 10 damage make it let go, but do not cost it any health. |
 | **Uranium** | 28 | Flies at you while a green light grows inside it. Then a white beam does up to 30 damage at once and blinds you. Its rods fly off, and it takes 5 seconds to get them back. Badly hurt, it blows up. |
 
 Wild gold and brass ones help the monsters around them, tamed ones help you and your pets. Gold ones look after you first, and after your pets once you are fine. They also slowly heal themselves.
@@ -774,7 +781,7 @@ Bosses, wardens, elder guardians, shulkers, and mobs that are too big for the ca
 
 **A blaze sweeps around you** once or twice, and leaves images of itself along the way. After a second or so each of them folds up into a spark that flies at you on a crooked path. A spark does only 2 damage, but takes away all of your good effects. A shield stops it, and those that can hit shots away can do that with sparks, too.
 
-**Then it is on guard.** It hovers in front of you for up to 7 seconds and waits for your blow. Strike it, and it parries, runs you through with a lance of five rods for 9 damage, and lifts you off the ground. You cannot get down. It flashes white and sends a pulse through the lance every 0.7 seconds, the first for 1 damage, the next for 2, and so on. Hit it for 10 damage in total, and it flashes, jumps back and lets go of you. While it holds somebody it cannot parry. A shield stops the lance, and big mobs and bosses only take the damage.
+**Then it is on guard.** It hovers in front of you for up to 7 seconds and waits for your blow. Strike it, and it parries, runs you through with a lance of five rods for 9 damage, and lifts you off the ground. You cannot get down. It flashes white and sends a pulse through the lance every 0.7 seconds, the first for 1 damage, the next for 2, and so on. Hit it for 10 damage in total, and it flashes, jumps back and lets go of you. While it holds somebody it cannot parry, but these hits do not cost it any health. A shield stops the lance, and big mobs and bosses only take the damage.
 
 **Your own blaze looks after you.** Every now and then it flicks a spark at you, sooner if you need it, that takes away all bad effects and does no damage.
 

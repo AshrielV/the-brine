@@ -8,19 +8,27 @@ import io.github.ashrielv.thebrine.pet.Pylon;
 import io.github.ashrielv.thebrine.pet.Soul;
 import io.github.ashrielv.thebrine.prism.Ascent;
 import io.github.ashrielv.thebrine.prism.PrismEntity;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.Direction;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.BaseTorchBlock;
+import net.minecraft.world.level.block.RedstoneWallTorchBlock;
+import net.minecraft.world.level.block.WallTorchBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
-/** All of a prism that moves, except for the blaze, which belongs to the pylon: the sleeve that comes down over that, the fire and the fluid in the chamber, and the light in the crystal. */
+/** All of a prism that moves, except for the blaze, which belongs to the pylon: the sleeve that comes down over that, the fire and the fluid in the chamber, the crown around the nozzle, and the light in the crystal. */
 public final class PrismRenderer implements BlockEntityRenderer<PrismEntity> {
     private static final RenderType SLEEVE = RenderType.entityCutoutNoCull(TheBrine.id("textures/entity/prism_sleeve.png")), LENS = RenderType.entityTranslucent(TheBrine.id("textures/entity/prism_lens.png"));
     /** The ribs of the sleeve: how many there are, how high one is while they are folded up and while they are not, and how far out they are at the edges and in between, all in pixels. */
@@ -29,6 +37,13 @@ public final class PrismRenderer implements BlockEntityRenderer<PrismEntity> {
     /** The middle of the crystal and half its size, in pixels above the chamber. */
     private static final float LENS_HEIGHT = 16 + 13.6F, LENS_SIZE = 2.75F;
     private static final int PALE = 0xEEF6FF;
+    /** What the block itself looks like, and how large that picture is. */
+    private static final RenderType STEEL = RenderType.entityCutout(TheBrine.id("textures/block/blaze_prism.png"));
+    private static final float SHEET = 64;
+    /** The crown around the nozzle: how high its hinge is while it lies flat against the wire and while it is open, how far that is from the axis, half of how wide it is, how long it is, and how far it leans out, in pixels above the chamber. */
+    private static final float SHUT_HEIGHT = 16 + 11, OPEN_HEIGHT = 16 + 12.5F, SHUT_OUT = 4.7F, OPEN_OUT = 4.6F, SHUT_WIDE = 4.7F, OPEN_WIDE = 5.5F, CROWN = 4, LEAN = 22.5F * Mth.DEG_TO_RAD;
+    /** In blocks. The crown should be there for as long as one can see the nozzle. */
+    private static final int FAR = 256;
 
     @Override
     public void render(PrismEntity prism, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
@@ -43,6 +58,9 @@ public final class PrismRenderer implements BlockEntityRenderer<PrismEntity> {
         // Some of them only send their rods up here.
         boolean home = pylon != null && pylon.staysHome();
         if (!home) sleeve(Ease.smooth(t, Ascent.CAGE - 2, Ascent.SLEEVE), poseStack, buffers, light, overlay);
+        int above = prism.getLevel() == null ? light : LevelRenderer.getLightColor(prism.getLevel(), prism.getBlockPos().relative(mount.top()));
+        crown(Ease.over(t, Ascent.LIT, Ascent.TOP), mount, poseStack, buffers, above, overlay);
+        for (Direction side : Direction.values()) if (holds(prism, mount, side)) bracket(side, mount, poseStack, buffers, above, overlay);
         float full = prism.height(partialTick);
         if (full > 0 && !prism.shown().isEmpty()) Liquid.basin(prism.shown(), prism.getBlockPos(), mount, full, age, poseStack, buffers);
         float there = home ? 0 : Ease.smooth(t, Ascent.HEAD, Ascent.IN_CHAMBER) * fire;
@@ -84,6 +102,84 @@ public final class PrismRenderer implements BlockEntityRenderer<PrismEntity> {
         }
     }
 
+    /** Four rows of points around the nozzle. They lie flat against its wire, and rise and flare when the crystal lights up. */
+    private static void crown(float open, Mount mount, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
+        VertexConsumer buffer = buffers.getBuffer(STEEL);
+        PoseStack.Pose pose = poseStack.last();
+        float lean = LEAN * open, low = Mth.lerp(open, SHUT_HEIGHT, OPEN_HEIGHT), high = low + CROWN * Mth.cos(lean), near = Mth.lerp(open, SHUT_OUT, OPEN_OUT), far = near + CROWN * Mth.sin(lean), wide = Mth.lerp(open, SHUT_WIDE, OPEN_WIDE);
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            for (int back = 0; back < 2; back++) {
+                int shade = shade(mount, back == 0 ? side : side.getOpposite());
+                for (int i = 0; i < 4; i++) {
+                    boolean bottom = i == 1 || i == 2;
+                    float along = i < 2 == (back == 0) ? 1 : -1, out = bottom ? near : far;
+                    vertex(buffer, pose, 8 + side.getStepX() * out - side.getStepZ() * along * wide, bottom ? low : high, 8 + side.getStepZ() * out + side.getStepX() * along * wide, 45.5F + along * 5.5F, (back == 0 ? 17 : 22) + (bottom ? 4 : 0), shade, light, overlay);
+                }
+            }
+        }
+    }
+
+    /** Whether there is a lever, a button or a torch on this side of the burner, as seen from the prism itself. That is a bit narrower than a block, so they would hang in the air. */
+    private static boolean holds(PrismEntity prism, Mount mount, Direction side) {
+        if (prism.getLevel() == null || side.getAxis() == Direction.Axis.Y) return false;
+        Vec3 way = mount.way(Vec3.atLowerCornerOf(side.getNormal()));
+        Direction out = Direction.getNearest(way);
+        BlockState state = prism.getLevel().getBlockState(prism.getBlockPos().relative(mount.top()).relative(out));
+        if (state.hasProperty(BlockStateProperties.ATTACH_FACE)) {
+            AttachFace face = state.getValue(BlockStateProperties.ATTACH_FACE);
+            return out == (face == AttachFace.FLOOR ? Direction.UP : face == AttachFace.CEILING ? Direction.DOWN : state.getOptionalValue(BlockStateProperties.HORIZONTAL_FACING).orElse(null));
+        }
+        if (state.getBlock() instanceof WallTorchBlock || state.getBlock() instanceof RedstoneWallTorchBlock) return state.getValue(BlockStateProperties.HORIZONTAL_FACING) == out;
+        return out == Direction.UP && state.getBlock() instanceof BaseTorchBlock;
+    }
+
+    /** A plate of steel from the burner to the edge of its block. */
+    private static void bracket(Direction side, Mount mount, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
+        VertexConsumer buffer = buffers.getBuffer(STEEL);
+        PoseStack.Pose pose = poseStack.last();
+        // Along the wall, up, and out of it. The plate is eight pixels wide and as high, and its middle is that of the block.
+        Vector3f along = new Vector3f(side.getStepZ(), 0, -side.getStepX()), up = new Vector3f(0, 1, 0), out = side.step();
+        plate(buffer, pose, out, along, up, 4, 4, 8, 26, 19, shade(mount, side), light, overlay);
+        for (Direction edge : Direction.values()) {
+            if (edge.getAxis() == side.getAxis()) continue;
+            // Two pixels deep, and lit like any other side.
+            Vector3f normal = edge.step(), across = new Vector3f(out).cross(normal);
+            plate(buffer, pose, normal, across, new Vector3f(out), 4, 1, 4, 24, 8, shade(mount, edge), light, overlay, new Vector3f(out).mul(7));
+        }
+    }
+
+    private static void plate(VertexConsumer buffer, PoseStack.Pose pose, Vector3f normal, Vector3f across, Vector3f up, float wide, float high, float far, float u, float v, int shade, int light, int overlay) {
+        plate(buffer, pose, normal, across, up, wide, high, far, u, v, shade, light, overlay, new Vector3f());
+    }
+
+    /**
+     * A flat piece around the middle of the burner.
+     *
+     * @param wide half of that
+     * @param high the same
+     * @param far  how far it is from there in the direction that it looks
+     * @param more where else it is
+     */
+    private static void plate(VertexConsumer buffer, PoseStack.Pose pose, Vector3f normal, Vector3f across, Vector3f up, float wide, float high, float far, float u, float v, int shade, int light, int overlay, Vector3f more) {
+        for (int i = 0; i < 4; i++) {
+            float a = i < 2 ? -wide : wide, b = i == 1 || i == 2 ? -high : high;
+            Vector3f at = new Vector3f(normal).mul(far).add(more).add(new Vector3f(across).mul(a)).add(new Vector3f(up).mul(b)).add(8, 24, 8);
+            vertex(buffer, pose, at.x, at.y, at.z, u + wide + a, v + high - b, shade, light, overlay);
+        }
+    }
+
+    /** The game makes some sides of a block darker than others, and this has to look like a part of one. */
+    private static int shade(Mount mount, Direction side) {
+        Direction way = Direction.getNearest(mount.way(Vec3.atLowerCornerOf(side.getNormal())));
+        float bright = way.getAxis() == Direction.Axis.Z ? 0.8F : way.getAxis() == Direction.Axis.X ? 0.6F : way == Direction.UP ? 1 : 0.5F;
+        return FastColor.ARGB32.colorFromFloat(1, bright, bright, bright);
+    }
+
+    /** In pixels, both the place and the part of the picture. */
+    private static void vertex(VertexConsumer buffer, PoseStack.Pose pose, float x, float y, float z, float u, float v, int color, int light, int overlay) {
+        buffer.addVertex(pose, x / 16, y / 16, z / 16).setColor(color).setUv(u / SHEET, v / SHEET).setOverlay(overlay).setLight(light).setNormal(0, 1, 0);
+    }
+
     /** The same fire as in the brazier, all around its head. */
     private static void flames(Soul soul, Mount mount, float strength, float age, PoseStack poseStack, MultiBufferSource buffers) {
         Vector3f up = poseStack.last().transformNormal(mount.level().transform(new Vector3f(0, 1, 0)), new Vector3f());
@@ -119,6 +215,11 @@ public final class PrismRenderer implements BlockEntityRenderer<PrismEntity> {
             }
         }
         poseStack.popPose();
+    }
+
+    @Override
+    public int getViewDistance() {
+        return FAR;
     }
 
     /** It reaches down to the pylon and up to the end of the nozzle. */

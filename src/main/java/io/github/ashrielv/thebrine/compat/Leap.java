@@ -22,6 +22,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
 
@@ -38,34 +39,90 @@ public final class Leap {
     private Leap() {
     }
 
+    /** One block of each sub-level that reaches into this part of the world. */
+    public static List<BlockPos> touching(ServerLevel level, AABB box) {
+        return SubLevels.isLoaded() ? Sable.touching(level, box) : List.of();
+    }
+
     /** What all of it weighs, in kpg, or 0 if this block is not on a sub-level. */
     public static double mass(ServerLevel level, BlockPos pos) {
-        return SubLevels.isLoaded() ? Sable.mass(Sable.fleet(level, pos)) : 0;
+        return mass(level, List.of(pos));
+    }
+
+    /** The same for all that these blocks are on. */
+    public static double mass(ServerLevel level, List<BlockPos> ships) {
+        return SubLevels.isLoaded() && !ships.isEmpty() ? Sable.mass(Sable.fleet(level, ships)) : 0;
     }
 
     /** How far it can go in this direction. It stops in front of the blocks of the world, and flies through other sub-levels, but never ends up in one. */
     public static double reach(ServerLevel level, BlockPos pos, Vec3 aim, double most) {
-        return SubLevels.isLoaded() ? Sable.reach(level, Sable.fleet(level, pos), aim, most) : 0;
+        return reach(level, List.of(pos), aim, most);
+    }
+
+    /** The same for several that go together. */
+    public static double reach(ServerLevel level, List<BlockPos> ships, Vec3 aim, double most) {
+        return SubLevels.isLoaded() ? Sable.reach(level, Sable.fleet(level, ships), aim, most) : 0;
     }
 
     /** Where all of it is, as boxes of the world. */
     public static List<AABB> bounds(ServerLevel level, BlockPos pos) {
-        return SubLevels.isLoaded() ? Sable.fleet(level, pos).stream().map(Sable::box).toList() : List.of();
+        return bounds(level, List.of(pos));
+    }
+
+    public static List<AABB> bounds(ServerLevel level, List<BlockPos> ships) {
+        return SubLevels.isLoaded() ? Sable.fleet(level, ships).stream().map(Sable::box).toList() : List.of();
     }
 
     public static void go(ServerLevel level, BlockPos pos, Vec3 shift) {
-        if (SubLevels.isLoaded()) Sable.go(level, Sable.fleet(level, pos), shift);
+        go(level, List.of(pos), shift);
+    }
+
+    public static void go(ServerLevel level, List<BlockPos> ships, Vec3 shift) {
+        if (SubLevels.isLoaded()) Sable.go(level, Sable.fleet(level, ships), shift);
     }
 
     /** Only ever loaded together with the mod. */
     private static final class Sable {
-        /** The one that this block is on, whatever that is mounted on, and all that is mounted on it. */
-        static Set<ServerSubLevel> fleet(ServerLevel level, BlockPos pos) {
+        /** Those that these blocks are on, whatever they are mounted on, and all that is mounted on them. */
+        static Set<ServerSubLevel> fleet(ServerLevel level, List<BlockPos> blocks) {
             Set<ServerSubLevel> fleet = new LinkedHashSet<>();
-            if (!(SableCompanion.INSTANCE.getContaining(level, pos) instanceof ServerSubLevel home) || home.isRemoved()) return fleet;
-            fleet.add(home);
-            for (SubLevel one : SubLevelHelper.getConnectedChain(home)) if (one instanceof ServerSubLevel ship && !ship.isRemoved()) fleet.add(ship);
+            for (BlockPos pos : blocks) {
+                if (!(SableCompanion.INSTANCE.getContaining(level, pos) instanceof ServerSubLevel home) || home.isRemoved() || !fleet.add(home)) continue;
+                for (SubLevel one : SubLevelHelper.getConnectedChain(home)) if (one instanceof ServerSubLevel ship && !ship.isRemoved()) fleet.add(ship);
+            }
             return fleet;
+        }
+
+        static List<BlockPos> touching(ServerLevel level, AABB box) {
+            List<BlockPos> found = new ArrayList<>();
+            ServerSubLevelContainer container = SubLevelContainer.getContainer(level);
+            if (container == null) return found;
+            for (ServerSubLevel ship : container.getAllSubLevels()) {
+                if (ship.isRemoved() || !box(ship).intersects(box)) continue;
+                BlockPos block = touching(level, ship, box);
+                if (block != null) found.add(block);
+            }
+            return found;
+        }
+
+        /** The first block of this one that is in there, or null if only its corners would be, where it has none. */
+        @Nullable
+        private static BlockPos touching(ServerLevel level, ServerSubLevel ship, AABB box) {
+            Vector3d at = new Vector3d(), low = new Vector3d(Double.MAX_VALUE), high = new Vector3d(-Double.MAX_VALUE);
+            for (int i = 0; i < 8; i++) {
+                ship.logicalPose().transformPositionInverse(at.set((i & 1) == 0 ? box.minX : box.maxX, (i & 2) == 0 ? box.minY : box.maxY, (i & 4) == 0 ? box.minZ : box.maxZ));
+                low.min(at);
+                high.max(at);
+            }
+            BoundingBox3ic all = ship.getPlot().getBoundingBox();
+            // Blocks that only touch it from outside do not count.
+            AABB near = box.inflate(0.45);
+            for (BlockPos pos : BlockPos.betweenClosed(Math.max(Mth.floor(low.x), all.minX()), Math.max(Mth.floor(low.y), all.minY()), Math.max(Mth.floor(low.z), all.minZ()), Math.min(Mth.floor(high.x), all.maxX()), Math.min(Mth.floor(high.y), all.maxY()), Math.min(Mth.floor(high.z), all.maxZ()))) {
+                if (level.getBlockState(pos).isAir()) continue;
+                ship.logicalPose().transformPosition(at.set(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5));
+                if (near.contains(at.x, at.y, at.z)) return pos.immutable();
+            }
+            return null;
         }
 
         static double mass(Set<ServerSubLevel> fleet) {

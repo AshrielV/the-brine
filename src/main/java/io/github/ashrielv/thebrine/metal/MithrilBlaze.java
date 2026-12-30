@@ -8,6 +8,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -20,6 +21,7 @@ import net.minecraft.world.entity.projectile.ProjectileDeflection;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
@@ -476,9 +478,7 @@ public class MithrilBlaze extends MetalBlaze implements MithrilMob {
     public boolean hurt(DamageSource source, float amount) {
         if (!(this.level() instanceof ServerLevel level) || amount <= 0 || this.isInvulnerableTo(source)) return super.hurt(source, amount);
         if (this.isImpaling()) {
-            float before = this.getHealth() + this.getAbsorptionAmount();
             if (!super.hurt(source, amount)) return false;
-            this.taken += before - this.getHealth() - this.getAbsorptionAmount();
             if (this.isAlive() && this.isImpaling() && this.taken >= ENOUGH) this.spring(true);
             return true;
         }
@@ -494,6 +494,21 @@ public class MithrilBlaze extends MetalBlaze implements MithrilMob {
             this.rest(20);
         }
         return true;
+    }
+
+    /** With somebody on its lance, a blow only loosens its grip. It counts in full, but its health stays as it is. */
+    @Override
+    protected void actuallyHurt(DamageSource source, float amount) {
+        if (!this.isImpaling() || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            super.actuallyHurt(source, amount);
+            return;
+        }
+        float health = this.getHealth(), absorption = this.getAbsorptionAmount();
+        super.actuallyHurt(source, amount);
+        DamageContainer blow = this.damageContainers.peek();
+        this.taken += blow.getNewDamage() + blow.getReduction(DamageContainer.Reduction.ABSORPTION);
+        this.setHealth(health);
+        this.setAbsorptionAmount(absorption);
     }
 
     private void parry(ServerLevel level, DamageSource source) {

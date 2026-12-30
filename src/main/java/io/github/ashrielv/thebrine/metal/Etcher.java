@@ -39,8 +39,13 @@ public abstract class Etcher extends PrismPower {
     /** How far away the inventory may be, and how many it makes at once. */
     public static final int RANGE = 7, BATCH = 64;
 
-    /** One way to make something, and whether that takes molten metal. */
-    public record Option(RecipeHolder<?> recipe, boolean fueled) {
+    /**
+     * One way to make something.
+     *
+     * @param fueled  whether that takes molten metal
+     * @param picture what EMI and JEI call it, which is nearly always its own name
+     */
+    public record Option(RecipeHolder<?> recipe, boolean fueled, ResourceLocation picture) {
         public ResourceLocation id() {
             return this.recipe.id();
         }

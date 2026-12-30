@@ -41,7 +41,7 @@ public class RadiationWaveRenderer extends EntityRenderer<RadiationWave> {
         flash *= Shock.brightness();
         Light.glow(poseStack, buffers, near, size * 2.1F * (0.6F + 0.4F * Ease.out(age, 0, 3)), UraniumMotions.BLUE, flash);
         Light.glow(poseStack, buffers, near, size * 0.9F, 0xBFE0FF, flash * 0.8F);
-        VertexConsumer buffer = buffers.getBuffer(SIDES);
+        VertexConsumer buffer = Overwater.of(buffers).getBuffer(SIDES);
         PoseStack.Pose pose = poseStack.last();
         int tint = Light.fade(color, left * 0.2F);
         for (int axis = 0; axis < 3; axis++) for (int side = -1; side <= 1; side += 2) for (int corner = 0; corner < 4; corner++) {

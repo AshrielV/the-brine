@@ -53,6 +53,6 @@ public final class GuardNotes {
         float bright = left < 60 && (int) (left / 5) % 2 == 0 ? 0.45F : 1, flash = Ease.hit(sung, 0, 10);
         Vec3 place = at.add(0, lift, 0);
         Light.glow(poseStack, buffers, place, SIZE * size * (1.7F + flash * 1.5F), Metal.BRASS.flame, 0.32F * bright + flash * 0.6F);
-        Light.sprite(poseStack, buffers.getBuffer(NOTE), place, SIZE * size, swing, Light.fadeAlpha(0xFFFFFF, bright), 0, 1);
+        Light.sprite(poseStack, Overwater.of(buffers).getBuffer(NOTE), place, SIZE * size, swing, Light.fadeAlpha(0xFFFFFF, bright), 0, 1);
     }
 }

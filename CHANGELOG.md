@@ -5,6 +5,22 @@
 - Whoever dies in the shot of a uranium prism turns to black smoke, as in the beam of the free blaze. They leave a stain, and drop neither things nor experience. Players still drop what they carry.
 - The stains of uranium blazes and prisms stay on the deck of a sub-level.
 - The glass of the Blaze Prism is clear, without any brass on it, so that you can see the blaze.
+- The spikes around the nozzle lie flat against it, and flare open when the blaze is up there and the crystal lights up.
+- Levers, buttons and torches fit on the sides of the nozzle block.
+- An electrum prism with fuel that stands on the ground takes along every sub-level that reaches into the area in front of its nozzle, and everybody in there as before. It rests the longer the more they weigh.
+- Goggles show how long an electrum or mithril prism still has to rest, and how long that takes with the ship that it is on.
+- A mithril prism shows how far it has recovered: marks around its nozzle light up one after the other. With fuel, two strands of light wind up along the whole prism instead.
+- When a silver prism is fully charged, a ring of light bursts out of the spear, and moons circle around it.
+- The spear of a silver prism takes a share of somebody's full health, no matter how much they have left.
+- A dawnstone prism also fills up its pylon with ember from whatever is at its ports, so that there is some left when they run dry. Jade shows how much is in there, on the pylon and on the prism.
+- The additional companions of a fueled bronze prism fall to pieces when the pylon runs out of fuel, loses its signal, breaks, or is somewhere that is not loaded.
+- Bone blazes do not mind the cold.
+- A mithril blaze that has somebody on its lance loses no health. It still lets go after taking 10 damage.
+- Laser crafting knows filling, the job of spouts: also buckets, bottles and potions, which have no recipes of their own.
+- Everything that glows shows up in full in front of water and clouds: beams, spears, flames, halos, lightning. The game used to paint those over it, even from far behind. What is under water or behind stained glass still looks like that.
+- With Create, a Blaze Prism comes out of mechanical crafters: 8 blocks of industrial iron, 4 flickering rods, 4 brass sheets, 4 blocks of clear glass, 2 of tinted glass, a smooth quartz block and redstone. The old recipe for the crafting table is only there without Create.
+- With both JEI and EMI, the window for laser crafting often showed the names of recipes instead of pictures. That also was so right after joining a world.
+- Jade shows again how much ember a pylon has, what an invar one lacks, and which disc a brass one plays. Since 1.6.2 it only did that for a few.
 
 ## 1.6.2
 

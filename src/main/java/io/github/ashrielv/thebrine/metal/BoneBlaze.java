@@ -8,6 +8,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -16,6 +17,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Blaze;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Snowball;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
@@ -39,6 +41,9 @@ public class BoneBlaze extends MetalBlaze {
     private boolean returns;
     /** For how many more ticks it follows somebody, or 0 if it is not there for that. */
     private int escort;
+    /** The aura that it cannot be without, or null if it does not need any. */
+    @Nullable
+    private SoulAura aura;
     /** Where it was a tick ago, and where that is on the sub-level. */
     @Nullable
     private Vec3 wake, wakeAboard;
@@ -50,6 +55,12 @@ public class BoneBlaze extends MetalBlaze {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Blaze.createAttributes().add(Attributes.MAX_HEALTH, 12).add(Attributes.MOVEMENT_SPEED, 0.27).add(Attributes.FOLLOW_RANGE, 32);
+    }
+
+    /** There is nothing left in there that could freeze. That it does not turn cold by itself is up to minecraft:freeze_immune_entity_types. */
+    @Override
+    public boolean isInvulnerableTo(DamageSource source) {
+        return source.is(DamageTypeTags.IS_FREEZING) || source.getDirectEntity() instanceof Snowball || super.isInvulnerableTo(source);
     }
 
     // On patrol
@@ -96,13 +107,21 @@ public class BoneBlaze extends MetalBlaze {
         this.escort = Math.max(this.escort, ticks);
     }
 
+    void holdBy(SoulAura aura) {
+        this.aura = aura;
+    }
+
+    boolean isHeld() {
+        return this.aura != null;
+    }
+
     int escort() {
         return this.escort;
     }
 
     @Override
     protected void serverTick(ServerLevel level) {
-        if (this.escort > 0 && --this.escort == 0) {
+        if (this.escort > 0 && --this.escort == 0 || this.aura != null && !this.aura.holds(level)) {
             Raised.crumble(this);
             return;
         }

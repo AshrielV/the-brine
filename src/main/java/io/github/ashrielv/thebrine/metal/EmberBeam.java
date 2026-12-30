@@ -33,6 +33,7 @@ import java.util.Set;
 /**
  * A standing beam like the shot of a beam cannon, which burns everybody who touches it and carries the ember of the machines next to the chamber to a receiver.
  * One that is fueled is three blocks wide and eats through everything but receivers and blocks of dawnstone. Only those in its middle stop it, but all of them get their share.
+ * What the machines have to give also fills up the pylon, at any time, so that there is some of it left when they have none.
  */
 public final class EmberBeam extends PrismPower {
     public static final int RANGE = 32, FUELED_RANGE = 64, WIDTH = 3;
@@ -90,6 +91,13 @@ public final class EmberBeam extends PrismPower {
         this.carry(level, limit, fueled ? FUELED_RATE : RATE);
         this.ticks++;
         return true;
+    }
+
+    /** The pylon is full after 12 seconds. */
+    @Override
+    public void look(ServerLevel level, @Nullable BlockPos chamber) {
+        super.look(level, chamber);
+        if (chamber != null && this.pylon().job() instanceof EmberCaster caster) caster.add(this.pump(level, caster.add(RATE, false)), true);
     }
 
     // Where it goes
@@ -207,15 +215,20 @@ public final class EmberBeam extends PrismPower {
         this.spread();
     }
 
-    /** From the machines at its ports first, and then from what it has made itself. */
+    /** From the machines at its ports first, and then from what is in the pylon. */
     private double draw(ServerLevel level, double amount) {
+        double got = this.pump(level, amount);
+        return got < amount && this.pylon().job() instanceof EmberCaster caster ? got + caster.take(amount - got) : got;
+    }
+
+    /** Only from the machines. */
+    private double pump(ServerLevel level, double amount) {
         List<Direction> ports = new ArrayList<>();
         for (int side = -1; side <= 1; side += 2) {
             Vec3 way = this.mount().way(new Vec3(side, 0, 0));
             ports.add(Direction.getNearest(way.x, way.y, way.z));
         }
-        double got = EmberGrid.draw(level, this.pos().relative(this.mount().top()), ports, amount);
-        return got < amount && this.pylon().job() instanceof EmberCaster caster ? got + caster.take(amount - got) : got;
+        return EmberGrid.draw(level, this.pos().relative(this.mount().top()), ports, amount);
     }
 
     @Override

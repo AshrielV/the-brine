@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
 
-/** Light does not show up in the depth of the picture, so whatever the game paints after it covers it, even from behind. This is where light waits until all of that is there. */
+/** Light does not show up in the depth of the picture, so whatever the game paints after it covers it, even from behind. This is where light waits until all of that is there. For water and clouds there is also {@link Overwater}. */
 final class Later {
     /** Somebody who waits, with the way in which the game has turned everything when it got to them. */
     private record Waiting(PoseStack poseStack, Matrix4f view, BiConsumer<PoseStack, MultiBufferSource> painter) {
@@ -53,7 +53,7 @@ final class Later {
             view.pushMatrix();
             view.set(one.view);
             RenderSystem.applyModelViewMatrix();
-            one.painter.accept(one.poseStack, buffers);
+            one.painter.accept(one.poseStack, Overwater.of(buffers));
             buffers.endBatch();
             view.popMatrix();
         }

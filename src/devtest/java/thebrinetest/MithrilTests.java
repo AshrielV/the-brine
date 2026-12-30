@@ -205,6 +205,8 @@ public final class MithrilTests {
             Vec3 at = sea.offset(flicker).subtract(sea.offset(husk));
             if (last[0] != null) fastest[0] = Math.max(fastest[0], at.subtract(last[0]).horizontalDistance());
             last[0] = at;
+            // The first one may well be on its way there.
+            if (flicker.moves().is(Move.SIDESTEP) && flicker.moves().ticks() == 1) counts[3]++;
             if (counts[4] < 0) {
                 if (at.horizontalDistance() < 3) counts[4] = tick;
                 helper.assertTrue(tick < 120, "does not come");
@@ -213,7 +215,6 @@ public final class MithrilTests {
             counts[0]++;
             if (at.horizontalDistance() < 3.2) counts[1]++;
             if (at.x < 0) counts[2]++;
-            if (flicker.moves().is(Move.SIDESTEP) && flicker.moves().ticks() == 1) counts[3]++;
             if (tick < counts[4] + 300) return false;
             DevTest.LOG.info("There after {}: close in {} of {}, behind in {}, {} dashes, up to {} in a tick, did {}", counts[4], counts[1], counts[0], counts[2], counts[3], fastest[0], lost(husk));
             helper.assertTrue(counts[1] > counts[0] * 0.9, "keeps away");
@@ -414,13 +415,19 @@ public final class MithrilTests {
                     helper.assertTrue(player.level().noCollision(player), "stuck in something");
                 }
                 if (since < 80) return false;
-                // Not enough, and then it is.
+                // Not enough, and then it is. Its health does not change, even if there is hardly any left.
+                blaze.setHealth(3);
                 blaze.invulnerableTime = 0;
                 blaze.hurt(sea.level.damageSources().playerAttack(player), 6);
                 helper.assertTrue(player.getVehicle() == blaze, "lets go too early");
                 blaze.invulnerableTime = 0;
                 blaze.hurt(sea.level.damageSources().playerAttack(player), 4.5F);
                 helper.assertTrue(player.getVehicle() == null, "does not let go");
+                helper.assertTrue(blaze.isAlive() && blaze.getHealth() == 3, "has " + blaze.getHealth() + " health left");
+                // From then on everything counts again.
+                blaze.invulnerableTime = 0;
+                blaze.hurt(sea.level.damageSources().magic(), 1);
+                helper.assertTrue(blaze.getHealth() == 2, "still does not mind: " + blaze.getHealth());
                 at[2] = tick;
                 health[0] = (float) blaze.distanceTo(player);
                 return false;

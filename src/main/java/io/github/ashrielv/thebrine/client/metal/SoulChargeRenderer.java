@@ -27,7 +27,7 @@ public class SoulChargeRenderer extends EntityRenderer<SoulCharge> {
         float age = charge.tickCount + partialTick, frame = (int) age % FRAMES;
         if (way.lengthSqr() > 0.01) Light.streak(poseStack, buffers, middle.subtract(way.normalize().scale(Math.min(age * 0.8, 1.7))), middle, 0.24F, COLOR, 0.8F);
         Light.glow(poseStack, buffers, middle, 1.3F, COLOR, 0.7F);
-        Light.sprite(poseStack, buffers.getBuffer(FIRE), middle, 0.62F, 0, -1, frame / FRAMES, (frame + 1) / FRAMES);
+        Light.sprite(poseStack, Overwater.of(buffers).getBuffer(FIRE), middle, 0.62F, 0, -1, frame / FRAMES, (frame + 1) / FRAMES);
         super.render(charge, yaw, partialTick, poseStack, buffers, light);
     }
 

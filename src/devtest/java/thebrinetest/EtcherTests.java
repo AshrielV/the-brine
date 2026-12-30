@@ -70,6 +70,11 @@ public final class EtcherTests {
         Inside.drinks(helper);
     }
 
+    @GameTest(template = "pad", timeoutTicks = 900)
+    public static void invarFills(GameTestHelper helper) {
+        Inside.fills(helper);
+    }
+
     @GameTest(template = "pad", timeoutTicks = 900, batch = "ships")
     public static void invarCraftsAboard(GameTestHelper helper) {
         Inside.aboard(helper);
@@ -458,6 +463,59 @@ public final class EtcherTests {
                 CompoundTag saved = sea.level.getBlockEntity(pos).saveWithoutMetadata(sea.level.registryAccess());
                 sea.level.getBlockEntity(pos).loadWithComponents(saved, sea.level.registryAccess());
             }
+        }
+
+        /** What spouts do: one recipe that somebody has written down, a bucket, and a potion. The last two are nowhere in the lists of the game. */
+        static void fills(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 45, 28);
+            ServerPlayer player = sea.player(-20, YARD, 0);
+            BlockPos cake = PrismTests.Inside.hanging(sea, player, Metal.INVAR, -12, -14), bucket = PrismTests.Inside.hanging(sea, player, Metal.INVAR, -12, 0), potion = PrismTests.Inside.hanging(sea, player, Metal.INVAR, -12, 14);
+            List<BlockPos> pylons = List.of(cake, bucket, potion);
+            BlockPos[] boxes = {chest(sea, cake, 5), chest(sea, bucket, 5), chest(sea, potion, 5)};
+            ItemStack blaze = item("create:blaze_cake"), base = item("create:blaze_cake_base"), lava = new ItemStack(Items.LAVA_BUCKET), empty = new ItemStack(Items.BUCKET), glass = new ItemStack(Items.GLASS_BOTTLE);
+            ItemStack swift = net.minecraft.world.item.alchemy.PotionContents.createItemStack(Items.POTION, net.minecraft.world.item.alchemy.Potions.SWIFTNESS), strong = net.minecraft.world.item.alchemy.PotionContents.createItemStack(Items.POTION, net.minecraft.world.item.alchemy.Potions.STRENGTH);
+            for (ItemStack target : List.of(blaze, lava, swift, strong, new ItemStack(Items.HONEY_BOTTLE), new ItemStack(Items.BUCKET), new ItemStack(Items.DIAMOND_SWORD))) {
+                etcher(sea, cake).setFilter(target);
+                DevTest.LOG.info("PRISM etcher fills {}: {}", target, etcher(sea, cake).options(target).stream().map(option -> option.id() + " as " + option.picture() + (option.fueled() ? " with fuel" : "")).toList());
+            }
+            choose(sea, cake, blaze, "create:filling/blaze_cake");
+            etcher(sea, bucket).setFilter(lava);
+            etcher(sea, potion).setFilter(swift);
+            for (BlockPos one : List.of(bucket, potion)) {
+                List<Etcher.Option> options = etcher(sea, one).options(one == bucket ? lava : swift);
+                helper.assertTrue(options.size() == 1 && options.getFirst().fueled(), "there should be one way: " + options.stream().map(Etcher.Option::id).toList());
+                etcher(sea, one).choose(one == bucket ? lava : swift, options.getFirst().id());
+            }
+            int[] in = {offer(sea, cake, base, 100), offer(sea, bucket, empty, 20), offer(sea, potion, glass, 100)};
+            DevTest.LOG.info("PRISM etcher takes {} to fill", in);
+            helper.assertTrue(in[0] == 64 && in[1] == 20 && in[2] == 64, "takes too much or too little: " + java.util.Arrays.toString(in));
+            for (BlockPos one : pylons) PrismTests.Inside.wake(sea, one, true);
+            Plan plan = new Plan();
+            plan.then(20, () -> {
+                for (BlockPos one : pylons) PrismTests.Inside.fuel(sea, one, "invar");
+                IFluidHandler[] ports = pylons.stream().map(one -> sea.level.getCapability(Capabilities.FluidHandler.BLOCK, chamber(sea, one).getBlockPos(), Direction.SOUTH)).toArray(IFluidHandler[]::new);
+                FluidStack drink = com.simibubi.create.content.fluids.potion.PotionFluidHandler.getFluidFromPotionItem(swift), wrong = com.simibubi.create.content.fluids.potion.PotionFluidHandler.getFluidFromPotionItem(strong);
+                helper.assertTrue(ports[0].fill(new FluidStack(Fluids.LAVA, 2500), IFluidHandler.FluidAction.EXECUTE) == 2500, "takes no lava for a cake");
+                helper.assertTrue(ports[1].fill(new FluidStack(Fluids.WATER, 1000), IFluidHandler.FluidAction.EXECUTE) == 0 && ports[1].fill(new FluidStack(Fluids.LAVA, 5000), IFluidHandler.FluidAction.EXECUTE) == 5000, "takes the wrong things for a bucket");
+                helper.assertTrue(ports[2].fill(wrong.copyWithAmount(1000), IFluidHandler.FluidAction.EXECUTE) == 0 && ports[2].fill(drink.copyWithAmount(1000), IFluidHandler.FluidAction.EXECUTE) == 1000, "takes the wrong things for a bottle");
+            });
+            plan.then(UP + 12, () -> {
+                PrismTests.Inside.isUp(sea, cake, bucket, potion);
+                DevTest.LOG.info("PRISM etcher fills and says {} | {} | {}", notes(sea, cake), notes(sea, bucket), notes(sea, potion));
+                for (BlockPos one : pylons) PrismTests.Inside.trigger(sea, one, true);
+            });
+            plan.then(4, () -> {
+                for (BlockPos one : pylons) PrismTests.Inside.trigger(sea, one, false);
+            });
+            plan.then(Etcher.END + 6, () -> {
+                int[] out = {made(sea, boxes[0], blaze), made(sea, boxes[1], lava), made(sea, boxes[2], swift)};
+                IItemHandler items = sea.level.getCapability(Capabilities.ItemHandler.BLOCK, boxes[2], null);
+                DevTest.LOG.info("PRISM etcher has filled {}, {} and {} empty ones left", out, inside(sea, bucket, empty), inside(sea, potion, glass));
+                helper.assertTrue(out[0] == 10 && inside(sea, cake, base) == 54, "cakes: " + out[0]);
+                helper.assertTrue(out[1] == 5 && inside(sea, bucket, empty) == 15, "buckets: " + out[1]);
+                helper.assertTrue(out[2] == 4 && inside(sea, potion, glass) == 60 && ItemStack.isSameItemSameComponents(items.getStackInSlot(0), swift), "potions: " + out[2]);
+            });
+            sea.run(890, plan::run);
         }
 
         static void drinks(GameTestHelper helper) {

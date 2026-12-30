@@ -60,7 +60,7 @@ public final class JeiViews implements IModPlugin {
         Map<ResourceLocation, RecipeViews.View> views = new HashMap<>();
         if (runtime == null || options.isEmpty()) return views;
         Map<ResourceLocation, ResourceLocation> kinds = new HashMap<>();
-        for (Etcher.Option option : options) kinds.put(option.id(), BuiltInRegistries.RECIPE_TYPE.getKey(option.recipe().value().getType()));
+        for (Etcher.Option option : options) kinds.put(option.picture(), BuiltInRegistries.RECIPE_TYPE.getKey(option.recipe().value().getType()));
         IFocusFactory focuses = runtime.getJeiHelpers().getFocusFactory();
         IFocus<ItemStack> focus = focuses.createFocus(RecipeIngredientRole.OUTPUT, VanillaTypes.ITEM_STACK, product);
         // The same recipe may be in several categories, as mixers and crafters know how to do what a table does. The one that is named like its type is the real one.
