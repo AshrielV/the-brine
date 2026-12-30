@@ -370,7 +370,6 @@ final class PylonActs {
     private static void ordinary(ChargeTurret turret, Mount mount, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
         float t = turret.ticks(partialTick);
         if (t < 0) return;
-        Minecraft minecraft = Minecraft.getInstance();
         Vec3 aim = turret.aim(partialTick).normalize();
         int flame = turret.pylon().soul() == null ? 0xFFFFFF : turret.pylon().soul().flame(), core = turret.pylon().soul() == null ? 0xFFFFFF : turret.pylon().soul().core();
         for (int i = 0; i < turret.count(); i++) {
@@ -382,14 +381,20 @@ final class PylonActs {
             float size = Math.max(grown, 0.05F) * (1 + hot * 0.12F), shake = hot * 0.018F;
             Vec3 at = mount.place(new Vec3(0.5, 0.95, 0.5)).lerp(spot, rise).subtract(aim.scale(hot * 0.1)).add(Mth.sin(age * 4.9F + i) * shake, Mth.sin(age * 0.23F + i * 2) * 0.02 + Mth.sin(age * 6.1F + i) * shake, Mth.cos(age * 5.3F + i) * shake);
             Light.glow(poseStack, buffers, at.add(0, 0.09, 0), size * (0.75F + hot * 0.35F), flame, 0.45F + hot * 0.35F);
-            poseStack.pushPose();
-            poseStack.translate(at.x, at.y, at.z);
-            poseStack.mulPose(minecraft.getEntityRenderDispatcher().cameraOrientation());
-            poseStack.scale(size * CHARGE_SIZE, size * CHARGE_SIZE, size * CHARGE_SIZE);
-            minecraft.getItemRenderer().renderStatic(CHARGE, ItemDisplayContext.GROUND, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, poseStack, buffers, minecraft.level, i);
-            poseStack.popPose();
+            charge(poseStack, buffers, at, size * CHARGE_SIZE);
             Light.flame(poseStack, buffers, at.add(0, 0.2 + hot * 0.05, 0), size * (0.3F + hot * 0.12F), core, Light.flameFrame(age * 0.09F + i * 0.37F), 0.85F);
         }
+    }
+
+    /** It always faces whoever looks at it, as those that fly do. */
+    static void charge(PoseStack poseStack, MultiBufferSource buffers, Vec3 at, float size) {
+        Minecraft minecraft = Minecraft.getInstance();
+        poseStack.pushPose();
+        poseStack.translate(at.x, at.y, at.z);
+        poseStack.mulPose(minecraft.getEntityRenderDispatcher().cameraOrientation());
+        poseStack.scale(size, size, size);
+        minecraft.getItemRenderer().renderStatic(CHARGE, ItemDisplayContext.GROUND, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, poseStack, buffers, minecraft.level, 0);
+        poseStack.popPose();
     }
 
     // Silver

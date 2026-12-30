@@ -3,10 +3,12 @@ package io.github.ashrielv.thebrine.client.metal;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.ashrielv.thebrine.metal.Bulwark;
+import io.github.ashrielv.thebrine.metal.ChargeThrower;
 import io.github.ashrielv.thebrine.metal.CopperSiphon;
 import io.github.ashrielv.thebrine.metal.Aura;
 import io.github.ashrielv.thebrine.metal.ElectrumGate;
 import io.github.ashrielv.thebrine.metal.EmberBeam;
+import io.github.ashrielv.thebrine.metal.Etcher;
 import io.github.ashrielv.thebrine.metal.Gale;
 import io.github.ashrielv.thebrine.metal.MithrilDash;
 import io.github.ashrielv.thebrine.metal.NickelTether;
@@ -68,7 +70,8 @@ final class PrismActs {
     // What it does there
 
     static void pose(PylonJob power, PylonActs.Scene now) {
-        if (power instanceof IronJet jet) iron(jet, now);
+        if (power instanceof ChargeThrower thrower) ordinary(thrower, now);
+        else if (power instanceof IronJet jet) iron(jet, now);
         else if (power instanceof Aura aura) PrismFields.aura(aura, now);
         else if (power instanceof TinCry cry) PrismFields.cry(cry, now);
         else if (power instanceof Bulwark bulwark) PrismFields.bulwark(bulwark, now);
@@ -77,6 +80,7 @@ final class PrismActs {
         else if (power instanceof EmberBeam beam) PrismBeams.ember(beam, now);
         else if (power instanceof NickelTether tether) PrismTethers.tether(tether, now);
         else if (power instanceof ZincBeam beam) PrismTethers.beam(beam, now);
+        else if (power instanceof Etcher etcher) PrismEtching.etch(etcher, now);
         else if (power instanceof UraniumCannon cannon) PrismBeams.cannon(cannon, now);
         else if (power instanceof ElectrumGate gate) PrismBeams.gate(gate, now);
         else if (power instanceof MithrilDash dash) PrismBeams.dash(dash, now);
@@ -91,6 +95,8 @@ final class PrismActs {
         if (power instanceof Bulwark bulwark) FieldPanes.draw(bulwark.shield(), age, partialTick, poseStack, buffers);
         else if (power instanceof NickelTether tether) PrismTethers.tether(tether, age, partialTick, poseStack, buffers);
         else if (power instanceof ZincBeam beam) PrismTethers.beam(beam, age, partialTick, poseStack, buffers);
+        else if (power instanceof ChargeThrower thrower) ordinary(thrower, age, partialTick, poseStack, buffers);
+        else if (power instanceof Etcher etcher) PrismEtching.etch(etcher, age, partialTick, poseStack, buffers);
         poseStack.pushPose();
         poseStack.translate(0.5F, 0.5F, 0.5F);
         poseStack.mulPose(mount.turn());
@@ -134,6 +140,44 @@ final class PrismActs {
         }
         for (float[] corner : corners) buffer.addVertex(pose, corner[0], y0, corner[1]).setColor(low);
         for (float[] corner : corners) buffer.addVertex(pose, corner[0], y1, corner[1]).setColor(high);
+    }
+
+    // An ordinary blaze
+
+    /** One rod after the other jumps with each small one. A large one draws all of them around itself, faster and faster, and throws them apart when it flies off. */
+    private static void ordinary(ChargeThrower thrower, PylonActs.Scene now) {
+        float t = thrower.ticks(now.partialTick());
+        Pose.Part head = now.pose().head();
+        if (t < 0) {
+            float kick = Ease.hit(thrower.sinceShot(now.partialTick()), 0, 8);
+            Pose.Part rod = now.pose().rod(Math.floorMod(thrower.shots(), RODS));
+            rod.move(0, -kick * 7, 0).heat = kick;
+            head.move(0, kick * 1.2F, 0).heat = kick * 0.5F;
+            return;
+        }
+        float grown = Ease.smooth(t, 0, ChargeThrower.GROWN), kick = Ease.hit(t, ChargeThrower.SHOT, 10), there = grown * (1 - Ease.smooth(t, ChargeThrower.SHOT + 3, ChargeThrower.END)), pull = Ease.smooth(t, ChargeThrower.GROWN, ChargeThrower.SHOT) * (t < ChargeThrower.SHOT ? 1 : 0);
+        for (int i = 0; i < RODS; i++) {
+            float around = now.around(i) + grown * grown * Mth.TWO_PI, out = 13.5F - pull * 1.8F + kick * 5;
+            Pose.Part ring = PylonActs.part().at(Mth.cos(around) * out, -(float) ChargeThrower.PLACE.y * 16 + 3 + pull * 1.5F, Mth.sin(around) * out).lean(around, -0.35F - pull * 0.25F + kick * 0.9F);
+            Pose.Part rod = now.pose().rod(i);
+            rod.move(0, -there * (1 - there) * 14, 0).mix(ring, there);
+            rod.heat = Math.max(grown * there * 0.6F, kick);
+        }
+        head.move(0, -pull * 0.8F + kick * 2.5F, 0).heat = Math.max(there * 0.5F, kick);
+    }
+
+    /** It swells, and ducks a little before it flies. From then on it is not here any more. */
+    private static void ordinary(ChargeThrower thrower, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
+        float t = thrower.ticks(partialTick), flash = t >= 0 ? Ease.hit(t, ChargeThrower.SHOT, 7) : Ease.hit(thrower.sinceShot(partialTick), 0, 6) * 0.45F;
+        int flame = thrower.pylon().soul() == null ? 0xFFFFFF : thrower.pylon().soul().flame(), core = thrower.pylon().soul() == null ? 0xFFFFFF : thrower.pylon().soul().core();
+        Light.glow(poseStack, buffers, thrower.place(PrismPower.MUZZLE.add(0, 0.2, 0)), 4 * flash, flame, flash);
+        if (t < 0 || t >= ChargeThrower.SHOT) return;
+        float grown = Ease.over(t, 0, ChargeThrower.GROWN), hot = Ease.smooth(t, ChargeThrower.GROWN - 4, ChargeThrower.SHOT), shake = hot * 0.03F;
+        Vec3 at = thrower.place(PrismPower.MUZZLE.add(0, 0.1, 0).lerp(ChargeThrower.PLACE.add(0, -hot * 0.18, 0), Ease.smooth(t, 0, ChargeThrower.GROWN))).add(Mth.sin(age * 4.9F) * shake, Mth.sin(age * 6.1F) * shake, Mth.cos(age * 5.3F) * shake);
+        Light.glow(poseStack, buffers, at, (2.2F + hot) * grown, flame, 0.5F + hot * 0.4F);
+        // The game draws that of a ghast three times as large as an item.
+        PylonActs.charge(poseStack, buffers, at.add(0, -0.25 * grown, 0), 3 * grown * (1 + hot * 0.08F));
+        Light.glow(poseStack, buffers, at, 1.1F * grown, core, hot * 0.6F);
     }
 
     // Iron
@@ -245,8 +289,8 @@ final class PrismActs {
         Vec3 mouth = PrismPower.MUZZLE;
         if (grown > 0) {
             Vec3 at = mouth.add(0, 0.7 * grown - 0.2 + Mth.sin(age * 0.11F) * 0.015, 0);
-            SilverSpikeRenderer.draw(poseStack, buffers.getBuffer(Extras.spikes()), at, new Vec3(0, 1, 0), 1.6F * grown, 2, Math.min(grown * 1.5F, 1));
-            Light.glow(poseStack, buffers, at, 0.8F * grown + glow, MOONLIGHT, 0.35F + 0.4F * glow);
+            SilverShape.SPEAR.draw(poseStack, buffers.getBuffer(Extras.spikes()), at, new Vec3(0, 1, 0), grown, Math.min(grown * 1.5F, 1));
+            Light.glow(poseStack, buffers, at.add(0, 0.9 * grown, 0), 1.1F * grown + 0.6F * glow, MOONLIGHT, 0.22F + 0.2F * glow);
         }
         float flash = Ease.hit(since, 0, 9);
         Light.glow(poseStack, buffers, mouth.add(0, 0.3, 0), 3 * flash, 0xE8F2FF, flash);

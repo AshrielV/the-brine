@@ -64,6 +64,11 @@ public final class Pylon {
             return 0;
         }
 
+        /** Whether there is some of its fuel, also if nobody burns it at the moment. */
+        default boolean hasFuel() {
+            return false;
+        }
+
         /** The block is gone. */
         default void destroyed() {
         }
@@ -187,6 +192,11 @@ public final class Pylon {
     /** Only on servers: something takes more fuel than usual. Returns how much there was. */
     public int drink(int amount) {
         return this.entity instanceof Holder holder ? holder.drink(amount) : 0;
+    }
+
+    /** Only on servers: whether there is some fuel for it, also while it is idle. */
+    public boolean hasFuel() {
+        return this.entity instanceof Holder holder && holder.hasFuel();
     }
 
     /** Whether nothing but its rods goes up into a prism. */

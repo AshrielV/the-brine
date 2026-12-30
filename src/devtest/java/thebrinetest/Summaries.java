@@ -47,5 +47,11 @@ final class Summaries extends Screen {
             }
             graphics.renderTooltip(this.font, lines, Optional.empty(), i % 2 * (this.width / 2), 18);
         }
+        if (this.first != 0) return;
+        // On the first page there is also the prism.
+        ItemStack prism = new ItemStack(Content.BLAZE_PRISM_ITEM.get());
+        List<Component> lines = new ArrayList<>(List.of(prism.getHoverName()));
+        lines.addAll(ItemDescription.create(PylonSummary.PRISM, net.createmod.catnip.lang.FontHelper.Palette.STANDARD_CREATE).linesOnShift());
+        graphics.renderTooltip(this.font, lines, Optional.empty(), 0, this.height / 2 + 30);
     }
 }

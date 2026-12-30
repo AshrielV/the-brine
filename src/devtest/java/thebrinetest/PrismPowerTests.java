@@ -43,6 +43,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Blaze;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
@@ -62,6 +63,7 @@ import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3d;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static thebrinetest.Sea.YARD;
@@ -172,6 +174,11 @@ public final class PrismPowerTests {
     @GameTest(template = "pad", timeoutTicks = 900, batch = "ships")
     public static void zincHoldsShips(GameTestHelper helper) {
         Inside.grip(helper);
+    }
+
+    @GameTest(template = "pad", timeoutTicks = 900)
+    public static void ordinaryThrowsCharges(GameTestHelper helper) {
+        Inside.charges(helper);
     }
 
     /** Refers to other mods, so it must not be loaded before a test needs it. */
@@ -624,6 +631,61 @@ public final class PrismPowerTests {
             });
             sea.run(890, tick -> {
                 for (BlockPos pos : there) if (pos != null) drift(sea, PrismTests.Inside.ship(sea, pos));
+                return plan.run(tick);
+            });
+        }
+
+        static BlockPos ordinary(Sea sea, ServerPlayer player, int x, int z) {
+            Blaze blaze = EntityType.BLAZE.create(sea.level);
+            blaze.moveTo(sea.origin.add(x, YARD, z));
+            sea.level.addFreshEntity(blaze);
+            return PrismTests.Inside.hanging(sea, player, CreateTests.Inside.packed(sea, player, PylonTests.give(player, blaze)), null, x, 0, z);
+        }
+
+        /** Its owner stands in the way of both of them, and those that they are after a bit further away. */
+        static void charges(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 32, 28);
+            ServerPlayer owner = sea.player(-20, YARD, 7);
+            BlockPos cold = ordinary(sea, owner, -12, 0), hot = ordinary(sea, owner, -12, 14);
+            Husk near = PrismTests.Inside.target(sea, 4.5, 0.5, 400), far = PrismTests.Inside.target(sea, 7.5, 14.5, 400), aside = PrismTests.Inside.target(sea, 8.3, 15.7, 400);
+            for (Husk one : List.of(near, far, aside)) one.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 10, 0));
+            wall(sea, hot.offset(22, 0, -2), hot.offset(22, 3, 2), Blocks.OAK_PLANKS);
+            PrismTests.Inside.wake(sea, cold, true);
+            PrismTests.Inside.wake(sea, hot, true);
+            sea.level.getCapability(Capabilities.FluidHandler.BLOCK, hot, Mount.of(sea.level.getBlockState(hot)).top().getOpposite())
+                    .fill(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.LAVA, 1000), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+            java.util.Set<Integer> small = new java.util.HashSet<>();
+            List<Integer> large = new ArrayList<>();
+            java.util.Set<Integer> known = new java.util.HashSet<>();
+            int[] burning = {0};
+            float[] before = new float[1];
+            Plan plan = new Plan();
+            plan.then(UP, () -> {
+                PrismTests.Inside.isUp(sea, cold, hot);
+                sea.put(owner, -5, YARD, 0.5);
+                before[0] = owner.getHealth();
+                PrismTests.Inside.trigger(sea, cold, true);
+            });
+            plan.then(100, () -> {
+                DevTest.LOG.info("PRISM charges: {} in 100 ticks, {} lost, owner {} of {}", small.size(), PrismTests.Inside.lost(near), owner.getHealth(), before[0]);
+                helper.assertTrue(small.size() >= 10 && small.size() <= 11, "not two in a second: " + small.size());
+                helper.assertTrue(PrismTests.Inside.lost(near) >= 5 && owner.getHealth() == before[0] && !owner.isOnFire(), "hits the wrong ones");
+                PrismTests.Inside.trigger(sea, cold, false);
+                sea.put(owner, 4.5, YARD, 14.5);
+                PrismTests.Inside.trigger(sea, hot, true);
+            });
+            plan.then(200, () -> {
+                DevTest.LOG.info("PRISM fireballs: at {}, {} and {} lost, owner {} of {}, {} fires", large, PrismTests.Inside.lost(far), PrismTests.Inside.lost(aside), owner.getHealth(), before[0], burning[0]);
+                helper.assertTrue(large.size() == 4 && large.get(2) - large.get(1) == 60 && large.get(1) - large.get(0) == 60, "wrong pace: " + large);
+                helper.assertTrue(PrismTests.Inside.lost(far) > 6 && PrismTests.Inside.lost(aside) > 0, "nobody is hit by it");
+                helper.assertTrue(owner.getHealth() == before[0], "hurts its owner");
+                helper.assertTrue(burning[0] > 0, "sets nothing on fire");
+            });
+            sea.run(890, tick -> {
+                AABB yard = new AABB(CreateTests.Inside.at(sea, 0, 0)).inflate(27);
+                for (var one : sea.level.getEntitiesOfClass(net.minecraft.world.entity.projectile.SmallFireball.class, yard)) small.add(one.getId());
+                for (var one : sea.level.getEntitiesOfClass(net.minecraft.world.entity.projectile.Fireball.class, yard, one -> one.getType() == EntityType.FIREBALL)) if (known.add(one.getId())) large.add((int) tick);
+                burning[0] = Math.max(burning[0], left(sea, hot.offset(14, -1, -3), hot.offset(24, 4, 4), Blocks.FIRE));
                 return plan.run(tick);
             });
         }

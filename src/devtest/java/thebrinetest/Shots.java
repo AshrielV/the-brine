@@ -452,12 +452,56 @@ public final class Shots {
                 this.series(name, Integer.parseInt(shot[2]), 1, nothing, prismSide, "summon pig 3.5 63 0.5 {NoAI:1b,Silent:1b,Rotation:[270f,0f]}");
             }
         }
-        for (String[] shot : new String[][]{{"prism_tether", "nickel", "0"}, {"prism_tethers", "nickel", "1000"}, {"prism_lift", "zinc", "0"}, {"prism_lifts", "zinc", "1000"}}) {
+        for (String[] shot : new String[][]{{"prism_tether", "nickel", "0"}, {"prism_tethers", "nickel", "1000"}, {"prism_charges", "", "0"}, {"prism_fireball", "", "1000"}, {"prism_lift", "zinc", "0"}, {"prism_lifts", "zinc", "1000"}}) {
             if (!has.test(shot[0])) continue;
             clean.run();
             boolean lifts = shot[1].equals("zinc");
             this.add(null, 80, Stream.concat(Stream.of("tp @s 1 67.4 -9.5 6 20", "setblock 5 65 0 air", lifts ? "fill 3 63 3 3 64 3 create:zinc_block" : "fill -7 63 -4 -7 69 4 stone_bricks"), prismHangs.apply(shot[1], Integer.parseInt(shot[2])).stream()).toArray(String[]::new));
             this.series(shot[0], lifts ? 70 : 45, 1, nothing, prismSide, lifts ? "summon cow -1.5 63 0.5 {Silent:1b,Rotation:[90f,0f]}" : "time set noon");
+        }
+        // An invar one: from afar, from close up, and with a tank, and its window.
+        for (String[] shot : new String[][]{{"prism_etch", "0", "tp @s 1 67.4 -9.5 6 20"}, {"prism_etch_near", "0", "tp @s 4.2 64 -2.6 52 14"}, {"prism_etch_tank", "1000", "tp @s 0.5 67.2 -8.5 -10 22"}, {"prism_etch_well", "1000", "tp @s 4.1 63.4 -5 -38 8"}}) {
+            if (!has.test(shot[0])) continue;
+            clean.run();
+            boolean fueled = !shot[1].equals("0");
+            this.add(null, 20, Stream.concat(Stream.of(shot[2], "setblock 5 65 0 air", "setblock 1 63 0 smooth_stone", "setblock 1 64 0 " + (fueled ? "barrel[facing=east]" : "chest[facing=east]"), fueled ? "fill 6 63 -2 6 64 -2 create:fluid_tank" : "time set noon"), prismHangs.apply("invar", Integer.parseInt(shot[1])).stream()).toArray(String[]::new));
+            this.add(null, 100, level -> Etching.prepare(level, fueled));
+            this.series(shot[0], 64, 1, nothing, prismSide);
+        }
+        if (has.test("silver_shapes")) {
+            clean.run();
+            this.add(null, 60, Stream.concat(Stream.of("tp @s 3 64 -3.2 8 4", "setblock 5 65 0 air", "time set noon"), prismHangs.apply("silver", 0).stream()).toArray(String[]::new));
+            this.add("silver_shapes_loaded", 60, nothing);
+            this.add("silver_shapes_ready", 2, nothing);
+            this.series("silver_shapes_shot", 8, 1, nothing, prismSide);
+            // Spikes as they fly, but these stay where they are.
+            this.add(null, 5, "kill @e[type=item]", "fill 5 64 0 8 65 0 air", "tp @s 0.5 63.2 -2.2 0 0");
+            this.add("silver_shapes_spikes", 2, level -> {
+                for (int i = 0; i < 3; i++) {
+                    var spike = (i == 1 ? io.github.ashrielv.thebrine.Content.SILVER_SPEAR : io.github.ashrielv.thebrine.Content.SILVER_SPIKE).get().create(level);
+                    spike.setNoGravity(true);
+                    spike.moveTo(1.6 - i * 1.2, 64.2 + i * 0.5, 0.5 + (i == 1 ? 1.5 : 0), 90, i * 20 - 20);
+                    spike.setDeltaMovement(net.minecraft.world.phys.Vec3.directionFromRotation(20 - i * 20, 90).scale(0.02));
+                    level.addFreshEntity(spike);
+                }
+            });
+            this.add("silver_shapes_spikes_later", 4, nothing);
+        }
+        if (has.test("prism_window")) {
+            clean.run();
+            this.add(null, 20, Stream.concat(Stream.of("gamemode creative", "effect give @s levitation 1 0", "tp @s 4.5 63 -3 -30 10", "setblock 5 65 0 air", "give @s create:filter", "give @s iron_block 3"), prismHangs.apply("invar", 1000).stream()).toArray(String[]::new));
+            for (Etching.Step step : Etching.STEPS) this.add("prism_window_" + step.name(), 25, step::act);
+            this.add(null, 5, level -> MC.execute(() -> MC.setScreen(null)), "gamemode spectator", "clear @s");
+        }
+        if (has.test("prism_notes")) {
+            clean.run();
+            this.add(null, 20, Stream.concat(Stream.of("item replace entity @s armor.head with create:goggles", "gamemode creative", "tp @s 6.5 63 -2.6 0 3", "setblock 5 65 0 air", "setblock 1 63 0 smooth_stone", "setblock 1 64 0 barrel[facing=east]", "setblock 3 64 0 glass"), prismHangs.apply("invar", 0).stream()).toArray(String[]::new));
+            this.add("prism_notes_empty", 40, nothing);
+            this.add("prism_notes_blocked", 40, level -> Etching.lack(level));
+            this.add("prism_notes_waiting", 40, nothing, "setblock 3 64 0 air");
+            this.add("prism_notes_ready", 40, level -> Etching.prepare(level, false));
+            this.add("prism_notes_strange", 40, level -> Etching.power(level).setFilter(new ItemStack(net.minecraft.world.item.Items.GOLD_BLOCK)));
+            this.add(null, 5, "gamemode spectator", "clear @s");
         }
         for (int fuel = 0; fuel <= 1000; fuel += 1000) {
             String name = fuel == 0 ? "prism_beam" : "prism_beams";
@@ -3068,6 +3112,64 @@ String shown = "summon item_display %s 64.6 0.5 {item:{id:\"the_brine:%s\",count
         }
     }
 
+    /** Only with Create: what an invar blaze makes in the prism that hangs there. */
+    private static final class Etching {
+        record Step(String name, java.util.function.Consumer<ServerLevel> action) {
+            void act(ServerLevel level) {
+                this.action.accept(level);
+            }
+        }
+
+        static final List<Step> STEPS = List.of(new Step("empty", level -> power(level).open(level.players().get(0))), new Step("one", level -> power(level).setFilter(new ItemStack(net.minecraft.world.item.Items.IRON_BLOCK))),
+                new Step("several", level -> power(level).setFilter(item("create:andesite_alloy"))), new Step("chosen", level -> {
+                    power(level).choose(item("create:andesite_alloy"), net.minecraft.resources.ResourceLocation.parse("create:mixing/andesite_alloy"));
+                    point(0.56, 0.36);
+                }), new Step("sequence", level -> {
+                    power(level).setFilter(item("create:precision_mechanism"));
+                    point(0.5, 0.3);
+                }), new Step("list", level -> {
+                    point(0.02, 0.02);
+                    ItemStack filter = item("create:filter");
+                    filter.set(com.simibubi.create.AllDataComponents.FILTER_ITEMS, net.minecraft.world.item.component.ItemContainerContents.fromItems(java.util.stream.Stream.of("minecraft:stick", "minecraft:iron_block", "minecraft:bedrock", "create:crushing_wheel", "create:track", "minecraft:cake", "create:cogwheel", "minecraft:torch").map(Etching::item).toList()));
+                    power(level).setFilter(filter);
+                }));
+
+        /** Puts the mouse there, as a part of the screen. */
+        private static void point(double x, double y) {
+            MC.execute(() -> org.lwjgl.glfw.GLFW.glfwSetCursorPos(MC.getWindow().getWindow(), x * MC.getWindow().getScreenWidth(), y * MC.getWindow().getScreenHeight()));
+        }
+
+        static ItemStack item(String name) {
+            return new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(name)));
+        }
+
+        static io.github.ashrielv.thebrine.metal.Etcher power(ServerLevel level) {
+            return (io.github.ashrielv.thebrine.metal.Etcher) io.github.ashrielv.thebrine.pet.Pylon.at(level, new net.minecraft.core.BlockPos(7, 64, 0)).power();
+        }
+
+        private static io.github.ashrielv.thebrine.prism.PrismEntity chamber(ServerLevel level) {
+            return (io.github.ashrielv.thebrine.prism.PrismEntity) level.getBlockEntity(new net.minecraft.core.BlockPos(6, 64, 0));
+        }
+
+        static void lack(ServerLevel level) {
+            power(level).setFilter(new ItemStack(net.minecraft.world.item.Items.PISTON));
+            chamber(level).store().add(new ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 2));
+        }
+
+        static void prepare(ServerLevel level, boolean fueled) {
+            chamber(level).store().take(one -> true, 1000);
+            power(level).setFilter(fueled ? item("create:dough") : new ItemStack(net.minecraft.world.item.Items.PISTON));
+            if (!fueled) {
+                for (Object[] one : new Object[][]{{"oak_planks", 60}, {"cobblestone", 64}, {"cobblestone", 16}, {"iron_ingot", 20}, {"redstone", 20}}) chamber(level).store().add(item("minecraft:" + one[0]).copyWithCount((int) one[1]));
+                return;
+            }
+            power(level).choose(item("create:dough"), net.minecraft.resources.ResourceLocation.parse("create:mixing/dough_by_mixing"));
+            chamber(level).store().add(item("create:wheat_flour").copyWithCount(16));
+            level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, new net.minecraft.core.BlockPos(6, 63, -2), null)
+                    .fill(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 16000), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+        }
+    }
+
     private void add(String name, int ticks, String... commands) {
         this.add(name, ticks, level -> {
         }, commands);
@@ -3129,7 +3231,7 @@ String shown = "summon item_display %s 64.6 0.5 {item:{id:\"the_brine:%s\",count
         }
         Scene scene = this.scenes.get(this.next++);
         MC.options.setCameraType(scene.name != null && scene.name.startsWith("third_person") ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
-        MC.options.hideGui = scene.name == null || java.util.stream.Stream.of("work_panel", "patrol_plan", "work_notes", "work_pipes", "work_jade").noneMatch(scene.name::startsWith) && !scene.name.startsWith("zinc_first") && !scene.name.startsWith("blood_sword") && !scene.name.startsWith("pylon_hand") && !scene.name.startsWith("pet_items") && !scene.name.startsWith("mithril_victim") && !Set.of("egg", "flicker_egg", "eggs_flicker", "eggs_blaze", "bubbled_all", "inside").contains(scene.name);
+        MC.options.hideGui = scene.name == null || java.util.stream.Stream.of("prism_notes", "work_panel", "patrol_plan", "work_notes", "work_pipes", "work_jade").noneMatch(scene.name::startsWith) && !scene.name.startsWith("zinc_first") && !scene.name.startsWith("blood_sword") && !scene.name.startsWith("pylon_hand") && !scene.name.startsWith("pet_items") && !scene.name.startsWith("mithril_victim") && !Set.of("egg", "flicker_egg", "eggs_flicker", "eggs_blaze", "bubbled_all", "inside").contains(scene.name);
         // Nobody wants to read what the commands have to say.
         if (scene.name != null && scene.name.startsWith("work_")) MC.gui.getChat().clearMessages(false);
         for (String command : scene.commands) MC.player.connection.sendCommand(command);

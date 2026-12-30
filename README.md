@@ -127,9 +127,9 @@ An empty pylon can be a fireplace. An empty hand opens and shuts its cage, flint
 
 With [Create](https://www.curseforge.com/minecraft/mc-mods/create), blazes [work](#working-pylons) in there. Without it, they only sit in their open cage and look at you.
 
-Hold Shift over a pylon to read what the blaze in it does, with and without fuel.
+Hold Shift over a pylon to read what the blaze in it does, with and without fuel, and in a [Blaze Prism](#blaze-prism).
 
-![The tooltips of a bronze and a brass pylon while Shift is held](docs/pylon_summary.png)
+![The tooltips of a brass and an invar pylon while Shift is held](docs/pylon_summary.png)
 
 The plates are those of Create. Without any brass plates, it takes dawnstone plates from Embers Re-Ignited, and without those, gold ingots. The anchor is from [Better Respawn (The Death of Mindthemoods)](https://www.curseforge.com/minecraft/mc-mods/better-respawn-the-death-of-mindthemoods). Without that mod, it takes a netherite ingot.
 
@@ -368,6 +368,8 @@ A glass chamber with a burner on top of it, two blocks high. It goes on top of a
 | Iron Ingot | Flickering Rod | Iron Ingot |
 | Glass | Iron Ingot | Glass |
 
+![Six more powers: the beam of a dawnstone one, the tunnel of a platinum one, the wall of a constantan one, the lightning of an electrum one, the anchor of a nickel one, and the large fireball of an ordinary one](docs/pylon_prism_powers.png)
+
 | Blaze | Without fuel | With fuel |
 |---|---|---|
 | Iron | A jet of fire, 12 blocks long, that burns like the breath of the free blaze. It pushes a sub-level of Sable the other way. | Twice as strong. It also saves up force while there is no signal, for up to 20 seconds. The chamber glows brighter and the blaze shakes. The next signal lets go of all that in one blow. |
@@ -375,8 +377,37 @@ A glass chamber with a burner on top of it, two blocks high. It goes on top of a
 | Copper | If the nozzle points at water within 64 blocks, it fetches a cube of 3 by 3 by 3 blocks, or whatever is left in there. The chamber holds 27 buckets. Pump them out of the ports in its sides. As long as there is a signal, it goes back for more. | Any fluid, and 5 by 5 by 5 blocks. What does not fit in waits in front of the nozzle, also while the ship moves. Without a signal, the cube falls and becomes fluid again where it lands. |
 | Lead | Its rods weld a large one that flies off glowing, deals 30 damage and goes through several blocks, the fewer the harder they are. It takes 8 seconds for the next one. | Three small ones per second that pin people to walls. They stay for 5 minutes, and on a sub-level each of them weighs 1 kpg. |
 | Silver | A long spear every 4 seconds. It takes 30 % of the health that somebody has left, and 10 points from bosses. | For every 2 seconds that it waits it takes 10 % more, up to 50 %. Bosses lose 3 % of their full health and 3 % more for each step, up to 12 %, but at least 10 points. |
+| Ordinary | Two of its small fireballs every second. They pass by friends and pets. | A fireball like that of a ghast every 3 seconds. It explodes and leaves fire behind, but not where `mobGriefing` is off, and the blast does not hurt friends either. |
+| Tin | A shriek in a cone of 64 blocks that makes everybody in it weak, or only enemies. Again every 8 seconds. | 128 blocks, twice as weak, and slow as well. |
+| Bronze | An aura of soulfire, 2 blocks long. Players who step into it get 2 skeletons of blazes that follow them for 3 minutes. Stepping into it again brings back those that are gone. | 3 blocks long, wide and high, with 4 of them for 6 minutes. |
+| Brass | A soft melody in an aura of 2 blocks. All effects of friends in there last for at least 3 minutes. | 3 blocks long, wide and high, and 6 minutes. Three of them are gone again when the music stops. |
+| Constantan | A wall of force in front of the nozzle, 9 blocks wide and high. The stronger the signal, the further away it is, up to 15 blocks. It takes 30 damage, and stops the same things as the cube of its pylon. | 15 blocks wide and high, and 60 damage. |
+| Platinum | A ray that digs a tunnel of 3 by 3 blocks, 16 long, as fast as an iron pickaxe. You choose whether the blocks drop anything. | 9 by 9 blocks, 32 long, as fast as a diamond pickaxe with Efficiency. |
+| Uranium | Charges for up to 10 seconds while there is no signal. Then it strikes whatever is within 64 blocks, and deals up to 30 damage and radiation to everybody around that. Do not look at it. A signal that stays on only makes the prism radiate. | 128 blocks, twice as wide, up to 60 damage, and a crater that swallows all drops. |
+| Electrum | A bolt of lightning, up to 128 blocks long. Everybody in the 3 blocks in front of the nozzle comes out at its other end, or only friends. Again every 10 seconds. | It takes along the whole sub-level, with all that is on it. The heavier that is, the longer it rests. |
+| Mithril | The sub-level dashes up to 32 blocks ahead, as far as you set. It stops short of solid blocks, but goes right through other ships. The heavier it is, the longer it rests. | Up to 128 blocks. |
+| Dawnstone | A burning beam of 32 blocks that brings 100 ember per tick to the receptor it hits. The glass takes that from cells and crystals beside it, or through the mechanical core of Embers, like any machine of that. | 3 blocks wide, 64 long and 200 ember per tick, shared by all receptors in it. It breaks the blocks in its way. Only a receptor or a block of dawnstone in its middle stops it. |
+| Nickel | Its rods fly off as one large anchor, up to 64 blocks. It slides along the wall that it hits, and its link holds the sub-level at the distance that you set: blue while it pushes, red while it pulls. If the signal comes from one side of the prism only, the anchor stays on a rail in that direction. | 128 blocks, and five times as strong. |
+| Zinc | A tractor beam that picks up mobs within 32 blocks and puts them down on a block of zinc within 3 blocks of the prism. The cage stays shut. | Its other four rods take hold of a sub-level up to 64 blocks away. That stays in front of the nozzle at the distance that you set, also while the prism turns. The heavier it is, the more zinc that takes. |
+| Aluminum | Wind like that of a fan at full speed, 32 blocks long. It washes and smokes things like one, and pushes a sub-level twice as hard. Thin air makes it weaker. | 3 by 3 blocks, and nine times as hard as a fan. With blaze powder in its glass it blasts things and pushes twice as hard as that. |
+| Invar | Makes things out of what is in its glass and puts them into an inventory within 7 blocks, see [below](#laser-crafting). | The same with the recipes of the machines of Create. |
 
-Armor protects against all of this as usual. The rod of a lead blaze only breaks blocks if `mobGriefing` is on. The other blazes fly up as well, but have no power up there yet. How hard the iron ones push is in the [settings](#settings).
+Armor protects against all of this as usual. The rod of a lead blaze only breaks blocks if `mobGriefing` is on. If there is something to choose, such as a distance or whom an aura is for, you do that on the panel of the pylon. It has its own settings for the prism, and still knows the old ones when that is gone. How strong some of these are is in the [settings](#settings).
+
+#### Laser crafting
+
+![The window with the recipe of a precision mechanism, four rods etch a piston into a chest, the finished rune on it, and goggles that list what is missing](docs/pylon_prism_invar.png)
+
+An invar blaze in a prism makes things without a crafting table. Its rods fly to the first inventory in front of the nozzle, a chest, a depot, a belt or a vault, and etch them right into it.
+
+1. Click the panel of the pylon, and then the slot with whatever it shall make. You keep the item. A list filter of Create works as well, and stands for everything that is on it.
+2. If there are several recipes, choose one. With EMI or JEI you see them as in there, otherwise by their names.
+3. Put the ingredients into the glass, by hand or through the ports in its sides: with hoppers, funnels, pipes, or a packager. It only takes what the recipe needs, enough for 64 at once. Things that do not stack only get in for a single one.
+4. Every redstone signal makes it use up as much of that as it can. A signal that stays keeps it going.
+
+With molten invar it also does what the machines of Create do: mechanical crafting, mixing, pressing, compacting, deploying, applying things to blocks, and whole assembly lines, with all of their loops and the same chance to fail. It only needs the ingredients. Fluids come through the ports, or right out of tanks within 3 blocks of the prism, which get a rune while it drinks from them.
+
+Goggles tell you what is missing. Nothing comes out of the glass again until you break it. If it holds something that a new recipe does not need, it waits until you change that back.
 
 ### Blazes
 
@@ -800,6 +831,11 @@ In `config/the_brine-common.toml`, or in the game under Mods:
 | `ironPrismThrust` | 300 | How hard the jet of an iron blaze in a [Blaze Prism](#blaze-prism) pushes a sub-level of Sable, in pN. With 1 pN, a block of 1 kpg gets 1 m/s faster every second. |
 | `ironPrismThrustFueled` | 600 | The same for one with fuel. |
 | `ironPrismBurst` | 6000 | The blow after 20 seconds of waiting, in pN for one second. |
+| `electrumPrismCooldown` | 0.1 | For how many seconds a fueled electrum one rests after it has taken a sub-level along, for each kpg of that. |
+| `mithrilPrismCooldown` | 0.05 | The same after a dash of a mithril one. |
+| `nickelPrismForce` | 2000 | How hard a nickel one keeps its distance to the anchor at most, in pN. |
+| `nickelPrismForceFueled` | 10000 | The same for one with fuel. |
+| `aluminumPrismPowder` | 200 | For how many ticks one blaze powder keeps the wind of an aluminum one hot. |
 
 With a data pack you can change these tags:
 

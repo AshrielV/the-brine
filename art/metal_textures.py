@@ -244,18 +244,6 @@ def trance():
     save(image, 'tin_trance')
 
 
-def spike():
-    """One column for each of the four sides of the spike, the tip at the top."""
-    ramp = RAMPS['silver'][0].split()
-    image = Image.new('RGBA', (16, 16))
-    for side, base in enumerate((5, 3, 4, 2)):
-        for y in range(16):
-            for x in range(4):
-                level = base + (1 if x == 1 else -1 if x == 3 else 0) + (1 if y < 5 else 0) - (1 if y > 12 else 0)
-                image.putpixel((side * 4 + x, y), rgb(ramp[max(1, min(6, level))]))
-    save(image, 'silver_spike')
-
-
 # Particles are gray and get their color in the game.
 
 def gray(value, alpha=255):
@@ -638,7 +626,6 @@ patina()
 faint()
 breathless()
 trance()
-spike()
 glow()
 flames()
 breath()

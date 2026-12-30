@@ -3,6 +3,7 @@ package io.github.ashrielv.thebrine.metal;
 import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.pet.Pylon;
 import io.github.ashrielv.thebrine.prism.PrismEntity;
+import io.github.ashrielv.thebrine.prism.PrismPools;
 import io.github.ashrielv.thebrine.prism.PrismStore;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -15,6 +16,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -106,6 +108,16 @@ public abstract class PrismPower extends CagedBlaze {
     /** How many more of these it wants to have in its chamber, on both sides. */
     public int room(ItemStack stack, PrismStore store) {
         return 0;
+    }
+
+    /** The same for a fluid, in mB. */
+    public int room(FluidStack fluid, PrismPools pools) {
+        return 0;
+    }
+
+    /** Whether there is a reason to fly up there at all. Until then the pylon does nothing, and burns nothing either. */
+    public boolean isReady() {
+        return true;
     }
 
     /** Where this place in front of the nozzle really is. */

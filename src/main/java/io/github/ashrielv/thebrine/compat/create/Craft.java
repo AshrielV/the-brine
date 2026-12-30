@@ -1,0 +1,268 @@
+package io.github.ashrielv.thebrine.compat.create;
+
+import com.simibubi.create.AllRecipeTypes;
+import com.simibubi.create.content.kinetics.deployer.ItemApplicationRecipe;
+import com.simibubi.create.content.processing.recipe.ProcessingOutput;
+import com.simibubi.create.content.processing.recipe.ProcessingRecipe;
+import com.simibubi.create.content.processing.sequenced.SequencedAssemblyRecipe;
+import com.simibubi.create.content.processing.sequenced.SequencedRecipe;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.fluids.crafting.FluidIngredient;
+import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.Deque;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/** One recipe as an invar blaze sees it: all that goes into it at once, no matter how many machines, steps and loops that would take elsewhere, and what comes out. */
+final class Craft {
+    /** What happens to it: it becomes a part of the result, it only wears off a little, or nothing. */
+    enum Use {
+        SPENT, WORN, KEPT
+    }
+
+    /** @param count how many of them, or how often it wears off */
+    record Need(Ingredient what, int count, Use use) {
+        /** How many there have to be for a single one. */
+        int least() {
+            return this.use == Use.SPENT ? this.count : 1;
+        }
+
+        /** How many there may be: enough for a whole batch, but those that do not stack only get there one after the other. */
+        int most(int batch) {
+            return this.use == Use.SPENT && !Arrays.stream(this.what.getItems()).allMatch(item -> item.getMaxStackSize() == 1) ? this.count * batch : this.least();
+        }
+    }
+
+    record Drink(FluidIngredient what, int amount) {
+    }
+
+    /** What comes out, and what is left of what went in, such as an empty bucket. */
+    record Yield(List<ItemStack> made, List<ItemStack> rest) {
+    }
+
+    private interface Maker {
+        /** @param given for each of the needs, everything that is there of it, one by one. It takes out what it needs for a single one. */
+        void make(ServerLevel level, List<Deque<ItemStack>> given, Yield yield);
+    }
+
+    /** All kinds of recipes of Create that only ask for ingredients. */
+    private static final Set<AllRecipeTypes> BASIC = Set.of(AllRecipeTypes.MIXING, AllRecipeTypes.COMPACTING, AllRecipeTypes.PRESSING, AllRecipeTypes.DEPLOYING, AllRecipeTypes.ITEM_APPLICATION);
+
+    final RecipeHolder<?> recipe;
+    /** Whether that takes more than a crafting table. */
+    final boolean fueled;
+    final List<Need> needs = new ArrayList<>();
+    final List<Drink> drinks = new ArrayList<>();
+    final ItemStack product;
+    private Maker maker;
+
+    private Craft(RecipeHolder<?> recipe, boolean fueled, ItemStack product) {
+        this.recipe = recipe;
+        this.fueled = fueled;
+        this.product = product.copy();
+    }
+
+    ResourceLocation id() {
+        return this.recipe.id();
+    }
+
+    void make(ServerLevel level, List<Deque<ItemStack>> given, Yield yield) {
+        this.maker.make(level, given, yield);
+    }
+
+    // Finding them
+
+    /** All that make any of these, those for a crafting table first. On clients and on servers they are in the same order. */
+    static List<Craft> all(Level level, List<ItemStack> targets) {
+        List<Craft> crafts = new ArrayList<>();
+        if (targets.isEmpty()) return crafts;
+        Set<Item> items = targets.stream().map(ItemStack::getItem).collect(Collectors.toSet());
+        for (RecipeHolder<?> holder : level.getRecipeManager().getRecipes()) {
+            Craft craft = read(level, holder, items);
+            if (craft != null && craft.needs.stream().noneMatch(need -> need.what.hasNoItems()) && !craft.isIdle()) crafts.add(craft);
+        }
+        crafts.sort(Comparator.comparing((Craft craft) -> craft.fueled).thenComparing(Craft::id));
+        return crafts;
+    }
+
+    /** Those of them that make this. */
+    static List<Craft> of(List<Craft> crafts, ItemStack target) {
+        List<Craft> right = crafts.stream().filter(craft -> craft.product.is(target.getItem())).toList(), same = right.stream().filter(craft -> ItemStack.isSameItemSameComponents(craft.product, target)).toList();
+        // Somebody who wants the one with a certain color does not want the others.
+        return same.isEmpty() ? right : same;
+    }
+
+    @Nullable
+    private static Craft read(Level level, RecipeHolder<?> holder, Set<Item> items) {
+        Recipe<?> recipe = holder.value();
+        RecipeType<?> type = recipe.getType();
+        HolderLookup.Provider registries = level.registryAccess();
+        if (recipe instanceof CraftingRecipe crafting) {
+            boolean mechanical = type == AllRecipeTypes.MECHANICAL_CRAFTING.getType();
+            // Special ones, such as those for fireworks, do not say what they need.
+            if (!mechanical && (type != RecipeType.CRAFTING || crafting.isSpecial())) return null;
+            ItemStack product = crafting.getResultItem(registries);
+            return items.contains(product.getItem()) ? table(level, holder, crafting, mechanical, product) : null;
+        }
+        if (recipe instanceof SequencedAssemblyRecipe sequence) return !sequence.resultPool.isEmpty() && items.contains(sequence.getResultItem(registries).getItem()) ? sequence(holder, sequence) : null;
+        if (!(recipe instanceof ProcessingRecipe<?, ?> process) || BASIC.stream().noneMatch(basic -> type == basic.getType())) return null;
+        List<ProcessingOutput> outputs = process.getRollableResults();
+        // There is nowhere to put a fluid.
+        if (outputs.isEmpty() || !items.contains(outputs.getFirst().getStack().getItem()) || !process.getFluidResults().isEmpty()) return null;
+        return process(holder, process, outputs);
+    }
+
+    /** Some only clean something, so that in the end there is what was there before. */
+    private boolean isIdle() {
+        return this.needs.size() == 1 && this.needs.getFirst().what.test(this.product);
+    }
+
+    private void need(Ingredient what, int count, Use use) {
+        for (int i = 0; i < this.needs.size(); i++) {
+            Need need = this.needs.get(i);
+            if (need.use != use || !isSame(need.what, what)) continue;
+            this.needs.set(i, new Need(need.what, need.count + count, use));
+            return;
+        }
+        this.needs.add(new Need(what, count, use));
+    }
+
+    /** Which of the needs this is. */
+    private int find(Ingredient what) {
+        for (int i = 0; i < this.needs.size(); i++) if (isSame(this.needs.get(i).what, what)) return i;
+        return -1;
+    }
+
+    private static boolean isSame(Ingredient one, Ingredient other) {
+        if (one.equals(other)) return true;
+        ItemStack[] these = one.getItems(), those = other.getItems();
+        if (these.length != those.length) return false;
+        for (int i = 0; i < these.length; i++) if (!ItemStack.isSameItemSameComponents(these[i], those[i])) return false;
+        return true;
+    }
+
+    private void drink(SizedFluidIngredient fluid, int times) {
+        for (int i = 0; i < this.drinks.size(); i++) {
+            Drink drink = this.drinks.get(i);
+            if (!drink.what.equals(fluid.ingredient())) continue;
+            this.drinks.set(i, new Drink(drink.what, drink.amount + fluid.amount() * times));
+            return;
+        }
+        this.drinks.add(new Drink(fluid.ingredient(), fluid.amount() * times));
+    }
+
+    /** What a deployer would hold in its hand. */
+    private void hold(ItemApplicationRecipe application, int times) {
+        Ingredient held = application.getRequiredHeldItem();
+        this.need(held, times, application.shouldKeepHeldItem() ? Use.KEPT : Arrays.stream(held.getItems()).allMatch(ItemStack::isDamageableItem) ? Use.WORN : Use.SPENT);
+    }
+
+    // Kinds of them
+
+    @Nullable
+    private static Craft table(Level level, RecipeHolder<?> holder, CraftingRecipe recipe, boolean mechanical, ItemStack product) {
+        List<Ingredient> grid = recipe.getIngredients();
+        if (grid.stream().allMatch(Ingredient::isEmpty)) return null;
+        int width = recipe instanceof ShapedRecipe shaped ? shaped.getWidth() : Math.min(3, grid.size()), height = (grid.size() + width - 1) / width;
+        Craft craft = new Craft(holder, mechanical, product);
+        for (Ingredient one : grid) if (!one.isEmpty()) craft.need(one, 1, Use.SPENT);
+        int[] places = new int[width * height];
+        List<ItemStack> sample = new ArrayList<>();
+        for (int i = 0; i < places.length; i++) {
+            places[i] = i < grid.size() && !grid.get(i).isEmpty() ? craft.find(grid.get(i)) : -1;
+            if (places[i] >= 0 && grid.get(i).hasNoItems()) return null;
+            sample.add(places[i] < 0 ? ItemStack.EMPTY : grid.get(i).getItems()[0].copyWithCount(1));
+        }
+        // Some want more than their ingredients.
+        if (!mechanical && !recipe.matches(CraftingInput.of(width, height, sample), level)) return null;
+        craft.maker = (server, given, yield) -> {
+            List<ItemStack> items = new ArrayList<>();
+            for (int place : places) items.add(place < 0 ? ItemStack.EMPTY : given.get(place).removeFirst());
+            CraftingInput input = CraftingInput.of(width, height, items);
+            ItemStack made = mechanical || recipe.matches(input, server) ? recipe.assemble(input, server.registryAccess()) : ItemStack.EMPTY;
+            // It gives back whatever it cannot use after all.
+            if (made.isEmpty()) yield.rest.addAll(items);
+            else {
+                yield.made.add(made);
+                yield.rest.addAll(recipe.getRemainingItems(input));
+            }
+        };
+        return craft;
+    }
+
+    private static Craft process(RecipeHolder<?> holder, ProcessingRecipe<?, ?> recipe, List<ProcessingOutput> outputs) {
+        Craft craft = new Craft(holder, true, outputs.getFirst().getStack());
+        if (recipe instanceof ItemApplicationRecipe application) {
+            craft.need(application.getProcessedItem(), 1, Use.SPENT);
+            craft.hold(application, 1);
+        } else for (Ingredient one : recipe.getIngredients()) craft.need(one, 1, Use.SPENT);
+        for (SizedFluidIngredient fluid : recipe.getFluidIngredients()) craft.drink(fluid, 1);
+        craft.maker = (level, given, yield) -> {
+            craft.spend(given, yield);
+            for (ProcessingOutput output : outputs) yield.made.add(output.rollOutput(level.random));
+        };
+        return craft;
+    }
+
+    /** All that the steps ask for, as many times as they are repeated. */
+    private static Craft sequence(RecipeHolder<?> holder, SequencedAssemblyRecipe recipe) {
+        Craft craft = new Craft(holder, true, recipe.resultPool.getFirst().getStack());
+        craft.need(recipe.getIngredient(), 1, Use.SPENT);
+        for (SequencedRecipe<?> step : recipe.getSequence()) {
+            if (step.getRecipe() instanceof ItemApplicationRecipe application) {
+                craft.hold(application, recipe.getLoops());
+                continue;
+            }
+            List<Ingredient> items = new ArrayList<>();
+            List<SizedFluidIngredient> fluids = new ArrayList<>();
+            step.getAsAssemblyRecipe().addAssemblyIngredients(items);
+            step.getAsAssemblyRecipe().addAssemblyFluidIngredients(fluids);
+            for (Ingredient item : items) craft.need(item, recipe.getLoops(), Use.SPENT);
+            for (SizedFluidIngredient fluid : fluids) craft.drink(fluid, recipe.getLoops());
+        }
+        craft.maker = (level, given, yield) -> {
+            craft.spend(given, yield);
+            yield.made.add(roll(recipe.resultPool, level.random));
+        };
+        return craft;
+    }
+
+    /** It fails as often as it would on a belt. */
+    private static ItemStack roll(List<ProcessingOutput> pool, RandomSource random) {
+        float number = random.nextFloat() * (float) pool.stream().mapToDouble(ProcessingOutput::getChance).sum();
+        for (ProcessingOutput output : pool) {
+            number -= output.getChance();
+            if (number < 0) return output.getStack().copy();
+        }
+        return ItemStack.EMPTY;
+    }
+
+    private void spend(List<Deque<ItemStack>> given, Yield yield) {
+        for (int i = 0; i < this.needs.size(); i++) {
+            if (this.needs.get(i).use != Use.SPENT) continue;
+            for (int j = 0; j < this.needs.get(i).count; j++) {
+                ItemStack spent = given.get(i).removeFirst();
+                if (spent.hasCraftingRemainingItem()) yield.rest.add(spent.getCraftingRemainingItem());
+            }
+        }
+    }
+}

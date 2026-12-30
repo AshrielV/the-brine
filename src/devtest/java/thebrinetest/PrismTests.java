@@ -132,11 +132,16 @@ public final class PrismTests {
         }
 
         static BlockPos hanging(Sea sea, ServerPlayer player, Metal metal, int x, int high, int z) {
+            return hanging(sea, player, CreateTests.Inside.packed(sea, player, metal), metal, x, high, z);
+        }
+
+        /** @param metal null for an ordinary one */
+        static BlockPos hanging(Sea sea, ServerPlayer player, ItemStack packed, Metal metal, int x, int high, int z) {
             BlockPos wall = CreateTests.Inside.at(sea, x - 1, z).above(high), pos = wall.east();
             sea.level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
             // A plain click with one of bronze sends that off to guard the place.
             player.setShiftKeyDown(metal == Metal.BRONZE);
-            PylonTests.useOn(player, CreateTests.Inside.packed(sea, player, metal), wall, Direction.EAST);
+            PylonTests.useOn(player, packed, wall, Direction.EAST);
             player.setShiftKeyDown(false);
             player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             sea.helper.assertTrue(PylonTests.cell(sea, pos) != null && Mount.of(sea.level.getBlockState(pos)).top() == Direction.EAST, "the pylon does not hang there: " + sea.level.getBlockState(pos));

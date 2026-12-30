@@ -70,6 +70,20 @@ public final class PrismStore implements IItemHandler {
         return stack.copyWithCount(stack.getCount() - room);
     }
 
+    /** Whether all of these get in there together. */
+    public boolean fits(List<ItemStack> items) {
+        List<ItemStack> before = this.stacks.stream().map(ItemStack::copy).toList();
+        boolean fits = true;
+        for (ItemStack item : items) {
+            int room = item.isEmpty() ? 0 : this.room(item);
+            if (fits &= room >= item.getCount()) this.stacks.add(item.copy());
+        }
+        // It was only an idea.
+        this.stacks.clear();
+        this.stacks.addAll(before);
+        return fits;
+    }
+
     private int room(ItemStack stack) {
         Pylon pylon = this.entity.pylon();
         return pylon != null && pylon.power() instanceof PrismPower power ? power.room(stack, this) : 0;

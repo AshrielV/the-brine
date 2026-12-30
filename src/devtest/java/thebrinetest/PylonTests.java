@@ -624,8 +624,8 @@ public final class PylonTests {
         List<String> kinds = new ArrayList<>(List.of("empty", "ordinary"));
         for (Metal metal : Metal.values()) kinds.add(metal.getSerializedName());
         List<String> keys = new ArrayList<>(List.of("the_brine.prism.summary.summary"));
-        for (int i = 1; i <= 5; i++) keys.addAll(List.of("the_brine.prism.summary.condition" + i, "the_brine.prism.summary.behaviour" + i));
-        for (String kind : kinds) for (String part : List.of("summary", "condition1", "behaviour1")) keys.add("the_brine.pylon.summary." + kind + "." + part);
+        for (int i = 1; i <= 2; i++) keys.addAll(List.of("the_brine.prism.summary.condition" + i, "the_brine.prism.summary.behaviour" + i));
+        for (String kind : kinds) for (String part : List.of("summary", "condition1", "behaviour1", "condition2", "behaviour2")) keys.add("the_brine.pylon.summary." + kind + "." + part);
         for (String key : keys) {
             helper.assertTrue(lang.has(key), "there is no " + key);
             helper.assertTrue(lang.get(key).getAsString().chars().filter(letter -> letter == '_').count() % 2 == 0, "a highlight never ends in " + key);

@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine.compat.create;
 
 import com.simibubi.create.foundation.utility.CreateLang;
+import io.github.ashrielv.thebrine.metal.Etcher;
 import io.github.ashrielv.thebrine.pet.PylonJob;
 import io.github.ashrielv.thebrine.metal.ZincBeam;
 import net.minecraft.ChatFormatting;
@@ -26,6 +27,6 @@ public final class PrismNotes {
     /** The first one is the title. */
     public static List<Component> lines(Level level, PylonJob power) {
         if (power instanceof ZincBeam beam && beam.perches(level).isEmpty()) return List.of(Component.translatable(KEY + "zinc").withStyle(ChatFormatting.WHITE), Component.translatable(KEY + "zinc.missing", ZincBeam.NEAR).withStyle(ChatFormatting.GOLD));
-        return List.of();
+        return power instanceof Etcher etcher ? etcher.notes() : List.of();
     }
 }

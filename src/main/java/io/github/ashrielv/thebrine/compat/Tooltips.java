@@ -34,6 +34,8 @@ public final class Tooltips implements IWailaPlugin {
             if (pylon.soul() == null) tooltip.add(Component.translatable("the_brine.pylon.empty").withStyle(ChatFormatting.GRAY));
             else {
                 tooltip.add(pylon.soul().name(accessor.getLevel().registryAccess()).copy().withColor(FastColor.ARGB32.opaque(pylon.soul().flame()) & 0xFFFFFF));
+                // Its usual job has to wait as long as there is a prism on top.
+                if (pylon.power() != null) return;
                 if (pylon.job() instanceof Mason mason) tooltip.add(mason.message().copy().withStyle(mason.needsHelp() ? ChatFormatting.GOLD : ChatFormatting.GRAY));
                 else if (pylon.job() != null && pylon.job().caption() != null) tooltip.add(pylon.job().caption().copy().withStyle(ChatFormatting.GRAY));
             }

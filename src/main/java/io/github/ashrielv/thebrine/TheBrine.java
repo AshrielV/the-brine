@@ -25,6 +25,7 @@ import io.github.ashrielv.thebrine.metal.GuardNote;
 import io.github.ashrielv.thebrine.metal.Lookout;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.Orders;
+import io.github.ashrielv.thebrine.metal.PatternMenu;
 import io.github.ashrielv.thebrine.metal.Raised;
 import io.github.ashrielv.thebrine.metal.Strength;
 import io.github.ashrielv.thebrine.metal.TinRod;
@@ -105,7 +106,8 @@ public final class TheBrine {
         });
 
         modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("1").optional().playToClient(PylonNews.TYPE, PylonNews.STREAM_CODEC, (news, context) -> news.handle(context.player()))
-                .playToClient(CharNews.TYPE, CharNews.STREAM_CODEC, (news, context) -> news.handle(context.player())));
+                .playToClient(CharNews.TYPE, CharNews.STREAM_CODEC, (news, context) -> news.handle(context.player()))
+                .playToServer(PatternMenu.Choice.TYPE, PatternMenu.Choice.STREAM_CODEC, (choice, context) -> choice.handle(context.player())));
         CreateMod.listen(modBus, NeoForge.EVENT_BUS);
 
         Allegiance.listen(NeoForge.EVENT_BUS);

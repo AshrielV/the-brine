@@ -28,7 +28,7 @@ import org.jetbrains.annotations.Nullable;
 
 /** The chamber of a prism. It only holds what the blaze puts in there, and what that is comes out of the ports on its sides. */
 public class PrismEntity extends BlockEntity implements Clearable {
-    private static final String TANK = "Tank", ITEMS = "Items";
+    private static final String TANK = "Tank", ITEMS = "Items", POOLS = "Pools";
     public static final int BUCKET = 1000, CAPACITY = 27 * BUCKET;
     /** Ticks between two messages about how much there is in it, and between two looks at whether the pylon is still there. */
     private static final int NEWS = 4, LOOK = 10;
@@ -39,8 +39,9 @@ public class PrismEntity extends BlockEntity implements Clearable {
             PrismEntity.this.tell();
         }
     };
-    private final IFluidHandler outlet = new Outlet(this.tank);
     private final PrismStore store = new PrismStore(this);
+    private final PrismPools pools = new PrismPools(this);
+    private final IFluidHandler ports = new Ports(this.tank, this.pools);
     private boolean news;
     // Only on clients: how high it looks as if it was filled, from 0 to 1, and with what.
     private float height, heightO;
@@ -51,7 +52,7 @@ public class PrismEntity extends BlockEntity implements Clearable {
     }
 
     public static void register(RegisterCapabilitiesEvent event) {
-        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, Content.PRISM_ENTITY.get(), (entity, side) -> side == null || entity.isPort(side) ? entity.outlet : null);
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, Content.PRISM_ENTITY.get(), (entity, side) -> side == null || entity.isPort(side) ? entity.ports : null);
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, Content.PRISM_ENTITY.get(), (entity, side) -> side == null || entity.isPort(side) ? entity.store : null);
     }
 
@@ -59,7 +60,8 @@ public class PrismEntity extends BlockEntity implements Clearable {
         return BlazePrism.mount(this.getBlockState());
     }
 
-    private boolean isPort(Direction side) {
+    /** Whether something can go in and out there. */
+    public boolean isPort(Direction side) {
         Vec3 way = this.mount().way(new Vec3(1, 0, 0));
         return side.getAxis() == Direction.getNearest(way.x, way.y, way.z).getAxis();
     }
@@ -72,6 +74,11 @@ public class PrismEntity extends BlockEntity implements Clearable {
     /** The items that somebody has put in there for the blaze. */
     public PrismStore store() {
         return this.store;
+    }
+
+    /** The same for fluids that it wants to have, unlike those in the tank, which it has brought there for others. */
+    public PrismPools pools() {
+        return this.pools;
     }
 
     /** What is in there has changed. */
@@ -122,6 +129,7 @@ public class PrismEntity extends BlockEntity implements Clearable {
     public void clearContent() {
         this.tank.setFluid(FluidStack.EMPTY);
         this.store.clear();
+        this.pools.clear();
     }
 
     @Override
@@ -129,6 +137,7 @@ public class PrismEntity extends BlockEntity implements Clearable {
         super.saveAdditional(tag, registries);
         tag.put(TANK, this.tank.writeToNBT(registries, new CompoundTag()));
         tag.put(ITEMS, this.store.save(registries));
+        tag.put(POOLS, this.pools.save(registries));
     }
 
     @Override
@@ -136,6 +145,7 @@ public class PrismEntity extends BlockEntity implements Clearable {
         super.loadAdditional(tag, registries);
         this.tank.readFromNBT(registries, tag.getCompound(TANK));
         this.store.load(tag.getList(ITEMS, Tag.TAG_COMPOUND), registries);
+        this.pools.load(tag.getList(POOLS, Tag.TAG_COMPOUND), registries);
         if (this.level != null || this.tank.isEmpty()) return;
         // Whoever sees it for the first time does not see it fill up, and there may never be any ticks.
         this.shown = this.tank.getFluid().copy();
@@ -152,31 +162,34 @@ public class PrismEntity extends BlockEntity implements Clearable {
         return ClientboundBlockEntityDataPacket.create(this);
     }
 
-    /** Fluid only comes out. */
-    private record Outlet(FluidTank tank) implements IFluidHandler {
+    /** What is in the tank only comes out, and what is in the pools only goes in. */
+    private record Ports(FluidTank tank, PrismPools pools) implements IFluidHandler {
         @Override
         public int getTanks() {
-            return 1;
+            return 1 + this.pools.all().size();
         }
 
         @Override
         public FluidStack getFluidInTank(int tank) {
-            return this.tank.getFluid();
+            return tank == 0 ? this.tank.getFluid() : tank <= this.pools.all().size() ? this.pools.all().get(tank - 1) : FluidStack.EMPTY;
         }
 
+        /** There is as much room as the blaze says, which depends on the fluid. */
         @Override
         public int getTankCapacity(int tank) {
-            return this.tank.getCapacity();
+            if (tank == 0) return this.tank.getCapacity();
+            FluidStack pool = this.getFluidInTank(tank);
+            return pool.getAmount() + this.pools.fill(pool.copyWithAmount(Integer.MAX_VALUE / 2), true);
         }
 
         @Override
         public boolean isFluidValid(int tank, FluidStack stack) {
-            return false;
+            return this.pools.fill(stack, true) > 0;
         }
 
         @Override
         public int fill(FluidStack resource, FluidAction action) {
-            return 0;
+            return this.pools.fill(resource, action.simulate());
         }
 
         @Override

@@ -102,7 +102,7 @@ final class PrismTethers {
     }
 
     /** @param wide from 0 to 1, how much further they open up */
-    private static Pose.Part flared(int rod, int rods, float spin, float age, float wide) {
+    static Pose.Part flared(int rod, int rods, float spin, float age, float wide) {
         float around = rod * Mth.TWO_PI / rods + spin, out = FLARED + wide * 2.5F;
         return PylonActs.part().at(Mth.cos(around) * out, -50.5F + Mth.sin(rod * 1.7F + age * 0.11F) * 0.4F, Mth.sin(around) * out).lean(around, LEAN + wide * 0.25F);
     }

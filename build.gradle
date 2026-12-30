@@ -129,6 +129,9 @@ dependencies {
     compileOnly("maven.modrinth:modular-golems:${golems_version}") { transitive = false }
     // Shows who is in a pylon, see Tooltips.
     compileOnly "maven.modrinth:jade:${jade_version}"
+    // Show their recipes in the window of an invar blaze in a prism.
+    compileOnly "maven.modrinth:jei:${jei_version}"
+    compileOnly "maven.modrinth:emi:${emi_version}"
 }
 
 // A test must not trip over what the last run left behind.

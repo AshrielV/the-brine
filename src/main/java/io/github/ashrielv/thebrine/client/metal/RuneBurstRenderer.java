@@ -52,10 +52,10 @@ public class RuneBurstRenderer extends EntityRenderer<RuneBurst> {
             if (grown <= 0) return;
             // A large one in the middle, and three small ones that lean away from it.
             for (int i = 0; i < 4; i++) {
-                float around = i * Mth.TWO_PI / 3 + entity.getId(), size = i == 0 ? 3.7F : 1.7F, late = i == 0 ? grown : Mth.clamp(grown * 1.4F - 0.4F, 0, 1.1F);
+                float around = i * Mth.TWO_PI / 3 + entity.getId(), size = i == 0 ? 1 : 0.5F, late = i == 0 ? grown : Mth.clamp(grown * 1.4F - 0.4F, 0, 1.1F);
                 Vec3 way = i == 0 ? new Vec3(0, 1, 0) : new Vec3(Mth.cos(around) * 0.5, 1, Mth.sin(around) * 0.5).normalize(), at = i == 0 ? spot : spot.add(Mth.cos(around) * 0.3, 0, Mth.sin(around) * 0.3);
                 // Its lower end stays in the ground.
-                SilverSpikeRenderer.draw(poseStack, buffers.getBuffer(Extras.spikes()), at.add(way.scale(size * (0.28 - 0.95 * (1 - late)))), way, size, 1);
+                SilverShape.SPIRE.draw(poseStack, buffers.getBuffer(Extras.spikes()), at.add(way.scale(size * (1.04 - 3.5 * (1 - late)))), way, size, 1);
             }
             Light.glow(poseStack, buffers, spot.add(0, 0.7, 0), 2.4F, Metal.SILVER.flame, 0.55F * grown);
         } else if (metal == Metal.PLATINUM) {

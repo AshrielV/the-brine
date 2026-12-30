@@ -75,6 +75,7 @@ import io.github.ashrielv.thebrine.metal.NickelRod;
 import io.github.ashrielv.thebrine.metal.NuclearBlast;
 import io.github.ashrielv.thebrine.metal.Orders;
 import io.github.ashrielv.thebrine.metal.OxidizedPile;
+import io.github.ashrielv.thebrine.metal.PatternMenu;
 import io.github.ashrielv.thebrine.metal.PlatinumBlaze;
 import io.github.ashrielv.thebrine.metal.PlatinumFlicker;
 import io.github.ashrielv.thebrine.metal.RadiationWave;
@@ -335,6 +336,8 @@ public final class Content {
 
     /** Only with Create is there something in a pylon that has one. */
     public static final DeferredHolder<MenuType<?>, MenuType<MasonMenu>> MASON_MENU = MENUS.register("invar_pylon", () -> IMenuTypeExtension.create(MasonMenu::new));
+    /** The window for what one of them makes in a prism. */
+    public static final DeferredHolder<MenuType<?>, MenuType<PatternMenu>> PATTERN_MENU = MENUS.register("invar_prism", () -> IMenuTypeExtension.create(PatternMenu::new));
     public static final DeferredItem<PylonItem> BLAZE_PYLON_ITEM = ITEMS.register("blaze_pylon", () -> new PylonItem(BLAZE_PYLON.get(), new Item.Properties().fireResistant()));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BlockEntity>> PYLON_ENTITY = BLOCK_ENTITIES.register("blaze_pylon", () ->
             BlockEntityType.Builder.of((pos, state) -> BLAZE_PYLON.get().newBlockEntity(pos, state), BLAZE_PYLON.get(), LIT_PYLON.get(), SOUL_LIT_PYLON.get()).build(null));

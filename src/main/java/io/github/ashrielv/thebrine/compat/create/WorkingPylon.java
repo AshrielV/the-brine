@@ -16,6 +16,7 @@ import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.metal.Bastion;
 import io.github.ashrielv.thebrine.metal.Blower;
 import io.github.ashrielv.thebrine.metal.Bulwark;
+import io.github.ashrielv.thebrine.metal.ChargeThrower;
 import io.github.ashrielv.thebrine.metal.ChargeTurret;
 import io.github.ashrielv.thebrine.metal.ChimeAura;
 import io.github.ashrielv.thebrine.metal.Cupbearers;
@@ -180,7 +181,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         };
         this.pylon.setJob(job);
         if (this.level instanceof ServerLevel server && this.pylon.power() != null) this.pylon.power().end(server);
-        this.pylon.setPower(metal == null ? null : metal == Metal.ALUMINUM ? new Gale(this.pylon, Drafts::new) : PrismPower.of(metal, this.pylon));
+        this.pylon.setPower(soul == null ? null : metal == null ? new ChargeThrower(this.pylon) : metal == Metal.ALUMINUM ? new Gale(this.pylon, Drafts::new) : metal == Metal.INVAR ? new InvarEtcher(this.pylon) : PrismPower.of(metal, this.pylon));
         if (!this.tank.isEmpty() && !this.burns(this.tank.getFluid())) this.tank.setFluid(FluidStack.EMPTY);
         this.burning = 0;
         Arrays.fill(this.settings, UNTOUCHED);
@@ -226,6 +227,10 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         this.arrangePanel();
     }
 
+    boolean hasPrism() {
+        return this.prism;
+    }
+
     private void noteSetting() {
         ScrollValueBehaviour panel = this.getBehaviour(ScrollValueBehaviour.TYPE);
         if (panel != null) this.settings[this.prism ? 1 : 0] = panel.getValue();
@@ -248,7 +253,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         if (job instanceof Plating) panel = new Options<>(FillMode.class, Component.translatable("the_brine.pylon.fills"), this);
         if (job instanceof DiscPlayer) panel = new Options<>(PlayMode.class, Component.translatable("the_brine.pylon.plays"), this);
         if (job instanceof Bastion) panel = this.shieldPanel();
-        if (job instanceof InvarMason) panel = new MasonPanel(this);
+        if (job instanceof InvarMason mason) panel = new MasonPanel(Component.translatable("the_brine.pylon.schematic"), this, mason::open);
         return panel;
     }
 
@@ -274,6 +279,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
             case Gale gale -> new Slider(Component.translatable("the_brine.prism.wind"), this, () -> Gale.RANGE, false, 8, " m", Gale.RANGE);
             case MithrilDash dash -> new Slider(Component.translatable("the_brine.prism.distance"), this, this.byFuel(MithrilDash.RANGE, MithrilDash.FUELED_RANGE), true, 16, " m", MithrilDash.FUELED_RANGE);
             case ZincBeam beam -> new Slider(Component.translatable("the_brine.prism.distance"), this, () -> ZincBeam.FUELED_RANGE, true, 8, " m", 16);
+            case InvarEtcher etcher -> new MasonPanel(Component.translatable("the_brine.prism.invar"), this, etcher::open);
             case NickelTether tether -> new Slider(Component.translatable("the_brine.prism.distance"), this, this.byFuel(NickelTether.RANGE, NickelTether.FUELED_RANGE), true, 16, " m", 8);
             case null, default -> null;
         };
@@ -328,7 +334,9 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         if (this.pylon.soul() == null) return;
         PylonJob job = this.pylon.job();
         // It needs some room to work, and a redstone signal. While it is idle it burns nothing.
-        boolean free = !this.pylon.lookUp(level), signal = level.hasNeighborSignal(this.worldPosition), active = free && signal, fueled = active && this.burn(), busy = active;
+        BlockPos chamber = BlazePrism.on(level, this.worldPosition, this.getBlockState());
+        boolean ready = chamber == null || !(this.pylon.power() instanceof PrismPower power) || power.isReady();
+        boolean free = !this.pylon.lookUp(level), signal = level.hasNeighborSignal(this.worldPosition), active = free && signal && ready, fueled = active && this.burn(), busy = active;
         if (signal && !this.signaled && !free) this.pylon.complain(level);
         this.signaled = signal;
         if (job instanceof SilverTurret turret) {
@@ -345,7 +353,6 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         if (job instanceof DiscPlayer player) player.setEndless(this.setting(PlayMode.class) == PlayMode.LOOP);
         if (job instanceof Cupbearers bearers) bearers.setMode(Cupbearers.Mode.values()[this.setting(SelectionMode.class).ordinal()]);
         if (job instanceof Bastion bastion) bastion.setMode(Bastion.Mode.values()[this.setting(ShieldMode.class).ordinal()]);
-        BlockPos chamber = BlazePrism.on(level, this.worldPosition, this.getBlockState());
         if (this.prism != (chamber != null)) {
             this.setPrism(chamber != null);
             this.notifyUpdate();
@@ -418,6 +425,11 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
     @Override
     public int drink(int amount) {
         return this.tank.drain(amount, IFluidHandler.FluidAction.EXECUTE).getAmount();
+    }
+
+    @Override
+    public boolean hasFuel() {
+        return this.burning > 0 || !this.tank.isEmpty();
     }
 
     @Override

@@ -7,6 +7,7 @@ import io.github.ashrielv.thebrine.client.metal.FlourishParticle;
 import io.github.ashrielv.thebrine.client.metal.Lightning;
 import io.github.ashrielv.thebrine.compat.CreateMod;
 import io.github.ashrielv.thebrine.compat.create.ArmChoice;
+import io.github.ashrielv.thebrine.compat.create.EtcherScreen;
 import io.github.ashrielv.thebrine.compat.create.MasonScreen;
 import io.github.ashrielv.thebrine.compat.create.PylonSummary;
 import io.github.ashrielv.thebrine.client.kindle.KindleRenderer;
@@ -77,6 +78,7 @@ public final class TheBrineClient {
         if (CreateMod.isLoaded()) {
             ArmChoice.listen(modBus, NeoForge.EVENT_BUS);
             MasonScreen.listen(modBus, NeoForge.EVENT_BUS);
+            EtcherScreen.listen(modBus);
             modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(PylonSummary::register));
         }
         modBus.addListener((RegisterGuiLayersEvent event) -> {
