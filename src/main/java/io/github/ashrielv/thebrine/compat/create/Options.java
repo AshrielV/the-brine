@@ -18,6 +18,6 @@ class Options<E extends Enum<E> & INamedIconOptions> extends ScrollOptionBehavio
 
     @Override
     public boolean bypassesInput(ItemStack held) {
-        return super.bypassesInput(held) || this.pylon.isFuel(held) || held.has(DataComponents.JUKEBOX_PLAYABLE) && this.pylon.pylon().job() instanceof DiscPlayer;
+        return super.bypassesInput(held) || this.pylon.isForPylon(held) || held.has(DataComponents.JUKEBOX_PLAYABLE) && this.pylon.pylon().job() instanceof DiscPlayer;
     }
 }

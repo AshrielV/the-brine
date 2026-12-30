@@ -35,8 +35,13 @@ public final class TinCry extends PrismPower {
     }
 
     @Override
-    public boolean isLoading() {
-        return this.rest > 0;
+    public int left() {
+        return this.rest;
+    }
+
+    @Override
+    public int whole() {
+        return PERIOD;
     }
 
     @Override

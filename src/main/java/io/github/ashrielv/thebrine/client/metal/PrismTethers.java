@@ -10,6 +10,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -70,13 +71,17 @@ final class PrismTethers {
         float link = tether.link(partialTick), pull = tether.pull(partialTick);
         if (level == null || tether.phase() == NickelTether.Phase.REST || tether.phase() == NickelTether.Phase.OUT && tether.since(partialTick) < NickelTether.GATHER) return;
         Vec3 up = tether.up(level, partialTick), to = middle(tether, level, up, partialTick), from = tether.place(PrismPower.MUZZLE.add(0, 0.05, 0)), way = to.subtract(from);
+        // All of it fails for a moment now and then, and each strand of it does so by itself in between.
+        float whole = flicker(0, age, tether.strain(partialTick) * 0.7F);
+        link *= 0.4F + 0.6F * whole;
         if (way.length() > 0.5) {
             Vec3 ahead = way.normalize(), side = (Math.abs(ahead.y) > 0.99 ? new Vec3(1, 0, 0) : ahead.cross(new Vec3(0, 1, 0))).normalize(), high = side.cross(ahead);
             int strands = tether.pylon().isFueled() ? 4 : 2;
+            float strain = tether.strain(partialTick);
             for (int i = 0; i < strands; i++) {
                 float around = i * Mth.TWO_PI / strands + age * 0.05F, out = strands > 2 ? 0.17F : 0.08F;
                 Vec3 off = side.scale(Mth.cos(around) * out).add(high.scale(Mth.sin(around) * out));
-                Tether.draw(poseStack, buffers, from.add(off.scale(0.5)), to.add(off), i, age, pull, link * (0.8F + 0.2F * Mth.sin(age * 0.9F + i * 2)));
+                Tether.draw(poseStack, buffers, from.add(off.scale(0.5)), to.add(off), i, age, pull, link * (0.8F + 0.2F * Mth.sin(age * 0.9F + i * 2)) * Math.min(whole, flicker(i + 1, age, strain)));
             }
         }
         Light.glow(poseStack, buffers, from, 1.3F * link, Tether.color(pull), 0.8F * link);
@@ -84,6 +89,13 @@ final class PrismTethers {
         if (tether.phase() != NickelTether.Phase.HELD || tether.since(partialTick) > 10) return;
         float since = tether.since(partialTick), flash = Ease.hit(since, 0, 9);
         Light.glow(poseStack, buffers, to, 3.5F * flash, Tether.core(pull), flash);
+    }
+
+    /** From 1 to almost nothing. The closer it is to giving way, the more often it goes dark, and the darker it gets. */
+    private static float flicker(int strand, float age, float strain) {
+        if (strain <= 0.01F) return 1;
+        RandomSource random = RandomSource.create(((long) (age / 2) * 31 + strand) * 0x9E3779B97F4A7C15L);
+        return random.nextFloat() < 0.12F + 0.43F * strain ? 1 - (0.45F + 0.5F * strain) : 1;
     }
 
     // Zinc

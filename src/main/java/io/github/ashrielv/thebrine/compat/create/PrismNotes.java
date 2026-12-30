@@ -4,12 +4,17 @@ import com.simibubi.create.foundation.utility.CreateLang;
 import io.github.ashrielv.thebrine.metal.ElectrumGate;
 import io.github.ashrielv.thebrine.metal.Etcher;
 import io.github.ashrielv.thebrine.metal.MithrilDash;
+import io.github.ashrielv.thebrine.metal.PrismPower;
 import io.github.ashrielv.thebrine.metal.Recharge;
+import io.github.ashrielv.thebrine.pet.Pylon;
 import io.github.ashrielv.thebrine.pet.PylonJob;
 import io.github.ashrielv.thebrine.metal.ZincBeam;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
 import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,6 +42,29 @@ public final class PrismNotes {
         return power instanceof Etcher etcher ? etcher.notes() : List.of();
     }
 
+    /** Only on servers: in a few words what it is doing at the moment, or what it waits for. */
+    public static MutableComponent state(Level level, @Nullable Pylon pylon) {
+        if (pylon == null || pylon.soul() == null) return state("nobody");
+        if (!(pylon.power() instanceof PrismPower power) || !pylon.ascent().isAway()) return state("idle");
+        if (!pylon.ascent().isThere()) return state("rising");
+        if (power instanceof Etcher etcher && etcher.isCrafting()) return state("crafting", etcher.product().getHoverName());
+        if (power.isLoading()) return Component.translatable(KEY + "recharging", time(power.left()));
+        return power.isSignaled() ? state("active") : Component.translatable(KEY + "recharged");
+    }
+
+    private static MutableComponent state(String key, Object... arguments) {
+        return Component.translatable(KEY + "state." + key, arguments);
+    }
+
+    /** What else there is to say about it, without what it does and how long that takes. */
+    static List<MutableComponent> details(Level level, PylonJob power) {
+        List<Component> lines = lines(level, power);
+        if (lines.isEmpty()) return List.of();
+        List<Component> rest = power instanceof ElectrumGate || power instanceof MithrilDash ? lines.subList(lines.size() - 1, lines.size()) : lines.subList(1, lines.size());
+        // Without the colors.
+        return rest.stream().map(line -> line.copy().setStyle(Style.EMPTY)).toList();
+    }
+
     /** @param hurries whether there is no need to wait for that */
     private static List<Component> recharge(String who, Recharge rest, boolean hurries) {
         List<Component> lines = new ArrayList<>(List.of(Component.translatable(KEY + who).withStyle(ChatFormatting.WHITE)));
@@ -49,7 +77,7 @@ public final class PrismNotes {
         return lines;
     }
 
-    private static Component time(int ticks) {
+    static MutableComponent time(int ticks) {
         return ticks < 1200 ? Component.translatable(KEY + "seconds", String.format(Locale.ROOT, "%.1f", ticks / 20F)) : Component.translatable(KEY + "minutes", ticks / 1200, ticks % 1200 / 20);
     }
 }

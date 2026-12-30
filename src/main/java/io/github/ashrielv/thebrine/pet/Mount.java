@@ -86,6 +86,11 @@ public final class Mount {
         return this.right.scale(way.x).add(this.up.scale(way.y)).add(this.back.scale(way.z));
     }
 
+    public Direction way(Direction side) {
+        Vec3 way = this.way(Vec3.atLowerCornerOf(side.getNormal()));
+        return Direction.getNearest(way.x, way.y, way.z);
+    }
+
     public Vec3 place(Vec3 at) {
         return this.way(at.subtract(MIDDLE)).add(MIDDLE);
     }
@@ -96,6 +101,15 @@ public final class Mount {
 
     public Vec3 wayBack(Vec3 way) {
         return new Vec3(way.dot(this.right), way.dot(this.up), way.dot(this.back));
+    }
+
+    public Direction wayBack(Direction side) {
+        Vec3 way = this.wayBack(Vec3.atLowerCornerOf(side.getNormal()));
+        return Direction.getNearest(way.x, way.y, way.z);
+    }
+
+    public AABB boxBack(AABB box) {
+        return new AABB(this.placeBack(box.getMinPosition()), this.placeBack(box.getMaxPosition()));
     }
 
     public Vec3 placeBack(Vec3 at) {

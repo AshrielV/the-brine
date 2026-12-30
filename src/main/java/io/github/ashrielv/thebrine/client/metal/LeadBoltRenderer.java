@@ -59,6 +59,12 @@ public class LeadBoltRenderer<T extends Entity> extends EntityRenderer<T> {
         float yRot = Mth.rotLerp(partialTick, entity.yRotO, entity.getYRot()) * Mth.DEG_TO_RAD, xRot = Mth.lerp(partialTick, entity.xRotO, entity.getXRot()) * Mth.DEG_TO_RAD;
         Vector3f way = new Vector3f(Mth.sin(yRot) * Mth.cos(xRot), Mth.sin(xRot), Mth.cos(yRot) * Mth.cos(xRot));
         boolean small = entity instanceof LeadPin;
+        if (entity instanceof LeadPin pin && pin.isCold()) {
+            // All of these are drawn together at once, so there can be hundreds.
+            draw(poseStack, buffers, Vec3.ZERO, way, SMALL, 1, 0, light);
+            super.render(entity, yaw, partialTick, poseStack, buffers, light);
+            return;
+        }
         float stuck = entity instanceof LeadPin pin ? pin.stuckTicks(partialTick) : -1, heat = stuck < 0 ? 1 : 1 - Math.min(stuck / COOLING, 1), quiver = stuck < 0 ? 0 : Mth.sin(stuck * 3.1F) * 0.16F * Math.max(0, 1 - stuck / 9);
         // The air behind it glows, as far back as it has come.
         int most = small ? 9 : 24, tail = stuck < 0 ? Math.min(most, (int) ((entity.tickCount + partialTick) * entity.getDeltaMovement().length() / GAP)) : 0;

@@ -27,9 +27,9 @@ final class Bearing {
 
     /** Returns null if there is nothing that it could take. */
     @Nullable
-    static Taken take(ServerLevel level, BlockPos tether) throws AssemblyException {
+    static Taken take(ServerLevel level, BlockPos tether, BlockPos above) throws AssemblyException {
         try {
-            return Inside.take(level, tether);
+            return Inside.take(level, tether, above);
         } catch (LinkageError e) {
             fail(e);
             return null;
@@ -55,8 +55,8 @@ final class Bearing {
 
     private static final class Inside {
         @Nullable
-        static Taken take(ServerLevel level, BlockPos tether) throws AssemblyException {
-            SimAssemblyHelper.AssemblyResult result = SimAssemblyHelper.assembleFromSingleBlock(level, tether, tether.above(), false, false);
+        static Taken take(ServerLevel level, BlockPos tether, BlockPos above) throws AssemblyException {
+            SimAssemblyHelper.AssemblyResult result = SimAssemblyHelper.assembleFromSingleBlock(level, tether, above, false, false);
             return result != null && result.subLevel() instanceof ServerSubLevel ship ? new Taken(ship, result.offset()) : null;
         }
 

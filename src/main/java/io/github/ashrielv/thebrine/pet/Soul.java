@@ -17,6 +17,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Blaze;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
@@ -68,9 +70,18 @@ public final class Soul {
     /** Null for an ordinary one. */
     @Nullable
     public Metal metal() {
-        EntityType<?> type = this.type();
+        return metal(this.type());
+    }
+
+    @Nullable
+    private static Metal metal(@Nullable EntityType<?> type) {
         for (Metal metal : Metal.values()) if (Content.blaze(metal) == type) return metal;
         return null;
+    }
+
+    /** Whether this is the spawn egg of a blaze, of any metal or of none. */
+    public static boolean isEgg(ItemStack stack) {
+        return stack.getItem() instanceof SpawnEggItem egg && (egg.getType(stack) == EntityType.BLAZE || metal(egg.getType(stack)) != null);
     }
 
     /** Whether it is made of this: molten metal of its kind, or lava for an ordinary one. */

@@ -10,6 +10,7 @@ import io.github.ashrielv.thebrine.client.FlickerModel;
 import io.github.ashrielv.thebrine.compat.tether.BlazeTether;
 import io.github.ashrielv.thebrine.compat.tether.TetherEntity;
 import io.github.ashrielv.thebrine.compat.tether.TetherParts;
+import io.github.ashrielv.thebrine.pet.Mount;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.model.geom.ModelPart;
@@ -56,9 +57,14 @@ public final class TetherRenderer implements BlockEntityRenderer<TetherEntity> {
     public void render(TetherEntity tether, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
         if (tether.getLevel() == null || !(tether.getBlockState().getBlock() instanceof BlazeTether)) return;
         BlockPos pos = tether.getBlockPos();
+        Mount mount = tether.mount();
+        poseStack.pushPose();
+        poseStack.translate(0.5F, 0.5F, 0.5F);
+        poseStack.mulPose(mount.turn());
+        poseStack.translate(-0.5F, -0.5F, -0.5F);
         boolean[] held = new boolean[4];
         for (Direction side : Direction.Plane.HORIZONTAL) {
-            held[side.get2DDataValue()] = PrismRenderer.hangs(tether.getLevel(), pos, side);
+            held[side.get2DDataValue()] = PrismRenderer.hangs(tether.getLevel(), pos, mount.way(side));
             if (held[side.get2DDataValue()]) bracket(side, poseStack, buffers, light, overlay);
         }
         boolean full = tether.soul() != null;
@@ -67,7 +73,12 @@ public final class TetherRenderer implements BlockEntityRenderer<TetherEntity> {
             if (!full) Liquid.pipe(tether.flow(), pos, 8, 8, THICK * stream, LOW, HIGH, poseStack, buffers);
             else for (int i = 0; i < 4; i++) Liquid.pipe(tether.flow(), pos, 8 + (i % 2 * 2 - 1) * ASIDE, 8 + (i / 2 * 2 - 1) * ASIDE, THIN * stream, LOW, HIGH, poseStack, buffers);
         }
-        if (full) this.draw(tether.reach(partialTick), KineticBlockEntityRenderer.getAngleForBe(tether, pos, Direction.Axis.Y), tether.yaw(partialTick), tether.pitch(partialTick), PylonRenderer.age(pos, partialTick), held, poseStack, buffers, light);
+        if (full) {
+            // Seen from the other end, a cogwheel turns the other way round.
+            float turn = KineticBlockEntityRenderer.getAngleForBe(tether, pos, mount.top().getAxis()) * mount.top().getAxisDirection().getStep();
+            this.draw(tether.reach(partialTick), turn, tether.yaw(partialTick), tether.pitch(partialTick), PylonRenderer.age(pos, partialTick), held, poseStack, buffers, light);
+        }
+        poseStack.popPose();
     }
 
     /**

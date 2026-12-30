@@ -13,6 +13,7 @@ import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.compat.tether.Swivel.Pose;
 import io.github.ashrielv.thebrine.metal.PrismPower;
+import io.github.ashrielv.thebrine.pet.Mount;
 import io.github.ashrielv.thebrine.pet.Pylon;
 import io.github.ashrielv.thebrine.pet.Soul;
 import net.minecraft.ChatFormatting;
@@ -204,6 +205,11 @@ public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLe
         this.notifyUpdate();
     }
 
+    /** How it is turned. Everything else in here is as if it was upright. */
+    public Mount mount() {
+        return BlazeTether.mount(this.getBlockState());
+    }
+
     // Who is in there
 
     @Nullable
@@ -253,7 +259,7 @@ public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLe
         if (!this.rig.check(level, this.worldPosition)) return;
         ServerSubLevel ship = this.rig.ship(level);
         if (ship == null) return;
-        if ((level.getGameTime() + this.worldPosition.hashCode()) % PACE == 0) Plumbing.open(level, this.rig.first(), Direction.DOWN);
+        if ((level.getGameTime() + this.worldPosition.hashCode()) % PACE == 0) Plumbing.open(level, this.rig.first(), this.mount().base());
         this.weigh(level);
         int sides = this.signals(level);
         LinkEntity link = this.link(level);
@@ -271,7 +277,7 @@ public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLe
         }
         Component prey = null;
         if (mood == Mood.SEARCHING) {
-            Sight sight = Sight.of(this.worldPosition, Rig.home(level, this.worldPosition), this.rig.first(), pylon);
+            Sight sight = Sight.of(this.worldPosition, this.mount(), Rig.home(level, this.worldPosition), this.rig.first(), pylon);
             // Another prism, which points somewhere else. It has to be straight for that.
             if (!sight.swivel().equals(this.swivel) && home) {
                 this.swivel = sight.swivel();
@@ -308,15 +314,21 @@ public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLe
         this.tell(mood, prey, offered);
     }
 
+    /** As the blocks around it see that. */
     private Quaterniond turned() {
-        return this.swivel.turn(this.pose);
+        Quaterniond own = new Quaterniond(this.mount().turn()).normalize();
+        return new Quaterniond(own).mul(this.swivel.turn(this.pose)).mul(own.conjugate());
+    }
+
+    /** On both sides. */
+    boolean isHolding() {
+        return this.level != null && this.level.isClientSide ? this.held : this.rig.holds();
     }
 
     /** Somebody wants it to take what is on top of it, or to put that back. Returns whether there is anything to do. */
     public boolean click(boolean back) {
         if (this.level == null || this.soul == null) return false;
-        boolean holds = this.level.isClientSide ? this.held : this.rig.holds();
-        if (back != holds || !back && !Rig.hasLoad(this.level, this.worldPosition)) return false;
+        if (back != this.isHolding() || !back && !Rig.hasLoad(this.level, this.worldPosition)) return false;
         this.clicked = !this.level.isClientSide;
         this.back = back;
         return true;
@@ -383,8 +395,9 @@ public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLe
     private int signals(ServerLevel level) {
         int sides = 0;
         for (Direction side : Direction.Plane.HORIZONTAL) {
-            BlockPos near = this.worldPosition.relative(side);
-            if (level.getDirectSignal(near, side) > 0 && !(level.getBlockState(near).getBlock() instanceof RedStoneWireBlock)) sides |= FieldOfFire.bit(side);
+            Direction real = this.mount().way(side);
+            BlockPos near = this.worldPosition.relative(real);
+            if (level.getDirectSignal(near, real) > 0 && !(level.getBlockState(near).getBlock() instanceof RedStoneWireBlock)) sides |= FieldOfFire.bit(side);
         }
         return sides;
     }
@@ -416,6 +429,47 @@ public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLe
         return this.mood;
     }
 
+    // For display links, only on servers
+
+    @Nullable
+    Component target() {
+        return this.prey;
+    }
+
+    /** How far away its target is, or -1. */
+    double range(ServerLevel level) {
+        Prey target = this.hunt.prey();
+        return target == null ? -1 : target.at(level).distanceTo(SubLevels.outside(level, this.worldPosition, Vec3.atCenterOf(this.worldPosition)));
+    }
+
+    /** The pylon below the prism that it is tuned to. */
+    @Nullable
+    Pylon pylon(ServerLevel level) {
+        LinkEntity link = this.rig.holds() ? this.link(level) : null;
+        return link == null ? null : link.pylon();
+    }
+
+    /** Where its nozzle really points, or null without one. */
+    @Nullable
+    Vec3 bearing(ServerLevel level) {
+        Pylon pylon = this.pylon(level);
+        ServerSubLevel ship = this.rig.ship(level);
+        return pylon == null || ship == null ? null : Sight.of(this.worldPosition, this.mount(), Rig.home(level, this.worldPosition), this.rig.first(), pylon).bearing(ship);
+    }
+
+    /** In kpg, or 0 if it holds nothing. */
+    float weight() {
+        return this.weight;
+    }
+
+    ControlMode control() {
+        return this.control;
+    }
+
+    FireMode fire() {
+        return this.fire;
+    }
+
     // Turning
 
     /** Every now and then, whether anything around it, or on it, is different. */
@@ -424,7 +478,7 @@ public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLe
         if (this.clearance != null) this.clearance.rest();
         if (this.clearance != null && now >= this.looked && now - this.looked < Math.max(PACE, this.clearance.size() / 500)) return;
         this.looked = now;
-        Clearance fresh = new Clearance(level, this.worldPosition, this.swivel, this.rig.hull(level, ship));
+        Clearance fresh = new Clearance(level, this.worldPosition, this.mount(), this.swivel, this.rig.hull(level, ship));
         if (fresh.isSame(this.clearance)) return;
         this.clearance = fresh;
         this.way.clear();
@@ -508,8 +562,7 @@ public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLe
     private boolean isAimed(Sight sight, ServerSubLevel ship, Prey prey, Pose pose, double distance) {
         // Once it is there it may be a bit further off.
         double most = Math.clamp(Math.atan2(prey.size(), distance), Math.toRadians(0.6), Math.toRadians(6)) * (this.aimed ? 1.8 : 1);
-        Vec3 aim = sight.aim(pose), wish = sight.home() == null ? aim : sight.home().logicalPose().transformNormal(aim);
-        return Math.acos(Math.clamp(sight.bearing(ship).dot(wish), -1, 1)) <= most;
+        return Math.acos(Math.clamp(sight.bearing(ship).dot(sight.real(sight.aim(pose))), -1, 1)) <= most;
     }
 
     // In somebody's hands
@@ -631,22 +684,23 @@ public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLe
     /** At its bottom, and at its top for as long as it does not carry anything. */
     @Nullable
     IFluidHandler passage(@Nullable Direction side) {
-        return side == Direction.DOWN ? this.up : side == Direction.UP ? this.down : null;
+        return side == this.mount().base() ? this.up : side == this.mount().top() ? this.down : null;
     }
 
     /** Whatever is right above it, no matter whether that is still a part of the same place. */
     @Nullable
     private IFluidHandler above() {
         if (!(this.level instanceof ServerLevel server)) return null;
-        BlockPos above = this.rig.holds() ? this.rig.first() : this.worldPosition.above();
+        BlockPos above = this.rig.holds() ? this.rig.first() : BlazeTether.above(server, this.worldPosition);
         if (this.rig.holds() && this.rig.ship(server) == null || !server.isLoaded(above)) return null;
-        return Plumbing.at(server, above, Direction.DOWN);
+        return Plumbing.at(server, above, this.mount().base());
     }
 
     @Nullable
     private IFluidHandler below() {
-        BlockPos below = this.worldPosition.below();
-        return this.level instanceof ServerLevel server && server.isLoaded(below) ? Plumbing.at(server, below, Direction.UP) : null;
+        Mount mount = this.mount();
+        BlockPos below = this.worldPosition.relative(mount.base());
+        return this.level instanceof ServerLevel server && server.isLoaded(below) ? Plumbing.at(server, below, mount.top()) : null;
     }
 
     private void flow(FluidStack some) {
@@ -677,14 +731,17 @@ public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLe
         // Without anybody it looks over its panels.
         float yaw = state.getValue(BlazeTether.PANELS) == Direction.Axis.X ? 90 : 0, pitch = 0;
         if (near != null) {
-            Vec3 way = SubLevels.turnInside(level, this.worldPosition, near.getEyePosition().subtract(middle));
+            Vec3 way = this.mount().wayBack(SubLevels.turnInside(level, this.worldPosition, near.getEyePosition().subtract(middle)));
             yaw = (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90;
             pitch = Mth.clamp((float) -(Mth.atan2(way.y, way.horizontalDistance()) * Mth.RAD_TO_DEG), -35, 25);
         }
         this.yaw += Mth.wrapDegrees(yaw - this.yaw) * 0.2F;
         this.pitch += (pitch - this.pitch) * 0.2F;
         RandomSource random = level.random;
-        if (random.nextInt(active ? 5 : 12) == 0) level.addParticle(ParticleTypes.SMALL_FLAME, this.worldPosition.getX() + 0.25 + random.nextDouble() * 0.5, this.worldPosition.getY() + 0.3 + random.nextDouble() * 0.35, this.worldPosition.getZ() + 0.25 + random.nextDouble() * 0.5, 0, 0.01, 0);
+        if (random.nextInt(active ? 5 : 12) == 0) {
+            Vec3 at = this.mount().place(new Vec3(0.25 + random.nextDouble() * 0.5, 0.3 + random.nextDouble() * 0.35, 0.25 + random.nextDouble() * 0.5)).add(Vec3.atLowerCornerOf(this.worldPosition));
+            level.addParticle(ParticleTypes.SMALL_FLAME, at.x, at.y, at.z, 0, 0.01, 0);
+        }
         if (random.nextInt(200) == 0) level.playLocalSound(this.worldPosition, SoundEvents.BLAZE_BURN, SoundSource.BLOCKS, 0.25F, 1.3F + random.nextFloat() * 0.4F, false);
     }
 
@@ -692,12 +749,14 @@ public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLe
     private void burst(Level level) {
         this.bursting = false;
         RandomSource random = level.random;
+        Mount mount = this.mount();
         for (Direction side : Direction.Plane.HORIZONTAL) {
             Vec3 out = Vec3.atLowerCornerOf(side.getNormal()), along = Vec3.atLowerCornerOf(side.getClockWise().getNormal());
             for (int i = 0; i < 10; i++) {
                 double apart = random.nextDouble() - 0.5;
-                Vec3 at = Vec3.atBottomCenterOf(this.worldPosition).add(out.scale(0.36)).add(along.scale(apart * 0.55)).add(0, 0.3 + random.nextDouble() * 0.4, 0);
-                Vec3 way = out.scale(0.05 + random.nextDouble() * 0.13).add(along.scale(apart * 0.09)).add(0, random.nextDouble() * 0.05, 0);
+                Vec3 at = mount.place(new Vec3(0.5, 0.3 + random.nextDouble() * 0.4, 0.5).add(out.scale(0.36)).add(along.scale(apart * 0.55))).add(Vec3.atLowerCornerOf(this.worldPosition));
+                // The fire itself always rises.
+                Vec3 way = mount.way(out.scale(0.05 + random.nextDouble() * 0.13).add(along.scale(apart * 0.09))).add(0, random.nextDouble() * 0.05, 0);
                 level.addParticle(i % 3 == 0 ? ParticleTypes.SMALL_FLAME : ParticleTypes.FLAME, at.x, at.y, at.z, way.x, way.y, way.z);
             }
         }
@@ -808,7 +867,7 @@ public class TetherEntity extends KineticBlockEntity implements BlockEntitySubLe
         this.rig.load(tag.getCompound(RIG));
         this.link = NbtUtils.readBlockPos(tag, LINK).orElse(null);
         this.pose = new Pose(tag.getDouble(YAW), tag.getDouble(PITCH));
-        this.swivel = tag.contains(REST) ? new Swivel(Vec3.atLowerCornerOf(Direction.values()[Math.clamp(tag.getInt(REST), 0, 5)].getNormal())) : Swivel.UPRIGHT;
+        this.swivel = tag.contains(REST) ? Swivel.of(Direction.values()[Math.clamp(tag.getInt(REST), 0, 5)]) : Swivel.UPRIGHT;
     }
 
     @Override

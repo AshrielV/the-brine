@@ -784,6 +784,15 @@
       }
     ]
   },
+  "block.blaze_prism.nickel_strain": {
+    "subtitle": "subtitles.the_brine.blaze_prism.nickel_strain",
+    "sounds": [
+      {
+        "name": "the_brine:entity/aluminum_buzz",
+        "pitch": 0.6
+      }
+    ]
+  },
   "block.blaze_prism.nickel_snap": {
     "subtitle": "subtitles.the_brine.blaze_prism.nickel_snap",
     "sounds": [

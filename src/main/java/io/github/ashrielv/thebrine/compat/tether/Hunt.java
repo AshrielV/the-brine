@@ -40,7 +40,6 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.neoforge.common.Tags;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Vector3d;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -388,7 +387,7 @@ final class Hunt {
         this.tasks.add((level, look) -> {
             for (int i = 0; i < RAYS && !rays.isEmpty(); i++) {
                 Pose pose = look.sight.swivel().towards(rays.poll(), look.now);
-                Vec3 from = look.sight.mouth(pose), way = this.real(look, look.sight.aim(pose));
+                Vec3 from = look.sight.mouth(pose), way = look.sight.real(look.sight.aim(pose));
                 double range = 0;
                 while (range < look.purpose.range() && level.hasChunkAt(BlockPos.containing(from.add(way.scale(range + 8))))) range = Math.min(range + 8, look.purpose.range());
                 if (range < 1) continue;
@@ -403,11 +402,5 @@ final class Hunt {
             }
             return rays.isEmpty();
         });
-    }
-
-    private Vec3 real(Look look, Vec3 way) {
-        if (look.sight.home() == null) return way;
-        Vector3d turned = look.sight.home().logicalPose().transformNormal(new Vector3d(way.x, way.y, way.z));
-        return new Vec3(turned.x, turned.y, turned.z);
     }
 }

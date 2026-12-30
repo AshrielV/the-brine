@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.compat.tether;
 
+import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaterniond;
@@ -11,7 +12,11 @@ import org.joml.Quaterniond;
  * @param rest where the nozzle points when it has not been turned
  */
 record Swivel(Vec3 rest) {
-    static final Swivel UPRIGHT = new Swivel(new Vec3(0, 1, 0));
+    static final Swivel UPRIGHT = of(Direction.UP);
+
+    static Swivel of(Direction rest) {
+        return new Swivel(Vec3.atLowerCornerOf(rest.getNormal()));
+    }
 
     /** Which way it points: around the axis of the tether, and up and down, or if it is upright, how far away from where it rests. */
     record Pose(double yaw, double pitch) {

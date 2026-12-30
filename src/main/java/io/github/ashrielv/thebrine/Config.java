@@ -76,7 +76,7 @@ public final class Config {
                 .comment("The same for a mithril blaze whose sub-level has dashed ahead.")
                 .defineInRange("mithrilPrismCooldown", 0.05, 0, 1000.0);
         PRISM_TETHER = builder
-                .comment("The largest force with which a nickel blaze in a Blaze Prism keeps its distance to the anchor, in pN. It also keeps the anchor on its rail with that.",
+                .comment("The largest force with which a nickel blaze in a Blaze Prism keeps its distance to the anchor, in pN. It also keeps the anchor on its rail with that, and up to 16 blocks away from its nozzle it can keep that much from tilting.",
                         "With gravity as in the Overworld it takes about 11 pN to hold up 1 kpg.")
                 .defineInRange("nickelPrismForce", 2000, 0, 10_000_000.0);
         PRISM_TETHER_FUELED = builder

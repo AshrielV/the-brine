@@ -245,6 +245,43 @@ public final class PylonTests {
         });
     }
 
+    /** In creative mode a spawn egg decides who is in there. */
+    @GameTest(template = "pad", timeoutTicks = 200)
+    public static void eggsChangePylons(GameTestHelper helper) {
+        Sea sea = sea(helper, 11, 0);
+        ServerPlayer owner = sea.player(4, YARD, 0);
+        BlockPos pos = BlockPos.containing(sea.origin.add(0, YARD, 0));
+        java.util.function.Function<EntityType<?>, ItemStack> egg = type -> new ItemStack(java.util.Objects.requireNonNull(net.neoforged.neoforge.common.DeferredSpawnEggItem.byId(type)));
+        java.util.function.Supplier<EntityType<?>> who = () -> Pylon.at(sea.level, pos) == null || Pylon.at(sea.level, pos).soul() == null ? null : Pylon.at(sea.level, pos).soul().metal() == null ? EntityType.BLAZE : Content.blaze(Pylon.at(sea.level, pos).soul().metal());
+        place(owner, new ItemStack(Content.BLAZE_PYLON_ITEM.get()), pos.below());
+        sea.run(100, tick -> {
+            if (tick == 5) {
+                helper.assertTrue(who.get() == null, "somebody is in there already");
+                useOn(owner, egg.apply(EntityType.BLAZE), pos, Direction.NORTH);
+                helper.assertTrue(who.get() == null, "works in survival as well");
+                owner.getInventory().clearContent();
+                blazes(sea, Blaze.class).forEach(net.minecraft.world.entity.Entity::discard);
+                owner.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+                for (Metal metal : Metal.values()) {
+                    ItemStack one = egg.apply(Content.blaze(metal));
+                    useOn(owner, one, pos, Direction.NORTH);
+                    helper.assertTrue(who.get() == Content.blaze(metal) && one.getCount() == 1 && sea.level.getBlockState(pos).getValue(io.github.ashrielv.thebrine.pet.BlazePylon.OCCUPIED), metal + " does not work, there is " + who.get());
+                }
+                ItemStack named = egg.apply(EntityType.BLAZE);
+                named.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal("Penny"));
+                useOn(owner, named, pos, Direction.NORTH);
+                helper.assertTrue(who.get() == EntityType.BLAZE && Pylon.at(sea.level, pos).soul().name(sea.level.registryAccess()).getString().equals("Penny"), "there is " + who.get());
+                // Nobody else gets in there.
+                useOn(owner, egg.apply(EntityType.PIG), pos, Direction.NORTH);
+                helper.assertTrue(who.get() == EntityType.BLAZE, "there is " + who.get());
+                owner.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            }
+            if (tick < 20) return false;
+            helper.assertTrue(who.get() == EntityType.BLAZE && blazes(sea, Blaze.class).isEmpty(), "somebody is outside: " + blazes(sea, Blaze.class));
+            return true;
+        });
+    }
+
     /** Into a pylon and out of it, by hand, as a block, as an item, and in creative mode, and nothing is missing at the end. */
     @GameTest(template = "pad", timeoutTicks = 400)
     public static void pylonKeepsAll(GameTestHelper helper) {

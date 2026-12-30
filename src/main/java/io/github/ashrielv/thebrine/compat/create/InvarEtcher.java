@@ -167,7 +167,7 @@ final class InvarEtcher extends Etcher {
     // What gets in
 
     /** The same things together, no matter how large a stack of them would be. */
-    private static List<ItemStack> kinds(Collection<ItemStack> stacks) {
+    static List<ItemStack> kinds(Collection<ItemStack> stacks) {
         List<ItemStack> kinds = new ArrayList<>();
         for (ItemStack stack : stacks) add(kinds, stack);
         return kinds;
@@ -416,6 +416,22 @@ final class InvarEtcher extends Etcher {
     private static boolean trouble(List<Component> lines, MutableComponent line) {
         lines.add(line.withStyle(ChatFormatting.GOLD));
         return false;
+    }
+
+    /** For display links: how much there is of everything that it needs, and how much of it a single one takes, and then whatever else is in there. */
+    List<MutableComponent> stock(ServerLevel level, PrismEntity chamber) {
+        List<MutableComponent> lines = new ArrayList<>();
+        List<Craft> crafts = this.crafts();
+        List<ItemStack> kinds = kinds(chamber.store().all());
+        for (Craft craft : crafts) {
+            // With only one of them it is clear what all of this is for.
+            if (crafts.size() > 1) lines.add(line("stock", craft.product.getHoverName()));
+            for (Craft.Need need : craft.needs) lines.add(line("stock.item", kinds.stream().filter(need.what()).mapToInt(ItemStack::getCount).sum(), need.least(), name(need)));
+            List<FluidStack> fluids = drinks(craft, chamber.pools(), craft.drinks.isEmpty() ? List.of() : this.wells(level));
+            for (Craft.Drink drink : craft.drinks) lines.add(line("stock.fluid", fluids.stream().filter(drink.what()).mapToInt(FluidStack::getAmount).sum(), drink.amount(), drink.what().getStacks()[0].getHoverName()));
+        }
+        for (ItemStack one : strange(crafts.stream().flatMap(craft -> craft.needs.stream()).toList(), chamber.store())) lines.add(PrismReadings.item(one));
+        return lines;
     }
 
     // Making it

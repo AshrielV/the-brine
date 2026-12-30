@@ -142,6 +142,11 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         return FluidUtil.getFluidContained(stack).filter(this::burns).isPresent();
     }
 
+    /** Whether a click with this is about the pylon, and not about a panel that it hits by chance. */
+    boolean isForPylon(ItemStack stack) {
+        return this.isFuel(stack) || Soul.isEgg(stack);
+    }
+
     /** If there is no room for a whole bucket, it stays full, and nothing is spilled either. */
     @Override
     public boolean feed(Player player, InteractionHand hand) {
@@ -196,7 +201,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
 
             @Override
             public boolean bypassesInput(ItemStack held) {
-                return super.bypassesInput(held) || WorkingPylon.this.isFuel(held);
+                return super.bypassesInput(held) || WorkingPylon.this.isForPylon(held);
             }
 
             /** Deployers click again with the bucket that they have just emptied. */

@@ -123,6 +123,11 @@ public abstract class Etcher extends PrismPower {
 
     // What there is to say
 
+    /** Only on servers: whether it is making something right now. */
+    public boolean isCrafting() {
+        return this.ticks >= 0 && !this.product.isEmpty();
+    }
+
     public List<Component> notes() {
         return this.notes;
     }

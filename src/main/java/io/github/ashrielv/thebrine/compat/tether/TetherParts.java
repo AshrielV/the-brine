@@ -60,6 +60,7 @@ public final class TetherParts {
         ITEMS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
         COMPONENTS.register(modBus);
+        TetherReadings.listen(modBus);
         // A link goes wherever the prism goes that it is on, and a tether does not tear a prism off its pylon.
         modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> BlockMovementChecks.registerAttachedCheck((state, level, pos, side) ->
                 state.getBlock() instanceof TetherLink ? BlockMovementChecks.CheckResult.of(side == state.getValue(TetherLink.FACING).getOpposite()) : Rig.isTogether(level, pos, state, pos.relative(side)) ? BlockMovementChecks.CheckResult.SUCCESS : BlockMovementChecks.CheckResult.PASS)));

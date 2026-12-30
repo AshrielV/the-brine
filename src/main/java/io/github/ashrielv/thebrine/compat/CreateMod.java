@@ -4,6 +4,7 @@ import io.github.ashrielv.thebrine.compat.create.ArmPlacement;
 import io.github.ashrielv.thebrine.compat.create.Footprint;
 import io.github.ashrielv.thebrine.compat.create.InvarMason;
 import io.github.ashrielv.thebrine.compat.create.LitParts;
+import io.github.ashrielv.thebrine.compat.create.PrismReadings;
 import io.github.ashrielv.thebrine.compat.create.PrismUnpacking;
 import io.github.ashrielv.thebrine.compat.create.WorkingPylon;
 import io.github.ashrielv.thebrine.metal.DiscPlayer;
@@ -40,6 +41,7 @@ public final class CreateMod {
         modBus.addListener(EmberLinks::register);
         modBus.addListener(LitParts::register);
         modBus.addListener(PrismUnpacking::register);
+        PrismReadings.listen(modBus);
         modBus.addListener((RegisterPayloadHandlersEvent event) -> ArmPlacement.register(event.registrar("1").optional()));
         ArmPlacement.listen(bus);
         bus.addListener(EventPriority.HIGHEST, (EntityJoinLevelEvent event) -> InvarMason.catchDrops(event));

@@ -41,8 +41,13 @@ public final class LeadForge extends PrismPower {
     }
 
     @Override
-    public boolean isLoading() {
-        return this.rest > 0;
+    public int left() {
+        return this.ticks >= 0 && this.ticks < SHOT ? RELOAD - this.ticks : this.rest;
+    }
+
+    @Override
+    public int whole() {
+        return this.pylon().isFueled() ? 0 : RELOAD;
     }
 
     @Override

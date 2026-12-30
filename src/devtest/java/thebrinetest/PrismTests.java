@@ -20,6 +20,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -41,6 +42,8 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -48,7 +51,10 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.joml.Vector3d;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
 
 import static thebrinetest.Sea.YARD;
 
@@ -104,6 +110,11 @@ public final class PrismTests {
     @GameTest(template = "pad", timeoutTicks = 500)
     public static void leadPins(GameTestHelper helper) {
         Inside.pins(helper);
+    }
+
+    @GameTest(template = "pad", timeoutTicks = 300)
+    public static void loosePinsAreHarmless(GameTestHelper helper) {
+        Inside.loose(helper);
     }
 
     @GameTest(template = "pad", timeoutTicks = 700, batch = "ships")
@@ -562,6 +573,41 @@ public final class PrismTests {
                 }
                 if (tick < UP + 380) return false;
                 helper.assertTrue(shots.size() == 3 && shots.get(1) - shots.get(0) == 160 && shots.get(2) - shots.get(1) == 160, "shoots at " + shots);
+                return true;
+            });
+        }
+
+        /** Hundreds of them in a single block, which breaks right above somebody. */
+        static void loose(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 47, 12);
+            sea.player(0, YARD, 8);
+            BlockPos block = CreateTests.Inside.at(sea, 0, 0).above(5);
+            sea.level.setBlockAndUpdate(block, Blocks.STONE.defaultBlockState());
+            Husk victim = MetalTests.dummy(sea, -0.3, 0.5, 300);
+            AABB around = new AABB(block).inflate(6);
+            Map<Long, Integer> sounds = new HashMap<>();
+            Consumer<PlayLevelSoundEvent.AtPosition> ear = event -> {
+                if (event.getSound() != null && event.getSound().value() == Content.LEAD_IMPACT.get() | event.getSound().value() == SoundEvents.ARROW_HIT && around.contains(event.getPosition())) sounds.merge(sea.level.getGameTime(), 1, Integer::sum);
+            };
+            sea.run(200, tick -> {
+                if (tick >= 5 && tick < 25) for (int i = 0; i < 15; i++) {
+                    LeadPin pin = Content.LEAD_PIN.get().create(sea.level);
+                    pin.setPos(block.getX() - 1.5, block.getY() + 0.1 + 0.8 * sea.level.random.nextDouble(), block.getZ() + 0.1 + 0.8 * sea.level.random.nextDouble());
+                    pin.shoot(1, 0, 0, 2.2F, 0);
+                    sea.level.addFreshEntity(pin);
+                }
+                List<LeadPin> pins = sea.level.getEntitiesOfClass(LeadPin.class, around);
+                if (tick == 60) {
+                    helper.assertTrue(pins.size() == 300 && pins.stream().allMatch(LeadPin::isStuck), pins.size() + " are in there");
+                    NeoForge.EVENT_BUS.addListener(ear);
+                    sea.level.destroyBlock(block, false);
+                }
+                if (tick == 63) helper.assertTrue(pins.stream().noneMatch(LeadPin::isStuck), "some of them hang in the air");
+                if (tick < 120) return false;
+                NeoForge.EVENT_BUS.unregister(ear);
+                helper.assertTrue(pins.size() == 300 && pins.stream().allMatch(LeadPin::isStuck), pins.size() + " are left");
+                helper.assertTrue(lost(victim) == 0, "they hurt somebody: " + lost(victim));
+                helper.assertTrue(!sounds.isEmpty() && sounds.values().stream().allMatch(count -> count <= 3), "sounds: " + sounds);
                 return true;
             });
         }

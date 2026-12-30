@@ -47,8 +47,13 @@ public final class SilverLauncher extends PrismPower {
     }
 
     @Override
-    public boolean isLoading() {
-        return this.loading > 0;
+    public int left() {
+        return this.loading;
+    }
+
+    @Override
+    public int whole() {
+        return RELOAD;
     }
 
     @Override

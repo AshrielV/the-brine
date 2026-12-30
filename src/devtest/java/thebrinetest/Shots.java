@@ -47,6 +47,10 @@ public final class Shots {
     private int next;
     private int wait = 60;
     private long drawn, shown;
+    /** For {@link #time}. The server runs in a thread of its own. */
+    private final java.util.Collection<Long> frames = new java.util.concurrent.ConcurrentLinkedQueue<>(), serverTicks = new java.util.concurrent.ConcurrentLinkedQueue<>();
+    private volatile long frameStart, tickStart;
+    private volatile int heard;
     private boolean creating;
 
     public Shots() {
@@ -57,7 +61,13 @@ public final class Shots {
         else if (plan.equals("metalShots") || !System.getProperty("the_brine.scenes", "").isEmpty()) this.planMetals(List.of(System.getProperty("the_brine.scenes", "").split(",")));
         else this.planBubbles();
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> this.tick());
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Post event) -> this.drawn++);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Pre event) -> this.frameStart = System.nanoTime());
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Post event) -> {
+            this.drawn++;
+            this.frames.add(System.nanoTime() - this.frameStart);
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Pre event) -> this.tickStart = System.nanoTime());
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) -> this.serverTicks.add(System.nanoTime() - this.tickStart));
         // It is muted, so this is the only way to know what would be heard, and whether the game can read it.
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.sound.PlaySoundEvent event) -> this.hear(event.getOriginalSound()));
         // A golem in flames would hide what is done to it.
@@ -220,6 +230,30 @@ public final class Shots {
                 this.add("iron_blaze_left_%d".formatted(3 - blow), 1);
             }
         }
+        if (has.test("lead_fall")) {
+            // How long a frame and a tick take while hundreds of small rods come loose at once.
+            this.wipe();
+            this.add(null, 40, "gamemode spectator", "setblock 3 65 0 stone", "tp @s 0.5 65 -5 -25 5");
+            for (int i = 0; i < 40; i++) this.add(null, 1, level -> {
+                for (int j = 0; j < 10; j++) {
+                    var pin = Content.LEAD_PIN.get().create(level);
+                    pin.setPos(1.5, 65.1 + level.random.nextDouble() * 0.8, 0.1 + level.random.nextDouble() * 0.8);
+                    pin.shoot(1, 0, 0, 2.2F, 0);
+                    level.addFreshEntity(pin);
+                }
+            });
+            this.add(null, 70);
+            this.add("lead_fall_stuck", 1, level -> this.time(null));
+            this.add(null, 30);
+            this.add(null, 1, level -> this.time("stuck"), "setblock 3 65 0 air");
+            this.series("lead_fall", 4, 3, level -> {
+            });
+            this.add(null, 1, level -> this.time("falling"));
+            this.add(null, 30);
+            this.add(null, 1, level -> this.time("landed"));
+            this.add("lead_fall_lying", 30);
+            this.add(null, 1, level -> this.time("lying"));
+        }
         if (has.test("lead_pin")) {
             this.wipe();
             this.add(null, 4, "fill 9 63 -5 9 69 6 stone_bricks", "tp @s 5.5 62.8 -4 0 3");
@@ -369,6 +403,49 @@ public final class Shots {
         String full = "the_brine:blaze_tether[occupied=true,axis=%s]{Soul:{id:\"the_brine:flicker\"},Id:[I;1,2,3,%d]}", link = "the_brine:tether_link[facing=%s]{Tether:[I;1,2,3,%d]}";
         java.util.function.Consumer<ServerLevel> nothing = level -> {
         };
+        if (has.test("tether_sides")) {
+            // On all six sides of something, and then with rods that hold on to levers.
+            clean.run();
+            String side = "the_brine:blaze_tether[facing=%s,axis=%s%s]", soul = ",occupied=true]{Soul:{id:\"the_brine:flicker\"},Id:[I;1,2,3,%d]}";
+            this.add("tether_sides", 30, "tp @s 1.6 66.6 -4.2 14 18", "fill -2 64 0 2 64 0 smooth_stone", "setblock 1 65 0 " + side.formatted("up", "z", ""), "setblock 1 63 0 " + side.formatted("down", "z", ""), "setblock 0 64 -1 " + side.formatted("north", "z", ""), "setblock 1 64 -1 " + side.formatted("north", "x", ""),
+                    "setblock 3 64 0 " + side.formatted("east", "z", ""), "setblock -3 64 0 " + side.formatted("west", "x", ""), "setblock -1 65 0 " + side.formatted("up", "x", soul.formatted(4)).replace("]]", "]"), "setblock -1 64 -1 " + side.formatted("north", "z", soul.formatted(5)).replace("]]", "]"));
+            this.add("tether_sides_left", 5, "tp @s -5.4 65.6 -3 -58 16");
+            this.add("tether_sides_right", 5, "tp @s 5.6 65.6 -3 58 16");
+            this.add("tether_sides_below", 5, "tp @s 2.6 62.6 -2.2 32 -14");
+        }
+        if (has.test("tether_wall")) {
+            clean.run();
+            this.add(null, 5, level -> Glue.span(level, new net.minecraft.core.BlockPos(1, 66, -3), new net.minecraft.core.BlockPos(1, 66, 0)), "tp @s -5.5 67.4 -5.2 -72 14", "fill 3 63 -6 3 70 5 stone_bricks", "setblock 3 65 0 create:creative_motor[facing=west]{ScrollValue:64}", "setblock 2 65 0 create:cogwheel[axis=x]",
+                    "setblock 2 66 0 the_brine:blaze_tether[facing=west,axis=z,occupied=true]{Soul:{id:\"the_brine:flicker\"},Id:[I;1,2,3,4]}", "setblock 1 66 0 redstone_block", "setblock 1 66 -1 the_brine:blaze_pylon[occupied=true,open=false,face=wall,facing=north]{Soul:{id:\"minecraft:blaze\"}}",
+                    "setblock 1 66 -2 the_brine:blaze_prism[part=chamber,facing=north,axis=x]", "setblock 1 66 -3 the_brine:blaze_prism[part=burner,facing=north,axis=x]", "setblock 1 67 -3 " + link.formatted("up", 4));
+            this.add(null, 125, level -> Glue.click(level, new net.minecraft.core.BlockPos(2, 66, 0)));
+            this.add("tether_wall_rest", 5, nothing);
+            this.add(null, 50, "setblock 2 67 0 lever[face=floor,facing=north,powered=true]", "setblock 2 66 -1 lever[face=wall,facing=north,powered=true]", "summon husk -1.5 72.5 -4.5 {NoAI:1b,NoGravity:1b,Silent:1b,Rotation:[270f,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900}]}");
+            this.series("tether_wall", 24, 2, nothing);
+            this.add("tether_wall_near", 5, "tp @s -0.6 66.2 -2.6 -58 6");
+        }
+        if (has.test("nickel_hang")) {
+            // All of its weight is on the anchor, which may only slide to the side.
+            clean.run();
+            String prism = "setblock %d 74 0 the_brine:blaze_prism[part=%s,facing=west,axis=z]";
+            this.add(null, 150, "tp @s 3 77.5 -8.5 28 28", "fill -9 63 0 -9 82 0 stone_bricks", "setblock 0 74 1 lever[face=wall,facing=south,powered=true]", "fill 3 73 0 4 74 0 sandstone", "fill 3 73 -1 3 73 1 sandstone", "setblock 3 74 0 redstone_block", prism.formatted(1, "chamber"), prism.formatted(0, "burner"),
+                    "setblock 2 74 0 the_brine:blaze_pylon[occupied=true,open=false,face=wall,facing=west]{Soul:{id:\"the_brine:nickel_blaze\"},Tank:{Fluid:{id:\"embers:molten_nickel\",amount:1000}}}");
+            this.add("nickel_hang_before", 1, nothing);
+            this.add(null, 60, level -> Ship.assemble(level, new net.minecraft.core.BlockPos(0, 73, -1), new net.minecraft.core.BlockPos(4, 74, 1)));
+            this.series("nickel_hang", 6, 10, nothing);
+            this.add("nickel_hang_side", 5, "tp @s -3 74 -11 0 2");
+        }
+        if (has.test("nickel_strain")) {
+            clean.run();
+            String prism = "setblock %d 66 0 the_brine:blaze_prism[part=%s,facing=west,axis=z]";
+            this.add(null, 160, "tp @s -1 67.6 -5 5 22", "fill -7 63 -2 -7 69 2 stone_bricks", "setblock 0 66 1 lever[face=wall,facing=south,powered=true]", "setblock 3 66 0 redstone_block", prism.formatted(1, "chamber"), prism.formatted(0, "burner"),
+                    "setblock 2 66 0 the_brine:blaze_pylon[occupied=true,open=false,face=wall,facing=west]{Soul:{id:\"the_brine:nickel_blaze\"}}");
+            this.add("nickel_strain_none", 2, nothing);
+            for (int strain : new int[]{3, 10}) {
+                // The server knows better, and says so every now and then.
+                for (int i = 0; i < 28; i++) this.add(i < 16 ? null : "nickel_strain_%02d_%02d".formatted(strain, i - 16), 1, level -> net.minecraft.client.Minecraft.getInstance().execute(() -> strain(new net.minecraft.core.BlockPos(2, 66, 0), strain)));
+            }
+        }
         if (has.test("tether_look")) {
             clean.run();
             this.add("tether_look", 30, "tp @s 0.5 63.4 -3.4 0 20", "setblock 2 63 0 the_brine:blaze_tether", "setblock 0 63 0 " + full.formatted("z", 4), "setblock -2 63 0 " + full.formatted("x", 5), "setblock 1 63 2 smooth_stone", "setblock 1 64 2 the_brine:tether_link", "setblock -1 63 2 smooth_stone", "setblock -1 63 1 the_brine:tether_link[facing=north]");
@@ -516,7 +593,11 @@ public final class Shots {
     private static final class Glue {
         /** As if somebody had clicked the tether that is always there. */
         static void click(ServerLevel level) {
-            var tether = (io.github.ashrielv.thebrine.compat.tether.TetherEntity) level.getBlockEntity(new net.minecraft.core.BlockPos(0, 63, 0));
+            click(level, new net.minecraft.core.BlockPos(0, 63, 0));
+        }
+
+        static void click(ServerLevel level, net.minecraft.core.BlockPos pos) {
+            var tether = (io.github.ashrielv.thebrine.compat.tether.TetherEntity) level.getBlockEntity(pos);
             if (!tether.click(false)) tether.click(true);
         }
 
@@ -722,6 +803,12 @@ public final class Shots {
             boolean lifts = shot[1].equals("zinc");
             this.add(null, 80, Stream.concat(Stream.of("tp @s 1 67.4 -9.5 6 20", "setblock 5 65 0 air", lifts ? "fill 3 63 3 3 64 3 create:zinc_block" : "fill -7 63 -4 -7 69 4 stone_bricks"), prismHangs.apply(shot[1], Integer.parseInt(shot[2])).stream()).toArray(String[]::new));
             this.series(shot[0], lifts ? 70 : 45, 1, nothing, prismSide, lifts ? "summon cow -1.5 63 0.5 {Silent:1b,Rotation:[90f,0f]}" : "time set noon");
+        }
+        // A spear that cannot get any stronger.
+        if (has.test("prism_full")) {
+            clean.run();
+            this.add(null, 170, Stream.concat(Stream.of("tp @s 3.2 65.4 -3.4 0 34"), prismHangs.apply("silver", 1000).stream()).toArray(String[]::new));
+            this.series("prism_full", 60, 4, nothing);
         }
         // An invar one: from afar, from close up, and with a tank, and its window.
         for (String[] shot : new String[][]{{"prism_etch", "0", "tp @s 1 67.4 -9.5 6 20"}, {"prism_etch_near", "0", "tp @s 4.2 64 -2.6 52 14"}, {"prism_etch_tank", "1000", "tp @s 0.5 67.2 -8.5 -10 22"}, {"prism_etch_well", "1000", "tp @s 4.1 63.4 -5 -38 8"}}) {
@@ -3574,6 +3661,30 @@ String shown = "summon item_display %s 64.6 0.5 {item:{id:\"the_brine:%s\",count
         }
     }
 
+    /** Only for the client: as if this much was pulling at the link of this one. */
+    private static void strain(net.minecraft.core.BlockPos pos, int strain) {
+        try {
+            var field = io.github.ashrielv.thebrine.metal.NickelTether.class.getDeclaredField("strain");
+            field.setAccessible(true);
+            field.set(io.github.ashrielv.thebrine.pet.Pylon.at(net.minecraft.client.Minecraft.getInstance().level, pos).power(), strain);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Says how long the frames and the ticks since the last time have taken. */
+    private void time(String what) {
+        if (what != null) System.out.println("TIME " + what + ": frames " + times(this.frames) + ", ticks " + times(this.serverTicks) + ", sounds " + this.heard);
+        this.frames.clear();
+        this.serverTicks.clear();
+        this.heard = 0;
+    }
+
+    private static String times(java.util.Collection<Long> all) {
+        long[] sorted = all.stream().mapToLong(Long::longValue).sorted().toArray();
+        return sorted.length == 0 ? "none" : "%d, median %.1f ms, worst %.1f ms".formatted(sorted.length, sorted[sorted.length / 2] / 1e6, sorted[sorted.length - 1] / 1e6);
+    }
+
     private void add(String name, int ticks, String... commands) {
         this.add(name, ticks, level -> {
         }, commands);
@@ -3591,6 +3702,7 @@ String shown = "summon item_display %s 64.6 0.5 {item:{id:\"the_brine:%s\",count
     }
 
     private void hear(net.minecraft.client.resources.sounds.SoundInstance sound) {
+        this.heard++;
         if (MC.level == null || !sound.getLocation().getNamespace().equals("the_brine") || sound.resolve(MC.getSoundManager()) == null || !sound.getSound().getLocation().getNamespace().equals("the_brine")) return;
         try (var stream = new net.minecraft.client.sounds.JOrbisAudioStream(MC.getResourceManager().open(sound.getSound().getPath()))) {
             float seconds = stream.readAll().remaining() / 2F / stream.getFormat().getSampleRate() / stream.getFormat().getChannels();

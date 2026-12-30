@@ -10,6 +10,13 @@
 - The glass of the Blaze Prism has flat mouths of pipes in it instead of the flanges that stuck out of its sides.
 - One can no longer look through the corners of the Blaze Prism.
 - The cage of an open Blaze Pylon no longer flickers where it leans over the block next to it.
+- A Blaze Tether also goes on walls and ceilings. The area that it aims in tilts along: everything within 45 degrees around the sides that have a signal, but not straight away from the wall or into it.
+- The link of a nickel prism is stiff. A sub-level that hangs from it no longer tips over at the nozzle, and only sags a little under its weight. If the anchor is on a rail, the sub-level can still swing in the direction of that rail, as on a hinge. With two anchors it cannot roll around the line between them either.
+- When a nickel prism is close to losing its hold, its link flickers and buzzes.
+- Display Links of Create read Blaze Prisms: how they are doing, how long they still have to rest, and what an invar one has in its glass. They also read Blaze Tethers: state, target, distance, prism, heading, elevation, weight, stress, and its two settings.
+- In creative mode, a click with the spawn egg of a blaze puts that blaze into a pylon, also in place of another one.
+- No more rings around the spear of a fully charged silver prism. The moons stay.
+- Breaking a block with many rods of a lead prism in it no longer makes the game stutter. Rods that fall down are cold and hurt nobody.
 
 ## 1.6.3
 

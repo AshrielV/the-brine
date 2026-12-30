@@ -29,6 +29,8 @@ public class LeadPin extends AbstractArrow {
     private static final float DAMAGE = 3, WALL_DAMAGE = 1;
     /** How long it takes its victim along, for how long they are stuck, how far it may fly, and for how long it stays where it is, in ticks. */
     private static final int CARRY = 8, PIN = 30, FLIGHT = 100, LASTING = 6000;
+    /** How many of them can be heard in the same tick when they fall on something. */
+    private static final int CLATTERS = 3;
     /** In kpg, as much as an ordinary block. */
     private static final double WEIGHT = 1;
 
@@ -36,8 +38,13 @@ public class LeadPin extends AbstractArrow {
     private LivingEntity victim;
     private Vec3 direction = Vec3.ZERO;
     private int carried, rest;
-    /** Whether it has been stuck before. After that it falls like anything else. */
+    /** Only on clients: whether they have seen it on its way out of the nozzle, and whether they have seen it fall. */
+    private boolean flew, dropped;
+    /** Whether it has been stuck before. After that it is just a piece of lead that falls: it is cold, and it does not hurt anybody any more. */
     private boolean fell;
+    /** When the last ones of them have fallen on something, and how many of them could be heard then. There may be hundreds. */
+    private static long clattered;
+    private static int clatters;
 
     public LeadPin(EntityType<? extends LeadPin> type, Level level) {
         super(type, level);
@@ -56,6 +63,11 @@ public class LeadPin extends AbstractArrow {
     /** Whether it is in a wall. */
     public boolean isStuck() {
         return this.inGround;
+    }
+
+    /** Only on clients: whether it has lost its heat long ago, as it has come loose, or was there before anybody looked. */
+    public boolean isCold() {
+        return this.dropped || !this.flew;
     }
 
     public float stuckTicks(float partialTick) {
@@ -78,7 +90,11 @@ public class LeadPin extends AbstractArrow {
         }
         this.rest = 0;
         if (this.level().isClientSide) {
-            if (this.fell) return;
+            if (this.fell) {
+                this.dropped = true;
+                return;
+            }
+            this.flew = true;
             Vec3 movement = this.getDeltaMovement();
             for (int i = 0; i < 3; i++) {
                 Vec3 at = this.position().add(movement.scale(this.random.nextDouble()));
@@ -124,6 +140,27 @@ public class LeadPin extends AbstractArrow {
         this.setPos(SubLevels.real(level, wall).getLocation().subtract(this.direction.scale(0.4)));
         this.setDeltaMovement(this.direction.scale(SPEED));
         this.hasImpulse = true;
+    }
+
+    /** With hundreds of them in the same place, looking for somebody to hit is a lot of work. */
+    @Override
+    @Nullable
+    protected EntityHitResult findHitEntity(Vec3 from, Vec3 to) {
+        return this.fell ? null : super.findHitEntity(from, to);
+    }
+
+    /** If many of them fall at once, a few of them make enough noise. */
+    @Override
+    protected void onHitBlock(BlockHitResult hit) {
+        boolean silent = this.isSilent();
+        if (this.fell && !this.level().isClientSide) {
+            long now = this.level().getGameTime();
+            if (now != clattered) clatters = 0;
+            clattered = now;
+            if (++clatters > CLATTERS) this.setSilent(true);
+        }
+        super.onHitBlock(hit);
+        this.setSilent(silent);
     }
 
     @Override

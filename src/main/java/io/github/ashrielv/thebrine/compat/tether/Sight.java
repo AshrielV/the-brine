@@ -17,14 +17,17 @@ import org.joml.Vector3d;
  * @param home   what the tether itself is on, or null
  * @param muzzle where the nozzle is if nothing has been turned, seen from the middle of the block above the tether
  */
-record Sight(BlockPos tether, @Nullable ServerSubLevel home, Swivel swivel, Vec3 muzzle) {
-    /** @param first where the block is now that has been right above the tether */
-    static Sight of(BlockPos tether, @Nullable ServerSubLevel home, BlockPos first, Pylon pylon) {
+record Sight(BlockPos tether, Mount own, @Nullable ServerSubLevel home, Swivel swivel, Vec3 muzzle) {
+    /**
+     * @param own   how the tether itself is mounted
+     * @param first where the block is now that has been right above the tether
+     */
+    static Sight of(BlockPos tether, Mount own, @Nullable ServerSubLevel home, BlockPos first, Pylon pylon) {
         Mount mount = pylon.mount();
-        return new Sight(tether, home, new Swivel(mount.way(new Vec3(0, 1, 0))), Vec3.atLowerCornerOf(pylon.pos()).add(mount.place(PrismPower.MUZZLE)).subtract(Vec3.atCenterOf(first)));
+        return new Sight(tether, own, home, Swivel.of(own.wayBack(mount.top())), own.wayBack(Vec3.atLowerCornerOf(pylon.pos()).add(mount.place(PrismPower.MUZZLE)).subtract(Vec3.atCenterOf(first))));
     }
 
-    // As the tether sees it, from the middle of the block above it
+    // As the tether sees it, which believes that it is upright, from the middle of the block above it
 
     private Vec3 turned(Pose pose, Vec3 way) {
         Vector3d turned = this.swivel.turn(pose).transform(new Vector3d(way.x, way.y, way.z));
@@ -35,9 +38,12 @@ record Sight(BlockPos tether, @Nullable ServerSubLevel home, Swivel swivel, Vec3
         return this.turned(pose, this.swivel.rest());
     }
 
+    private Vec3 middle() {
+        return Vec3.atCenterOf(this.tether.relative(this.own.top()));
+    }
+
     private Vec3 inside(Vec3 real) {
-        if (this.home == null) return real.subtract(Rig.pivot(this.tether));
-        return this.home.logicalPose().transformPositionInverse(real).subtract(Rig.pivot(this.tether));
+        return this.own.wayBack((this.home == null ? real : this.home.logicalPose().transformPositionInverse(real)).subtract(this.middle()));
     }
 
     /** Whether it could be somewhere in the cones, without thinking about it for long. The nozzle may be next to what it turns around, so it aims a bit past that. */
@@ -70,22 +76,28 @@ record Sight(BlockPos tether, @Nullable ServerSubLevel home, Swivel swivel, Vec3
 
     /** Where the nozzle really is in this pose. */
     Vec3 mouth(Pose pose) {
-        return Rig.outside(this.home, Rig.pivot(this.tether).add(this.turned(pose, this.muzzle)));
+        return Rig.outside(this.home, this.middle().add(this.own.way(this.turned(pose, this.muzzle))));
     }
 
     Vec3 pivot() {
-        return Rig.outside(this.home, Rig.pivot(this.tether));
+        return Rig.outside(this.home, this.middle());
+    }
+
+    /** The real direction for one that the tether sees. */
+    Vec3 real(Vec3 way) {
+        Vec3 there = this.own.way(way);
+        return this.home == null ? there : this.home.logicalPose().transformNormal(there);
     }
 
     /** Where the nozzle of the turret points right now, no matter where it should. */
     Vec3 bearing(ServerSubLevel ship) {
-        Vec3 rest = this.swivel.rest();
+        Vec3 rest = this.own.way(this.swivel.rest());
         Vector3d way = new Quaterniond(ship.logicalPose().orientation()).transform(new Vector3d(rest.x, rest.y, rest.z));
         return new Vec3(way.x, way.y, way.z);
     }
 
     /** The same for the nozzle itself. */
     Vec3 mouth(ServerSubLevel ship, BlockPos first) {
-        return ship.logicalPose().transformPosition(Vec3.atCenterOf(first).add(this.muzzle));
+        return ship.logicalPose().transformPosition(Vec3.atCenterOf(first).add(this.own.way(this.muzzle)));
     }
 }

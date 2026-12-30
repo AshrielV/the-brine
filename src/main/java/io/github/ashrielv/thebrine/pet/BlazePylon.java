@@ -16,10 +16,14 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Blaze;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -47,6 +51,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.Tags;
+import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import org.jetbrains.annotations.Nullable;
@@ -193,9 +198,31 @@ public class BlazePylon extends BaseEntityBlock {
         return super.playerWillDestroy(level, pos, state, player);
     }
 
+    /** In creative mode the spawn egg of a blaze decides who is in there, like that of anybody does with a spawner. Runs on both sides. Returns whether it was one. */
+    private boolean hatch(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player) {
+        if (!player.isCreative() || !Soul.isEgg(stack)) return false;
+        if (!(level instanceof ServerLevel server) || !(((SpawnEggItem) stack.getItem()).getType(stack).create(server) instanceof Blaze blaze)) return true;
+        blaze.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+        EventHooks.finalizeMobSpawn(blaze, server, server.getCurrentDifficultyAt(pos), MobSpawnType.SPAWN_EGG, null);
+        // The egg may have a name.
+        EntityType.<Blaze>createDefaultStackConfig(server, stack, player).accept(blaze);
+        BlockState next = Content.BLAZE_PYLON.get().withPropertiesOf(state).setValue(OCCUPIED, true);
+        if (!state.getValue(OCCUPIED)) next = next.setValue(OPEN, false);
+        if (next != state) move(server, pos, state, next);
+        Pylon pylon = Pylon.at(server, pos);
+        if (pylon == null) return true;
+        if (pylon.placer() == null) pylon.setPlacer(player.getUUID());
+        pylon.take(Soul.of(blaze));
+        pylon.setChanged();
+        server.sendBlockUpdated(pos, next, next, UPDATE_ALL);
+        server.scheduleTick(pos, next.getBlock(), 1);
+        return true;
+    }
+
     /** With Create, it also takes its fuel out of a bucket. */
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (this.hatch(stack, state, level, pos, player)) return ItemInteractionResult.sidedSuccess(level.isClientSide);
         if (level.getBlockEntity(pos) instanceof Pylon.Holder holder && holder.feed(player, hand)) return ItemInteractionResult.sidedSuccess(level.isClientSide);
         if (!(this instanceof LitPylon) && !state.getValue(OCCUPIED) && LitPylon.light(stack, state, level, pos, player, hand)) return ItemInteractionResult.sidedSuccess(level.isClientSide);
         return super.useItemOn(stack, state, level, pos, player, hand, hit);

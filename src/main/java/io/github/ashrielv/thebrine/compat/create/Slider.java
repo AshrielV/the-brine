@@ -69,6 +69,6 @@ class Slider extends ScrollValueBehaviour {
 
     @Override
     public boolean bypassesInput(ItemStack held) {
-        return super.bypassesInput(held) || this.pylon.isFuel(held);
+        return super.bypassesInput(held) || this.pylon.isForPylon(held);
     }
 }

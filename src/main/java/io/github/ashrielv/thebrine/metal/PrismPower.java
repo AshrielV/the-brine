@@ -25,6 +25,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.function.BiConsumer;
 
 /**
@@ -50,7 +51,7 @@ public abstract class PrismPower extends CagedBlaze {
 
     /** Whoever makes that heard, every tick for each of them. There is somebody only on clients. */
     @Nullable
-    public static BiConsumer<PrismPower, @Nullable Hum> listener;
+    public static BiConsumer<PrismPower, List<Hum>> listener;
 
     /** Whether there is a signal, and whether that is new. One that was there when the world was loaded is not. */
     private boolean signaled = true, struck;
@@ -104,7 +105,7 @@ public abstract class PrismPower extends CagedBlaze {
         this.signaled = signal;
     }
 
-    protected boolean isSignaled() {
+    public boolean isSignaled() {
         return this.signaled;
     }
 
@@ -212,9 +213,19 @@ public abstract class PrismPower extends CagedBlaze {
         return true;
     }
 
+    /** Only on servers: how many ticks it still needs until it can do that again, or 0 if it does not have to wait. */
+    public int left() {
+        return 0;
+    }
+
+    /** How many ticks that takes all in all, or 0 if it is always ready. */
+    public int whole() {
+        return 0;
+    }
+
     /** Whether it still has to get ready, so that a signal does nothing yet. */
-    public boolean isLoading() {
-        return false;
+    public final boolean isLoading() {
+        return this.left() > 0;
     }
 
     /** Whether it does anything to this one right now. */
@@ -264,11 +275,17 @@ public abstract class PrismPower extends CagedBlaze {
         return null;
     }
 
+    /** The same if there may be several things at once, each with a sound of its own. */
+    protected List<Hum> hums(Level level, boolean fueled) {
+        Hum hum = this.hum(level, fueled);
+        return hum == null ? List.of() : List.of(hum);
+    }
+
     @Override
     public void watch(boolean fueled) {
         super.watch(fueled);
         Level level = this.pylonLevel();
-        if (listener != null && level != null) listener.accept(this, this.hum(level, fueled));
+        if (listener != null && level != null) listener.accept(this, this.hums(level, fueled));
     }
 
     /** The place on this way that is closest to another one. */

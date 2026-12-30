@@ -81,8 +81,13 @@ public final class ElectrumGate extends PrismPower {
     }
 
     @Override
-    public boolean isLoading() {
-        return this.rest.left() > 0;
+    public int left() {
+        return this.rest.left();
+    }
+
+    @Override
+    public int whole() {
+        return this.rest.whole();
     }
 
     @Override

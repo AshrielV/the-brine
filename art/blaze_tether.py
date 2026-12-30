@@ -173,7 +173,26 @@ for z, side in ((-1, 'north'), (16, 'south')):
 TEXTURES = {"particle": "the_brine:block/blaze_prism_dust", "tether": "the_brine:block/blaze_tether"}
 base = {"parent": "minecraft:block/block", "render_type": "minecraft:cutout", "ambientocclusion": False, "textures": TEXTURES}
 dump('models/block/blaze_tether.json', dict(base, elements=tether))
-dump('blockstates/blaze_tether.json', {"variants": {f"axis={axis}": dict({"model": "the_brine:block/blaze_tether"}, **({"y": 90} if axis == 'x' else {})) for axis in 'zx'}})
+
+
+def quarter(element):
+    """The same element after the whole model has made a quarter turn, clockwise from above."""
+    (x1, y1, z1), (x2, y2, z2) = element["from"], element["to"]
+    around = {"north": "east", "east": "south", "south": "west", "west": "north", "up": "up", "down": "down"}
+    faces = {}
+    for side, face in element["faces"].items():
+        face = dict(face)
+        if side in ("up", "down"): face["rotation"] = (face.get("rotation", 0) + (90 if side == "up" else 270)) % 360
+        if not face.get("rotation", 1): del face["rotation"]
+        if "cullface" in face: face["cullface"] = around[face["cullface"]]
+        faces[around[side]] = face
+    return dict(element, **{"from": [16 - z2, y1, x1], "to": [16 - z1, y2, x2], "faces": faces})
+
+
+# On a wall there is no quarter turn around its own axis, so that is another model.
+dump('models/block/blaze_tether_turned.json', dict(base, elements=[quarter(e) for e in tether]))
+WAYS = {"up": {}, "down": {"x": 180, "y": 180}, "north": {"x": 90}, "east": {"x": 90, "y": 90}, "south": {"x": 90, "y": 180}, "west": {"x": 90, "y": 270}}
+dump('blockstates/blaze_tether.json', {"variants": {f"axis={axis},facing={way}": dict({"model": "the_brine:block/blaze_tether" + ("_turned" if axis == 'x' else "")}, **turned) for way, turned in WAYS.items() for axis in 'zx'}})
 
 STICK, KNOB, FACE_, BACK = u(43, 20, 45, 32), u(46, 20, 48, 22), u(32, 10, 42, 24), u(32, 26, 42, 40)
 LONG, SHORT = u(43, 10, 57, 13), u(43, 14, 53, 17)

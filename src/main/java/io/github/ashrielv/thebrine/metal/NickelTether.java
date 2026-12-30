@@ -2,6 +2,7 @@ package io.github.ashrielv.thebrine.metal;
 
 import io.github.ashrielv.thebrine.Config;
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.compat.Joint;
 import io.github.ashrielv.thebrine.compat.Pull;
 import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.pet.Pylon;
@@ -24,7 +25,9 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * Its rods become one heavy anchor that flies off until it hits something, and sticks to that. From then on the link between the two pushes and pulls so that they stay just as far away from each other as they should,
@@ -32,7 +35,7 @@ import java.util.List;
  * with one from a single side only within the plane through that side and the nozzle, with one from all four sides not at all, and otherwise just as it likes.
  */
 public final class NickelTether extends PrismPower {
-    private static final String ANCHOR = "Anchor", BLOCK = "Block", AT = "At", NORMAL = "Normal", RAILS = "Rails", SIDES = "Sides";
+    private static final String ANCHOR = "Anchor", BLOCK = "Block", AT = "At", NORMAL = "Normal", RAILS = "Rails", SIDES = "Sides", OWN = "Own", WISH = "Wish";
     public static final int RANGE = 64, FUELED_RANGE = 128;
     /** In ticks: how long the rods need to become one, how long that one needs back, and how long it waits if there was nothing to hold on to. */
     public static final int GATHER = 10, BACK = 12;
@@ -41,8 +44,13 @@ public final class NickelTether extends PrismPower {
     private static final double FLIGHT = 2.5, SLIDE = 4, STEP = 1.6;
     /** How fast it brings both of them to where they should be, in blocks per second: for each block that is missing, and at most. */
     private static final double HASTE = 3, FASTEST = 6, FUELED_FASTEST = 12;
+    /** The same for the angle, in radians, and how many blocks away from the nozzle it can hold up as much as it can lift. */
+    private static final double TURN_HASTE = 5, TURN_FASTEST = 2, LEVER = 16;
     /** How far the link may get longer than it can reach before it tears. */
     private static final double SLACK = 8;
+    /** From which share of its force on it shows that it cannot take much more, and in how many steps. */
+    private static final double WARNING = 0.75;
+    private static final int STEPS = 10;
 
     public enum Phase {
         /** Its rods are at home. */
@@ -64,11 +72,34 @@ public final class NickelTether extends PrismPower {
     private final List<Vec3> rails = new ArrayList<>();
     /** From which sides there was a signal when it got those. */
     private int railed = -1;
+    /** A direction on the prism, as the blocks see it, and what it should be on the wall. The link is stiff, so that the prism always looks straight at the wall, except that it may turn the way in which the anchor slides. */
+    private Vec3 own = new Vec3(1, 0, 0), wish = new Vec3(1, 0, 0);
     private double force;
     private boolean pulls;
+    /** The link itself, then one for each of the two rails that keeps it from going sideways, and one that keeps it from turning. */
+    private final Spring[] springs = {new Spring(), new Spring(), new Spring(), new Spring()};
+    /** How close it is to giving way, from 0 for not at all to {@link #STEPS}. */
+    private int strain;
     // Only on clients.
-    private final Fade pull = new Fade(0.12F, 0), link = new Fade(0.15F, 0);
+    private final Fade pull = new Fade(0.12F, 0), link = new Fade(0.15F, 0), strained = new Fade(0.1F, 0);
     private double reachO;
+
+    /** One of the things that hold the prism where it should be. */
+    private static final class Spring {
+        /** The share of its force that it needs, in either direction, and how far away it has been from where it should be. */
+        private double load, gap;
+
+        /** Whoever is on their way there may need all of it without any trouble. It is a strain only if that does not get them any closer. */
+        void feel(double share, double gap) {
+            boolean wins = Math.abs(gap) < Math.abs(this.gap) - 0.01;
+            this.gap = gap;
+            this.load = Mth.lerp(0.12, this.load, wins ? 0 : share);
+        }
+
+        void relax() {
+            this.load = this.gap = 0;
+        }
+    }
 
     public NickelTether(Pylon pylon) {
         super(pylon);
@@ -138,6 +169,8 @@ public final class NickelTether extends PrismPower {
         this.normal = normal;
         this.railed = -1;
         this.force = 0;
+        this.strain = 0;
+        for (Spring spring : this.springs) spring.relax();
     }
 
     private void fly(ServerLevel level, Vec3 mouth, int range) {
@@ -206,48 +239,100 @@ public final class NickelTether extends PrismPower {
         if (bits == this.railed) return;
         this.railed = bits;
         this.rails.clear();
+        for (int i = 1; i < this.springs.length; i++) this.springs[i].relax();
         this.spread();
-        if (sides.size() != 1 && sides.size() != 4) return;
-        for (Direction side : sides) {
-            Vec3 across = this.way().cross(Vec3.atLowerCornerOf(side.getNormal())), real = SubLevels.outside(level, this.pos(), this.mouth().add(across)).subtract(this.nozzle(level));
-            Vec3 rail = SubLevels.turnInside(level, this.block, real);
-            rail = rail.subtract(this.normal.scale(rail.dot(this.normal)));
-            if (rail.length() < 0.1) continue;
-            Vec3 one = rail.normalize();
-            // The two of the same axis are one.
-            if (this.rails.stream().noneMatch(other -> Math.abs(other.dot(one)) > 0.9)) this.rails.add(one);
-        }
+        Vec3 way = this.way();
+        Direction side = Stream.concat(sides.stream(), Arrays.stream(Direction.values())).filter(one -> Math.abs(way.dot(Vec3.atLowerCornerOf(one.getNormal()))) < 0.5).findFirst().orElseThrow();
+        // It may hang down from the link by now. Halfway between the two is a direction that does not care how far.
+        Vec3 link = SubLevels.outside(level, this.block, this.at).subtract(this.nozzle(level)), half = this.bearing(level).add(link.length() < 0.05 ? Vec3.ZERO : link.normalize());
+        this.own = way.cross(Vec3.atLowerCornerOf(side.getNormal()));
+        this.wish = this.flat(SubLevels.turnInside(level, this.block, half.cross(this.turned(level, Vec3.atLowerCornerOf(side.getNormal())))));
+        if (this.wish.length() < 0.1) this.wish = this.flat(SubLevels.turnInside(level, this.block, this.turned(level, this.own)));
+        // It looks along the wall.
+        if (this.wish.length() < 0.1) this.wish = this.flat(new Vec3(this.normal.y, this.normal.z, this.normal.x));
+        this.wish = this.wish.normalize();
+        if (sides.size() != 1 && sides.size() != 4 || sides.stream().allMatch(one -> Math.abs(way.dot(Vec3.atLowerCornerOf(one.getNormal()))) > 0.5)) return;
+        this.rails.add(this.wish);
+        if (sides.size() == 4) this.rails.add(this.other());
+    }
+
+    /** What the wall leaves of this direction. */
+    private Vec3 flat(Vec3 way) {
+        return way.subtract(this.normal.scale(way.dot(this.normal)));
+    }
+
+    /** The other direction on the wall. */
+    private Vec3 other() {
+        return this.normal.scale(-1).cross(this.wish);
+    }
+
+    /** Where this direction of the prism really points. */
+    private Vec3 turned(Level level, Vec3 way) {
+        return SubLevels.outside(level, this.pos(), this.mouth().add(way)).subtract(this.nozzle(level));
     }
 
     // The link
 
     private void hold(ServerLevel level, Vec3 mouth, boolean fueled) {
         double most = (fueled ? Config.PRISM_TETHER_FUELED : Config.PRISM_TETHER).get(), fastest = fueled ? FUELED_FASTEST : FASTEST;
-        Pull.Spot nozzle = new Pull.Spot(this.pos(), this.mouth()), anchor = new Pull.Spot(this.block, this.at);
-        Vec3 there = anchor.real(level), line = mouth.subtract(there);
+        Pull.Spot nozzle = new Pull.Spot(this.pos(), this.mouth());
+        Vec3 there = SubLevels.outside(level, this.block, this.at), line = mouth.subtract(there);
         double length = line.length();
-        if (length > (fueled ? FUELED_RANGE : RANGE) + SLACK) {
+        double over = (length - (fueled ? FUELED_RANGE : RANGE)) / SLACK;
+        if (over > 1) {
             this.letGo(level);
             return;
         }
-        double push = Pull.hold(level, nozzle, anchor, length < 0.05 ? this.aim(level).scale(-1) : line.scale(1 / length), Math.clamp((this.distance - length) * HASTE, -fastest, fastest), most);
+        double torque = most * LEVER;
+        Vec3 link = length < 0.05 ? this.aim(level).scale(-1) : line.scale(1 / length), here = SubLevels.inside(level, this.block, mouth);
+        List<Joint.Drive> pushes = new ArrayList<>(), turns = new ArrayList<>();
+        pushes.add(new Joint.Drive(link, Math.clamp((this.distance - length) * HASTE, -fastest, fastest)));
+        // A rail does not let the prism go sideways.
+        for (Vec3 rail : this.rails) pushes.add(new Joint.Drive(this.onWall(level, there, rail), Math.clamp(here.subtract(this.at).dot(rail) * -HASTE, -fastest, fastest)));
+        // It does not let it turn away either, and it never twists.
+        Vec3 one = this.turned(level, this.own), wish = this.onWall(level, there, this.wish);
+        Vec3 astray = Joint.astray(one, this.turned(level, this.way().cross(this.own)), wish, this.onWall(level, there, this.other()), this.rails.size());
+        Vec3 spin = astray.length() * TURN_HASTE > TURN_FASTEST ? astray.normalize().scale(TURN_FASTEST) : astray.scale(TURN_HASTE);
+        Vec3 out = this.onWall(level, there, this.normal);
+        List<Vec3> axes = switch (this.rails.size()) {
+            case 0 -> List.of(this.bearing(level).subtract(out));
+            case 1 -> List.of(out, out.cross(wish));
+            default -> List.of(out, wish, out.cross(wish));
+        };
+        // Exactly backwards nobody knows which way it is twisted.
+        for (Vec3 axis : axes) if (axis.length() > 0.2) turns.add(new Joint.Drive(axis.normalize(), spin.dot(axis.normalize())));
+        double[] needs = Joint.hold(level, nozzle, this.block, pushes, turns, most, torque);
         // It trembles a little as soon as it is where it should be.
-        this.force = Mth.lerp(0.2, this.force, push);
+        this.force = Mth.lerp(0.2, this.force, needs[0] * most);
+        this.springs[0].feel(needs[0], this.distance - length);
         if (Math.abs(this.force) > most * 0.01 && this.force < 0 != this.pulls) {
             this.pulls = this.force < 0;
             this.spread();
         }
-        // A rail does not let the prism go sideways, and does not let it turn away either: both ends of the link stay on it.
-        Vec3 here = SubLevels.inside(level, this.block, mouth), goal = this.goal(level, here);
-        for (Vec3 rail : List.copyOf(this.rails)) {
-            Vec3 side = SubLevels.outside(level, this.block, this.at.add(rail)).subtract(there);
-            Pull.hold(level, nozzle, anchor, side, Math.clamp(here.subtract(this.at).dot(rail) * -HASTE, -fastest, fastest), most);
-            if (goal == null) continue;
-            Vec3 tip = SubLevels.inside(level, this.pos(), SubLevels.outside(level, this.block, goal));
-            Pull.hold(level, new Pull.Spot(this.pos(), tip), anchor, side, Math.clamp(goal.subtract(this.at).dot(rail) * -HASTE, -fastest, fastest), most);
-        }
+        for (int i = 1; i < pushes.size(); i++) this.springs[i].feel(needs[i], here.subtract(this.at).dot(this.rails.get(i - 1)));
+        double turn = 0;
+        for (int i = pushes.size(); i < needs.length; i++) turn += needs[i] * needs[i];
+        this.springs[3].feel(Math.sqrt(turn), astray.length());
+        this.warn(over);
         // Clients let it slide themselves, but should not get lost.
         if (this.ticks % 20 == 0) this.spread();
+    }
+
+    /** Where a direction on the wall really points. */
+    private Vec3 onWall(ServerLevel level, Vec3 there, Vec3 way) {
+        return SubLevels.outside(level, this.block, this.at.add(way)).subtract(there);
+    }
+
+    /** @param over how much longer than it can reach the link is by now, from 0 to 1 */
+    private void warn(double over) {
+        double load = 0;
+        for (Spring spring : this.springs) load = Math.max(load, Math.abs(spring.load));
+        // Numbers are not numbers any more if somebody has set the force to 0.
+        int strain = (int) Math.round(STEPS * Math.clamp(Double.isFinite(load) ? Math.max((load - WARNING) / (0.98 - WARNING), over) : over, 0, 1));
+        // It may go back and forth between two of them.
+        if (strain == this.strain || Math.abs(strain - this.strain) == 1 && strain != 0 && strain != STEPS) return;
+        this.strain = strain;
+        this.spread();
     }
 
     @Override
@@ -262,8 +347,20 @@ public final class NickelTether extends PrismPower {
     // Looks
 
     @Override
-    protected Hum hum(Level level, boolean fueled) {
-        return this.phase == Phase.HELD ? new Hum(Content.PRISM_MAGNET.get(), fueled ? 1.3F : 0.9F, this.nozzle(level), SubLevels.outside(level, this.block, this.at)) : null;
+    protected List<Hum> hums(Level level, boolean fueled) {
+        if (this.phase != Phase.HELD) return List.of();
+        Vec3 from = this.nozzle(level), to = SubLevels.outside(level, this.block, this.at);
+        Hum hum = new Hum(Content.PRISM_MAGNET.get(), fueled ? 1.3F : 0.9F, from, to);
+        return this.strain == 0 ? List.of(hum) : List.of(hum, new Hum(Content.PRISM_STRAIN.get(), 0.35F + 0.95F * this.strain / STEPS, from, to));
+    }
+
+    /** From 0 to 1, how close it is to giving way. */
+    public float strain() {
+        return this.strain / (float) STEPS;
+    }
+
+    public float strain(float partialTick) {
+        return this.strained.get(partialTick);
     }
 
     public Phase phase() {
@@ -329,6 +426,7 @@ public final class NickelTether extends PrismPower {
         buffer.writeEnum(this.phase);
         buffer.writeDouble(this.reach);
         buffer.writeBoolean(this.pulls);
+        buffer.writeByte(this.strain);
         buffer.writeBlockPos(this.block);
         buffer.writeVec3(this.at);
         buffer.writeVec3(this.normal);
@@ -344,6 +442,7 @@ public final class NickelTether extends PrismPower {
         this.phase = phase;
         this.reach = reach;
         this.pulls = buffer.readBoolean();
+        this.strain = buffer.readByte();
         this.block = buffer.readBlockPos();
         this.at = buffer.readVec3();
         this.normal = buffer.readVec3();
@@ -356,6 +455,7 @@ public final class NickelTether extends PrismPower {
         super.watch(fueled);
         this.pull.tick(this.pulls ? 1 : 0);
         this.link.tick(this.phase == Phase.HELD ? 1 : this.phase == Phase.REST ? 0 : 0.6F);
+        this.strained.tick(this.phase == Phase.HELD ? this.strain() : 0);
         Level level = this.pylonLevel();
         if (level == null) return;
         this.reachO = this.reach;
@@ -397,6 +497,8 @@ public final class NickelTether extends PrismPower {
         for (Vec3 rail : this.rails) rails.add(list(rail));
         anchor.put(RAILS, rails);
         anchor.putInt(SIDES, this.railed);
+        anchor.put(OWN, list(this.own));
+        anchor.put(WISH, list(this.wish));
         tag.put(ANCHOR, anchor);
     }
 
@@ -408,7 +510,12 @@ public final class NickelTether extends PrismPower {
         this.rails.clear();
         ListTag rails = anchor.getList(RAILS, Tag.TAG_LIST);
         for (int i = 0; i < rails.size(); i++) this.rails.add(vector(rails.getList(i)));
-        this.railed = anchor.getInt(SIDES);
+        // One from an older version does not know how it should be turned, and looks for that again.
+        if (anchor.contains(WISH)) {
+            this.railed = anchor.getInt(SIDES);
+            this.own = vector(anchor.getList(OWN, Tag.TAG_DOUBLE));
+            this.wish = vector(anchor.getList(WISH, Tag.TAG_DOUBLE));
+        }
         this.phase = Phase.HELD;
         this.ticks = 0;
     }

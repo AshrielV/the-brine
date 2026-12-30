@@ -2,6 +2,7 @@ package io.github.ashrielv.thebrine.compat.tether;
 
 import dev.ryanhcode.sable.api.block.BlockSubLevelCollisionShape;
 import io.github.ashrielv.thebrine.compat.tether.Swivel.Pose;
+import io.github.ashrielv.thebrine.pet.Mount;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
@@ -46,14 +47,19 @@ final class Clearance {
     /** Whether it has to go on with this in the next tick. */
     private boolean tired;
 
-    /** @param blocks where the blocks of the turret are, seen from the one right above the tether */
-    Clearance(ServerLevel level, BlockPos tether, Swivel swivel, List<BlockPos> blocks) {
+    /**
+     * It turns all of that so that the tether is upright.
+     *
+     * @param own    how the tether itself is mounted
+     * @param blocks where the blocks of the turret are, seen from the one right above the tether
+     */
+    Clearance(ServerLevel level, BlockPos tether, Mount own, Swivel swivel, List<BlockPos> blocks) {
         this.swivel = swivel;
-        this.blocks = blocks.stream().map(Vec3::atLowerCornerOf).toArray(Vec3[]::new);
+        this.blocks = blocks.stream().map(block -> own.wayBack(Vec3.atLowerCornerOf(block))).toArray(Vec3[]::new);
         double far = 0;
         for (Vec3 block : this.blocks) far = Math.max(far, block.length());
         this.radius = Math.min((int) Math.ceil(far + 0.9), REACH);
-        BlockPos middle = tether.above();
+        BlockPos middle = tether.relative(own.top());
         for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-this.radius, -this.radius, -this.radius), middle.offset(this.radius, this.radius, this.radius))) {
             if (!level.isLoaded(pos)) continue;
             BlockState state = level.getBlockState(pos);
@@ -61,9 +67,10 @@ final class Clearance {
             // For ships some are smaller, like the tether itself, so that there is some room for leaning right above it.
             VoxelShape shape = state.getBlock() instanceof BlockSubLevelCollisionShape block ? block.getSubLevelCollisionShape(level, state) : state.getCollisionShape(level, pos);
             if (shape.isEmpty()) continue;
-            int at = this.index(pos.getX() - middle.getX(), pos.getY() - middle.getY(), pos.getZ() - middle.getZ());
+            Vec3 there = own.wayBack(Vec3.atLowerCornerOf(pos.subtract(middle)));
+            int at = this.index((int) Math.round(there.x), (int) Math.round(there.y), (int) Math.round(there.z));
             if (Block.isShapeFullBlock(shape)) this.whole.set(at);
-            else this.others.put(at, shape.toAabbs());
+            else this.others.put(at, shape.toAabbs().stream().map(own::boxBack).toList());
         }
         this.known[cell(Pose.HOME)] = CLEAR;
     }

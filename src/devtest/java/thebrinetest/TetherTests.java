@@ -27,6 +27,7 @@ import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.Pipework;
 import io.github.ashrielv.thebrine.metal.SilverSpear;
 import io.github.ashrielv.thebrine.metal.ZincBeam;
+import io.github.ashrielv.thebrine.pet.Mount;
 import io.github.ashrielv.thebrine.pet.Pylon;
 import io.github.ashrielv.thebrine.prism.PrismEntity;
 import net.minecraft.core.BlockPos;
@@ -97,6 +98,16 @@ public final class TetherTests {
     @GameTest(template = "pad", timeoutTicks = 900, batch = "aims")
     public static void aimsAndFires(GameTestHelper helper) {
         Inside.aims(helper);
+    }
+
+    @GameTest(template = "pad", timeoutTicks = 700)
+    public static void hangsOnWalls(GameTestHelper helper) {
+        Inside.sideways(helper);
+    }
+
+    @GameTest(template = "pad", timeoutTicks = 400)
+    public static void displaysReadIt(GameTestHelper helper) {
+        Inside.displays(helper);
     }
 
     /** With nobody in there it only lets fluids through, and with a Flicker they go on to what it holds. */
@@ -231,14 +242,21 @@ public final class TetherTests {
         static final class Turret {
             final Sea sea;
             final BlockPos tether;
+            final Direction front;
             BlockPos first, pylon, link;
 
             Turret(Sea sea, BlockPos tether) {
+                this(sea, tether, Direction.UP, Direction.EAST, Direction.NORTH);
+            }
+
+            /** @param links where the link is on the prism */
+            Turret(Sea sea, BlockPos tether, Direction top, Direction front, Direction links) {
                 this.sea = sea;
                 this.tether = tether;
-                this.first = tether.above();
-                this.pylon = this.first.east();
-                this.link = this.pylon.east().north();
+                this.front = front;
+                this.first = tether.relative(top);
+                this.pylon = this.first.relative(front);
+                this.link = this.pylon.relative(front).relative(links);
             }
 
             TetherEntity tether() {
@@ -254,7 +272,7 @@ public final class TetherTests {
             }
 
             PrismEntity prism() {
-                return (PrismEntity) this.sea.level.getBlockEntity(this.pylon.east());
+                return (PrismEntity) this.sea.level.getBlockEntity(this.pylon.relative(this.front));
             }
 
             ServerSubLevel ship() {
@@ -291,7 +309,7 @@ public final class TetherTests {
 
             /** Where the nozzle points. */
             Vec3 aim() {
-                return SubLevels.outside(this.sea.level, this.first, Vec3.atCenterOf(this.first).add(1, 0, 0)).subtract(SubLevels.outside(this.sea.level, this.first, Vec3.atCenterOf(this.first)));
+                return SubLevels.outside(this.sea.level, this.first, Vec3.atCenterOf(this.first).add(Vec3.atLowerCornerOf(this.front.getNormal()))).subtract(SubLevels.outside(this.sea.level, this.first, Vec3.atCenterOf(this.first)));
             }
 
             Vec3 pivot() {
@@ -299,7 +317,7 @@ public final class TetherTests {
             }
 
             void lever(Direction side, boolean on) {
-                this.sea.level.setBlockAndUpdate(this.tether.relative(side), Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.WALL).setValue(LeverBlock.FACING, side).setValue(LeverBlock.POWERED, on));
+                this.sea.level.setBlockAndUpdate(this.tether.relative(side), Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, side == Direction.UP ? AttachFace.FLOOR : side == Direction.DOWN ? AttachFace.CEILING : AttachFace.WALL).setValue(LeverBlock.FACING, side.getAxis().isVertical() ? Direction.NORTH : side).setValue(LeverBlock.POWERED, on));
                 this.sea.level.updateNeighborsAt(this.tether, Blocks.LEVER);
             }
 
@@ -343,24 +361,30 @@ public final class TetherTests {
 
         /** A tether with a cog in the west of it, and a turret that points to the east, with the pylon, the prism and the link. The block that carries all of that also keeps the pylon awake. */
         static Turret build(Sea sea, ServerPlayer player, BlockPos tether, Metal metal, int speed) {
-            Turret turret = new Turret(sea, tether);
-            BlockPos cog = tether.west();
-            sea.level.setBlockAndUpdate(cog.below(), AllBlocks.CREATIVE_MOTOR.getDefaultState().setValue(CreativeMotorBlock.FACING, Direction.UP));
-            sea.level.setBlockAndUpdate(cog, AllBlocks.COGWHEEL.getDefaultState().setValue(CogWheelBlock.AXIS, Direction.Axis.Y));
-            ((SmartBlockEntity) sea.level.getBlockEntity(cog.below())).getBehaviour(ScrollValueBehaviour.TYPE).setValue(speed);
-            PylonTests.place(player, flickering(sea, player), tether.below());
+            return build(sea, player, tether, Direction.UP, Direction.EAST, Direction.NORTH, Direction.WEST, metal, speed);
+        }
+
+        /** The same in any direction. */
+        static Turret build(Sea sea, ServerPlayer player, BlockPos tether, Direction top, Direction front, Direction links, Direction cogs, Metal metal, int speed) {
+            Turret turret = new Turret(sea, tether, top, front, links);
+            BlockPos cog = tether.relative(cogs), motor = cog.relative(top, -1);
+            sea.level.setBlockAndUpdate(motor, AllBlocks.CREATIVE_MOTOR.getDefaultState().setValue(CreativeMotorBlock.FACING, top));
+            sea.level.setBlockAndUpdate(cog, AllBlocks.COGWHEEL.getDefaultState().setValue(CogWheelBlock.AXIS, top.getAxis()));
+            ((SmartBlockEntity) sea.level.getBlockEntity(motor)).getBehaviour(ScrollValueBehaviour.TYPE).setValue(speed);
+            PylonTests.useOn(player, flickering(sea, player), tether.relative(top, -1), top);
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             sea.helper.assertTrue(sea.level.getBlockState(tether).getBlock() instanceof BlazeTether && sea.level.getBlockState(tether).getValue(BlazeTether.OCCUPIED) && turret.tether().soul() != null, "no tether there: " + sea.level.getBlockState(tether));
             ItemStack link = new ItemStack(TetherParts.TETHER_LINK_ITEM.get()), packed = blaze(sea, player, metal);
             PylonTests.useOn(player, link, tether, Direction.NORTH);
             sea.helper.assertTrue(player.getMainHandItem().has(TetherParts.TUNED.get()) && player.getMainHandItem().getCount() == 1, "is not tuned: " + player.getMainHandItem());
             link = player.getMainHandItem();
             sea.level.setBlockAndUpdate(turret.first, Blocks.REDSTONE_BLOCK.defaultBlockState());
-            PylonTests.useOn(player, packed, turret.first, Direction.EAST);
+            PylonTests.useOn(player, packed, turret.first, front);
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             PrismTests.Inside.put(sea, player, turret.pylon);
-            PylonTests.useOn(player, link, turret.pylon.east(), Direction.NORTH);
+            PylonTests.useOn(player, link, turret.pylon.relative(front), links);
             sea.helper.assertTrue(turret.link() != null && player.getMainHandItem().isEmpty(), "no link there");
-            sea.level.addFreshEntity(new SuperGlueEntity(sea.level, new AABB(turret.first).expandTowards(1, 0, 0)));
+            sea.level.addFreshEntity(new SuperGlueEntity(sea.level, new AABB(turret.first).expandTowards(Vec3.atLowerCornerOf(front.getNormal()))));
             return turret;
         }
 
@@ -474,6 +498,171 @@ public final class TetherTests {
                 helper.assertTrue(turret.tether().getSpeed() == 0 && !sea.level.getBlockState(turret.tether).getValue(BlazeTether.ACTIVE), "still turns");
             });
             sea.run(600, plan::run);
+        }
+
+        /** On a wall that is in the west of it, so that it turns around an axis that lies flat. */
+        static void sideways(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 18, 24);
+            ServerPlayer player = sea.player(-10, YARD, 6);
+            BlockPos at = CreateTests.Inside.at(sea, 0, 0).above(6);
+            for (BlockPos pos : BlockPos.betweenClosed(at.offset(-1, -5, -5), at.offset(-1, 5, 5))) sea.level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+            Turret turret = build(sea, player, at, Direction.EAST, Direction.SOUTH, Direction.UP, Direction.NORTH, null, 128);
+            helper.assertTrue(sea.level.getBlockState(at).getValue(BlazeTether.TOP) == Direction.EAST, "does not hang on the wall: " + sea.level.getBlockState(at));
+            BlockPos first = turret.first, pylon = turret.pylon, roof = at.offset(1, 9, 0);
+            BlockState before = sea.level.getBlockState(pylon);
+            click(player, at);
+            // One right in front of it, which is above it as it sees that, one above it, and one below it.
+            Mob[] mob = new Mob[1];
+            Vec3 middle = Vec3.atCenterOf(first);
+            java.util.function.Consumer<Vec3> stand = place -> {
+                if (mob[0] != null) mob[0].discard();
+                mob[0] = PrismTests.Inside.still(PrismTests.Inside.target(sea, 6, 6, 400));
+                mob[0].setNoGravity(true);
+                mob[0].moveTo(place.x, place.y, place.z);
+            };
+            java.util.function.Supplier<Double> off = () -> turret.aim().normalize().dot(mob[0].getBoundingBox().getCenter().subtract(turret.pivot()).normalize());
+            Plan plan = new Plan();
+            plan.then(20, () -> {
+                turret.find();
+                turret.is("rigid");
+                helper.assertTrue(turret.pivot().distanceTo(middle) < 0.05, "it is somewhere else: " + turret.pivot());
+            });
+            plan.then(PrismTests.Inside.UP, () -> {
+                helper.assertTrue(turret.pylon().ascent().isThere() && turret.aim().z > 0.999, "is not ready: " + turret.aim());
+                // Out of the wall is where an upright one would have to look straight up.
+                stand.accept(middle.add(9, -1, 0));
+                for (Direction side : List.of(Direction.UP, Direction.DOWN, Direction.SOUTH)) turret.lever(side, true);
+            });
+            plan.then(40, () -> {
+                DevTest.LOG.info("TETHER sideways, in front of the wall: {} at {}", turret.mood(), turret.aim());
+                helper.assertTrue(turret.tether().getSpeed() != 0 && !turret.mood().startsWith("aimed") && !turret.fires() && turret.aim().x < 0.75, "aims where it must not: " + turret.mood() + " " + turret.aim());
+                for (Direction side : List.of(Direction.DOWN, Direction.SOUTH)) sea.level.setBlockAndUpdate(at.relative(side), Blocks.AIR.defaultBlockState());
+                stand.accept(middle.add(1, 8, 0.5));
+            });
+            plan.then(70, () -> {
+                DevTest.LOG.info("TETHER sideways, above: {} at {}, off by {}", turret.mood(), turret.aim(), off.get());
+                turret.is("aimed");
+                helper.assertTrue(turret.aim().y > 0.9 && off.get() > 0.99 && turret.pivot().distanceTo(middle) < 0.1, "points at " + turret.aim());
+                // Now below it, through the other side.
+                stand.accept(middle.add(1.5, -5, 1));
+            });
+            plan.then(50, () -> {
+                helper.assertTrue(!turret.mood().startsWith("aimed"), "aims without a signal from there: " + turret.aim());
+                sea.level.setBlockAndUpdate(at.above(), Blocks.AIR.defaultBlockState());
+                turret.lever(Direction.DOWN, true);
+            });
+            plan.then(90, () -> {
+                DevTest.LOG.info("TETHER sideways, below: {} at {}, off by {}", turret.mood(), turret.aim(), off.get());
+                turret.is("aimed");
+                helper.assertTrue(turret.aim().y < -0.8 && off.get() > 0.99, "points at " + turret.aim());
+                mob[0].discard();
+                sea.level.setBlockAndUpdate(at.below(), Blocks.AIR.defaultBlockState());
+            });
+            plan.then(60, () -> {
+                turret.is("rigid");
+                crouch(player, at);
+            });
+            plan.then(4, () -> {
+                helper.assertTrue(sea.level.getBlockState(pylon) == before || sea.level.getBlockState(pylon).getBlock() == before.getBlock(), "does not put it back: " + sea.level.getBlockState(pylon));
+                helper.assertTrue(sea.level.getBlockState(first).is(Blocks.REDSTONE_BLOCK) && !sea.level.getEntitiesOfClass(SuperGlueEntity.class, new AABB(first)).isEmpty(), "not where it was: " + sea.level.getBlockState(first));
+                // Fluids go in through the wall.
+                for (BlockPos pos : List.of(first, pylon, pylon.south(), pylon.south(2), pylon.south().above())) sea.level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+                sea.level.setBlockAndUpdate(first, AllBlocks.FLUID_TANK.getDefaultState());
+                click(player, at);
+            });
+            plan.then(10, () -> {
+                helper.assertTrue(sea.level.getBlockState(first).isAir(), "does not take the tank");
+                helper.assertTrue(sea.level.getCapability(Capabilities.FluidHandler.BLOCK, at, Direction.DOWN) == null, "there is an end at its side");
+                int in = sea.level.getCapability(Capabilities.FluidHandler.BLOCK, at, Direction.WEST).fill(new FluidStack(Fluids.LAVA, 700), IFluidHandler.FluidAction.EXECUTE);
+                helper.assertTrue(in == 700, "only takes " + in);
+            });
+            sea.run(690, plan::run);
+        }
+
+        /** What is written on a sign next to a display link that reads this block. */
+        private static java.util.function.Supplier<List<String>> display(Sea sea, BlockPos link, Direction from, String source, CompoundTag config) {
+            BlockPos sign = link.relative(from).above(2);
+            sea.level.setBlockAndUpdate(sign.below(), Blocks.STONE.defaultBlockState());
+            // Without anything from before.
+            sea.level.setBlockAndUpdate(sign, Blocks.AIR.defaultBlockState());
+            sea.level.setBlockAndUpdate(sign, Blocks.OAK_SIGN.defaultBlockState());
+            sea.level.setBlockAndUpdate(link, AllBlocks.DISPLAY_LINK.getDefaultState().setValue(com.simibubi.create.content.redstone.displayLink.DisplayLinkBlock.FACING, from.getOpposite()));
+            var entity = (com.simibubi.create.content.redstone.displayLink.DisplayLinkBlockEntity) sea.level.getBlockEntity(link);
+            entity.target(sign);
+            var all = com.simibubi.create.api.behaviour.display.DisplaySource.getAll(sea.level, entity.getSourcePosition());
+            entity.activeSource = all.stream().filter(one -> com.simibubi.create.api.registry.CreateBuiltInRegistries.DISPLAY_SOURCE.getKey(one).toString().equals("the_brine:" + source)).findFirst().orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException(source + " is not there, only " + all));
+            entity.getSourceConfig().merge(config);
+            return () -> {
+                entity.updateGatheredData();
+                return java.util.Arrays.stream(((net.minecraft.world.level.block.entity.SignBlockEntity) sea.level.getBlockEntity(sign)).getFrontText().getMessages(false)).map(net.minecraft.network.chat.Component::getString).filter(line -> !line.isBlank()).toList();
+            };
+        }
+
+        private static final List<String> READINGS = List.of("state", "target", "distance", "prism", "heading", "elevation", "weight", "stress", "control", "firing");
+
+        static void displays(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 19, 20);
+            ServerPlayer player = sea.player(-10, YARD, 6);
+            Turret turret = turret(sea, player, CreateTests.Inside.at(sea, 0, 0), null, 64);
+            CompoundTag[] config = new CompoundTag[READINGS.size()];
+            for (int i = 0; i < config.length; i++) {
+                config[i] = new CompoundTag();
+                config[i].putInt("Reading", i);
+            }
+            // A prism that has nothing to do with it, seen from both of its halves.
+            BlockPos silver = PrismTests.Inside.hanging(sea, player, Metal.SILVER, 0, 9), invar = PrismTests.Inside.hanging(sea, player, Metal.INVAR, 0, -11);
+            PrismTests.Inside.wake(sea, silver, true);
+            PrismTests.Inside.wake(sea, invar, true);
+            Direction top = Mount.of(sea.level.getBlockState(silver)).top();
+            Plan plan = new Plan();
+            plan.then(20, () -> {
+                turret.find();
+                PrismTests.Inside.still(PrismTests.Inside.target(sea, 8.5, 0.5, 400));
+                turret.lever(Direction.EAST, true);
+            });
+            plan.then(PrismTests.Inside.UP + 20, () -> {
+                turret.is("aimed");
+                java.util.Map<String, List<String>> all = new java.util.LinkedHashMap<>();
+                for (String reading : READINGS) all.put(reading, display(sea, turret.tether.south(), Direction.NORTH, "tether_value", config[READINGS.indexOf(reading)]).get());
+                DevTest.LOG.info("DISPLAY tether: {}", all);
+                List<String> status = display(sea, turret.tether.south(), Direction.NORTH, "tether_status", new CompoundTag()).get();
+                DevTest.LOG.info("DISPLAY tether status: {}", status);
+                helper.assertTrue(status.size() == 4, "the sign says " + status);
+                for (String reading : READINGS) helper.assertTrue(all.get(reading).size() == 1 && !all.get(reading).getFirst().equals("-"), reading + " says " + all.get(reading));
+            });
+            plan.then(1, () -> {
+                for (int half = 1; half <= 2; half++) {
+                    BlockPos link = silver.relative(top, half).north();
+                    List<String> recharge = display(sea, link, Direction.SOUTH, "prism_recharge", mode(2)).get(), status = display(sea, link, Direction.SOUTH, "prism_status", new CompoundTag()).get();
+                    DevTest.LOG.info("DISPLAY silver from its half {}: {} and {}", half, recharge, status);
+                    helper.assertTrue(recharge.size() == 1 && status.size() >= 2, "the sign says " + recharge + " and " + status);
+                    sea.level.setBlockAndUpdate(link, Blocks.AIR.defaultBlockState());
+                }
+                PrismTests.Inside.trigger(sea, silver, true);
+            });
+            plan.then(6, () -> {
+                BlockPos link = silver.relative(top, 1).north();
+                List<String> time = display(sea, link, Direction.SOUTH, "prism_recharge", mode(2)).get(), percent = display(sea, link, Direction.SOUTH, "prism_recharge", mode(1)).get(), bar = display(sea, link, Direction.SOUTH, "prism_recharge", mode(0)).get();
+                DevTest.LOG.info("DISPLAY silver recharges: {}, {}, {}", time, percent, bar);
+                helper.assertTrue(!time.isEmpty() && !percent.isEmpty() && !bar.isEmpty() && !time.equals(percent) && !percent.equals(bar), "all say " + time);
+                // The other one wants to make something.
+                PrismEntity chamber = PrismTests.Inside.chamber(sea, invar);
+                BlockPos other = invar.relative(Mount.of(sea.level.getBlockState(invar)).top(), 1).north();
+                List<String> empty = display(sea, other, Direction.SOUTH, "prism_contents", new CompoundTag()).get();
+                EtcherTests.Inside.etcher(sea, invar).setFilter(new ItemStack(Items.TNT));
+                chamber.store().insert(new ItemStack(Items.GUNPOWDER, 2), false);
+                chamber.store().insert(new ItemStack(Items.SAND, 3), false);
+                List<String> some = display(sea, other, Direction.SOUTH, "prism_contents", new CompoundTag()).get();
+                DevTest.LOG.info("DISPLAY invar: {}, then {}", empty, some);
+                helper.assertTrue(empty.size() == 1 && some.size() == 2 && some.stream().anyMatch(line -> line.startsWith("2/5")) && some.stream().anyMatch(line -> line.startsWith("3/4")), "the sign says " + empty + " and then " + some);
+            });
+            sea.run(390, plan::run);
+        }
+
+        private static CompoundTag mode(int mode) {
+            CompoundTag config = new CompoundTag();
+            config.putInt("Mode", mode);
+            return config;
         }
 
         static void fluids(GameTestHelper helper) {

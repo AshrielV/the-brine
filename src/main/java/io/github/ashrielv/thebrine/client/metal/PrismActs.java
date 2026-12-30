@@ -314,16 +314,13 @@ final class PrismActs {
     private static final int GLINT = 30, MOONS = 4;
     private static final double BLADE = 2.3;
 
-    /** It cannot get any stronger: a ring of light bursts out of it, and from then on moons circle around the spear, a halo hangs below its blade, and light runs up along it again and again. */
+    /** It cannot get any stronger: it flashes, and from then on moons circle around the spear, and light runs up along it again and again. */
     private static void full(Vec3 at, float since, float age, PoseStack poseStack, MultiBufferSource buffers) {
         float burst = Ease.hit(since, 0, 16), there = Ease.over(since, 2, 14);
         if (burst > 0) {
-            Light.pixelRing(poseStack, buffers, at.add(0, 1.1, 0), 0.3F + 1.6F * Ease.out(since, 0, 16), 1.6F, DUSK, 0xFFFFFF, burst);
             Light.star(poseStack, buffers, at.add(0, BLADE, 0), 2 + Math.round(6 * burst), MOONLIGHT, 0xFFFFFF, burst);
             Light.glow(poseStack, buffers, at.add(0, 0.8, 0), 3.4F * burst, 0xE8F2FF, burst * 0.8F);
         }
-        float pulse = 0.75F + 0.25F * Mth.sin(age * 0.2F);
-        Light.pixelRing(poseStack, buffers, at.add(0, 1.1, 0), 0.4F * there, 0.9F, DUSK, 0xFFFFFF, pulse * Math.min(there, 1));
         for (int i = 0; i < MOONS; i++) {
             float around = age * 0.07F + i * Mth.TWO_PI / MOONS;
             Vec3 moon = at.add(Mth.cos(around) * 0.72 * there, 1.5 + 0.12 * Mth.sin(age * 0.13F + i * Mth.HALF_PI), Mth.sin(around) * 0.72 * there);

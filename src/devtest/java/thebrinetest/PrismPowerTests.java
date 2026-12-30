@@ -5,6 +5,7 @@ import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollVa
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.physics.config.dimension_physics.DimensionPhysicsData;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import io.github.ashrielv.thebrine.Config;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.compat.Hold;
 import io.github.ashrielv.thebrine.compat.Pull;
@@ -199,6 +200,21 @@ public final class PrismPowerTests {
     @GameTest(template = "pad", timeoutTicks = 900, batch = "ships")
     public static void nickelKeepsDistance(GameTestHelper helper) {
         Inside.tether(helper);
+    }
+
+    @GameTest(template = "pad", timeoutTicks = 700, batch = "ships")
+    public static void nickelShowsItsStrain(GameTestHelper helper) {
+        Inside.strain(helper);
+    }
+
+    @GameTest(template = "pad", timeoutTicks = 900, batch = "ships")
+    public static void nickelIsStiff(GameTestHelper helper) {
+        Inside.stiff(helper);
+    }
+
+    @GameTest(template = "pad", timeoutTicks = 700, batch = "ships")
+    public static void nickelHammock(GameTestHelper helper) {
+        Inside.hammock(helper);
     }
 
     @GameTest(template = "pad", timeoutTicks = 900, batch = "ships")
@@ -613,6 +629,197 @@ public final class PrismPowerTests {
                 if (there[0] != null) {
                     RigidBodyHandle handle = RigidBodyHandle.of(PrismTests.Inside.ship(sea, there[0]));
                     handle.addLinearAndAngularVelocity(new Vector3d(), handle.getAngularVelocity(new Vector3d()).negate());
+                }
+                return plan.run(tick);
+            });
+        }
+
+        /** Where this direction of a ship really points. */
+        private static Vector3d side(Sea sea, BlockPos aboard, double x, double y, double z) {
+            return PrismTests.Inside.ship(sea, aboard).logicalPose().transformNormal(new Vector3d(x, y, z));
+        }
+
+        private static void stop(Sea sea, BlockPos aboard) {
+            RigidBodyHandle handle = RigidBodyHandle.of(PrismTests.Inside.ship(sea, aboard));
+            handle.addLinearAndAngularVelocity(handle.getLinearVelocity(new Vector3d()).negate(), handle.getAngularVelocity(new Vector3d()).negate());
+        }
+
+        /** Three ships, and two of them have all of their weight on a single anchor. One may slide to the side, one not at all, and one in every direction. */
+        static void stiff(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 49, 36);
+            ServerPlayer owner = sea.player(-14, YARD, -30);
+            BlockPos[] bases = new BlockPos[3], there = new BlockPos[3];
+            for (int i = 0; i < 3; i++) {
+                int z = i * 22 - 22;
+                bases[i] = CreateTests.Inside.at(sea, 0, z).above(16);
+                hull(sea, owner, Metal.NICKEL, bases[i]);
+                sea.level.setBlockAndUpdate(bases[i], Blocks.REDSTONE_BLOCK.defaultBlockState());
+                wall(sea, CreateTests.Inside.at(sea, 12, z - 9).above(2), CreateTests.Inside.at(sea, 12, z + 9).above(28), Blocks.STONE);
+            }
+            java.util.function.Consumer<String> note = when -> {
+                for (int i = 0; i < 3; i++) DevTest.LOG.info("PRISM stiff {} {}: nozzle to {}, up {}, dip {}, strain {}", when, i, side(sea, there[i], 1, 0, 0), side(sea, there[i], 0, 1, 0), dip(sea, there[i]), anchor(sea, there[i]).strain());
+            };
+            boolean[] held = {true}, free = {false}, heavy = {false};
+            Plan plan = new Plan();
+            plan.then(UP, () -> {
+                for (int i = 0; i < 3; i++) {
+                    there[i] = launch(sea, bases[i]);
+                    BlockPos burner = there[i].east(2);
+                    for (BlockPos signal : i == 0 ? List.of(burner.north()) : i == 1 ? List.of(burner.above(), burner.north(), burner.south(), burner.below()) : List.of(burner.above(), burner.north())) sea.level.setBlockAndUpdate(signal, Blocks.REDSTONE_BLOCK.defaultBlockState());
+                    set(sea, there[i], 7);
+                }
+            });
+            plan.then(50, () -> {
+                for (BlockPos pos : there) helper.assertTrue(anchor(sea, pos).anchor() != null, "has not found anything");
+                held[0] = false;
+            });
+            plan.then(120, () -> {
+                note.accept("hangs");
+                for (int i = 0; i < 2; i++) {
+                    helper.assertTrue(side(sea, there[i], 0, 1, 0).y > 0.99, i + " hangs down from its nozzle: " + side(sea, there[i], 0, 1, 0));
+                    helper.assertTrue(dip(sea, there[i]) > 0.02 && dip(sea, there[i]) < 1, i + " dips by " + dip(sea, there[i]));
+                }
+                helper.assertTrue(side(sea, there[1], 1, 0, 0).x > 0.99, "the fixed one turns to the side: " + side(sea, there[1], 1, 0, 0));
+                // Somebody pushes them to the side, and twists them.
+                free[0] = true;
+                for (BlockPos pos : there) RigidBodyHandle.of(PrismTests.Inside.ship(sea, pos)).addLinearAndAngularVelocity(new Vector3d(), new Vector3d(0, 1, 0).add(side(sea, pos, 3, 0, 0)));
+            });
+            // Nobody can twist the last one, but it may turn up and down as well.
+            plan.then(4, () -> {
+                // Without anything that holds it, this would be more than half of a radian by now.
+                helper.assertTrue(Math.abs(side(sea, there[2], 0, 0, 1).y) < 0.25, "the free one twists: " + side(sea, there[2], 0, 0, 1));
+                stop(sea, there[2]);
+                RigidBodyHandle.of(PrismTests.Inside.ship(sea, there[2])).addLinearAndAngularVelocity(new Vector3d(), new Vector3d(0, 0, 1.5));
+            });
+            plan.then(12, () -> {
+                note.accept("is pushed");
+                helper.assertTrue(Math.abs(side(sea, there[0], 1, 0, 0).z) > 0.2, "is no hinge: " + side(sea, there[0], 1, 0, 0));
+                helper.assertTrue(side(sea, there[1], 1, 0, 0).x > 0.98, "the fixed one turns: " + side(sea, there[1], 1, 0, 0));
+                for (int i = 0; i < 2; i++) helper.assertTrue(Math.abs(side(sea, there[i], 0, 0, 1).y) < 0.15, i + " twists: " + side(sea, there[i], 0, 0, 1));
+                helper.assertTrue(side(sea, there[2], 1, 0, 0).y > 0.4, "the free one does not turn: " + side(sea, there[2], 1, 0, 0));
+                // From now on the last one may only slide to the side as well, no matter how far it looks up, and it has a weight again.
+                heavy[0] = true;
+                sea.level.setBlockAndUpdate(there[2].east(2).above(), Blocks.AIR.defaultBlockState());
+            });
+            plan.then(120, () -> {
+                note.accept("is lifted");
+                helper.assertTrue(anchor(sea, there[2]).rails() == 1 && side(sea, there[2], 0, 1, 0).y > 0.98, "does not get up again: " + side(sea, there[2], 0, 1, 0));
+                // Whoever comes back later finds it as it was.
+                var pylon = sea.level.getBlockEntity(there[2]);
+                pylon.loadWithComponents(pylon.saveWithFullMetadata(sea.level.registryAccess()), sea.level.registryAccess());
+            });
+            plan.then(60, () -> {
+                note.accept("is loaded again");
+                helper.assertTrue(anchor(sea, there[2]).anchor() != null && side(sea, there[2], 0, 1, 0).y > 0.98, "has forgotten how: " + side(sea, there[2], 0, 1, 0));
+            });
+            sea.run(890, tick -> {
+                if (held[0]) for (BlockPos pos : there) if (pos != null) stop(sea, pos);
+                if (!held[0] && !free[0]) stop(sea, there[2]);
+                if (free[0] && !heavy[0]) drift(sea, PrismTests.Inside.ship(sea, there[2]));
+                return plan.run(tick);
+            });
+        }
+
+        /** How much lower the nozzle is than the anchor. */
+        private static double dip(Sea sea, BlockPos pylon) {
+            Pull.Spot anchor = anchor(sea, pylon).anchor();
+            Vec3 way = Mount.of(sea.level.getBlockState(pylon)).way(new Vec3(0, 1, 0));
+            return anchor == null ? Double.NaN : anchor.real(sea.level).y - SubLevels.outside(sea.level, pylon, Vec3.atCenterOf(pylon).add(way.scale(2.5))).y;
+        }
+
+        /** It hangs between two walls, with a weight at one of its sides. */
+        static void hammock(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 50, 36);
+            ServerPlayer owner = sea.player(-14, YARD, -24);
+            BlockPos middle = CreateTests.Inside.at(sea, 0, 0).above(14);
+            wall(sea, middle.offset(-4, -1, -1), middle.offset(4, -1, 1), Blocks.IRON_BLOCK);
+            wall(sea, middle.offset(-1, -1, 2), middle.offset(1, -1, 3), Blocks.IRON_BLOCK);
+            for (Direction side : List.of(Direction.EAST, Direction.WEST)) {
+                BlockPos base = middle.relative(side);
+                sea.level.setBlockAndUpdate(base, Blocks.STONE.defaultBlockState());
+                PylonTests.useOn(owner, CreateTests.Inside.packed(sea, owner, Metal.NICKEL), base, side);
+                PrismTests.Inside.put(sea, owner, base.relative(side));
+                sea.level.setBlockAndUpdate(base, Blocks.REDSTONE_BLOCK.defaultBlockState());
+                wall(sea, middle.offset(side.getStepX() * 12, -8, -8), middle.offset(side.getStepX() * 12, 10, 8), Blocks.STONE);
+            }
+            BlockPos[] there = new BlockPos[2];
+            boolean[] held = {true};
+            Plan plan = new Plan();
+            plan.then(UP, () -> {
+                BlockPos at = CreateTests.Inside.assemble(sea, middle.offset(-4, -1, -1), middle.offset(4, 1, 3));
+                for (BlockPos pos : BlockPos.betweenClosed(at.offset(-9, -9, -9), at.offset(9, 9, 9))) if (PrismTests.Inside.pylon(sea, pos) != null) there[there[0] == null ? 0 : 1] = pos.immutable();
+                for (BlockPos pos : there) {
+                    BlockPos burner = pos.relative(Mount.of(sea.level.getBlockState(pos)).top(), 2);
+                    sea.level.setBlockAndUpdate(burner.north(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+                    set(sea, pos, 7);
+                }
+            });
+            plan.then(50, () -> {
+                for (BlockPos pos : there) helper.assertTrue(anchor(sea, pos).anchor() != null && anchor(sea, pos).rails() == 1, "has not found anything");
+                held[0] = false;
+            });
+            plan.then(150, () -> {
+                DevTest.LOG.info("PRISM hammock: across {}, along {}, dips {} and {}, strain {} and {}", side(sea, there[0], 0, 0, 1), side(sea, there[0], 1, 0, 0), dip(sea, there[0]), dip(sea, there[1]), anchor(sea, there[0]).strain(), anchor(sea, there[1]).strain());
+                helper.assertTrue(Math.abs(side(sea, there[0], 0, 0, 1).y) < 0.1, "it rolls over: " + side(sea, there[0], 0, 0, 1));
+                for (BlockPos pos : there) helper.assertTrue(dip(sea, pos) > 0.02 && dip(sea, pos) < 1, "dips by " + dip(sea, pos));
+                RigidBodyHandle.of(PrismTests.Inside.ship(sea, there[0])).addLinearAndAngularVelocity(new Vector3d(), side(sea, there[0], 4, 0, 0));
+            });
+            plan.then(12, () -> helper.assertTrue(Math.abs(side(sea, there[0], 0, 0, 1).y) < 0.2, "somebody can roll it over: " + side(sea, there[0], 0, 0, 1)));
+            sea.run(690, tick -> {
+                if (held[0] && there[0] != null) stop(sea, there[0]);
+                return plan.run(tick);
+            });
+        }
+
+        /** Something pulls the ship away from the wall that it holds on to, harder and harder. */
+        static void strain(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 48, 36);
+            ServerPlayer owner = sea.player(-14, YARD, -24);
+            BlockPos base = CreateTests.Inside.at(sea, 0, 0).above(12);
+            hull(sea, owner, Metal.NICKEL, base);
+            sea.level.setBlockAndUpdate(base, Blocks.REDSTONE_BLOCK.defaultBlockState());
+            wall(sea, CreateTests.Inside.at(sea, 12, -6).above(6), CreateTests.Inside.at(sea, 12, 6).above(18), Blocks.STONE);
+            BlockPos[] there = new BlockPos[1];
+            double[] pull = new double[1];
+            float[] most = new float[1];
+            Plan plan = new Plan();
+            plan.then(UP, () -> {
+                there[0] = launch(sea, base);
+                sea.level.setBlockAndUpdate(there[0].east(2).above(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+                sea.level.setBlockAndUpdate(there[0].east(2).north(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+                set(sea, there[0], 4);
+            });
+            // It uses all of its force for a while to get there, but nothing holds it back.
+            plan.then(160, () -> {
+                DevTest.LOG.info("PRISM strain on the way there {}, then {} at {}", most[0], anchor(sea, there[0]).strain(), link(sea, there[0]));
+                helper.assertTrue(Math.abs(link(sea, there[0]) - 4) < 0.4, "wrong distance: " + link(sea, there[0]));
+                helper.assertTrue(most[0] < 0.35 && anchor(sea, there[0]).strain() == 0, "complains without a reason: " + most[0]);
+                pull[0] = 0.5;
+            });
+            plan.then(60, () -> {
+                helper.assertTrue(anchor(sea, there[0]).strain() == 0, "half of it is too much already");
+                pull[0] = 0.88;
+            });
+            plan.then(60, () -> {
+                DevTest.LOG.info("PRISM strain at 88 percent: {} at {}", anchor(sea, there[0]).strain(), link(sea, there[0]));
+                helper.assertTrue(anchor(sea, there[0]).strain() > 0.2 && anchor(sea, there[0]).strain() < 0.9, "strain " + anchor(sea, there[0]).strain());
+                helper.assertTrue(Math.abs(link(sea, there[0]) - 4) < 1.5, "gives way too early: " + link(sea, there[0]));
+                pull[0] = 1.4;
+            });
+            plan.then(30, () -> {
+                DevTest.LOG.info("PRISM strain at 140 percent: {} at {}", anchor(sea, there[0]).strain(), link(sea, there[0]));
+                helper.assertTrue(anchor(sea, there[0]).anchor() != null && anchor(sea, there[0]).strain() == 1, "strain " + anchor(sea, there[0]).strain());
+                pull[0] = 0;
+            });
+            plan.then(100, () -> helper.assertTrue(anchor(sea, there[0]).strain() == 0 && Math.abs(link(sea, there[0]) - 4) < 0.4, "has not recovered: %s at %s".formatted(anchor(sea, there[0]).strain(), link(sea, there[0]))));
+            sea.run(690, tick -> {
+                if (there[0] != null) {
+                    ServerSubLevel ship = PrismTests.Inside.ship(sea, there[0]);
+                    drift(sea, ship);
+                    RigidBodyHandle handle = RigidBodyHandle.of(ship);
+                    handle.addLinearAndAngularVelocity(new Vector3d(), handle.getAngularVelocity(new Vector3d()).negate());
+                    nudge(ship, -pull[0] * Config.PRISM_TETHER.get() / ship.getMassTracker().getMass() / 20, 0, 0);
+                    most[0] = Math.max(most[0], anchor(sea, there[0]).strain());
                 }
                 return plan.run(tick);
             });

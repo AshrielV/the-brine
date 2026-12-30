@@ -94,7 +94,7 @@ Killed by a player, it drops up to one Flickering Rod, more with Looting. The ro
 | Totem of Undying | If your blaze dies, it leaves its [heart](#hats-and-hearts). |
 | Blaze Pylon | Your blaze is [in there](#blaze-pylon) now. |
 
-In creative mode there is a shortcut: a creative blaze cake from [Create](https://www.curseforge.com/minecraft/mc-mods/create) tames any wild Flicker or blaze at once.
+In creative mode there is a shortcut: a creative blaze cake from [Create](https://www.curseforge.com/minecraft/mc-mods/create) tames any wild Flicker or blaze at once. And a click on a Blaze Pylon with the spawn egg of a blaze puts that blaze into it, also in place of another one.
 
 It does not follow you into water, which hurts it. Rain does not. Its fire does not hurt you or your other pets.
 
@@ -173,7 +173,7 @@ The plaque of an ordinary blaze, platinum and lead says whom they go for: hostil
 
 - **It holds the ship.** The axis of the pylon, which points out of the top of the cage, stays where it was in the world when the ship was put together. A pylon on the floor or on the ceiling keeps the ship upright that way, and rolls it back if it has tipped over. One on a wall keeps pointing north, for example. The ship still turns freely around that axis.
 - **It turns the ship.** With a redstone signal from one of its four sides it turns the ship around that axis, twice as hard as it holds it, until its face points to where that side was when the ship was put together. So the side that was in the east always means the real east, wherever the ship is heading now, and also if you place the pylon later. The face is where the blaze looks, and on a wall it is the upper side: a signal from above keeps the ship upright there, and one from below turns it upside down. Goggles tell you where it tries to face.
-- **A signal from its base** means that it only holds the ship, whatever the sides say.
+- **A signal from its base**, the face that it is attached with, means that it only holds the ship, whatever the sides say. That goes for the floor, the ceiling and walls.
 - The stronger the signal, the harder it pushes. With 1 it has a fifteenth of the force that it has with 15. If several sides have one, the strongest counts.
 
 Its rods whirl against the turn of the ship, and lean to where the axis should be. They need a while to change their direction, but the force does not. The heavier and wider the ship is, the more pylons it takes.
@@ -395,12 +395,20 @@ Without Create there are no mechanical crafters. Then it is an amethyst cluster 
 | Electrum | A bolt of lightning, up to 128 blocks long. Everybody in the 3 blocks in front of the nozzle comes out at its other end, or only friends. Again every 10 seconds. | For a second one can hear it tear the air, and then it takes along the whole sub-level that it is on, with all that is on it. If it stands on the ground, it takes along every sub-level that reaches into the 3 blocks in front of the nozzle, and everybody there as well. The heavier that is, the longer it rests, and goggles tell you for how long. |
 | Mithril | The sub-level dashes up to 32 blocks ahead, as far as you set. It stops short of solid blocks, but goes right through other ships. The heavier it is, the longer it rests: the marks around the nozzle light up one after the other, and goggles show the seconds. | Up to 128 blocks. Two strands of light wind up along the prism instead of the marks. |
 | Dawnstone | A burning beam of 32 blocks that brings 100 ember per tick to the receptor it hits. The glass takes that from cells and crystals beside it, or through the mechanical core of Embers, like any machine of that. It also fills up the pylon that way, at any time, with up to 24000 ember for when they run dry. | 3 blocks wide, 64 long and 200 ember per tick, shared by all receptors in it. It breaks the blocks in its way. Only a receptor or a block of dawnstone in its middle stops it. |
-| Nickel | Its rods fly off as one large anchor, up to 64 blocks. It slides along the wall that it hits, and its link holds the sub-level at the distance that you set: blue while it pushes, red while it pulls. If the signal comes from one side of the prism only, the anchor stays on a rail in that direction. | 128 blocks, and five times as strong. |
+| Nickel | Its rods fly off as one large anchor, up to 64 blocks. It slides along the wall that it hits, and its link holds the sub-level at the distance that you set: blue while it pushes, red while it pulls. If the signal comes from one side of the prism only, the anchor stays on a rail in that direction. The link is [stiff](#how-a-nickel-one-holds-on). | 128 blocks, and five times as strong. |
 | Zinc | A tractor beam that picks up mobs within 32 blocks and puts them down on a block of zinc within 3 blocks of the prism. The cage stays shut. | Its other four rods take hold of a sub-level up to 64 blocks away. That stays in front of the nozzle at the distance that you set, also while the prism turns. If the prism is on a sub-level and there is only the ground in front of it, it holds on to that, and pulls or lifts its own sub-level there instead. The heavier what it moves is, the more zinc that takes. |
 | Aluminum | Wind like that of a fan at full speed, 32 blocks long. It washes and smokes things like one, and pushes a sub-level twice as hard. Thin air makes it weaker. | 3 by 3 blocks, and nine times as hard as a fan. With blaze powder in its glass it blasts things and pushes twice as hard as that. |
 | Invar | Makes things out of what is in its glass and puts them into an inventory within 7 blocks, see [below](#laser-crafting). | The same with the recipes of the machines of Create. |
 
 Armor protects against all of this as usual. The rod of a lead blaze only breaks blocks if `mobGriefing` is on. If there is something to choose, such as a distance or whom an aura is for, you do that on the panel of the pylon. It has its own settings for the prism, and still knows the old ones when that is gone. How strong some of these are is in the [settings](#settings).
+
+#### How a nickel one holds on
+
+- With a signal from one side, the sub-level hangs from its anchor like a door from a hinge: it slides and swings along the rail, and does not tip any other way.
+- With signals from all four sides around the nozzle, the anchor stays where it is, and the sub-level does not turn at all.
+- With any other signal the anchor slides freely, and the link only keeps the sub-level from rolling around it.
+
+A heavy sub-level sags a little, and swings back when the load is gone. Two prisms that point away from each other carry it like a hammock that does not tip over. When the pull gets close to what a link can take, it flickers and buzzes. Beyond that the sub-level gives way.
 
 #### Laser crafting
 
@@ -441,14 +449,14 @@ And its link:
 | Brass Plate | Transmitter | Brass Plate |
 | | Brass Plate | |
 
-Right-click an ordinary Flicker with the empty tether to catch it. Put that down, build the turret on top of it, and right-click it with an empty hand. The Flicker sighs, fire bursts out of its cage, and the tether takes the block above it, and everything glued or attached to that, as a sub-level of its own: up to 1024 blocks, or as many as a Swivel Bearing takes with Create Aeronautics, and then also whatever its honey glue holds together. Crouch and right-click it, and everything goes back to where you built it. Blocks that are in the way by then drop as items. If one of them cannot be broken, the turret stays up, and goggles say why. Without a Flicker, and with one, it passes fluids between its bottom and whatever is on top of it, also into pipes, so you can fuel the pylon of the turret from below. Break the tether, and the turret is a sub-level like any other: nothing holds it any more.
+Right-click an ordinary Flicker with the empty tether to catch it. Put that down, on the ground, a wall or a ceiling, build the turret on top of it, and right-click it with an empty hand. The Flicker sighs, fire bursts out of its cage, and the tether takes the block above it, and everything glued or attached to that, as a sub-level of its own: up to 1024 blocks, or as many as a Swivel Bearing takes with Create Aeronautics, and then also whatever its honey glue holds together. Crouch and right-click it, and everything goes back to where you built it. Blocks that are in the way by then drop as items. If one of them cannot be broken, the turret stays up, and goggles say why. Without a Flicker, and with one, it passes fluids between its bottom and whatever is on top of it, also into pipes, so you can fuel the pylon of the turret from below. Break the tether, and the turret is a sub-level like any other: nothing holds it any more.
 
 **Aiming.** Right-click the tether with a Tether Link, and put that link on the prism of the turret, on any side of the glass or of the nozzle. It lines up with the prism. Once both have found each other, its antenna smolders like a match and throws sparks. The pylon of the turret also needs a redstone signal of its own, like any pylon, for example from a block of redstone next to it. Then the tether needs two things:
 
 - A strong redstone signal, for example from a lever on one of its four sides. Buttons, and repeaters that point at it, also work. Redstone dust and blocks of redstone are too weak, and it ignores every signal from above or below. Then the rods of the Flicker come out like the teeth of a cogwheel.
 - A cogwheel next to it. The faster that is, the faster the turret turns. It takes 4 SU per rpm, and more for each kpg that it carries.
 
-The side with the signal is also where it aims: anywhere within 45 degrees around that direction. Signals on two sides next to each other cover everything in between as well, and those on opposite sides do not. It never aims more than 45 degrees up or down, so if you need that, mount the tether itself at an angle. The turret takes the shortest way that is free. It never turns into blocks, and whatever it could only hit through a wall, or by turning through one, is no target. Without a target it goes back to how you built it.
+The side with the signal is also where it aims: anywhere within 45 degrees around that direction. Signals on two sides next to each other cover everything in between as well, and those on opposite sides do not. It never aims more than 45 degrees up or down. If you need that, put the tether on a wall: there "up" is away from the wall, so with a signal from above it aims at the sky, and with one from the side along the wall. The turret takes the shortest way that is free. It never turns into blocks, and whatever it could only hit through a wall, or by turning through one, is no target. Without a target it goes back to how you built it.
 
 **Settings.** The two panels at the base of the tether choose who aims, and whether the prism fires by itself:
 
@@ -467,6 +475,8 @@ The link has two slots. The upper one says what to aim at, and the lower one tak
 | Nickel | The ground or sub-levels | A block |
 | Copper | Fluids in the world or on sub-levels | A bucket or a bottle |
 | Dawnstone | Whatever takes ember, in the world or on sub-levels, or mobs | A block or a spawn egg |
+
+**Display Links.** On a tether, a Display Link of Create shows its whole status, or one thing that you choose: state, target, distance, prism, heading, elevation, weight, stress, who aims, or whether it fires. On a prism it shows how that is doing, how long it still has to rest as a bar, in percent or in seconds, or what is in the glass of an invar one and how much is missing.
 
 An egg stands for all mobs of that kind and for nothing else, whatever the upper slot says, also for babies, and also if they are friendly. With the [Field Guide](https://github.com/evanbones/FieldGuide), a page about a mob does the same. Everything that only works right in front of the nozzle or on its own ship, such as gold, bronze, brass, electrum, invar, constantan and mithril, can only be aimed by hand.
 
@@ -949,6 +959,6 @@ To change what they drop, override the files in `data/the_brine/loot_table/entit
 - Teamwork: made from four CC0 recordings. [A muted trumpet](https://freesound.org/s/374142) by sgossner for the copper ones, [a singing saw](https://freesound.org/s/846421) by NikoletB for the trance, and [a blade](https://freesound.org/s/320521) by a user who is gone and [steam](https://freesound.org/s/365071) by sniperous for a new weapon. The ringing in the ears is made from scratch.
 - Pylons: made from two CC0 recordings. [Cracking ice](https://freesound.org/s/262635) by j_p_higgins for the char, and [a sad robot](https://freesound.org/s/521775) by Jerimee for the cry of the invar blaze.
 - Blaze Prism: made from 16 CC0 recordings. [Sliding metal](https://freesound.org/s/323369) by WasabiWielder and [a gate](https://freesound.org/s/571419) by FartMuffin for the rods of lead, [freezing ice](https://freesound.org/s/452645) by kyles for the spear of silver, [bubbles](https://freesound.org/s/852478) by KolbyRFX and [more bubbles](https://freesound.org/s/478653) by xUMR for the fluids of copper, [sparks](https://freesound.org/s/871766) by harrisonlace and [an explosion](https://freesound.org/s/741174) by qubodup for the ships of electrum, [a flame](https://freesound.org/s/581078) by magnuswaker and [a flamethrower](https://freesound.org/s/867029) by raphavpires for the beam of dawnstone, [a ray](https://freesound.org/s/584191) by unfa for the laser of platinum, [magnets](https://freesound.org/s/803547) by TuneSeeker for the anchor of nickel, [a Geiger counter](https://freesound.org/s/555934) by cookies+policy for uranium, [a burst of flame](https://freesound.org/s/592572) by magnuswaker and [rattling bones](https://freesound.org/s/202102) by spookymodem for the bell of bronze, and [another explosion](https://freesound.org/s/259300) by unfa and [hissing metal](https://freesound.org/s/50620) by vibe_crc for the blow of iron. The pull of zinc, the bolt of electrum, the magnet of nickel, the flash of uranium and the music box of brass are made from scratch.
-- The whirl of lead and the buzz of the aluminum blaze: made from two CC0 recordings. [A bullroarer](https://freesound.org/s/269049) by tubbers, and [a bumblebee](https://freesound.org/s/466795) by Breviceps.
+- The whirl of lead, and the buzz of the aluminum blaze and of a strained nickel link: made from two CC0 recordings. [A bullroarer](https://freesound.org/s/269049) by tubbers, and [a bumblebee](https://freesound.org/s/466795) by Breviceps.
 
 [GPL-3.0](LICENSE), like both of those mods.

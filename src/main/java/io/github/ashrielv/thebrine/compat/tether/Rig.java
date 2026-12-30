@@ -59,7 +59,7 @@ final class Rig {
 
     @Nullable
     private UUID ship;
-    /** Where the block is now that has been right above the tether. */
+    /** Where the block is now that has been right above the tether, or next to it if that hangs on a wall. */
     private BlockPos first = BlockPos.ZERO;
     private int missing;
     /** Whether one of them is about to take something right now. */
@@ -126,7 +126,7 @@ final class Rig {
 
     /** Whether there is a block on the tether that it could hold. */
     static boolean hasLoad(Level level, BlockPos tether) {
-        BlockPos above = tether.above();
+        BlockPos above = BlazeTether.above(level, tether);
         BlockState state = level.getBlockState(above);
         return !state.isAir() && !state.canBeReplaced() && (state.getFluidState().isEmpty() || !state.getCollisionShape(level, above).isEmpty()) && state.getDestroySpeed(level, above) >= 0;
     }
@@ -134,11 +134,11 @@ final class Rig {
     /** Makes a sub-level out of what is above the tether. Returns whether there is something. */
     boolean take(ServerLevel level, BlockPos tether) throws AssemblyException {
         if (!hasLoad(level, tether)) return false;
-        BlockPos above = tether.above();
+        BlockPos above = BlazeTether.above(level, tether);
         Bearing.Taken taken = null;
         taking = true;
         try {
-            if (Bearing.works()) taken = Bearing.take(level, tether);
+            if (Bearing.works()) taken = Bearing.take(level, tether, above);
             if (!Bearing.works()) taken = takeAlone(level, tether, above);
         } finally {
             taking = false;
@@ -166,7 +166,7 @@ final class Rig {
     void giveBack(ServerLevel level, BlockPos tether) throws AssemblyException {
         ServerSubLevel ship = this.ship(level);
         if (ship == null) return;
-        BlockPos first = this.first, above = tether.above();
+        BlockPos first = this.first, above = BlazeTether.above(level, tether);
         List<BlockPos> blocks = blocks(level, ship), goals = blocks.stream().map(block -> block.subtract(first).offset(above)).toList();
         for (BlockPos goal : goals) {
             if (level.isOutsideBuildHeight(goal) || goal.equals(tether) || level.getBlockState(goal).getDestroySpeed(level, goal) < 0) throw new AssemblyException(Component.translatable("the_brine.tether.no_room"));
@@ -274,9 +274,8 @@ final class Rig {
 
     // Holding it
 
-    /** The middle of the block above the tether, as that sees it. */
-    static Vec3 pivot(BlockPos tether) {
-        return Vec3.atCenterOf(tether.above());
+    private static Vector3d center(BlockPos pos) {
+        return new Vector3d(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
     }
 
     static Vec3 outside(@Nullable ServerSubLevel ship, Vec3 at) {
@@ -286,7 +285,7 @@ final class Rig {
     /**
      * Every tick.
      *
-     * @param turn how it should be turned, as the tether sees it
+     * @param turn how it should be turned, as the blocks around the tether see it
      */
     void hold(ServerLevel level, BlockPos tether, Quaterniond turn) {
         ServerSubLevel ship = this.ship(level), home = home(level, tether);
@@ -296,7 +295,7 @@ final class Rig {
             return;
         }
         PhysicsPipeline pipeline = container.physicsSystem().getPipeline();
-        Vector3d base = new Vector3d(tether.getX() + 0.5, tether.getY() + 1.5, tether.getZ() + 0.5);
+        Vector3d base = center(BlazeTether.above(level, tether));
         if (this.joint == null || !this.joint.isValid() || this.jointHome != home || this.jointShip != ship) {
             this.letGo();
             this.joint = pipeline.addConstraint(home, ship, new GenericConstraintConfiguration(base, new Vector3d(this.first.getX() + 0.5, this.first.getY() + 0.5, this.first.getZ() + 0.5), new Quaterniond(turn), new Quaterniond(), EnumSet.allOf(ConstraintJointAxis.class)));

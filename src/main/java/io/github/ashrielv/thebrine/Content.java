@@ -550,6 +550,7 @@ public final class Content {
     public static final DeferredHolder<SoundEvent, SoundEvent> PRISM_DRILL = sound("block.blaze_prism.platinum_drill");
     public static final DeferredHolder<SoundEvent, SoundEvent> PRISM_MAGNET = sound("block.blaze_prism.nickel_magnet");
     public static final DeferredHolder<SoundEvent, SoundEvent> PRISM_SNAP = sound("block.blaze_prism.nickel_snap");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PRISM_STRAIN = sound("block.blaze_prism.nickel_strain");
     public static final DeferredHolder<SoundEvent, SoundEvent> PRISM_GEIGER = sound("block.blaze_prism.uranium_geiger");
     public static final DeferredHolder<SoundEvent, SoundEvent> PRISM_FLASH = sound("block.blaze_prism.uranium_flash");
     public static final DeferredHolder<SoundEvent, SoundEvent> PRISM_TUNE = sound("block.blaze_prism.brass_tune");
