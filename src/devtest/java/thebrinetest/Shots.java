@@ -452,6 +452,20 @@ public final class Shots {
                 this.series(name, Integer.parseInt(shot[2]), 1, nothing, prismSide, "summon pig 3.5 63 0.5 {NoAI:1b,Silent:1b,Rotation:[270f,0f]}");
             }
         }
+        for (String[] shot : new String[][]{{"prism_tether", "nickel", "0"}, {"prism_tethers", "nickel", "1000"}, {"prism_lift", "zinc", "0"}, {"prism_lifts", "zinc", "1000"}}) {
+            if (!has.test(shot[0])) continue;
+            clean.run();
+            boolean lifts = shot[1].equals("zinc");
+            this.add(null, 80, Stream.concat(Stream.of("tp @s 1 67.4 -9.5 6 20", "setblock 5 65 0 air", lifts ? "fill 3 63 3 3 64 3 create:zinc_block" : "fill -7 63 -4 -7 69 4 stone_bricks"), prismHangs.apply(shot[1], Integer.parseInt(shot[2])).stream()).toArray(String[]::new));
+            this.series(shot[0], lifts ? 70 : 45, 1, nothing, prismSide, lifts ? "summon cow -1.5 63 0.5 {Silent:1b,Rotation:[90f,0f]}" : "time set noon");
+        }
+        for (int fuel = 0; fuel <= 1000; fuel += 1000) {
+            String name = fuel == 0 ? "prism_beam" : "prism_beams";
+            if (!has.test(name)) continue;
+            clean.run();
+            this.add(null, 80, Stream.concat(Stream.concat(Stream.of("tp @s -4 68 -13 8 14", "setblock -13 64 0 obsidian", "setblock -12 64 0 embers:ember_receiver[facing=east]", "setblock 5 65 0 air"), fuel == 0 ? Stream.of() : Stream.of("fill -5 63 -4 -4 68 4 stone_bricks")), prismHangs.apply("dawnstone", fuel).stream()).toArray(String[]::new));
+            this.series(name, 40, 1, nothing, prismSide, "summon pig 0.5 63 0.5 {NoAI:1b,Silent:1b,Rotation:[270f,0f],Health:1000f,attributes:[{id:\"generic.max_health\",base:1000}]}");
+        }
         for (String[] shot : new String[][]{{"prism_souls", "bronze"}, {"prism_chime", "brass"}}) for (int fuel = 0; fuel <= 1000; fuel += 1000) {
             String name = shot[0] + (fuel == 0 ? "" : "s");
             if (!has.test(name)) continue;
@@ -814,6 +828,15 @@ public final class Shots {
             this.add(null, 500, level -> Ship.assemble(level, new net.minecraft.core.BlockPos(5, 69, -2), new net.minecraft.core.BlockPos(16, 71, 2)));
             this.add("ship_prism_ready", 4, Ship::trigger);
             this.series("ship_prism", 50, 1, nothing);
+        }
+        for (String[] shot : new String[][]{{"ship_tether", "nickel"}, {"ship_lift", "zinc"}}) {
+            if (!has.test(shot[0])) continue;
+            clean.run();
+            List<String> blocks = new ArrayList<>(List.of("tp @s 1 70.5 -14 6 20", "setblock 5 65 0 air", "fill -8 64 -2 -4 64 2 oak_planks", "fill -8 65 -2 -8 65 2 oak_fence", "fill -8 65 2 -4 65 2 oak_fence", "setblock -4 65 -2 lantern"));
+            blocks.addAll(prismHangs.apply(shot[1], 1000));
+            this.add(null, 78, blocks.toArray(String[]::new));
+            this.add(null, 2, level -> Ship.assemble(level, new net.minecraft.core.BlockPos(-8, 64, -2), new net.minecraft.core.BlockPos(-4, 65, 2)));
+            this.series(shot[0], 70, 1, nothing, prismSide);
         }
         for (String[] shot : new String[][]{{"ship_dash", "mithril"}, {"ship_bolt", "electrum"}}) {
             if (!has.test(shot[0])) continue;

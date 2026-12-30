@@ -30,6 +30,7 @@ import io.github.ashrielv.thebrine.metal.GoldTender;
 import io.github.ashrielv.thebrine.metal.LeadTurret;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.MithrilDash;
+import io.github.ashrielv.thebrine.metal.NickelTether;
 import io.github.ashrielv.thebrine.metal.Patrol;
 import io.github.ashrielv.thebrine.metal.Plating;
 import io.github.ashrielv.thebrine.metal.PlatinumDrill;
@@ -41,6 +42,7 @@ import io.github.ashrielv.thebrine.metal.Thrift;
 import io.github.ashrielv.thebrine.metal.SilverTurret;
 import io.github.ashrielv.thebrine.metal.TinCry;
 import io.github.ashrielv.thebrine.metal.Turret;
+import io.github.ashrielv.thebrine.metal.ZincBeam;
 import io.github.ashrielv.thebrine.pet.BlazePylon;
 import io.github.ashrielv.thebrine.pet.Pylon;
 import io.github.ashrielv.thebrine.pet.PylonJob;
@@ -271,6 +273,8 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
             case Bulwark bulwark -> this.shieldPanel();
             case Gale gale -> new Slider(Component.translatable("the_brine.prism.wind"), this, () -> Gale.RANGE, false, 8, " m", Gale.RANGE);
             case MithrilDash dash -> new Slider(Component.translatable("the_brine.prism.distance"), this, this.byFuel(MithrilDash.RANGE, MithrilDash.FUELED_RANGE), true, 16, " m", MithrilDash.FUELED_RANGE);
+            case ZincBeam beam -> new Slider(Component.translatable("the_brine.prism.distance"), this, () -> ZincBeam.FUELED_RANGE, true, 8, " m", 16);
+            case NickelTether tether -> new Slider(Component.translatable("the_brine.prism.distance"), this, this.byFuel(NickelTether.RANGE, NickelTether.FUELED_RANGE), true, 16, " m", 8);
             case null, default -> null;
         };
     }
@@ -356,7 +360,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         if (fueled && !this.pylon.isFueled()) level.playSound(null, this.worldPosition, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.7F, 0.7F);
         this.pylon.announce(fueled);
         this.idle = fueled || busy ? 0 : this.idle + 1;
-        boolean open = free && !this.pylon.isShut(level) && (this.pylon.isKeptOpen() || this.idle < LINGER && (fueled || busy || this.getBlockState().getValue(BlazePylon.OPEN)));
+        boolean open = free && !this.pylon.isShut(level) && !(chamber != null && this.pylon.staysHome()) && (this.pylon.isKeptOpen() || this.idle < LINGER && (fueled || busy || this.getBlockState().getValue(BlazePylon.OPEN)));
         BlockState state = this.getBlockState();
         if (state.getValue(BlazePylon.OPEN) != open) BlazePylon.move(level, this.worldPosition, state, state.setValue(BlazePylon.OPEN, open));
     }
@@ -373,6 +377,8 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
             case Bulwark bulwark -> bulwark.setMode(Bastion.Mode.values()[this.prismSetting(ShieldMode.class).ordinal()]);
             case Gale gale -> gale.set(Math.min(this.value(true), Gale.RANGE), level.getBestNeighborSignal(this.worldPosition));
             case MithrilDash dash -> dash.setDistance(this.distance(level, fueled ? MithrilDash.FUELED_RANGE : MithrilDash.RANGE));
+            case ZincBeam beam -> beam.setDistance(this.distance(level, ZincBeam.FUELED_RANGE));
+            case NickelTether tether -> tether.setDistance(this.distance(level, fueled ? NickelTether.FUELED_RANGE : NickelTether.RANGE));
             case null, default -> {
             }
         }
@@ -392,7 +398,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         if (power instanceof PrismPower one) one.look(level, chamber);
         if (power != null) acts = wanted && ascent.isThere() ? power.work(level, fueled) : power.pause(level, free) && chamber != null;
         // Its cage has to be open.
-        ascent.go((wanted && !ending || acts) && this.getBlockState().getValue(BlazePylon.OPEN) && free);
+        ascent.go((wanted && !ending || acts) && (this.getBlockState().getValue(BlazePylon.OPEN) || this.pylon.staysHome()) && free);
         if (chamber != null) BlazePrism.light(level, chamber, ascent.isLit());
         return ending || wanted || acts || ascent.isAway();
     }
@@ -407,6 +413,11 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         if (drunk <= 0) return false;
         this.burning = Math.max(MEAL * drunk / meal, 1) - 1;
         return true;
+    }
+
+    @Override
+    public int drink(int amount) {
+        return this.tank.drain(amount, IFluidHandler.FluidAction.EXECUTE).getAmount();
     }
 
     @Override
@@ -433,6 +444,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        if (this.level != null && BlazePrism.on(this.level, this.worldPosition, this.getBlockState()) != null) return PrismNotes.add(this.level, this.pylon.power(), tooltip);
         if (this.pylon.job() instanceof LeadTurret turret) return GyroNotes.add(turret, tooltip);
         if (!(this.pylon.job() instanceof Patrol patrol)) return false;
         PatrolNotes.add(patrol, tooltip);

@@ -11,7 +11,7 @@ public final class Config {
     public static final ModConfigSpec.IntValue TRIAL_FLICKERS_TOTAL, TRIAL_BLAZES;
     public static final ModConfigSpec.IntValue PYLON_FUEL;
     public static final ModConfigSpec.DoubleValue PYLON_GYROSCOPE, PYLON_GYROSCOPE_FUELED;
-    public static final ModConfigSpec.DoubleValue PRISM_THRUST, PRISM_THRUST_FUELED, PRISM_BURST, PRISM_TELEPORT_COOLDOWN, PRISM_DASH_COOLDOWN;
+    public static final ModConfigSpec.DoubleValue PRISM_THRUST, PRISM_THRUST_FUELED, PRISM_BURST, PRISM_TELEPORT_COOLDOWN, PRISM_DASH_COOLDOWN, PRISM_TETHER, PRISM_TETHER_FUELED;
     public static final ModConfigSpec.IntValue PRISM_POWDER;
     static final ModConfigSpec SPEC;
 
@@ -75,6 +75,13 @@ public final class Config {
         PRISM_DASH_COOLDOWN = builder
                 .comment("The same for a mithril blaze whose sub-level has dashed ahead.")
                 .defineInRange("mithrilPrismCooldown", 0.05, 0, 1000.0);
+        PRISM_TETHER = builder
+                .comment("The largest force with which a nickel blaze in a Blaze Prism keeps its distance to the anchor, in pN. It also keeps the anchor on its rail with that.",
+                        "With gravity as in the Overworld it takes about 11 pN to hold up 1 kpg.")
+                .defineInRange("nickelPrismForce", 2000, 0, 10_000_000.0);
+        PRISM_TETHER_FUELED = builder
+                .comment("The same for one that is fueled.")
+                .defineInRange("nickelPrismForceFueled", 10000, 0, 10_000_000.0);
         PRISM_POWDER = builder
                 .comment("For how many ticks one blaze powder keeps the wind of a fueled aluminum blaze in a Blaze Prism hot.")
                 .defineInRange("aluminumPrismPowder", 200, 1, 72000);

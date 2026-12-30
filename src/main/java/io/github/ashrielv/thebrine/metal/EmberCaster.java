@@ -79,6 +79,13 @@ public final class EmberCaster extends LinkedBlaze {
         return added;
     }
 
+    /** Takes out as much of this as there is. */
+    double take(double amount) {
+        double taken = Math.min(amount, this.ember);
+        this.ember -= taken;
+        return taken;
+    }
+
     private void make(ServerLevel level, boolean fueled) {
         this.ember = Math.min(CAPACITY, this.ember + (fueled ? STREAM : TRICKLE));
         this.packets.removeIf(packet -> !EmberLinks.guide(level, packet.entity, packet.goal));

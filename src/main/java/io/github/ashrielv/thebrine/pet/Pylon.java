@@ -59,6 +59,11 @@ public final class Pylon {
             return false;
         }
 
+        /** Takes that many mB of its fuel, or as much as there is. Returns how much that was. */
+        default int drink(int amount) {
+            return 0;
+        }
+
         /** The block is gone. */
         default void destroyed() {
         }
@@ -177,6 +182,16 @@ public final class Pylon {
 
     public void setPower(@Nullable PylonJob power) {
         this.power = power;
+    }
+
+    /** Only on servers: something takes more fuel than usual. Returns how much there was. */
+    public int drink(int amount) {
+        return this.entity instanceof Holder holder ? holder.drink(amount) : 0;
+    }
+
+    /** Whether nothing but its rods goes up into a prism. */
+    public boolean staysHome() {
+        return this.power instanceof PrismPower power && power.staysHome();
     }
 
     public Ascent ascent() {
@@ -395,7 +410,7 @@ public final class Pylon {
         if (state.getBlock() instanceof LitPylon lit) lit.burn(level, pos, state);
         if (this.soul == null) return;
         // While it is fueled it looks straight ahead, unless it is up in a prism.
-        boolean high = this.ascent.ticks() > Ascent.HEAD;
+        boolean high = this.ascent.ticks() > Ascent.HEAD && !this.staysHome();
         Vec3 middle = SubLevels.outside(level, pos, Vec3.atCenterOf(high ? pos.relative(this.mount().top()) : pos));
         Player near = this.fueled && !high ? null : level.getNearestPlayer(middle.x, middle.y, middle.z, SIGHT, false);
         float yaw = 0, pitch = 0;

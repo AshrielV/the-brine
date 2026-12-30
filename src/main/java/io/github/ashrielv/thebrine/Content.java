@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine;
 
 import com.mojang.serialization.Codec;
+import io.github.ashrielv.thebrine.compat.create.SeenPrism;
 import io.github.ashrielv.thebrine.effect.BubbledEffect;
 import io.github.ashrielv.thebrine.effect.PinnedEffect;
 import io.github.ashrielv.thebrine.entity.Brine;
@@ -338,7 +339,7 @@ public final class Content {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BlockEntity>> PYLON_ENTITY = BLOCK_ENTITIES.register("blaze_pylon", () ->
             BlockEntityType.Builder.of((pos, state) -> BLAZE_PYLON.get().newBlockEntity(pos, state), BLAZE_PYLON.get(), LIT_PYLON.get(), SOUL_LIT_PYLON.get()).build(null));
     /** Goes on top of one, and takes up two blocks. */
-    public static final DeferredBlock<BlazePrism> BLAZE_PRISM = BLOCKS.registerBlock("blaze_prism", BlazePrism::new, BlockBehaviour.Properties.of()
+    public static final DeferredBlock<BlazePrism> BLAZE_PRISM = BLOCKS.registerBlock("blaze_prism", properties -> ModList.get().isLoaded("create") ? SeenPrism.create(properties) : new BlazePrism(properties), BlockBehaviour.Properties.of()
             .mapColor(MapColor.METAL).strength(3, 12).sound(SoundType.NETHERITE_BLOCK).noOcclusion().isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false)
             .pushReaction(PushReaction.BLOCK).lightLevel(state -> state.getValue(BlazePrism.LIT) ? BlazePrism.LIGHT : 0));
     public static final DeferredItem<PrismItem> BLAZE_PRISM_ITEM = ITEMS.register("blaze_prism", () -> new PrismItem(BLAZE_PRISM.get(), new Item.Properties()));

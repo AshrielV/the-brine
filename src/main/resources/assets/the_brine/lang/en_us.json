@@ -118,6 +118,8 @@
   "the_brine.prism.drops.nothing": "Drop nothing",
   "the_brine.prism.distance": "Distance",
   "the_brine.prism.wind": "Strength of the Wind",
+  "the_brine.prism.notes.zinc": "Tractor Beam",
+  "the_brine.prism.notes.zinc.missing": "Place a zinc block within %s blocks of the prism",
   "the_brine.prism.value": "Blocks",
   "the_brine.prism.redstone": "Redstone",
   "the_brine.prism.redstone.short": "R",

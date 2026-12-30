@@ -3,10 +3,15 @@ package thebrinetest;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
+import dev.ryanhcode.sable.physics.config.dimension_physics.DimensionPhysicsData;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import io.github.ashrielv.thebrine.compat.Hold;
+import io.github.ashrielv.thebrine.compat.Pull;
+import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.compat.create.AidMode;
 import io.github.ashrielv.thebrine.compat.create.CircleMode;
 import io.github.ashrielv.thebrine.compat.create.DropMode;
+import io.github.ashrielv.thebrine.compat.create.PrismNotes;
 import io.github.ashrielv.thebrine.compat.create.ShieldMode;
 import io.github.ashrielv.thebrine.compat.create.SwapMode;
 import io.github.ashrielv.thebrine.compat.create.TargetMode;
@@ -16,13 +21,18 @@ import io.github.ashrielv.thebrine.metal.Bulwark;
 import io.github.ashrielv.thebrine.metal.Gale;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.MithrilDash;
+import io.github.ashrielv.thebrine.metal.NickelTether;
+import io.github.ashrielv.thebrine.metal.ZincBeam;
+import io.github.ashrielv.thebrine.pet.BlazePylon;
 import io.github.ashrielv.thebrine.pet.Mount;
 import io.github.ashrielv.thebrine.prism.PrismEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -42,6 +52,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.WeightedPressurePlateBlock;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -126,6 +137,41 @@ public final class PrismPowerTests {
     @GameTest(template = "pad", timeoutTicks = 900, batch = "ships")
     public static void aluminumPushesShips(GameTestHelper helper) {
         Inside.sail(helper);
+    }
+
+    @GameTest(template = "pad", timeoutTicks = 900)
+    public static void dawnstoneBeams(GameTestHelper helper) {
+        Inside.beam(helper);
+    }
+
+    @GameTest(template = "pad", timeoutTicks = 900)
+    public static void dawnstoneBeamsWide(GameTestHelper helper) {
+        Inside.wideBeam(helper);
+    }
+
+    @GameTest(template = "pad", timeoutTicks = 900, batch = "ships")
+    public static void dawnstoneReachesShips(GameTestHelper helper) {
+        Inside.beamAboard(helper);
+    }
+
+    @GameTest(template = "pad", timeoutTicks = 900, batch = "ships")
+    public static void nickelKeepsDistance(GameTestHelper helper) {
+        Inside.tether(helper);
+    }
+
+    @GameTest(template = "pad", timeoutTicks = 900, batch = "ships")
+    public static void nickelSlidesOnRails(GameTestHelper helper) {
+        Inside.rails(helper);
+    }
+
+    @GameTest(template = "pad", timeoutTicks = 900)
+    public static void zincCarriesMobs(GameTestHelper helper) {
+        Inside.lift(helper);
+    }
+
+    @GameTest(template = "pad", timeoutTicks = 900, batch = "ships")
+    public static void zincHoldsShips(GameTestHelper helper) {
+        Inside.grip(helper);
     }
 
     /** Refers to other mods, so it must not be loaded before a test needs it. */
@@ -449,6 +495,249 @@ public final class PrismPowerTests {
             });
         }
 
+        /** Every tick: it weighs nothing, but moves as it likes. */
+        static void drift(Sea sea, ServerSubLevel ship) {
+            RigidBodyHandle.of(ship).addLinearAndAngularVelocity(DimensionPhysicsData.getGravity(sea.level).mul(-0.05, new Vector3d()), new Vector3d());
+        }
+
+        static void nudge(ServerSubLevel ship, double x, double y, double z) {
+            RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new Vector3d(x, y, z), new Vector3d());
+        }
+
+        static NickelTether anchor(Sea sea, BlockPos pylon) {
+            return (NickelTether) PrismTests.Inside.pylon(sea, pylon).power();
+        }
+
+        /** How long the link of this one is, or -1. */
+        static double link(Sea sea, BlockPos pylon) {
+            Pull.Spot anchor = anchor(sea, pylon).anchor();
+            Vec3 way = Mount.of(sea.level.getBlockState(pylon)).way(new Vec3(0, 1, 0));
+            return anchor == null ? -1 : anchor.real(sea.level).distanceTo(SubLevels.outside(sea.level, pylon, Vec3.atCenterOf(pylon).add(way.scale(2.5))));
+        }
+
+        static void tether(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 28, 36);
+            ServerPlayer owner = sea.player(-14, YARD, -24);
+            // One on a ship in front of a wall, one on the ground in front of a ship, and one that has nothing but walls.
+            BlockPos base = CreateTests.Inside.at(sea, 0, -14).above(12), raft = CreateTests.Inside.at(sea, 0, 13).above(4);
+            hull(sea, owner, Metal.NICKEL, base);
+            sea.level.setBlockAndUpdate(base, Blocks.REDSTONE_BLOCK.defaultBlockState());
+            wall(sea, CreateTests.Inside.at(sea, 9, -20).above(6), CreateTests.Inside.at(sea, 9, -8).above(18), Blocks.STONE);
+            BlockPos ground = PrismTests.Inside.hanging(sea, owner, Metal.NICKEL, -8, 5, 14), idle = PrismTests.Inside.hanging(sea, owner, Metal.NICKEL, -8, 5, 0);
+            wall(sea, raft, raft.offset(2, 2, 2), Blocks.IRON_BLOCK);
+            wall(sea, CreateTests.Inside.at(sea, 2, -1).above(4), CreateTests.Inside.at(sea, 2, 1).above(6), Blocks.STONE);
+            PrismTests.Inside.wake(sea, ground, true);
+            PrismTests.Inside.wake(sea, idle, true);
+            BlockPos[] there = new BlockPos[2];
+            Plan plan = new Plan();
+            plan.then(UP, () -> {
+                there[0] = launch(sea, base);
+                there[1] = CreateTests.Inside.assemble(sea, raft, raft.offset(2, 2, 2));
+                // From two sides, so that it may slide.
+                sea.level.setBlockAndUpdate(there[0].east(2).above(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+                sea.level.setBlockAndUpdate(there[0].east(2).north(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+                PrismTests.Inside.trigger(sea, ground, true);
+                PrismTests.Inside.trigger(sea, idle, true);
+                set(sea, there[0], 10);
+                set(sea, ground, 14);
+            });
+            plan.then(25, () -> {
+                DevTest.LOG.info("PRISM tether at first: {} and {}, pulls {}", link(sea, there[0]), link(sea, ground), anchor(sea, there[0]).pulls());
+                helper.assertTrue(link(sea, there[0]) > 4 && link(sea, ground) > 4, "has not found anything");
+                helper.assertTrue(!anchor(sea, there[0]).pulls() && link(sea, idle) > 0, "pulls instead of pushing");
+            });
+            plan.then(120, () -> {
+                DevTest.LOG.info("PRISM tether pushes to {} and {}", link(sea, there[0]), link(sea, ground));
+                helper.assertTrue(Math.abs(link(sea, there[0]) - 10) < 0.4 && Math.abs(link(sea, ground) - 14) < 0.4, "wrong distance: %s and %s".formatted(link(sea, there[0]), link(sea, ground)));
+                set(sea, there[0], 3);
+            });
+            plan.then(15, () -> helper.assertTrue(anchor(sea, there[0]).pulls(), "does not pull"));
+            plan.then(100, () -> {
+                DevTest.LOG.info("PRISM tether pulls to {}", link(sea, there[0]));
+                helper.assertTrue(Math.abs(link(sea, there[0]) - 3) < 0.4, "wrong distance: " + link(sea, there[0]));
+                // Somebody takes the wall away.
+                wall(sea, CreateTests.Inside.at(sea, 9, -20).above(6), CreateTests.Inside.at(sea, 9, -8).above(18), Blocks.AIR);
+                PrismTests.Inside.trigger(sea, ground, false);
+            });
+            plan.then(5, () -> helper.assertTrue(anchor(sea, there[0]).anchor() == null && anchor(sea, ground).anchor() == null, "still holds on to something"));
+            sea.run(890, tick -> {
+                for (BlockPos pos : there) if (pos != null) drift(sea, PrismTests.Inside.ship(sea, pos));
+                // It is pushed far away from its middle, and nothing else keeps it from turning.
+                if (there[0] != null) {
+                    RigidBodyHandle handle = RigidBodyHandle.of(PrismTests.Inside.ship(sea, there[0]));
+                    handle.addLinearAndAngularVelocity(new Vector3d(), handle.getAngularVelocity(new Vector3d()).negate());
+                }
+                return plan.run(tick);
+            });
+        }
+
+        static void rails(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 29, 36);
+            ServerPlayer owner = sea.player(-14, YARD, -30);
+            BlockPos[] bases = new BlockPos[3], there = new BlockPos[3];
+            for (int i = 0; i < 3; i++) {
+                int z = i * 22 - 22;
+                bases[i] = CreateTests.Inside.at(sea, 0, z).above(14);
+                hull(sea, owner, Metal.NICKEL, bases[i]);
+                sea.level.setBlockAndUpdate(bases[i], Blocks.REDSTONE_BLOCK.defaultBlockState());
+                wall(sea, CreateTests.Inside.at(sea, 10, z - 9).above(2), CreateTests.Inside.at(sea, 10, z + 9).above(28), Blocks.STONE);
+            }
+            Vec3[] before = new Vec3[3], tips = new Vec3[3];
+            Runnable note = () -> {
+                for (int i = 0; i < 3; i++) {
+                    before[i] = middle(PrismTests.Inside.ship(sea, there[i]));
+                    helper.assertTrue(anchor(sea, there[i]).anchor() != null, i + " has let go");
+                    tips[i] = anchor(sea, there[i]).anchor().real(sea.level);
+                }
+            };
+            java.util.function.IntFunction<Vec3> gone = i -> middle(PrismTests.Inside.ship(sea, there[i])).subtract(before[i]), slid = i -> anchor(sea, there[i]).anchor().real(sea.level).subtract(tips[i]);
+            Plan plan = new Plan();
+            plan.then(UP, () -> {
+                for (int i = 0; i < 3; i++) {
+                    there[i] = launch(sea, bases[i]);
+                    // From above, from two sides, and from all of them.
+                    BlockPos burner = there[i].east(2);
+                    List<BlockPos> signals = i == 0 ? List.of(burner.above()) : i == 1 ? List.of(burner.above(), burner.north()) : List.of(burner.above(), burner.north(), burner.south(), burner.below());
+                    for (BlockPos signal : signals) sea.level.setBlockAndUpdate(signal, Blocks.REDSTONE_BLOCK.defaultBlockState());
+                    set(sea, there[i], 6);
+                }
+            });
+            plan.then(80, () -> {
+                note.run();
+                DevTest.LOG.info("PRISM rails: {} {} {}", anchor(sea, there[0]).rails(), anchor(sea, there[1]).rails(), anchor(sea, there[2]).rails());
+                helper.assertTrue(anchor(sea, there[0]).rails() == 1 && anchor(sea, there[1]).rails() == 0 && anchor(sea, there[2]).rails() == 2, "wrong rails");
+                for (BlockPos pos : there) nudge(PrismTests.Inside.ship(sea, pos), 0, 0, 2.5);
+            });
+            plan.then(40, () -> {
+                for (int i = 0; i < 3; i++) DevTest.LOG.info("PRISM rails sideways {}: ship {}, anchor {}", i, gone.apply(i), slid.apply(i));
+                helper.assertTrue(Math.abs(gone.apply(0).z) < 0.7 && Math.abs(slid.apply(0).z) < 0.05, "the rail gives way: " + gone.apply(0));
+                helper.assertTrue(gone.apply(1).z > 3 && slid.apply(1).z > 3, "does not slide freely: " + gone.apply(1));
+                helper.assertTrue(Math.abs(gone.apply(2).z) < 0.7 && slid.apply(2).length() < 0.05, "the fixed one gives way: " + gone.apply(2));
+                note.run();
+                nudge(PrismTests.Inside.ship(sea, there[0]), 0, 2.5, 0);
+                nudge(PrismTests.Inside.ship(sea, there[2]), 0, 2.5, 0);
+            });
+            plan.then(40, () -> {
+                for (int i = 0; i < 3; i++) DevTest.LOG.info("PRISM rails upwards {}: ship {}, anchor {}, link {}", i, gone.apply(i), slid.apply(i), link(sea, there[i]));
+                helper.assertTrue(gone.apply(0).y > 3 && slid.apply(0).y > 3 && Math.abs(slid.apply(0).z) < 0.05, "does not slide on its rail: " + gone.apply(0));
+                helper.assertTrue(Math.abs(gone.apply(2).y) < 0.7 && slid.apply(2).length() < 0.05, "the fixed one gives way: " + gone.apply(2));
+            });
+            sea.run(890, tick -> {
+                for (BlockPos pos : there) if (pos != null) drift(sea, PrismTests.Inside.ship(sea, pos));
+                return plan.run(tick);
+            });
+        }
+
+        private static final ResourceLocation ZINC = ResourceLocation.fromNamespaceAndPath("create", "zinc_block");
+
+        static Mob walker(Sea sea, double x, double z) {
+            Mob pig = EntityType.PIG.create(sea.level);
+            pig.moveTo(sea.origin.add(x, YARD, z));
+            pig.goalSelector.removeAllGoals(goal -> true);
+            sea.level.addFreshEntity(pig);
+            return pig;
+        }
+
+        static void lift(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 30, 28);
+            ServerPlayer player = sea.player(-24, YARD, 0);
+            BlockPos pos = PrismTests.Inside.hanging(sea, player, Metal.ZINC, -12, 0), bare = PrismTests.Inside.hanging(sea, player, Metal.ZINC, -12, 14);
+            // Three blocks away from the chamber, which is one further than the pylon.
+            BlockPos perch = pos.offset(1, 1, 3), far = bare.offset(1, 1, 4);
+            wall(sea, perch.below(), perch.below(), Blocks.STONE);
+            wall(sea, perch, perch, BuiltInRegistries.BLOCK.get(ZINC));
+            wall(sea, far, far, BuiltInRegistries.BLOCK.get(ZINC));
+            Mob first = walker(sea, 2.5, 0.5), second = walker(sea, 6.5, 0.5), other = walker(sea, 2.5, 14.5);
+            PrismTests.Inside.wake(sea, pos, true);
+            PrismTests.Inside.wake(sea, bare, true);
+            Vec3 top = Vec3.atBottomCenterOf(perch.above());
+            Plan plan = new Plan();
+            plan.then(UP, () -> {
+                PrismTests.Inside.isUp(sea, pos, bare);
+                helper.assertTrue(!sea.level.getBlockState(pos).getValue(BlazePylon.OPEN), "the cage has opened");
+                helper.assertTrue(PrismNotes.lines(sea.level, PrismTests.Inside.pylon(sea, pos).power()).isEmpty() && PrismNotes.lines(sea.level, PrismTests.Inside.pylon(sea, bare).power()).size() == 2, "the goggles are wrong");
+                PrismTests.Inside.trigger(sea, pos, true);
+                PrismTests.Inside.trigger(sea, bare, true);
+            });
+            plan.then(15, () -> {
+                DevTest.LOG.info("PRISM lift: first at {}", first.position().subtract(sea.origin));
+                helper.assertTrue(first.getY() > sea.origin.y + YARD + 0.4, "is not lifted: " + first.position().subtract(sea.origin));
+            });
+            plan.then(75, () -> {
+                DevTest.LOG.info("PRISM lift: {} and {} away, the other one {}", first.position().distanceTo(top), second.position().distanceTo(top), other.position().subtract(sea.origin));
+                helper.assertTrue(first.position().distanceTo(top) < 0.8 && first.getHealth() == first.getMaxHealth(), "is not there: " + first.position().subtract(sea.origin));
+                helper.assertTrue(other.position().distanceTo(sea.origin.add(2.5, YARD, 14.5)) < 0.5, "carries somebody without any zinc");
+                // It drops whoever it carries as soon as there is no signal.
+                second.moveTo(sea.origin.add(8.5, YARD, 0.5));
+            });
+            plan.then(10, () -> {
+                helper.assertTrue(second.getY() > sea.origin.y + YARD + 0.2, "does not take the next one: " + second.position().subtract(sea.origin));
+                PrismTests.Inside.trigger(sea, pos, false);
+            });
+            plan.then(30, () -> helper.assertTrue(second.onGround() && second.position().distanceTo(top) > 3, "still holds it: " + second.position().subtract(sea.origin)));
+            sea.run(890, plan::run);
+        }
+
+        /** The first ship holds another one, and that stays where it is in front of it, even if the first one turns. */
+        static void grip(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 31, 36);
+            ServerPlayer owner = sea.player(-14, YARD, -24);
+            BlockPos base = CreateTests.Inside.at(sea, -8, 0).above(14), raft = CreateTests.Inside.at(sea, 8, -1).above(13);
+            hull(sea, owner, Metal.ZINC, base);
+            sea.level.setBlockAndUpdate(base, Blocks.REDSTONE_BLOCK.defaultBlockState());
+            PrismTests.Inside.fuel(sea, base.east(), "zinc");
+            wall(sea, raft, raft.offset(2, 2, 2), Blocks.IRON_BLOCK);
+            BlockPos[] there = new BlockPos[2];
+            int[] fuel = {0};
+            java.util.function.IntSupplier tank = () -> sea.level.getCapability(Capabilities.FluidHandler.BLOCK, there[0], Mount.of(sea.level.getBlockState(there[0])).top().getOpposite()).getFluidInTank(0).getAmount();
+            java.util.function.Supplier<ServerSubLevel> home = () -> PrismTests.Inside.ship(sea, there[0]), load = () -> PrismTests.Inside.ship(sea, there[1]);
+            // Where the load is, as the first ship sees it.
+            java.util.function.Supplier<Vec3> place = () -> SubLevels.inside(sea.level, there[0], middle(load.get())).subtract(Vec3.atLowerCornerOf(there[0]));
+            Vec3[] before = new Vec3[2];
+            Plan plan = new Plan();
+            plan.then(UP, () -> {
+                there[0] = launch(sea, base);
+                there[1] = CreateTests.Inside.assemble(sea, raft, raft.offset(2, 2, 2));
+                set(sea, there[0], 8);
+                sea.level.setBlockAndUpdate(there[0].east(2).above(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+            });
+            plan.then(80, () -> {
+                before[0] = place.get();
+                fuel[0] = tank.getAsInt();
+                Hold hold = ((ZincBeam) PrismTests.Inside.pylon(sea, there[0]).power()).held();
+                helper.assertTrue(hold != null, "holds nothing");
+                double length = SubLevels.inside(sea.level, there[0], hold.spot().real(sea.level)).subtract(Vec3.atCenterOf(there[0])).x - 2.5;
+                DevTest.LOG.info("PRISM grip: {} away, load at {}, home moves {}", length, before[0], RigidBodyHandle.of(home.get()).getLinearVelocity(new Vector3d()).length());
+                helper.assertTrue(Math.abs(length - 8) < 0.15, "wrong distance: " + length);
+                helper.assertTrue(RigidBodyHandle.of(home.get()).getLinearVelocity(new Vector3d()).length() < 0.3, "pulls at its own ship");
+            });
+            plan.then(100, () -> {
+                double mass = load.get().getMassTracker().getMass();
+                DevTest.LOG.info("PRISM grip: {} mB in 5 seconds for {} kpg, has moved {}", fuel[0] - tank.getAsInt(), mass, place.get().distanceTo(before[0]));
+                helper.assertTrue(place.get().distanceTo(before[0]) < 0.1, "the load drifts");
+                // Five of them would be gone anyway.
+                helper.assertTrue(Math.abs(fuel[0] - tank.getAsInt() - 5 - mass / 40 * 5) <= 3, "takes " + (fuel[0] - tank.getAsInt()));
+                fuel[0] = tank.getAsInt();
+                before[1] = middle(load.get());
+                RigidBodyHandle.of(home.get()).addLinearAndAngularVelocity(new Vector3d(0, 0, 0), new Vector3d(0, 0.5, 0));
+            });
+            plan.then(60, () -> {
+                double turned = 2 * Math.acos(Math.min(1, Math.abs(new org.joml.Quaterniond(home.get().logicalPose().orientation()).conjugate().mul(load.get().logicalPose().orientation()).w)));
+                DevTest.LOG.info("PRISM grip: turning, the load has gone {} and is {} off, turned {} to its holder, {} mB", middle(load.get()).distanceTo(before[1]), place.get().distanceTo(before[0]), turned, fuel[0] - tank.getAsInt());
+                helper.assertTrue(middle(load.get()).distanceTo(before[1]) > 4 && place.get().distanceTo(before[0]) < 0.6 && turned < 0.1, "does not come along");
+                for (BlockPos signal : List.of(there[0].east(2).above())) sea.level.setBlockAndUpdate(signal, Blocks.AIR.defaultBlockState());
+                before[1] = middle(load.get());
+            });
+            plan.then(25, () -> {
+                DevTest.LOG.info("PRISM grip: falls {}", middle(load.get()).y - before[1].y);
+                helper.assertTrue(middle(load.get()).y < before[1].y - 2, "does not let go");
+            });
+            sea.run(890, tick -> {
+                if (there[0] != null) drift(sea, home.get());
+                return plan.run(tick);
+            });
+        }
+
         /** Nothing falls, and nothing turns. */
         static void hold(ServerSubLevel ship) {
             RigidBodyHandle handle = RigidBodyHandle.of(ship);
@@ -634,6 +923,159 @@ public final class PrismPowerTests {
                 int short2 = player.getEffect(MobEffects.MOVEMENT_SPEED).getDuration(), long2 = friend.getEffect(MobEffects.MOVEMENT_SPEED).getDuration();
                 helper.assertTrue(short2 > 3300 && long2 > 3200 && long2 < 3600, "%s and %s after the end".formatted(short2, long2));
                 helper.assertTrue(friend.getEffect(MobEffects.LUCK).getDuration() > 8600, "nothing was added to that");
+                return true;
+            });
+        }
+
+        /** The block next to the chamber of a prism, at one of its two ports. */
+        static BlockPos port(Sea sea, BlockPos pylon, int side) {
+            Mount mount = Mount.of(sea.level.getBlockState(pylon));
+            Vec3 way = mount.way(new Vec3(side, 0, 0));
+            return pylon.relative(mount.top()).relative(Direction.getNearest(way.x, way.y, way.z));
+        }
+
+        static void cell(Sea sea, BlockPos pos, double ember) {
+            sea.level.setBlockAndUpdate(pos, HearthTests.Inside.block("embers:copper_cell").defaultBlockState());
+            HearthTests.Inside.charge(sea, pos, ember);
+        }
+
+        static void core(Sea sea, BlockPos pos, Direction facing) {
+            sea.level.setBlockAndUpdate(pos, HearthTests.Inside.block("embers:mechanical_core").defaultBlockState().setValue(BlockStateProperties.FACING, facing));
+        }
+
+        /** Faces the beam, on a block that is out of its way. */
+        static BlockPos receptor(Sea sea, BlockPos pos, Direction facing) {
+            sea.level.setBlockAndUpdate(pos.relative(facing, -1), Blocks.OBSIDIAN.defaultBlockState());
+            sea.level.setBlockAndUpdate(pos, HearthTests.Inside.block("embers:ember_receiver").defaultBlockState().setValue(BlockStateProperties.FACING, facing));
+            return pos;
+        }
+
+        static void beam(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 25, 28);
+            ServerPlayer player = sea.player(-24, YARD, 0);
+            BlockPos pos = PrismTests.Inside.hanging(sea, player, Metal.DAWNSTONE, -16, 0), far = PrismTests.Inside.hanging(sea, player, Metal.DAWNSTONE, -16, 14);
+            // Through two cores, round a corner.
+            BlockPos first = port(sea, pos, 1);
+            Direction side = Direction.getNearest(Vec3.atLowerCornerOf(first.subtract(pos.east())));
+            BlockPos second = first.relative(side), source = second.relative(side.getAxis() == Direction.Axis.Y ? Direction.SOUTH : Direction.UP);
+            core(sea, first, side);
+            core(sea, second, side);
+            cell(sea, source, 20000);
+            BlockPos goal = receptor(sea, CreateTests.Inside.at(sea, 6, 0), Direction.WEST);
+            Husk husk = PrismTests.Inside.target(sea, 0.5, 0.5, 500), beside = PrismTests.Inside.target(sea, 0.5, 2.5, 500), late = PrismTests.Inside.target(sea, 9.5, 0.5, 500);
+            // The nozzle of the other one ends at -13, so the last block that it gets to is the one at 18.
+            BlockPos near = receptor(sea, CreateTests.Inside.at(sea, 18, 14), Direction.WEST);
+            cell(sea, port(sea, far, -1), 20000);
+            PrismTests.Inside.wake(sea, pos, true);
+            PrismTests.Inside.wake(sea, far, true);
+            double[] before = new double[2];
+            float[] lost = {0};
+            sea.run(900, tick -> {
+                if (tick == UP) {
+                    PrismTests.Inside.isUp(sea, pos, far);
+                    helper.assertTrue(HearthTests.Inside.ember(sea, source) == 20000 && PrismTests.Inside.lost(husk) == 0, "works without a signal");
+                    PrismTests.Inside.trigger(sea, pos, true);
+                    PrismTests.Inside.trigger(sea, far, true);
+                }
+                if (tick == UP + 3) {
+                    helper.assertTrue(Math.abs(PrismTests.Inside.lost(husk) - 25) < 1.1F, "the first blow: " + PrismTests.Inside.lost(husk));
+                    HearthTests.Inside.charge(sea, goal, 0);
+                    before[0] = HearthTests.Inside.ember(sea, source);
+                }
+                if (tick == UP + 8) {
+                    double spent = before[0] - HearthTests.Inside.ember(sea, source), got = HearthTests.Inside.ember(sea, goal);
+                    DevTest.LOG.info("PRISM beam: {} from the cell in 5 ticks, {} in the receptor, {} in the far one", spent, got, HearthTests.Inside.ember(sea, near));
+                    helper.assertTrue(spent == 500 && got == 500, "carries %s, %s arrives".formatted(spent, got));
+                    helper.assertTrue(HearthTests.Inside.ember(sea, near) > 0, "not 32 blocks far");
+                }
+                if (tick == UP + 60) {
+                    DevTest.LOG.info("PRISM beam: husk lost {}, beside {}, behind {}", PrismTests.Inside.lost(husk), PrismTests.Inside.lost(beside), PrismTests.Inside.lost(late));
+                    helper.assertTrue(PrismTests.Inside.lost(husk) > 120 && PrismTests.Inside.lost(beside) == 0 && PrismTests.Inside.lost(late) == 0, "burns the wrong ones");
+                    // A wall in front of all that. It is not fueled, so nothing happens to it.
+                    sea.level.setBlockAndUpdate(CreateTests.Inside.at(sea, -5, 0), Blocks.STONE.defaultBlockState());
+                    HearthTests.Inside.charge(sea, goal, 0);
+                }
+                if (tick == UP + 70) {
+                    lost[0] = PrismTests.Inside.lost(husk);
+                    HearthTests.Inside.charge(sea, goal, 0);
+                }
+                if (tick < UP + 110) return false;
+                helper.assertTrue(PrismTests.Inside.lost(husk) == lost[0] && HearthTests.Inside.ember(sea, goal) == 0, "goes through stone");
+                helper.assertTrue(sea.level.getBlockState(CreateTests.Inside.at(sea, -5, 0)).is(Blocks.STONE), "breaks stone without fuel");
+                return true;
+            });
+        }
+
+        static void wideBeam(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 26, 28);
+            ServerPlayer player = sea.player(-24, YARD, 0);
+            BlockPos pos = PrismTests.Inside.hanging(sea, player, Metal.DAWNSTONE, -34, 5, 0), source = port(sea, pos, 1);
+            cell(sea, source, 24000);
+            BlockPos a = CreateTests.Inside.at(sea, -10, -3).above(2), b = CreateTests.Inside.at(sea, -9, 3).above(8);
+            wall(sea, a, b, Blocks.STONE);
+            // Only in the middle does this hold it.
+            BlockPos edge = CreateTests.Inside.at(sea, -6, -1).above(5);
+            wall(sea, edge, edge, HearthTests.Inside.block("embers:dawnstone_block"));
+            BlockPos[] goals = {receptor(sea, CreateTests.Inside.at(sea, 0, 1).above(4), Direction.SOUTH), receptor(sea, CreateTests.Inside.at(sea, 3, -1).above(6), Direction.UP), receptor(sea, CreateTests.Inside.at(sea, 20, 0).above(5), Direction.WEST)};
+            // The blocks that hold the first two are in the beam, too.
+            BlockPos c = CreateTests.Inside.at(sea, 24, -1).above(4), d = CreateTests.Inside.at(sea, 24, 1).above(6);
+            wall(sea, c, d, Blocks.STONE);
+            Husk husk = PrismTests.Inside.target(sea, 10.5, 1.5, 500);
+            husk.moveTo(sea.origin.add(10.5, YARD + 4, 1.5));
+            husk.setNoGravity(true);
+            int stones = left(sea, a, b, Blocks.STONE);
+            PrismTests.Inside.wake(sea, pos, true);
+            double[] before = new double[1];
+            sea.run(900, tick -> {
+                if (tick == UP - 30) PrismTests.Inside.fuel(sea, pos, "dawnstone");
+                if (tick == UP) {
+                    PrismTests.Inside.isUp(sea, pos);
+                    PrismTests.Inside.trigger(sea, pos, true);
+                }
+                if (tick == UP + 4) helper.assertTrue(left(sea, a, b, Blocks.STONE) == stones, "too fast");
+                if (tick == UP + 60) {
+                    DevTest.LOG.info("PRISM wide beam: {} of {} stones, husk lost {}, receptors {} {} {}", left(sea, a, b, Blocks.STONE), stones, PrismTests.Inside.lost(husk), HearthTests.Inside.ember(sea, goals[0]), HearthTests.Inside.ember(sea, goals[1]), HearthTests.Inside.ember(sea, goals[2]));
+                    helper.assertTrue(left(sea, a, b, Blocks.STONE) == stones - 18, "wrong hole: " + left(sea, a, b, Blocks.STONE) + " of " + stones);
+                    int cobble = sea.level.getEntitiesOfClass(ItemEntity.class, AABB.encapsulatingFullBlocks(a, b).inflate(8), item -> item.getItem().is(Items.COBBLESTONE)).stream().mapToInt(item -> item.getItem().getCount()).sum();
+                    helper.assertTrue(cobble == 18, cobble + " drops");
+                    helper.assertTrue(!sea.level.getBlockState(edge).isAir() && PrismTests.Inside.lost(husk) > 20, "the edge is wrong");
+                    for (BlockPos goal : goals) HearthTests.Inside.charge(sea, goal, 0);
+                    HearthTests.Inside.charge(sea, source, 20000);
+                }
+                if (tick == UP + 63) {
+                    double spent = 20000 - HearthTests.Inside.ember(sea, source), sum = 0;
+                    for (BlockPos goal : goals) sum += HearthTests.Inside.ember(sea, goal);
+                    DevTest.LOG.info("PRISM wide beam: {} spent, {} {} {}", spent, HearthTests.Inside.ember(sea, goals[0]), HearthTests.Inside.ember(sea, goals[1]), HearthTests.Inside.ember(sea, goals[2]));
+                    helper.assertTrue(Math.abs(spent - 600) < 0.01 && Math.abs(sum - spent) < 0.01, "%s spent, %s arrives".formatted(spent, sum));
+                    for (BlockPos goal : goals) helper.assertTrue(Math.abs(HearthTests.Inside.ember(sea, goal) - 200) < 0.01, "not split evenly");
+                }
+                if (tick < UP + 90) return false;
+                helper.assertTrue(left(sea, c, d, Blocks.STONE) == 9, "goes on behind the receptor in its middle");
+                return true;
+            });
+        }
+
+        /** Machines on the ground, and a receptor on a ship that is somewhere else than its blocks. */
+        static void beamAboard(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 27, 28);
+            ServerPlayer player = sea.player(-24, YARD, 0);
+            BlockPos pos = PrismTests.Inside.hanging(sea, player, Metal.DAWNSTONE, -16, 1, 0), source = port(sea, pos, 1);
+            cell(sea, source, 20000);
+            BlockPos deck = CreateTests.Inside.at(sea, 0, -2), goal = receptor(sea, CreateTests.Inside.at(sea, 1, 0).above(1), Direction.WEST);
+            wall(sea, deck, deck.offset(4, 0, 4), Blocks.IRON_BLOCK);
+            PrismTests.Inside.wake(sea, pos, true);
+            BlockPos[] there = {null};
+            sea.run(900, tick -> {
+                if (tick == 5) there[0] = CreateTests.Inside.assemble(sea, deck, deck.offset(4, 3, 4));
+                if (tick == UP) {
+                    PrismTests.Inside.isUp(sea, pos);
+                    PrismTests.Inside.trigger(sea, pos, true);
+                }
+                if (tick < UP + 40) return false;
+                double got = -1;
+                for (BlockPos at : BlockPos.betweenClosed(there[0].offset(-8, -8, -8), there[0].offset(8, 8, 8))) if (sea.level.getBlockState(at).is(HearthTests.Inside.block("embers:ember_receiver"))) got = HearthTests.Inside.ember(sea, at);
+                DevTest.LOG.info("PRISM beam aboard: {} arrived, {} left", got, HearthTests.Inside.ember(sea, source));
+                helper.assertTrue(got > 0 && Math.abs(got + HearthTests.Inside.ember(sea, source) - 20000) < 0.01, "%s arrives on the ship".formatted(got));
                 return true;
             });
         }

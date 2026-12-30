@@ -40,10 +40,12 @@ public final class PrismRenderer implements BlockEntityRenderer<PrismEntity> {
         poseStack.translate(0.5F, 0.5F, 0.5F);
         poseStack.mulPose(mount.turn());
         poseStack.translate(-0.5F, -0.5F, -0.5F);
-        sleeve(Ease.smooth(t, Ascent.CAGE - 2, Ascent.SLEEVE), poseStack, buffers, light, overlay);
+        // Some of them only send their rods up here.
+        boolean home = pylon != null && pylon.staysHome();
+        if (!home) sleeve(Ease.smooth(t, Ascent.CAGE - 2, Ascent.SLEEVE), poseStack, buffers, light, overlay);
         float full = prism.height(partialTick);
         if (full > 0 && !prism.shown().isEmpty()) Liquid.basin(prism.shown(), prism.getBlockPos(), mount, full, age, poseStack, buffers);
-        float there = Ease.smooth(t, Ascent.HEAD, Ascent.IN_CHAMBER) * fire;
+        float there = home ? 0 : Ease.smooth(t, Ascent.HEAD, Ascent.IN_CHAMBER) * fire;
         if (there > 0) flames(soul, mount, there, age, poseStack, buffers);
         poseStack.popPose();
         float lit = Ease.smooth(t, Ascent.LIT, Ascent.TOP);

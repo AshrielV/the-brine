@@ -76,6 +76,14 @@ public final class SubLevels {
         return real(level, level.clip(context));
     }
 
+    /** This way through the world, and through each sub-level that it crosses, as the blocks of those see it. All of them are as long as the real one. */
+    public static List<Vec3[]> ways(Level level, Vec3 from, Vec3 to) {
+        List<Vec3[]> ways = new ArrayList<>();
+        ways.add(new Vec3[]{from, to});
+        if (LOADED) Sable.addWays(level, from, to, ways);
+        return ways;
+    }
+
     /** The same for something that has been hit already. */
     public static BlockHitResult real(Level level, BlockHitResult hit) {
         return LOADED && hit.getType() != HitResult.Type.MISS ? Sable.real(level, hit) : hit;
@@ -119,6 +127,14 @@ public final class SubLevels {
 
         static void addPlaces(Level level, Vec3 at, double range, List<Vec3> places) {
             for (SubLevelAccess sub : SableCompanion.INSTANCE.getAllIntersecting(level, new BoundingBox3d(AABB.ofSize(at, range * 2, range * 2, range * 2)))) places.add(sub.logicalPose().transformPositionInverse(at));
+        }
+
+        static void addWays(Level level, Vec3 from, Vec3 to, List<Vec3[]> ways) {
+            for (SubLevelAccess sub : SableCompanion.INSTANCE.getAllIntersecting(level, new BoundingBox3d(new AABB(from, to)))) {
+                Vec3 start = sub.logicalPose().transformPositionInverse(from), end = sub.logicalPose().transformPositionInverse(to);
+                // Not into the space of another one.
+                if (at(level, BlockPos.containing(start)) == sub && at(level, BlockPos.containing(end)) == sub) ways.add(new Vec3[]{start, end});
+            }
         }
 
         static BlockHitResult real(Level level, BlockHitResult hit) {

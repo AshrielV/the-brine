@@ -21,11 +21,8 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /** A beam as wide as three blocks that digs through whatever is in its way, as fast as somebody with a pickaxe of iron would who works on all of it at once. If it is fueled, it is three times as wide, and as fast as a better pickaxe. */
 public final class PlatinumDrill extends PrismPower {
@@ -33,26 +30,11 @@ public final class PlatinumDrill extends PrismPower {
     public static final int WIDTH = 3, FUELED_WIDTH = 9, RANGE = 16, FUELED_RANGE = 32;
     /** Each part of it looks where it ends once in so many ticks, and right after it has broken something. */
     private static final int PACE = 5;
-    /** The game wants a number from everybody who puts cracks into a block. Those below 0 are not mobs. */
-    private static final AtomicInteger CRACKS = new AtomicInteger(-1_400_000_000);
-
-    /** A block that it works on. */
-    private static final class Dig {
-        final BlockState state;
-        final int crack = CRACKS.decrementAndGet();
-        float done;
-        int stage = -1;
-
-        Dig(BlockState state) {
-            this.state = state;
-        }
-    }
-
     private boolean drops = true;
     private int width;
     /** What is at the end of each part of the beam, and which of them have to look again. */
     private BlockPos[] targets = {};
-    private final Map<BlockPos, Dig> digs = new HashMap<>();
+    private final Digs digs = new Digs();
     // Only on clients: how far each part of it gets.
     private float[] lengths = {};
     private final Fade shown = new Fade(0.12F, 0);
@@ -88,11 +70,7 @@ public final class PlatinumDrill extends PrismPower {
             if (fresh || (this.ticks + i) % PACE == 0 || target != null && level.getBlockState(target).isAir()) this.targets[i] = target = this.trace(level, i, width, fueled ? FUELED_RANGE : RANGE, null);
             if (target != null) now.add(target);
         }
-        this.digs.entrySet().removeIf(dig -> {
-            if (now.contains(dig.getKey()) && level.getBlockState(dig.getKey()) == dig.getValue().state) return false;
-            level.destroyBlockProgress(dig.getValue().crack, dig.getKey(), -1);
-            return true;
-        });
+        this.digs.keep(level, now);
         ItemStack tool = tool(level, fueled);
         now.forEach(pos -> this.dig(level, self, pos, tool, fueled));
         if (this.ticks % 40 == 0) play(level, mouth, SoundEvents.BEACON_AMBIENT, fueled ? 2.5F : 1.6F, fueled ? 1.2F : 1.5F);
@@ -110,25 +88,13 @@ public final class PlatinumDrill extends PrismPower {
         BlockState state = level.getBlockState(pos);
         float hardness = state.getDestroySpeed(level, pos);
         if (hardness < 0) return;
-        Dig dig = this.digs.computeIfAbsent(pos, one -> new Dig(state));
         boolean right = !state.requiresCorrectToolForDrops() || tool.isCorrectToolForDrops(state);
         float speed = tool.getDestroySpeed(state);
         // What the first level of efficiency does.
         if (fueled && speed > 1) speed += 2;
-        dig.done += hardness == 0 ? 1 : speed / hardness / (right ? 30 : 100);
-        if (dig.done >= 1) {
-            this.digs.remove(pos);
-            level.destroyBlockProgress(dig.crack, pos, -1);
-            if (Breakage.prevent(level, pos)) return;
-            if (right && this.drops) Block.dropResources(state, level, pos, state.hasBlockEntity() ? level.getBlockEntity(pos) : null, self, tool);
-            level.destroyBlock(pos, false, self);
-            return;
-        }
-        int stage = (int) (dig.done * 10);
-        // Clients forget them after a while.
-        if (stage == dig.stage && this.ticks % 100 != 0) return;
-        dig.stage = stage;
-        level.destroyBlockProgress(dig.crack, pos, stage);
+        if (!this.digs.dig(level, pos, hardness == 0 ? 1 : speed / hardness / (right ? 30 : 100)) || Breakage.prevent(level, pos)) return;
+        if (right && this.drops) Block.dropResources(state, level, pos, state.hasBlockEntity() ? level.getBlockEntity(pos) : null, self, tool);
+        level.destroyBlock(pos, false, self);
     }
 
     /**
@@ -149,8 +115,7 @@ public final class PlatinumDrill extends PrismPower {
 
     @Override
     public boolean pause(ServerLevel level, boolean free) {
-        this.digs.forEach((pos, dig) -> level.destroyBlockProgress(dig.crack, pos, -1));
-        this.digs.clear();
+        this.digs.clear(level);
         this.width = 0;
         this.targets = new BlockPos[0];
         return super.pause(level, free);

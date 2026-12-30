@@ -6,8 +6,10 @@ import io.github.ashrielv.thebrine.metal.Bulwark;
 import io.github.ashrielv.thebrine.metal.CopperSiphon;
 import io.github.ashrielv.thebrine.metal.Aura;
 import io.github.ashrielv.thebrine.metal.ElectrumGate;
+import io.github.ashrielv.thebrine.metal.EmberBeam;
 import io.github.ashrielv.thebrine.metal.Gale;
 import io.github.ashrielv.thebrine.metal.MithrilDash;
+import io.github.ashrielv.thebrine.metal.NickelTether;
 import io.github.ashrielv.thebrine.metal.PlatinumDrill;
 import io.github.ashrielv.thebrine.metal.TinCry;
 import io.github.ashrielv.thebrine.metal.IronJet;
@@ -16,6 +18,7 @@ import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.PrismPower;
 import io.github.ashrielv.thebrine.metal.SilverLauncher;
 import io.github.ashrielv.thebrine.metal.UraniumCannon;
+import io.github.ashrielv.thebrine.metal.ZincBeam;
 import io.github.ashrielv.thebrine.pet.Mount;
 import io.github.ashrielv.thebrine.pet.PylonJob;
 import io.github.ashrielv.thebrine.prism.Ascent;
@@ -71,6 +74,9 @@ final class PrismActs {
         else if (power instanceof Bulwark bulwark) PrismFields.bulwark(bulwark, now);
         else if (power instanceof Gale gale) PrismGusts.gale(gale, now);
         else if (power instanceof PlatinumDrill drill) PrismBeams.drill(drill, now);
+        else if (power instanceof EmberBeam beam) PrismBeams.ember(beam, now);
+        else if (power instanceof NickelTether tether) PrismTethers.tether(tether, now);
+        else if (power instanceof ZincBeam beam) PrismTethers.beam(beam, now);
         else if (power instanceof UraniumCannon cannon) PrismBeams.cannon(cannon, now);
         else if (power instanceof ElectrumGate gate) PrismBeams.gate(gate, now);
         else if (power instanceof MithrilDash dash) PrismBeams.dash(dash, now);
@@ -81,8 +87,10 @@ final class PrismActs {
 
     /** What glows. The origin is the corner of the pylon, and nothing is turned. */
     static void light(PylonJob power, Mount mount, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
-        // That knows by itself which way it points.
+        // These know by themselves which way they point.
         if (power instanceof Bulwark bulwark) FieldPanes.draw(bulwark.shield(), age, partialTick, poseStack, buffers);
+        else if (power instanceof NickelTether tether) PrismTethers.tether(tether, age, partialTick, poseStack, buffers);
+        else if (power instanceof ZincBeam beam) PrismTethers.beam(beam, age, partialTick, poseStack, buffers);
         poseStack.pushPose();
         poseStack.translate(0.5F, 0.5F, 0.5F);
         poseStack.mulPose(mount.turn());
@@ -93,6 +101,7 @@ final class PrismActs {
         else if (power instanceof Bulwark bulwark) PrismFields.bulwark(bulwark, age, partialTick, poseStack, buffers);
         else if (power instanceof Gale gale) PrismGusts.gale(gale, age, partialTick, poseStack, buffers);
         else if (power instanceof PlatinumDrill drill) PrismBeams.drill(drill, age, partialTick, poseStack, buffers);
+        else if (power instanceof EmberBeam beam) PrismBeams.ember(beam, age, partialTick, poseStack, buffers);
         else if (power instanceof UraniumCannon cannon) PrismBeams.cannon(cannon, age, partialTick, poseStack, buffers);
         else if (power instanceof ElectrumGate gate) PrismBeams.gate(gate, age, partialTick, poseStack, buffers);
         else if (power instanceof MithrilDash dash) PrismBeams.dash(dash, age, partialTick, poseStack, buffers);

@@ -83,6 +83,11 @@ public final class EmberLinks {
         if (LOADED) Inside.playShot(level, at, big);
     }
 
+    /** Where it ends up if somebody gives ember to this one. Only if it is a receiver. */
+    static BlockEntity last(BlockEntity receiver) {
+        return Inside.last(receiver);
+    }
+
     /** Java wants to see the classes of Embers as soon as it loads this one. */
     private static final class Inside {
         static void register(RegisterCapabilitiesEvent event) {

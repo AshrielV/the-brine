@@ -3,6 +3,7 @@ package io.github.ashrielv.thebrine.client.metal;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.ashrielv.thebrine.metal.ElectrumGate;
+import io.github.ashrielv.thebrine.metal.EmberBeam;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.MithrilDash;
 import io.github.ashrielv.thebrine.metal.PlatinumDrill;
@@ -107,6 +108,75 @@ final class PrismBeams {
         buffer.addVertex(pose, (float) x1, a, (float) z1).setColor(bottom);
         buffer.addVertex(pose, (float) x1, b, (float) z1).setColor(high);
         buffer.addVertex(pose, (float) x0, b, (float) z0).setColor(high);
+    }
+
+    // Dawnstone
+
+    /** The rods go round in front of the nozzle, two and two against each other, and glow. */
+    static void ember(EmberBeam beam, PylonActs.Scene now) {
+        float shown = Ease.smooth(beam.shown(now.partialTick())), flow = beam.flow(now.partialTick()), age = now.age(), out = beam.lengths().length > 1 ? 29 : 11;
+        if (shown <= 0) return;
+        for (int i = 0; i < RODS; i++) {
+            float around = i * Mth.HALF_PI + age * (0.06F + 0.05F * flow), x = Mth.cos(around), z = Mth.sin(around);
+            Pose.Part there = PylonActs.part().at(x * out, -NOZZLE - 6 + Mth.sin(age * 0.15F + i * Mth.PI) * 1.5F, z * out).lean(around, -0.35F), rod = now.pose().rod(i);
+            rod.move(0, -shown * (1 - shown) * 50, 0).mix(there, shown);
+            rod.heat = (0.45F + 0.4F * flow + 0.1F * Mth.sin(age * 0.7F + i)) * shown;
+        }
+        Pose.Part head = now.pose().head();
+        head.move(Mth.sin(age * 4.7F) * 0.2F * shown, 0, Mth.cos(age * 4.1F) * 0.2F * shown).heat = (0.4F + 0.3F * flow) * shown;
+    }
+
+    /** From 0 to 1, always the same for the same number. */
+    private static float dice(int number) {
+        return Mth.frac(Mth.sin(number * 12.9898F) * 43758.547F);
+    }
+
+    /** Light on light, like the shot of a beam cannon that never ends. */
+    static void ember(EmberBeam beam, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
+        float shown = Ease.smooth(beam.shown(partialTick)), flow = beam.flow(partialTick);
+        float[] lengths = beam.lengths();
+        if (shown <= 0 || lengths.length == 0) return;
+        int width = (int) Math.round(Math.sqrt(lengths.length));
+        boolean wide = width > 1;
+        int color = Metal.DAWNSTONE.flame, core = Metal.DAWNSTONE.core;
+        double ground = 3.02, half = width / 2.0;
+        PrismActs.fill(poseStack, buffers, color, core, shown * (0.6F + 0.3F * flow), age);
+        float longest = lengths[lengths.length / 2] * shown;
+        Vec3 mouth = PrismPower.MUZZLE;
+        Light.glow(poseStack, buffers, mouth.add(0, 0.1, 0), (wide ? 4.5F : 2) * shown, color, 0.9F);
+        if (wide) {
+            VertexConsumer solid = Light.solid(buffers);
+            PoseStack.Pose pose = poseStack.last();
+            int low = Light.fadeAlpha(core, 0.42F * shown), high = Light.fadeAlpha(color, 0.3F * shown);
+            for (int i = 0; i < lengths.length; i++) {
+                int column = i % width, row = i / width;
+                float length = lengths[i] * shown;
+                double x = 0.5 - half + column, z = 0.5 - half + row;
+                wall(pose, solid, x, z, x + 1, z, at(lengths, width, column, row - 1) * shown, length, ground, low, high);
+                wall(pose, solid, x, z + 1, x + 1, z + 1, at(lengths, width, column, row + 1) * shown, length, ground, low, high);
+                wall(pose, solid, x, z, x, z + 1, at(lengths, width, column - 1, row) * shown, length, ground, low, high);
+                wall(pose, solid, x + 1, z, x + 1, z + 1, at(lengths, width, column + 1, row) * shown, length, ground, low, high);
+                float pulse = 0.6F + 0.4F * Mth.sin((int) (age * 0.8F) * 2.3F + i * 1.9F);
+                double patch = Math.round(4 + 4 * pulse) / 16.0;
+                Light.tile(poseStack, buffers, new Vec3(x + 0.5, ground + length - 0.03, z + 0.5), new Vec3(patch, 0, 0), new Vec3(0, 0, patch), Light.mix(color, core, pulse), 0.75F * shown);
+            }
+            PrismFields.square(poseStack, buffers, ground, half * shown, color, core, shown);
+        }
+        // A bright core with ragged edges, in pieces that run along it.
+        float thick = wide ? 1.1F : 0.34F, step = wide ? 1 : 0.5F;
+        Light.bar(poseStack, buffers, mouth, mouth.add(0, longest, 0), thick, color, 0.55F * shown, false);
+        Light.bar(poseStack, buffers, mouth, mouth.add(0, longest, 0), thick * 0.5F, core, 0.95F * shown, false);
+        for (float at = Mth.frac(age * 0.35F) * step; at < longest; at += step) {
+            float shake = dice(Math.round(at / step - age * 0.35F)) - 0.5F, size = (wide ? 3.4F : 1.15F) * (0.8F + 0.4F * Math.abs(shake) + 0.25F * flow);
+            Light.glow(poseStack, buffers, mouth.add(shake * thick * 0.6, at, -shake * thick * 0.4), size, color, 0.34F * shown);
+        }
+        // What it carries: rings of ember on their way out.
+        if (flow > 0.05F) for (float at = Mth.frac(age * 0.06F) * 3; at < longest; at += 3) {
+            float near = Math.min(1, Math.min(at, longest - at));
+            PrismFields.square(poseStack, buffers, ground + Math.round(at * 16) / 16.0, wide ? half + 0.12 : 0.36, core, 0xFFFFFF, near * flow * shown * 0.9F);
+        }
+        Light.glow(poseStack, buffers, mouth.add(0, longest, 0), (wide ? 5.5F : 2.4F) * shown * (0.9F + 0.1F * Mth.sin(age * 1.9F)), color, 0.9F);
+        Light.glow(poseStack, buffers, mouth.add(0, longest, 0), (wide ? 2.6F : 1.1F) * shown, core, 0.9F);
     }
 
     // Uranium

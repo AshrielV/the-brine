@@ -12,6 +12,7 @@ import io.github.ashrielv.thebrine.metal.Bastion;
 import io.github.ashrielv.thebrine.metal.Mason;
 import io.github.ashrielv.thebrine.metal.MetalBlaze;
 import io.github.ashrielv.thebrine.metal.PrismPower;
+import io.github.ashrielv.thebrine.metal.ZincBeam;
 import io.github.ashrielv.thebrine.pet.BlazePylon;
 import io.github.ashrielv.thebrine.pet.LitPylon;
 import io.github.ashrielv.thebrine.pet.Mount;
@@ -84,7 +85,7 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
     /** For everything that a blaze does outside of its cage. */
     private static final Later LATER = new Later();
 
-    private final Pose pose = new Pose(RODS, -1);
+    private final Pose pose = new Pose(RODS, -1), more = new Pose(RODS, -1);
     private final MetalModel<?> ordinary;
     private final Headgear headgear;
 
@@ -221,11 +222,16 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
         PylonActs.Scene scene = new PylonActs.Scene(this.pose, mount, age, partialTick, fire, spin);
         if (job != null) PylonActs.pose(job, scene);
         if (ascent != null && ascent.isAway()) {
-            PrismActs.climb(this.pose, ascent, spin, age, partialTick);
+            if (power instanceof PrismPower one && one.staysHome()) PrismTethers.climb(this.pose, ascent, spin, age, partialTick);
+            else PrismActs.climb(this.pose, ascent, spin, age, partialTick);
             if (power != null) PrismActs.pose(power, scene);
         }
         poseStack.scale(-1, -1, 1);
-        this.blaze(blaze, age, partialTick, poseStack, buffers, light);
+        this.blaze(blaze, this.pose, age, partialTick, poseStack, buffers, light);
+        if (power instanceof ZincBeam beam && ascent != null && ascent.isAway() && beam.more(partialTick) > 0) {
+            PrismTethers.more(beam, scene, this.more);
+            this.blaze(blaze, this.more, age, partialTick, poseStack, buffers, light);
+        }
         if (fire > 0) this.eyes(soul, fire, age, poseStack, buffers);
         poseStack.popPose();
         // Fire is as bright as if it was lit from above, no matter which way it burns.
@@ -311,18 +317,18 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
     }
 
     @SuppressWarnings("unchecked")
-    private void blaze(Blaze blaze, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light) {
+    private void blaze(Blaze blaze, Pose pose, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light) {
         blaze.tickCount = (int) age;
         if (Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(blaze) instanceof MetalRenderer<?> renderer) {
-            ((MetalRenderer<MetalBlaze>) renderer).caged((MetalBlaze) blaze, this.pose, age, partialTick, poseStack, buffers, light);
+            ((MetalRenderer<MetalBlaze>) renderer).caged((MetalBlaze) blaze, pose, age, partialTick, poseStack, buffers, light);
             return;
         }
         int lit = lit(light);
-        this.ordinary.take(this.pose);
+        this.ordinary.take(pose);
         this.ordinary.draw(poseStack, buffers.getBuffer(RenderType.entityCutoutNoCull(ORDINARY)), lit, OverlayTexture.NO_OVERLAY, -1, MetalModel.Pass.NORMAL);
         if (Rainbow.isOn(blaze)) this.ordinary.draw(poseStack, buffers.getBuffer(Rainbow.of(blaze)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, Rainbow.color(blaze, partialTick, 1), MetalModel.Pass.RAINBOW);
         poseStack.pushPose();
-        Headgear.seat(poseStack, this.pose.head());
+        Headgear.seat(poseStack, pose.head());
         this.headgear.render(blaze, poseStack, buffers, lit, partialTick, age);
         poseStack.popPose();
     }

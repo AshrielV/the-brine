@@ -8,6 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -51,6 +52,9 @@ public abstract class PrismPower extends CagedBlaze {
             case ELECTRUM -> new ElectrumGate(pylon);
             case MITHRIL -> new MithrilDash(pylon);
             case CONSTANTAN -> new Bulwark(pylon);
+            case DAWNSTONE -> new EmberBeam(pylon);
+            case NICKEL -> new NickelTether(pylon);
+            case ZINC -> new ZincBeam(pylon);
             default -> null;
         };
     }
@@ -130,6 +134,27 @@ public abstract class PrismPower extends CagedBlaze {
         return SubLevels.clip(level, new ClipContext(from, from.add(aim.scale(Math.max(far, 0.1))), shape, ClipContext.Fluid.NONE, CollisionContext.empty()));
     }
 
+    /** Leaves everything as the blocks there see it, unlike {@link #ray}. */
+    protected BlockHitResult meet(ServerLevel level, Vec3 mouth, double range) {
+        Vec3 aim = this.aim(level);
+        BlockHitResult best = BlockHitResult.miss(mouth, Direction.UP, BlockPos.ZERO);
+        double least = Double.MAX_VALUE, far = 0;
+        while (far < range && level.hasChunkAt(BlockPos.containing(mouth.add(aim.scale(Math.min(far + 8, range)))))) far = Math.min(far + 8, range);
+        for (Vec3[] way : SubLevels.ways(level, mouth, mouth.add(aim.scale(far)))) {
+            BlockHitResult hit = touch(level, way[0], way[1]);
+            if (hit == null || hit.getLocation().distanceTo(way[0]) >= least) continue;
+            least = hit.getLocation().distanceTo(way[0]);
+            best = hit;
+        }
+        return best;
+    }
+
+    /** The first block on this way, without looking for sub-levels. */
+    @Nullable
+    protected static BlockHitResult touch(Level level, Vec3 from, Vec3 to) {
+        return BlockGetter.traverseBlocks(from, to, level, (one, pos) -> level.isLoaded(pos) ? level.getBlockState(pos).getCollisionShape(level, pos).clip(from, to, pos.immutable()) : null, one -> null);
+    }
+
     /** Where the nozzle points as the blocks see it. */
     protected Vec3 way() {
         return this.mount().way(UP);
@@ -138,6 +163,11 @@ public abstract class PrismPower extends CagedBlaze {
     /** The place of the muzzle, as the blocks see it. */
     protected Vec3 mouth() {
         return Vec3.atLowerCornerOf(this.pos()).add(this.place(MUZZLE));
+    }
+
+    /** Whether it sends nothing but its rods up there. Its cage stays shut then, and there is no need for the sleeve. */
+    public boolean staysHome() {
+        return false;
     }
 
     /** On clients: whether its rods stop going round. */
