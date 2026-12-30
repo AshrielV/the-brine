@@ -68,7 +68,7 @@ final class PylonActs {
      *
      * @param mount which way the pylon points. The model belongs to one that stands on the ground, with its front in the north.
      */
-    record Scene(Pose pose, Mount mount, float age, float partialTick, float fire) {
+    record Scene(Pose pose, Mount mount, float age, float partialTick, float fire, float spin) {
         /** From a direction in the block to one of the model. */
         Vector3f way(Vec3 way) {
             return this.wayHere(this.mount.wayBack(way));
@@ -107,7 +107,7 @@ final class PylonActs {
 
         /** How a rod floats around while it does nothing. */
         float around(int rod) {
-            return rod * Mth.HALF_PI + this.age * 0.055F;
+            return rod * Mth.HALF_PI + this.spin;
         }
     }
 

@@ -22,6 +22,7 @@ import io.github.ashrielv.thebrine.metal.InvarRune;
 import io.github.ashrielv.thebrine.metal.Mason;
 import io.github.ashrielv.thebrine.metal.Stain;
 import io.github.ashrielv.thebrine.pet.Pylon;
+import io.github.ashrielv.thebrine.prism.BlazePrism;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -323,6 +324,7 @@ final class SavePoint {
     /** The other half of a door, a bed or a tall plant. */
     @Nullable
     private static BlockPos other(BlockState state, BlockPos pos) {
+        if (state.getBlock() instanceof BlazePrism) return state.getValue(BlazePrism.PART) == BlazePrism.Part.CHAMBER ? BlazePrism.other(pos, state) : null;
         if (state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)) return state.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.LOWER ? pos.above() : null;
         if (state.hasProperty(BlockStateProperties.BED_PART) && state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) return pos.relative(state.getValue(BlockStateProperties.HORIZONTAL_FACING));
         return null;

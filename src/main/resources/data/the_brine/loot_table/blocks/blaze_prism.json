@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "the_brine:blaze_prism",
+          "conditions": [
+            {
+              "condition": "minecraft:block_state_property",
+              "block": "the_brine:blaze_prism",
+              "properties": {
+                "part": "chamber"
+              }
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "the_brine:blocks/blaze_prism"
+}

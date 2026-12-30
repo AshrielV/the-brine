@@ -11,6 +11,8 @@ import org.jetbrains.annotations.Nullable;
 
 /** What a pylon does, behind the shift key like everything of Create. It depends on who is in there. Only on clients. */
 public final class PylonSummary {
+    public static final String PRISM = "the_brine.prism.summary";
+
     private PylonSummary() {
     }
 
@@ -21,6 +23,10 @@ public final class PylonSummary {
             // Below the name of the blaze and how to let it out, if there is one.
             int line = event.getItemStack().has(Content.SOUL.get()) ? 3 : 1;
             event.getToolTip().addAll(Math.min(line, event.getToolTip().size()), summary.getCurrentLines());
+        });
+        TooltipModifier.REGISTRY.register(Content.BLAZE_PRISM_ITEM.get(), event -> {
+            ItemDescription summary = ItemDescription.create(PRISM, FontHelper.Palette.STANDARD_CREATE);
+            if (summary != null) event.getToolTip().addAll(Math.min(1, event.getToolTip().size()), summary.getCurrentLines());
         });
     }
 

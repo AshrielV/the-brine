@@ -161,6 +161,7 @@ The brass plaques in the front and in the back show how the pylon is set. On a w
 | Bronze | [Scares mobs away](#bronze-pylons) within 24 blocks. | Ten bone blazes walk the patrol you planned and fight whoever they meet. |
 | Mithril | [Sends shots back](#mithril-pylons) before they get within 5 blocks, and washes bad effects off a friend every ten seconds. | 15 blocks, and up to three friends every five seconds. |
 | Brass | [Plays music discs](#brass-pylons), and everybody within 16 blocks gets an effect that depends on the disc. | Within 32 blocks, level II, and it lasts for 90 seconds. |
+| Uranium | [Heats boilers and basins](#uranium-pylons) from below, and makes everybody nearby ill. | Superheats up to 18 blaze burners within 15 blocks with its beam. |
 | Constantan | [Keeps a cube of force up](#constantan-pylons) around itself, 9 blocks wide. | 17 blocks wide, and joined with others of its kind. |
 | Lead | When somebody comes within 5 blocks, its rods whirl around the pylon and hit as hard as those of the free blaze. On a wall they whirl up and down along it. Whoever dies of it drops the same as if a player had done it. | It raises a rod out of the cage until it glows, and hurls it at somebody up to 72 blocks away. The rod pins them like that of the free blaze. |
 
@@ -353,9 +354,29 @@ Click on one of the plaques to open the window of the pylon. It has a slot for a
 - To change something in there, turn the pylon off first. If you take the schematic out, the blaze gives back what it has not put back yet.
 - This works on sub-levels of Sable as well, and they do not come apart in there. Wherever a block is missing, something takes its place at once that holds the ship together until the real one is back. You can walk through it, and build in its place. Without it, for example when the pylon goes off, everything that hangs on it falls off.
 
-The other blazes have no work yet, but take fuel all the same.
-
 With [Jade](https://www.curseforge.com/minecraft/mc-mods/jade) you see who is in a pylon and how much fuel it has.
+
+### Blaze Prism
+
+![An iron blaze up in a prism, and what comes out of the nozzle: a jet of fire, the rod of a lead one, the cube of water that a copper one fetches, and the spear of a silver one](docs/pylon_prism.png)
+
+A glass chamber with a burner on top of it, two blocks high. It goes on top of a Blaze Pylon, whichever way that points, and does not shut it. A redstone signal on the pylon makes the blaze fly up into the glass, and its rods come out at the top and circle around it. While it is up there, it does not do its usual job. Instead, a **second signal, on one of the two blocks of the prism**, sets off a power that goes where the nozzle points. Fuel still goes into the base of the pylon. Without Create, a prism does nothing.
+
+| | | |
+|:-:|:-:|:-:|
+| Iron Bars | Amethyst Cluster | Iron Bars |
+| Iron Ingot | Flickering Rod | Iron Ingot |
+| Glass | Iron Ingot | Glass |
+
+| Blaze | Without fuel | With fuel |
+|---|---|---|
+| Iron | A jet of fire, 12 blocks long, that burns like the breath of the free blaze. It pushes a sub-level of Sable the other way. | Twice as strong. It also saves up force while there is no signal, for up to 20 seconds. The chamber glows brighter and the blaze shakes. The next signal lets go of all that in one blow. |
+| Gold | An aura in front of the nozzle, 2 blocks long and 1 block wide. Friends in there get half a golden heart every second, up to 6 hearts. | 3 blocks long, wide and high, and 12 golden hearts at once. |
+| Copper | If the nozzle points at water within 64 blocks, it fetches a cube of 3 by 3 by 3 blocks, or whatever is left in there. The chamber holds 27 buckets. Pump them out of the ports in its sides. As long as there is a signal, it goes back for more. | Any fluid, and 5 by 5 by 5 blocks. What does not fit in waits in front of the nozzle, also while the ship moves. Without a signal, the cube falls and becomes fluid again where it lands. |
+| Lead | Its rods weld a large one that flies off glowing, deals 30 damage and goes through several blocks, the fewer the harder they are. It takes 8 seconds for the next one. | Three small ones per second that pin people to walls. They stay for 5 minutes, and on a sub-level each of them weighs 1 kpg. |
+| Silver | A long spear every 4 seconds. It takes 30 % of the health that somebody has left, and 10 points from bosses. | For every 2 seconds that it waits it takes 10 % more, up to 50 %. Bosses lose 3 % of their full health and 3 % more for each step, up to 12 %, but at least 10 points. |
+
+Armor protects against all of this as usual. The rod of a lead blaze only breaks blocks if `mobGriefing` is on. The other blazes fly up as well, but have no power up there yet. How hard the iron ones push is in the [settings](#settings).
 
 ### Blazes
 
@@ -776,6 +797,9 @@ In `config/the_brine-common.toml`, or in the game under Mods:
 | `pylonFuel` | 5 | How many mB a fueled Blaze Pylon takes every 5 seconds. Use 8 if the ingots of your pack are 144 mB. |
 | `leadGyroscope` | 900 | How hard a lead pylon on **Always attack** holds a sub-level of Sable with a signal of 15. It turns it twice as hard. The heavier and wider the ship, the more it takes. 0 turns both off. |
 | `leadGyroscopeFueled` | 2700 | The same for one with fuel. |
+| `ironPrismThrust` | 300 | How hard the jet of an iron blaze in a [Blaze Prism](#blaze-prism) pushes a sub-level of Sable, in pN. With 1 pN, a block of 1 kpg gets 1 m/s faster every second. |
+| `ironPrismThrustFueled` | 600 | The same for one with fuel. |
+| `ironPrismBurst` | 6000 | The blow after 20 seconds of waiting, in pN for one second. |
 
 With a data pack you can change these tags:
 

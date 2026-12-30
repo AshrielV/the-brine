@@ -9,13 +9,17 @@ import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.compat.CreateMod;
 import io.github.ashrielv.thebrine.compat.create.FilterSlot;
 import io.github.ashrielv.thebrine.metal.Bastion;
+import io.github.ashrielv.thebrine.metal.CopperSiphon;
 import io.github.ashrielv.thebrine.metal.Mason;
 import io.github.ashrielv.thebrine.metal.MetalBlaze;
+import io.github.ashrielv.thebrine.pet.BlazePylon;
 import io.github.ashrielv.thebrine.pet.LitPylon;
 import io.github.ashrielv.thebrine.pet.Mount;
 import io.github.ashrielv.thebrine.pet.Pylon;
 import io.github.ashrielv.thebrine.pet.PylonJob;
 import io.github.ashrielv.thebrine.pet.Soul;
+import io.github.ashrielv.thebrine.prism.Ascent;
+import io.github.ashrielv.thebrine.prism.BlazePrism;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.player.LocalPlayer;
@@ -50,6 +54,7 @@ import org.joml.Vector3f;
 
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.BiConsumer;
 
 /** What moves on a pylon: the two halves of its cage, and the blaze between them. The brazier itself is an ordinary block. */
 public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
@@ -119,19 +124,27 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
         BlockPos pos = entity.getBlockPos();
         Mount mount = pylon.mount();
         float moved = pylon.sinceMoved(partialTick);
-        float open = pylon.isOpen() ? swing(moved) : clap(moved), age = age(partialTick) + (pos.hashCode() & 255);
+        float open = pylon.isOpen() ? swing(moved) : clap(moved), age = age(pos, partialTick), spin = age * Pylon.SPIN + pylon.ascent().drift(partialTick);
+        Ascent ascent = pylon.ascent();
+        boolean prism = entity.getLevel() != null && BlazePrism.on(entity.getLevel(), pos, entity.getBlockState()) != null;
         poseStack.pushPose();
         poseStack.translate(0.5F, 0.5F, 0.5F);
         poseStack.mulPose(mount.turn());
         poseStack.translate(-0.5F, -0.5F, -0.5F);
-        this.draw(pylon.soul(), job, mount, open, pylon.yaw(partialTick), pylon.pitch(partialTick), pylon.fire(partialTick), pylon.fit(partialTick), age, partialTick, poseStack, buffers, light, overlay);
+        this.draw(pylon.soul(), job, pylon.power(), ascent, mount, open, prism, pylon.yaw(partialTick), pylon.pitch(partialTick), pylon.fire(partialTick), pylon.fit(partialTick), age, spin, partialTick, poseStack, buffers, light, overlay);
         if (entity.getBlockState().getBlock() instanceof LitPylon lit) {
-            boolean free = entity.getLevel() == null || entity.getLevel().getBlockState(pos.above()).isAir();
+            boolean free = entity.getLevel() == null || !BlazePylon.isCovered(entity.getLevel(), pos, entity.getBlockState());
             burn(lit, mount, free ? Mth.clamp(open, 0, 1) : 0, age, poseStack, buffers);
         }
         poseStack.popPose();
         if (job != null) LATER.add(poseStack, buffers, (turned, to) -> PylonActs.light(job, mount, age, partialTick, turned, to, pos, light));
+        if (pylon.power() != null && ascent.isAway()) LATER.add(poseStack, buffers, (turned, to) -> PrismActs.light(pylon.power(), mount, age, partialTick, turned, to));
         if (CreateMod.isLoaded()) FilterSlot.render(entity, partialTick, poseStack, buffers, light, overlay);
+    }
+
+    /** For the prism on top of it. */
+    static void later(PoseStack poseStack, MultiBufferSource buffers, BiConsumer<PoseStack, MultiBufferSource> painter) {
+        LATER.add(poseStack, buffers, painter);
     }
 
     /** The game paints chests, signs and the like after all other blocks that move. */
@@ -149,7 +162,7 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
     /** A field of force, and whatever flies to a building site, can be seen from further away than a blaze. */
     @Override
     public boolean shouldRender(BlockEntity entity, Vec3 camera) {
-        double far = entity instanceof Pylon.Holder holder && (holder.pylon().job() instanceof Bastion || holder.pylon().job() instanceof Mason) ? 160 : this.getViewDistance();
+        double far = entity instanceof Pylon.Holder holder && (holder.pylon().job() instanceof Bastion || holder.pylon().job() instanceof Mason || holder.pylon().power() instanceof CopperSiphon && holder.pylon().ascent().isAway()) ? 160 : this.getViewDistance();
         return Vec3.atCenterOf(entity.getBlockPos()).closerThan(camera, far);
     }
 
@@ -157,7 +170,15 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
     @Override
     public AABB getRenderBoundingBox(BlockEntity entity) {
         AABB box = new AABB(entity.getBlockPos()).inflate(0.6);
-        return entity instanceof Pylon.Holder holder && holder.pylon().job() != null ? box.minmax(holder.pylon().job().extent().move(entity.getBlockPos())) : box;
+        if (!(entity instanceof Pylon.Holder holder)) return box;
+        Pylon pylon = holder.pylon();
+        if (pylon.job() != null) box = box.minmax(pylon.job().extent().move(entity.getBlockPos()));
+        if (!pylon.ascent().isAway()) return box;
+        return box.minmax((pylon.power() != null ? pylon.power().extent() : pylon.mount().box(new AABB(-1, 0, -1, 2, 3, 2))).move(entity.getBlockPos()));
+    }
+
+    static float age(BlockPos pos, float partialTick) {
+        return age(partialTick) + (pos.hashCode() & 255);
     }
 
     /** Does not need any ticks, so it also works where there are none. */
@@ -181,20 +202,28 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
     /**
      * In a pylon that stands on the ground, with its front in the north.
      *
+     * @param power what it does in a prism, and how far it has got on its way there
      * @param mount how that has been turned
+     * @param prism whether there is one on top of it
      * @param fire  from 0 to 1, how much of the fire of molten metal there is
      * @param fit   how long it has been bumping its head into the lid, see {@link Rattle}
      */
-    private void draw(@Nullable Soul soul, @Nullable PylonJob job, Mount mount, float open, float yaw, float pitch, float fire, float fit, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
-        half(LEFT, 0, open, fit, poseStack, buffers, light, overlay);
-        half(RIGHT, 1, open, fit, poseStack, buffers, light, overlay);
+    private void draw(@Nullable Soul soul, @Nullable PylonJob job, @Nullable PylonJob power, @Nullable Ascent ascent, Mount mount, float open, boolean prism, float yaw, float pitch, float fire, float fit, float age, float spin, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
+        float dip = prism ? dip(open) : 0;
+        half(LEFT, 0, open, dip, fit, poseStack, buffers, light, overlay);
+        half(RIGHT, 1, open, dip, fit, poseStack, buffers, light, overlay);
         Blaze blaze = soul == null ? null : face(soul);
         if (blaze == null) return;
         poseStack.pushPose();
         poseStack.translate(0.5F, 0, 0.5F);
-        this.arrange(mount, Mth.clamp(open, 0, 1), yaw, pitch, age);
+        this.arrange(mount, Mth.clamp(open, 0, 1), yaw, pitch, age, spin);
         Rattle.pose(this.pose, mount.top(), fit);
-        if (job != null) PylonActs.pose(job, new PylonActs.Scene(this.pose, mount, age, partialTick, fire));
+        PylonActs.Scene scene = new PylonActs.Scene(this.pose, mount, age, partialTick, fire, spin);
+        if (job != null) PylonActs.pose(job, scene);
+        if (ascent != null && ascent.isAway()) {
+            PrismActs.climb(this.pose, ascent, spin, age, partialTick);
+            if (power != null) PrismActs.pose(power, scene);
+        }
         poseStack.scale(-1, -1, 1);
         this.blaze(blaze, age, partialTick, poseStack, buffers, light);
         if (fire > 0) this.eyes(soul, fire, age, poseStack, buffers);
@@ -202,7 +231,14 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
         // Fire is as bright as if it was lit from above, no matter which way it burns.
         Vector3f up = poseStack.last().transformNormal(mount.level().transform(new Vector3f(0, 1, 0)), new Vector3f());
         flames(soul, mount, up, fire, age, poseStack, buffers);
-        if (fire > 0) jets(soul, mount, up, fire, age, poseStack, buffers);
+        // The sleeve is as wide as the first of them.
+        if (fire > 0) jets(soul, mount, up, fire, ascent == null ? 1 : 1 + 0.07F * Ease.smooth(ascent.ticks(partialTick), Ascent.CAGE, Ascent.SLEEVE), age, poseStack, buffers);
+    }
+
+    /** How far the cage gets out of the way of the lower edge of a prism while its halves swing past that, in pixels. */
+    private static float dip(float open) {
+        float angle = open * OPEN * Mth.DEG_TO_RAD, x = 8 * Mth.cos(angle) - 13 * Mth.sin(angle), y = HINGE + 8 * Mth.sin(angle) + 13 * Mth.cos(angle);
+        return Math.max(y - 16, 0) * Ease.smooth(x, 0.4F, 2);
     }
 
     /** The color of its fire, but as strong as it gets, so that its eyes stand out from a face that is nearly the same. */
@@ -221,7 +257,7 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
     }
 
     /** Rings of fire shoot out of the brazier around it, one after the other, and go out at the other end. They leave its face alone. If that looks out of the cage they are nowhere near it. */
-    private static void jets(Soul soul, Mount mount, Vector3f up, float fire, float age, PoseStack poseStack, MultiBufferSource buffers) {
+    private static void jets(Soul soul, Mount mount, Vector3f up, float fire, float wider, float age, PoseStack poseStack, MultiBufferSource buffers) {
         VertexConsumer buffer = buffers.getBuffer(JETS);
         float side = RING * (float) Math.tan(Math.PI / PIECES) / 16, high = 6 / 16F;
         for (int ring = 0; ring < RINGS; ring++) {
@@ -232,7 +268,7 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
             poseStack.pushPose();
             poseStack.translate(0.5F, y / 16, 0.5F);
             // Each of them is a little wider at the end.
-            float wide = 0.92F + 0.12F * t;
+            float wide = (0.92F + 0.12F * t) * wider;
             poseStack.scale(wide, 1, wide);
             for (int piece = 0; piece < PIECES; piece++) {
                 // The first one is in front, with one more on each side of it.
@@ -251,11 +287,11 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
         }
     }
 
-    private static void half(ModelResourceLocation model, int side, float open, float fit, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
+    private static void half(ModelResourceLocation model, int side, float open, float dip, float fit, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
         Minecraft minecraft = Minecraft.getInstance();
         poseStack.pushPose();
         float angle = open * OPEN + Rattle.gap(fit, side);
-        poseStack.translate(side, HINGE / 16, 0.5F);
+        poseStack.translate(side, (HINGE - dip) / 16, 0.5F);
         poseStack.mulPose(Axis.ZP.rotationDegrees(side == 0 ? angle : -angle));
         poseStack.mulPose(Axis.XP.rotationDegrees(Rattle.tilt(fit, side)));
         poseStack.translate(-side, -HINGE / 16, -0.5F);
@@ -264,11 +300,11 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
     }
 
     /** Only its head and a few of its rods fit in there. They keep closer to it while the cage is shut. In pixels, from the middle of the ground. */
-    private void arrange(Mount mount, float open, float yaw, float pitch, float age) {
+    private void arrange(Mount mount, float open, float yaw, float pitch, float age, float spin) {
         this.pose.reset();
         this.pose.head().at(0, -10.2F + Mth.sin(age * 0.09F) * 0.35F, 0).turn.set(mount.upright()).rotateYXZ(yaw * Mth.DEG_TO_RAD, pitch * Mth.DEG_TO_RAD + Mth.sin(age * 0.05F) * 0.03F, 0);
         for (int i = 0; i < RODS; i++) {
-            float around = i * Mth.HALF_PI + age * 0.055F, out = Mth.lerp(open, 6.5F, 7.6F);
+            float around = i * Mth.HALF_PI + spin, out = Mth.lerp(open, 6.5F, 7.6F);
             Pose.Part rod = this.pose.rod(i).at(Mth.cos(around) * out, -12.4F + Mth.cos(i * 1.7F + age * 0.11F) * 0.6F, Mth.sin(around) * out);
             rod.size = 0.6F;
         }
@@ -304,13 +340,11 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
         // As much room as there is for it, from the middle of the block.
         float low = mount.top() == Direction.UP ? -4 : -6.5F, stretch = 1 + fire * (mount.top() == Direction.UP ? 0.3F : mount.isOnWall() ? 0.1F : 0);
         for (int side = 0; side < 4; side++) {
-            int frame = (int) (age * 0.5F + side * 5) % FRAMES, kind = side == 0 ? 2 : 0;
             poseStack.pushPose();
             // On a wall the head is further away from the coals than from the sides.
             poseStack.translate(0.5F, mount.isOnWall() ? 10.2F / 16 : 0.5F, 0.5F);
             poseStack.mulPose(mount.level().rotateY(side * Mth.HALF_PI));
-            sheet(buffer, poseStack.last(), up, frame, kind, -4.5F, low, stretch, flame);
-            sheet(buffer, poseStack.last(), up, frame, kind + 1, -4.6F, low, stretch, core);
+            sheet(buffer, poseStack.last(), up, age, side, -4.5F, low, stretch, flame, core);
             poseStack.popPose();
         }
     }
@@ -350,6 +384,17 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
             vertex(buffer, poseStack.last(), up, -wide, high / 16, -wide * side, left, top, -1);
         }
         poseStack.popPose();
+    }
+
+    static VertexConsumer flames(MultiBufferSource buffers) {
+        return buffers.getBuffer(FLAMES);
+    }
+
+    /** One side of a fire with its hot part. The one in front is lower. */
+    static void sheet(VertexConsumer buffer, PoseStack.Pose pose, Vector3f up, float age, int side, float z, float low, float stretch, int flame, int core) {
+        int frame = (int) (age * 0.5F + side * 5) % FRAMES, kind = side == 0 ? 2 : 0;
+        sheet(buffer, pose, up, frame, kind, z, low, stretch, flame);
+        sheet(buffer, pose, up, frame, kind + 1, z - 0.1F, low, stretch, core);
     }
 
     /** @param kind the column of the texture: tall flames, the hot part of them, and the same for low ones */
@@ -397,7 +442,7 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
             float partialTick = minecraft.getTimer().getGameTimeDeltaPartialTick(true), open = soul == null ? 1 : 0;
             LocalPlayer player = minecraft.player;
             if (soul != null && context.firstPerson() && player != null) for (InteractionHand hand : InteractionHand.values()) if (player.getItemInHand(hand) == stack) open = clap(SINCE[hand.ordinal()] + partialTick);
-            current.draw(soul, null, Mount.USUAL, open, 0, 0, 0, Pylon.FIT, age(partialTick), partialTick, poseStack, buffers, light, overlay);
+            current.draw(soul, null, null, null, Mount.USUAL, open, false, 0, 0, 0, Pylon.FIT, age(partialTick), age(partialTick) * Pylon.SPIN, partialTick, poseStack, buffers, light, overlay);
         }
     }
 }

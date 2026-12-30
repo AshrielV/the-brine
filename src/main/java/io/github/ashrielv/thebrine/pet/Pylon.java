@@ -5,6 +5,8 @@ import io.github.ashrielv.thebrine.compat.CreateMod;
 import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.metal.Glint;
 import io.github.ashrielv.thebrine.metal.Metal;
+import io.github.ashrielv.thebrine.metal.PrismPower;
+import io.github.ashrielv.thebrine.prism.Ascent;
 import io.netty.buffer.Unpooled;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.core.BlockPos;
@@ -37,6 +39,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /** Who is in a pylon, and what that looks like. It belongs to a block entity: without Create to one that does nothing else, and with it to one that puts the blaze to work. */
 public final class Pylon {
@@ -69,6 +72,8 @@ public final class Pylon {
     public static final int[] BUMPS = {12, 24, 31, 38};
     public static final int FIT = 56;
     private static final byte[] NOTHING = {};
+    /** How far its rods go round in a tick, in radians. */
+    public static final float SPIN = 0.055F;
 
     private final BlockEntity entity;
     private final Holder holder;
@@ -79,6 +84,10 @@ public final class Pylon {
     private UUID placer;
     @Nullable
     private PylonJob job;
+    /** What it does in a prism on top of its pylon, and how far it has got on its way up there. */
+    @Nullable
+    private PylonJob power;
+    private final Ascent ascent = new Ascent();
     /** Whether its cage stays open while the blaze has nothing to do, or null if nobody has decided that. */
     @Nullable
     private Boolean keptOpen;
@@ -160,6 +169,20 @@ public final class Pylon {
         this.job = job;
     }
 
+    /** Not every kind of blaze has one. */
+    @Nullable
+    public PylonJob power() {
+        return this.power;
+    }
+
+    public void setPower(@Nullable PylonJob power) {
+        this.power = power;
+    }
+
+    public Ascent ascent() {
+        return this.ascent;
+    }
+
     public boolean isFueled() {
         return this.fueled;
     }
@@ -169,6 +192,7 @@ public final class Pylon {
         if (soul == null ? this.soul == null : soul.equals(this.soul)) return;
         this.soul = soul;
         this.fueled = false;
+        this.ascent.cancel();
         this.holder.changed();
     }
 
@@ -254,7 +278,10 @@ public final class Pylon {
 
     /** Only on servers. Tells everybody around if something has changed that they can see. */
     public void announce(boolean fueled) {
-        boolean news = this.job != null && this.job.takeNews();
+        // Each of them has to be asked, also after one of them has said yes.
+        boolean news = this.ascent.takeNews();
+        if (this.job != null) news |= this.job.takeNews();
+        if (this.power != null) news |= this.power.takeNews();
         if (fueled == this.fueled && !news) return;
         this.fueled = fueled;
         if (!(this.level() instanceof ServerLevel level)) return;
@@ -267,15 +294,30 @@ public final class Pylon {
     void hear(boolean fueled, byte[] look) {
         this.fueled = fueled;
         Level level = this.level();
-        if (this.job == null || look.length == 0 || level == null) return;
-        this.job.read(new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(look), level.registryAccess(), ConnectionType.NEOFORGE));
+        if (look.length == 0 || level == null) return;
+        RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(look), level.registryAccess(), ConnectionType.NEOFORGE);
+        this.ascent.read(buffer);
+        read(this.job, buffer);
+        read(this.power, buffer);
+    }
+
+    private static void read(@Nullable PylonJob job, RegistryFriendlyByteBuf buffer) {
+        byte[] look = buffer.readByteArray();
+        if (job != null && look.length > 0) job.read(new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(look), buffer.registryAccess(), ConnectionType.NEOFORGE));
     }
 
     private byte[] look(RegistryAccess registries) {
-        if (this.job == null) return NOTHING;
+        return this.soul == null ? NOTHING : bytes(registries, buffer -> {
+            this.ascent.write(buffer);
+            buffer.writeByteArray(this.job == null ? NOTHING : bytes(registries, this.job::write));
+            buffer.writeByteArray(this.power == null ? NOTHING : bytes(registries, this.power::write));
+        });
+    }
+
+    private static byte[] bytes(RegistryAccess registries, Consumer<RegistryFriendlyByteBuf> writer) {
         RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), registries, ConnectionType.NEOFORGE);
         try {
-            this.job.write(buffer);
+            writer.accept(buffer);
             byte[] look = new byte[buffer.readableBytes()];
             buffer.readBytes(look);
             return look;
@@ -291,6 +333,7 @@ public final class Pylon {
         if (this.placer != null) tag.putUUID(PLACER, this.placer);
         if (this.keptOpen != null) tag.putBoolean(OPEN, this.keptOpen);
         if (this.covered) tag.putBoolean(COVERED, true);
+        this.ascent.save(tag);
     }
 
     public void load(CompoundTag tag) {
@@ -298,6 +341,7 @@ public final class Pylon {
         this.keptOpen = tag.contains(OPEN) ? tag.getBoolean(OPEN) : null;
         this.covered = tag.getBoolean(COVERED);
         this.change(tag.contains(SOUL, Tag.TAG_COMPOUND) ? Soul.CODEC.parse(NbtOps.INSTANCE, tag.getCompound(SOUL)).result().orElse(null) : null);
+        this.ascent.load(tag);
     }
 
     /** What a client needs on top of that when it sees the pylon for the first time. */
@@ -323,6 +367,7 @@ public final class Pylon {
     /** What is on the item does not have to be in the rest of it as well. */
     public static void forget(CompoundTag tag) {
         for (String key : new String[]{SOUL, PLACER, OPEN, COVERED, FUELED, LOOK}) tag.remove(key);
+        Ascent.forget(tag);
     }
 
     // Looks
@@ -344,12 +389,15 @@ public final class Pylon {
         this.fireO = this.fire;
         this.fire = Mth.approach(this.fire, this.fueled && this.soul != null ? 1 : 0, 0.07F);
         if (this.job != null) this.job.watch(this.fueled);
+        if (this.power != null) this.power.watch(this.fueled);
+        this.ascent.watch(this.power instanceof PrismPower power && power.holdsStill(), spin(level, pos, 0), SPIN);
         this.rage(level, pos);
         if (state.getBlock() instanceof LitPylon lit) lit.burn(level, pos, state);
         if (this.soul == null) return;
-        // While it is fueled it looks straight ahead.
-        Vec3 middle = SubLevels.outside(level, pos, Vec3.atCenterOf(pos));
-        Player near = this.fueled ? null : level.getNearestPlayer(middle.x, middle.y, middle.z, SIGHT, false);
+        // While it is fueled it looks straight ahead, unless it is up in a prism.
+        boolean high = this.ascent.ticks() > Ascent.HEAD;
+        Vec3 middle = SubLevels.outside(level, pos, Vec3.atCenterOf(high ? pos.relative(this.mount().top()) : pos));
+        Player near = this.fueled && !high ? null : level.getNearestPlayer(middle.x, middle.y, middle.z, SIGHT, false);
         float yaw = 0, pitch = 0;
         if (near != null) {
             Vec3 way = SubLevels.turnInside(level, pos, near.getEyePosition().subtract(middle));
@@ -365,6 +413,11 @@ public final class Pylon {
             level.addParticle(metal == null ? ParticleTypes.SMALL_FLAME : Glint.flame(metal, 0.6F), pos.getX() + at.x, pos.getY() + at.y, pos.getZ() + at.z, rise.x, rise.y, rise.z);
         }
         if (random.nextInt(this.fueled ? 50 : 160) == 0) level.playLocalSound(pos, SoundEvents.BLAZE_BURN, SoundSource.BLOCKS, 0.35F, (this.fueled ? 0.6F : 0.8F) + random.nextFloat() * 0.4F, false);
+    }
+
+    /** How far its rods have gone round on their usual way, in radians. Works without any ticks. */
+    public static float spin(Level level, BlockPos pos, float partialTick) {
+        return (level.getGameTime() % 72000 + partialTick + (pos.hashCode() & 255)) * SPIN;
     }
 
     public boolean isOpen() {

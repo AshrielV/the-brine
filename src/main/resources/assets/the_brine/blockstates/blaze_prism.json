@@ -1,0 +1,212 @@
+{
+  "variants": {
+    "axis=x,facing=up,lit=false,part=chamber": {
+      "model": "the_brine:block/blaze_prism_chamber"
+    },
+    "axis=x,facing=up,lit=true,part=chamber": {
+      "model": "the_brine:block/blaze_prism_chamber"
+    },
+    "axis=x,facing=up,lit=false,part=burner": {
+      "model": "the_brine:block/blaze_prism_burner"
+    },
+    "axis=x,facing=up,lit=true,part=burner": {
+      "model": "the_brine:block/blaze_prism_burner"
+    },
+    "axis=z,facing=up,lit=false,part=chamber": {
+      "model": "the_brine:block/blaze_prism_chamber_turned"
+    },
+    "axis=z,facing=up,lit=true,part=chamber": {
+      "model": "the_brine:block/blaze_prism_chamber_turned"
+    },
+    "axis=z,facing=up,lit=false,part=burner": {
+      "model": "the_brine:block/blaze_prism_burner"
+    },
+    "axis=z,facing=up,lit=true,part=burner": {
+      "model": "the_brine:block/blaze_prism_burner"
+    },
+    "axis=x,facing=down,lit=false,part=chamber": {
+      "model": "the_brine:block/blaze_prism_chamber",
+      "x": 180
+    },
+    "axis=x,facing=down,lit=true,part=chamber": {
+      "model": "the_brine:block/blaze_prism_chamber",
+      "x": 180
+    },
+    "axis=x,facing=down,lit=false,part=burner": {
+      "model": "the_brine:block/blaze_prism_burner",
+      "x": 180
+    },
+    "axis=x,facing=down,lit=true,part=burner": {
+      "model": "the_brine:block/blaze_prism_burner",
+      "x": 180
+    },
+    "axis=z,facing=down,lit=false,part=chamber": {
+      "model": "the_brine:block/blaze_prism_chamber_turned",
+      "x": 180
+    },
+    "axis=z,facing=down,lit=true,part=chamber": {
+      "model": "the_brine:block/blaze_prism_chamber_turned",
+      "x": 180
+    },
+    "axis=z,facing=down,lit=false,part=burner": {
+      "model": "the_brine:block/blaze_prism_burner",
+      "x": 180
+    },
+    "axis=z,facing=down,lit=true,part=burner": {
+      "model": "the_brine:block/blaze_prism_burner",
+      "x": 180
+    },
+    "axis=x,facing=north,lit=false,part=chamber": {
+      "model": "the_brine:block/blaze_prism_chamber",
+      "x": 90
+    },
+    "axis=x,facing=north,lit=true,part=chamber": {
+      "model": "the_brine:block/blaze_prism_chamber",
+      "x": 90
+    },
+    "axis=x,facing=north,lit=false,part=burner": {
+      "model": "the_brine:block/blaze_prism_burner",
+      "x": 90
+    },
+    "axis=x,facing=north,lit=true,part=burner": {
+      "model": "the_brine:block/blaze_prism_burner",
+      "x": 90
+    },
+    "axis=z,facing=north,lit=false,part=chamber": {
+      "model": "the_brine:block/blaze_prism_chamber",
+      "x": 90
+    },
+    "axis=z,facing=north,lit=true,part=chamber": {
+      "model": "the_brine:block/blaze_prism_chamber",
+      "x": 90
+    },
+    "axis=z,facing=north,lit=false,part=burner": {
+      "model": "the_brine:block/blaze_prism_burner",
+      "x": 90
+    },
+    "axis=z,facing=north,lit=true,part=burner": {
+      "model": "the_brine:block/blaze_prism_burner",
+      "x": 90
+    },
+    "axis=x,facing=east,lit=false,part=chamber": {
+      "model": "the_brine:block/blaze_prism_chamber",
+      "x": 90,
+      "y": 90
+    },
+    "axis=x,facing=east,lit=true,part=chamber": {
+      "model": "the_brine:block/blaze_prism_chamber",
+      "x": 90,
+      "y": 90
+    },
+    "axis=x,facing=east,lit=false,part=burner": {
+      "model": "the_brine:block/blaze_prism_burner",
+      "x": 90,
+      "y": 90
+    },
+    "axis=x,facing=east,lit=true,part=burner": {
+      "model": "the_brine:block/blaze_prism_burner",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z,facing=east,lit=false,part=chamber": {
+      "model": "the_brine:block/blaze_prism_chamber",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z,facing=east,lit=true,part=chamber": {
+      "model": "the_brine:block/blaze_prism_chamber",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z,facing=east,lit=false,part=burner": {
+      "model": "the_brine:block/blaze_prism_burner",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z,facing=east,lit=true,part=burner": {
+      "model": "the_brine:block/blaze_prism_burner",
+      "x": 90,
+      "y": 90
+    },
+    "axis=x,facing=south,lit=false,part=chamber": {
+      "model": "the_brine:block/blaze_prism_chamber",
+      "x": 90,
+      "y": 180
+    },
+    "axis=x,facing=south,lit=true,part=chamber": {
+      "model": "the_brine:block/blaze_prism_chamber",
+      "x": 90,
+      "y": 180
+    },
+    "axis=x,facing=south,lit=false,part=burner": {
+      "model": "the_brine:block/blaze_prism_burner",
+      "x": 90,
+      "y": 180
+    },
+    "axis=x,facing=south,lit=true,part=burner": {
+      "model": "the_brine:block/blaze_prism_burner",
+      "x": 90,
+      "y": 180
+    },
+    "axis=z,facing=south,lit=false,part=chamber": {
+      "model": "the_brine:block/blaze_prism_chamber",
+      "x": 90,
+      "y": 180
+    },
+    "axis=z,facing=south,lit=true,part=chamber": {
+      "model": "the_brine:block/blaze_prism_chamber",
+      "x": 90,
+      "y": 180
+    },
+    "axis=z,facing=south,lit=false,part=burner": {
+      "model": "the_brine:block/blaze_prism_burner",
+      "x": 90,
+      "y": 180
+    },
+    "axis=z,facing=south,lit=true,part=burner": {
+      "model": "the_brine:block/blaze_prism_burner",
+      "x": 90,
+      "y": 180
+    },
+    "axis=x,facing=west,lit=false,part=chamber": {
+      "model": "the_brine:block/blaze_prism_chamber",
+      "x": 90,
+      "y": 270
+    },
+    "axis=x,facing=west,lit=true,part=chamber": {
+      "model": "the_brine:block/blaze_prism_chamber",
+      "x": 90,
+      "y": 270
+    },
+    "axis=x,facing=west,lit=false,part=burner": {
+      "model": "the_brine:block/blaze_prism_burner",
+      "x": 90,
+      "y": 270
+    },
+    "axis=x,facing=west,lit=true,part=burner": {
+      "model": "the_brine:block/blaze_prism_burner",
+      "x": 90,
+      "y": 270
+    },
+    "axis=z,facing=west,lit=false,part=chamber": {
+      "model": "the_brine:block/blaze_prism_chamber",
+      "x": 90,
+      "y": 270
+    },
+    "axis=z,facing=west,lit=true,part=chamber": {
+      "model": "the_brine:block/blaze_prism_chamber",
+      "x": 90,
+      "y": 270
+    },
+    "axis=z,facing=west,lit=false,part=burner": {
+      "model": "the_brine:block/blaze_prism_burner",
+      "x": 90,
+      "y": 270
+    },
+    "axis=z,facing=west,lit=true,part=burner": {
+      "model": "the_brine:block/blaze_prism_burner",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

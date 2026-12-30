@@ -623,8 +623,10 @@ public final class PylonTests {
         }
         List<String> kinds = new ArrayList<>(List.of("empty", "ordinary"));
         for (Metal metal : Metal.values()) kinds.add(metal.getSerializedName());
-        for (String kind : kinds) for (String part : List.of("summary", "condition1", "behaviour1")) {
-            String key = "the_brine.pylon.summary." + kind + "." + part;
+        List<String> keys = new ArrayList<>(List.of("the_brine.prism.summary.summary"));
+        for (int i = 1; i <= 5; i++) keys.addAll(List.of("the_brine.prism.summary.condition" + i, "the_brine.prism.summary.behaviour" + i));
+        for (String kind : kinds) for (String part : List.of("summary", "condition1", "behaviour1")) keys.add("the_brine.pylon.summary." + kind + "." + part);
+        for (String key : keys) {
             helper.assertTrue(lang.has(key), "there is no " + key);
             helper.assertTrue(lang.get(key).getAsString().chars().filter(letter -> letter == '_').count() % 2 == 0, "a highlight never ends in " + key);
         }
@@ -685,6 +687,29 @@ public final class PylonTests {
 
     private static String text(Pipework pipes) {
         return String.join(" ", pipes.routes().stream().map(route -> route.input().getX() + ">" + String.join("", route.outputs().stream().map(pos -> "" + pos.getX()).toList())).toList());
+    }
+
+    /** A prism does not shut a pylon, and without Create the blaze only sits in there below it. */
+    @GameTest(template = "pad", timeoutTicks = 200)
+    public static void prismWithoutCreate(GameTestHelper helper) {
+        Sea sea = sea(helper, 10, 0);
+        ServerPlayer player = sea.player(6, YARD, 6);
+        BlockPos floor = BlockPos.containing(sea.origin.add(0, YARD - 1, 0)), pos = floor.above();
+        sea.level.setBlockAndUpdate(floor, Blocks.REDSTONE_BLOCK.defaultBlockState());
+        place(player, use(player, blaze(sea, Metal.IRON, 0, 4), Content.BLAZE_PYLON_ITEM.get()), floor);
+        useOn(player, new ItemStack(Content.BLAZE_PRISM_ITEM.get()), pos, Direction.NORTH);
+        helper.assertTrue(io.github.ashrielv.thebrine.prism.BlazePrism.on(sea.level, pos, sea.level.getBlockState(pos)) != null, "no prism");
+        ItemStack rod = new ItemStack(Content.FLICKERING_ROD.get()), bars = new ItemStack(Items.IRON_BARS), iron = new ItemStack(Items.IRON_INGOT), glass = new ItemStack(Items.GLASS);
+        CraftingInput grid = CraftingInput.of(3, 3, NonNullList.of(ItemStack.EMPTY, bars, new ItemStack(Items.AMETHYST_CLUSTER), bars, iron, rod, iron, glass, iron, glass));
+        var found = helper.getLevel().getRecipeManager().getRecipesFor(RecipeType.CRAFTING, grid, helper.getLevel());
+        helper.assertTrue(found.size() == 1 && found.getFirst().value().assemble(grid, helper.getLevel().registryAccess()).is(Content.BLAZE_PRISM_ITEM.get()), "recipes: " + found);
+        sea.run(150, tick -> {
+            if (tick < 100) return false;
+            helper.assertTrue(cell(sea, pos).soul() != null && !BlazePylon.isCovered(sea.level, pos, sea.level.getBlockState(pos)) && sea.level.getBlockState(pos).getValue(BlazePylon.OPEN) && !cell(sea, pos).ascent().isAway(), "not just sitting there: " + sea.level.getBlockState(pos));
+            sea.level.destroyBlock(pos.above(), true);
+            helper.assertTrue(sea.level.getBlockState(pos.above(2)).isAir() && items(sea, Content.BLAZE_PRISM_ITEM.get()).size() == 1, "does not come off in one piece");
+            return true;
+        });
     }
 
     /** Without Create, Embers and Better Respawn it is made of gold and netherite. */

@@ -38,6 +38,7 @@ import io.github.ashrielv.thebrine.metal.ElectrumBlaze;
 import io.github.ashrielv.thebrine.metal.ElectrumFlicker;
 import io.github.ashrielv.thebrine.metal.ElectrumRod;
 import io.github.ashrielv.thebrine.metal.FirstOfTag;
+import io.github.ashrielv.thebrine.metal.FluidCube;
 import io.github.ashrielv.thebrine.metal.ForceField;
 import io.github.ashrielv.thebrine.metal.Forged;
 import io.github.ashrielv.thebrine.metal.ForgedArms;
@@ -53,7 +54,9 @@ import io.github.ashrielv.thebrine.metal.InvarRune;
 import io.github.ashrielv.thebrine.metal.IronBlaze;
 import io.github.ashrielv.thebrine.metal.IronFlicker;
 import io.github.ashrielv.thebrine.metal.LeadBlaze;
+import io.github.ashrielv.thebrine.metal.LeadBolt;
 import io.github.ashrielv.thebrine.metal.LeadFlicker;
+import io.github.ashrielv.thebrine.metal.LeadPin;
 import io.github.ashrielv.thebrine.metal.LentRod;
 import io.github.ashrielv.thebrine.metal.MasonMenu;
 import io.github.ashrielv.thebrine.metal.Metal;
@@ -78,6 +81,7 @@ import io.github.ashrielv.thebrine.metal.RuneBurst;
 import io.github.ashrielv.thebrine.metal.Scrap;
 import io.github.ashrielv.thebrine.metal.SilverBlaze;
 import io.github.ashrielv.thebrine.metal.SilverFlicker;
+import io.github.ashrielv.thebrine.metal.SilverSpear;
 import io.github.ashrielv.thebrine.metal.SilverSpike;
 import io.github.ashrielv.thebrine.metal.SoulCharge;
 import io.github.ashrielv.thebrine.metal.Stain;
@@ -98,6 +102,9 @@ import io.github.ashrielv.thebrine.pet.Bond;
 import io.github.ashrielv.thebrine.pet.BrisingrHeart;
 import io.github.ashrielv.thebrine.pet.PylonItem;
 import io.github.ashrielv.thebrine.pet.Soul;
+import io.github.ashrielv.thebrine.prism.BlazePrism;
+import io.github.ashrielv.thebrine.prism.PrismEntity;
+import io.github.ashrielv.thebrine.prism.PrismItem;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponentType;
@@ -213,6 +220,13 @@ public final class Content {
     public static final DeferredHolder<EntityType<?>, EntityType<HurledRod>> HURLED_ROD = projectile("hurled_rod", HurledRod::new, 0.3F);
     public static final DeferredHolder<EntityType<?>, EntityType<Mote>> MOTE = projectile("mote", Mote::new, 0.25F);
     public static final DeferredHolder<EntityType<?>, EntityType<SilverSpike>> SILVER_SPIKE = projectile("silver_spike", SilverSpike::new, 0.3F);
+    /** What comes out of the prisms on top of pylons. The small one of lead is an arrow, and is saved as one. */
+    public static final DeferredHolder<EntityType<?>, EntityType<SilverSpear>> SILVER_SPEAR = projectile("silver_spear", SilverSpear::new, 0.3F);
+    public static final DeferredHolder<EntityType<?>, EntityType<LeadBolt>> LEAD_BOLT = projectile("lead_bolt", LeadBolt::new, 0.6F);
+    public static final DeferredHolder<EntityType<?>, EntityType<LeadPin>> LEAD_PIN = projectile("lead_pin", LeadPin::new, 0.3F);
+    /** Its pylon knows what is in it, and it is gone when nobody is there to see it. */
+    public static final DeferredHolder<EntityType<?>, EntityType<FluidCube>> FLUID_CUBE = ENTITIES.register("fluid_cube", id ->
+            EntityType.Builder.<FluidCube>of(FluidCube::new, MobCategory.MISC).sized(0.5F, 0.5F).fireImmune().clientTrackingRange(12).updateInterval(1).noSummon().noSave().build(id.toString()));
     /** Saved, as it may carry something, and larger than it looks, as somebody has to hit it. */
     public static final DeferredHolder<EntityType<?>, EntityType<TinRod>> TIN_ROD = ENTITIES.register("tin_rod", id ->
             EntityType.Builder.<TinRod>of(TinRod::new, MobCategory.MISC).sized(0.45F, 0.5F).eyeHeight(0.25F).fireImmune().clientTrackingRange(6).updateInterval(1).noSummon().build(id.toString()));
@@ -321,6 +335,13 @@ public final class Content {
     public static final DeferredItem<PylonItem> BLAZE_PYLON_ITEM = ITEMS.register("blaze_pylon", () -> new PylonItem(BLAZE_PYLON.get(), new Item.Properties().fireResistant()));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BlockEntity>> PYLON_ENTITY = BLOCK_ENTITIES.register("blaze_pylon", () ->
             BlockEntityType.Builder.of((pos, state) -> BLAZE_PYLON.get().newBlockEntity(pos, state), BLAZE_PYLON.get(), LIT_PYLON.get(), SOUL_LIT_PYLON.get()).build(null));
+    /** Goes on top of one, and takes up two blocks. */
+    public static final DeferredBlock<BlazePrism> BLAZE_PRISM = BLOCKS.registerBlock("blaze_prism", BlazePrism::new, BlockBehaviour.Properties.of()
+            .mapColor(MapColor.METAL).strength(3, 12).sound(SoundType.NETHERITE_BLOCK).noOcclusion().isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false)
+            .pushReaction(PushReaction.BLOCK).lightLevel(state -> state.getValue(BlazePrism.LIT) ? BlazePrism.LIGHT : 0));
+    public static final DeferredItem<PrismItem> BLAZE_PRISM_ITEM = ITEMS.register("blaze_prism", () -> new PrismItem(BLAZE_PRISM.get(), new Item.Properties()));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PrismEntity>> PRISM_ENTITY = BLOCK_ENTITIES.register("blaze_prism", () ->
+            BlockEntityType.Builder.of(PrismEntity::new, BLAZE_PRISM.get()).build(null));
     /** All that is left of a blaze with a totem. */
     public static final DeferredItem<BrisingrHeart> BRISINGR_HEART = ITEMS.register("brisingr_heart", () -> new BrisingrHeart(new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.UNCOMMON)));
     /** On both of these: which blaze is in there. */

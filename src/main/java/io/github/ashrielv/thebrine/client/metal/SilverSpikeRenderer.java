@@ -22,25 +22,38 @@ public class SilverSpikeRenderer extends EntityRenderer<SilverSpike> {
     /** Half its thickness, and how far the tip and the end are from its middle. */
     private static final float WIDTH = 0.085F, TIP = 0.62F, END = 0.3F;
 
-    public SilverSpikeRenderer(EntityRendererProvider.Context context) {
+    private final float size, longer;
+
+    /**
+     * @param size   how large they are, compared to those of a silver Flicker
+     * @param longer how much longer than those for their width
+     */
+    public SilverSpikeRenderer(EntityRendererProvider.Context context, float size, float longer) {
         super(context);
+        this.longer = longer;
+        this.size = size;
     }
 
     @Override
     public void render(SilverSpike spike, float yaw, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light) {
         float yRot = Mth.rotLerp(partialTick, spike.yRotO, spike.getYRot()) * Mth.DEG_TO_RAD, xRot = Mth.lerp(partialTick, spike.xRotO, spike.getXRot()) * Mth.DEG_TO_RAD;
         Vec3 way = new Vec3(Mth.sin(yRot) * Mth.cos(xRot), Mth.sin(xRot), Mth.cos(yRot) * Mth.cos(xRot)), at = new Vec3(0, spike.getBbHeight() / 2, 0);
-        draw(poseStack, buffers.getBuffer(Extras.spikes()), at, way, 1, 1);
-        Light.glow(poseStack, buffers, at, 0.9F, Metal.SILVER.flame, 0.6F);
+        draw(poseStack, buffers.getBuffer(Extras.spikes()), at, way, this.size, this.longer, 1);
+        Light.glow(poseStack, buffers, at, 0.9F * this.size, Metal.SILVER.flame, 0.6F);
         super.render(spike, yaw, partialTick, poseStack, buffers, light);
     }
 
     /** Draws a spike around this point that points in this direction. */
     static void draw(PoseStack poseStack, VertexConsumer buffer, Vec3 at, Vec3 way, float size, float alpha) {
+        draw(poseStack, buffer, at, way, size, 1, alpha);
+    }
+
+    /** @param longer how much longer than usual it is for its width */
+    static void draw(PoseStack poseStack, VertexConsumer buffer, Vec3 at, Vec3 way, float size, float longer, float alpha) {
         poseStack.pushPose();
         poseStack.translate(at.x, at.y, at.z);
         poseStack.mulPose(new Quaternionf().rotationTo(new Vector3f(0, 1, 0), way.toVector3f()));
-        poseStack.scale(size, size, size);
+        poseStack.scale(size, size * longer, size);
         PoseStack.Pose pose = poseStack.last();
         int color = FastColor.ARGB32.color((int) (255 * Mth.clamp(alpha, 0, 1)), 255, 255, 255);
         for (int side = 0; side < 4; side++) {

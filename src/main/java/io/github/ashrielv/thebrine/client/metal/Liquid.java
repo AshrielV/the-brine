@@ -6,8 +6,10 @@ import io.github.ashrielv.thebrine.metal.CopperBlaze;
 import io.github.ashrielv.thebrine.metal.CopperFlicker;
 import io.github.ashrielv.thebrine.metal.CopperMob;
 import io.github.ashrielv.thebrine.metal.Cupbearers;
+import io.github.ashrielv.thebrine.metal.FluidCube;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.Move;
+import io.github.ashrielv.thebrine.pet.Mount;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
@@ -134,6 +136,70 @@ final class Liquid {
         if (level == null || size <= 0.02F) return;
         float full = Mth.lerp(Mth.sqrt(Math.min(fluid.getAmount() / (float) Cupbearers.BUCKET, 1)), 0.1F, 0.27F);
         box(look(level, level.isLoaded(pos) ? pos : pylon, fluid, 7), at, full * size, tall, new Quaternionf().rotationY(spin).rotateX(spin * 0.15F).rotateZ(0.6F), poseStack, buffers);
+    }
+
+    /**
+     * What is in the chamber of a prism. The origin is its corner, in a prism that stands on the ground.
+     *
+     * @param full from 0 to 1
+     */
+    static void basin(FluidStack fluid, BlockPos pos, Mount mount, float full, float age, PoseStack poseStack, MultiBufferSource buffers) {
+        Level level = Minecraft.getInstance().level;
+        if (level == null) return;
+        poseStack.pushPose();
+        poseStack.translate(0.5F, 0.5F, 0.5F);
+        // It lies on whatever side is the lowest one.
+        poseStack.mulPose(mount.level());
+        float half = 5.8F / PIXELS, low = -5.9F / PIXELS, high = low + (11.8F * full + Mth.sin(age * 0.08F) * 0.12F * Math.min(full * 8, 1) * Math.min((1 - full) * 8, 1)) / PIXELS;
+        tiles(look(level, pos, fluid, 7), new Vector3f(-half, low, -half), new Vector3f(half, high, half), new Quaternionf(), poseStack, buffers);
+        poseStack.popPose();
+    }
+
+    /**
+     * A cube with the same pictures as a pool, around its middle. It tumbles like the one in a copper blaze.
+     *
+     * @param turned for how many ticks it has done that
+     */
+    static void block(FluidCube cube, float edge, float turned, float age, PoseStack poseStack, MultiBufferSource buffers) {
+        if (edge <= 0.02F) return;
+        // It wobbles, but not by much, and it is a little smaller than the hole that it has left.
+        float half = edge / 2 * 0.985F, swell = 1 + 0.025F * Mth.sin(age * 0.23F);
+        poseStack.pushPose();
+        Quaternionf turn = new Quaternionf().rotationY(turned * 0.07F).rotateX(turned * 0.043F).rotateZ(0.6F * Ease.smooth(turned, 0, 30));
+        poseStack.mulPose(turn);
+        tiles(look(cube.level(), cube.blockPosition(), cube.fluid(), false, 5), new Vector3f(-half / swell, -half * swell, -half / swell), new Vector3f(half / swell, half * swell, half / swell), turn, poseStack, buffers);
+        poseStack.popPose();
+    }
+
+    /**
+     * A box with a picture for every block, which is cut off where the box ends.
+     *
+     * @param turn how it has been turned, as the light keeps coming from above
+     */
+    private static void tiles(Look look, Vector3f from, Vector3f to, Quaternionf turn, PoseStack poseStack, MultiBufferSource buffers) {
+        VertexConsumer buffer = buffers.getBuffer(SHEET);
+        PoseStack.Pose pose = poseStack.last();
+        Vector3f up = turn.transformInverse(new Vector3f(0, 1, 0));
+        for (int axis = 0; axis < 3; axis++) {
+            int across = axis == 0 ? 2 : 0, along = axis == 1 ? 2 : 1;
+            float wide = to.get(across) - from.get(across), high = to.get(along) - from.get(along);
+            for (int side = 0; side < 2; side++) {
+                Vector3f normal = turn.transform(new Vector3f().setComponent(axis, side * 2 - 1));
+                // The sides of a pool are a little darker than its surface.
+                float shade = normal.y * normal.y * (normal.y > 0 ? 1 : 0.6F) + normal.x * normal.x * 0.75F + normal.z * normal.z * 0.88F;
+                int color = FastColor.ARGB32.color(FastColor.ARGB32.alpha(look.color), (int) (FastColor.ARGB32.red(look.color) * shade), (int) (FastColor.ARGB32.green(look.color) * shade), (int) (FastColor.ARGB32.blue(look.color) * shade));
+                for (float a = 0; a < wide - 1.0E-4F; a += 1) {
+                    for (float b = 0; b < high - 1.0E-4F; b += 1) {
+                        float right = Math.min(wide - a, 1), top = Math.min(high - b, 1);
+                        for (int i = 0; i < 4; i++) {
+                            float u = i == 1 || i == 2 ? right : 0, v = i > 1 ? top : 0;
+                            Vector3f at = new Vector3f().setComponent(axis, side == 0 ? from.get(axis) : to.get(axis)).setComponent(across, from.get(across) + a + u).setComponent(along, from.get(along) + b + v);
+                            buffer.addVertex(pose, at.x, at.y, at.z).setColor(color).setUv(look.u(u), look.v(1 - v)).setOverlay(OverlayTexture.NO_OVERLAY).setLight(look.light).setNormal(pose, up.x, up.y, up.z);
+                        }
+                    }
+                }
+            }
+        }
     }
 
     /** @param tall how much it is stretched, and made thinner for that */

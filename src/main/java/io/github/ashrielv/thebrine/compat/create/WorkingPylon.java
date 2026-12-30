@@ -21,12 +21,14 @@ import io.github.ashrielv.thebrine.metal.DiscPlayer;
 import io.github.ashrielv.thebrine.metal.Dynamo;
 import io.github.ashrielv.thebrine.metal.EmberCaster;
 import io.github.ashrielv.thebrine.metal.Fencer;
+import io.github.ashrielv.thebrine.metal.GoldAura;
 import io.github.ashrielv.thebrine.metal.GoldTender;
 import io.github.ashrielv.thebrine.metal.LeadTurret;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.Patrol;
 import io.github.ashrielv.thebrine.metal.Plating;
 import io.github.ashrielv.thebrine.metal.PlatinumTurret;
+import io.github.ashrielv.thebrine.metal.PrismPower;
 import io.github.ashrielv.thebrine.metal.Stoker;
 import io.github.ashrielv.thebrine.metal.Thrift;
 import io.github.ashrielv.thebrine.metal.SilverTurret;
@@ -35,6 +37,8 @@ import io.github.ashrielv.thebrine.pet.BlazePylon;
 import io.github.ashrielv.thebrine.pet.Pylon;
 import io.github.ashrielv.thebrine.pet.PylonJob;
 import io.github.ashrielv.thebrine.pet.Soul;
+import io.github.ashrielv.thebrine.prism.Ascent;
+import io.github.ashrielv.thebrine.prism.BlazePrism;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -64,7 +68,7 @@ import java.util.List;
 
 /** A pylon whose blaze works while there is a redstone signal, and gets more done if there is molten metal of its kind, or lava, coming in from below. */
 public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, TransformableBlockEntity, Clearable, Thrift.Own, IHaveGoggleInformation {
-    private static final String TANK = "Tank", BURNING = "Burning", JOB = "Job";
+    private static final String TANK = "Tank", BURNING = "Burning", JOB = "Job", POWER = "Power";
     private static final int CAPACITY = 1000;
     /** How long each of the meals from {@link Config#PYLON_FUEL} lasts. */
     private static final int MEAL = 100;
@@ -158,6 +162,8 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
             default -> null;
         };
         this.pylon.setJob(job);
+        if (this.level instanceof ServerLevel server && this.pylon.power() != null) this.pylon.power().end(server);
+        this.pylon.setPower(metal == null ? null : PrismPower.of(metal, this.pylon));
         if (!this.tank.isEmpty() && !this.burns(this.tank.getFluid())) this.tank.setFluid(FluidStack.EMPTY);
         this.burning = 0;
         this.removeBehaviour(ScrollValueBehaviour.TYPE);
@@ -229,6 +235,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         } else if (job instanceof Turret turret) turret.setEveryone(this.setting(TargetMode.class) != TargetMode.HOSTILE);
         if (job instanceof LeadTurret turret) turret.setAlways(this.setting(TargetMode.class) == TargetMode.ALWAYS);
         if (job instanceof GoldTender tender) tender.setEveryone(this.setting(AidMode.class) == AidMode.EVERYONE);
+        if (this.pylon.power() instanceof GoldAura aura) aura.setEveryone(this.setting(AidMode.class) == AidMode.EVERYONE);
         if (job instanceof Patrol patrol) patrol.setEveryone(this.setting(FearMode.class) == FearMode.ALL);
         if (job instanceof Fencer fencer) fencer.setFriends(this.setting(CleanseMode.class).ordinal());
         if (job instanceof Blower blower) blower.setSignal(level.getBestNeighborSignal(this.worldPosition));
@@ -237,13 +244,37 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         if (job instanceof DiscPlayer player) player.setEndless(this.setting(PlayMode.class) == PlayMode.LOOP);
         if (job instanceof Cupbearers bearers) bearers.setMode(Cupbearers.Mode.values()[this.setting(SelectionMode.class).ordinal()]);
         if (job instanceof Bastion bastion) bastion.setMode(Bastion.Mode.values()[this.setting(ShieldMode.class).ordinal()]);
-        if (job != null) busy = active ? job.work(level, fueled) : job.pause(level, free) && free;
+        BlockPos chamber = free ? BlazePrism.on(level, this.worldPosition, this.getBlockState()) : null;
+        if (chamber != null || this.pylon.ascent().isAway()) busy = this.ascend(level, chamber, free, active, fueled);
+        else {
+            if (this.pylon.power() != null) this.pylon.power().pause(level, free);
+            if (job != null) busy = active ? job.work(level, fueled) : job.pause(level, free) && free;
+        }
         if (fueled && !this.pylon.isFueled()) level.playSound(null, this.worldPosition, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.7F, 0.7F);
         this.pylon.announce(fueled);
         this.idle = fueled || busy ? 0 : this.idle + 1;
         boolean open = free && !this.pylon.isShut(level) && (this.pylon.isKeptOpen() || this.idle < LINGER && (fueled || busy || this.getBlockState().getValue(BlazePylon.OPEN)));
         BlockState state = this.getBlockState();
         if (state.getValue(BlazePylon.OPEN) != open) BlazePylon.move(level, this.worldPosition, state, state.setValue(BlazePylon.OPEN, open));
+    }
+
+    /**
+     * Up into the prism instead of its usual job, and back down when it is done there.
+     *
+     * @param chamber where that prism is, or null if it is gone
+     */
+    private boolean ascend(ServerLevel level, @Nullable BlockPos chamber, boolean free, boolean active, boolean fueled) {
+        PylonJob job = this.pylon.job(), power = this.pylon.power();
+        Ascent ascent = this.pylon.ascent();
+        if (!free) ascent.cancel();
+        // Whatever it has begun down here comes to an end first.
+        boolean ending = job != null && job.pause(level, free) && free, wanted = chamber != null && active, acts = false;
+        if (power instanceof PrismPower one) one.look(level, chamber);
+        if (power != null) acts = wanted && ascent.isThere() ? power.work(level, fueled) : power.pause(level, free) && chamber != null;
+        // Its cage has to be open.
+        ascent.go((wanted && !ending || acts) && this.getBlockState().getValue(BlazePylon.OPEN) && free);
+        if (chamber != null) BlazePrism.light(level, chamber, ascent.isLit());
+        return ending || wanted || acts || ascent.isAway();
     }
 
     /** Takes a sip every few seconds. Returns whether there is something burning. */
@@ -261,6 +292,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
     @Override
     public void destroyed() {
         if (this.level instanceof ServerLevel server && this.pylon.job() != null) this.pylon.job().end(server);
+        if (this.level instanceof ServerLevel server && this.pylon.power() != null) this.pylon.power().end(server);
         this.destroy();
     }
 
@@ -268,6 +300,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
     @Override
     public void clearContent() {
         if (this.pylon.job() != null) this.pylon.job().forgetLoads();
+        if (this.pylon.power() != null) this.pylon.power().forgetLoads();
     }
 
     /** Create turns and moves it, and with it all the places that it reaches for. */
@@ -295,11 +328,16 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         if (clientPacket) this.pylon.saveLook(tag);
         if (this.burning > 0) tag.putInt(BURNING, this.burning);
         tag.put(TANK, this.tank.writeToNBT(registries, new CompoundTag()));
-        if (this.pylon.job() == null) return;
-        CompoundTag job = new CompoundTag();
-        if (clientPacket) this.pylon.job().saveShown(job, registries);
-        else this.pylon.job().save(job, registries);
-        tag.put(JOB, job);
+        save(this.pylon.job(), JOB, tag, registries, clientPacket);
+        save(this.pylon.power(), POWER, tag, registries, clientPacket);
+    }
+
+    private static void save(@Nullable PylonJob job, String key, CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
+        if (job == null) return;
+        CompoundTag saved = new CompoundTag();
+        if (clientPacket) job.saveShown(saved, registries);
+        else job.save(saved, registries);
+        tag.put(key, saved);
     }
 
     @Override
@@ -310,6 +348,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         this.tank.readFromNBT(registries, tag.getCompound(TANK));
         this.burning = tag.getInt(BURNING);
         if (this.pylon.job() != null) this.pylon.job().load(tag.getCompound(JOB), registries);
+        if (this.pylon.power() != null) this.pylon.power().load(tag.getCompound(POWER), registries);
         if (clientPacket) this.pylon.loadLook(tag);
     }
 

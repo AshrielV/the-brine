@@ -1,0 +1,133 @@
+package io.github.ashrielv.thebrine.metal;
+
+import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.pet.Pylon;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+
+/** Shoots a long spear of silver when there is a signal, and needs a while to grow the next one. While it is fueled and nobody lets it shoot, moonlight gathers in the chamber, and makes the spear stronger. */
+public final class SilverLauncher extends PrismPower {
+    private static final String LOADING = "Loading", WAITED = "Waited";
+    /** Ticks until the next spear is ready, and between two steps in which it gets stronger. */
+    public static final int RELOAD = 80, STEP = 40;
+    /** What it takes away from whatever health somebody has left, and how much more with each step. */
+    private static final float SHARE = 0.3F, MORE = 0.1F;
+    private static final int STEPS = 2;
+    /** The same for bosses, where it is a part of the health that they can have. It is never less than this much damage, and nothing more than that without fuel. */
+    private static final float BOSS_SHARE = 0.03F, LEAST = 10;
+    public static final int BOSS_STEPS = 3;
+
+    private int loading = RELOAD, waited, shots;
+    // Only on clients.
+    private int sinceShot = 100;
+    private boolean known;
+    private float glow, glowO;
+
+    public SilverLauncher(Pylon pylon) {
+        super(pylon);
+    }
+
+    @Override
+    public boolean work(ServerLevel level, boolean fueled) {
+        Vec3 mouth = this.ahead(level, 0.4);
+        SilverBlaze self = this.self(level, SilverBlaze.class, mouth);
+        if (self == null) return false;
+        if (this.loading > 0) {
+            if (--this.loading == RELOAD / 2) play(level, mouth, Content.SILVER_FORM.get(), 0.9F, 0.8F);
+            if (this.loading == 0) play(level, mouth, SoundEvents.AMETHYST_BLOCK_CHIME, 0.9F, 0.8F);
+            if (this.loading > 0) return true;
+            this.spread();
+        }
+        if (this.isSignaled()) {
+            this.shoot(level, self, mouth, fueled);
+            return true;
+        }
+        int before = this.waited;
+        this.waited = fueled ? Math.min(this.waited + 1, STEP * BOSS_STEPS) : 0;
+        if (this.waited != before && this.waited % STEP == 0) {
+            this.spread();
+            if (this.waited > 0) play(level, mouth, SoundEvents.AMETHYST_BLOCK_RESONATE, 1, 0.7F + this.waited / STEP * 0.2F);
+        }
+        return true;
+    }
+
+    private void shoot(ServerLevel level, SilverBlaze self, Vec3 mouth, boolean fueled) {
+        int steps = fueled ? this.waited / STEP : 0;
+        level.addFreshEntity(new SilverSpear(self, mouth, this.aim(level), SHARE + MORE * Math.min(steps, STEPS), fueled ? BOSS_SHARE * (1 + steps) : 0, LEAST));
+        play(level, mouth, Content.SILVER_SHOOT.get(), 1.4F, 0.7F);
+        play(level, mouth, SoundEvents.TRIDENT_THROW.value(), 1, 0.8F + steps * 0.1F);
+        this.loading = RELOAD;
+        this.waited = 0;
+        this.shots++;
+        this.spread();
+    }
+
+    /** The light goes out, but a spear that it has begun with stays there. */
+    @Override
+    public boolean pause(ServerLevel level, boolean free) {
+        if (this.waited > 0) this.spread();
+        this.waited = 0;
+        return super.pause(level, free);
+    }
+
+    // Looks
+
+    /** From 0 to 1, how much of the next spear there is. */
+    public float loaded(float partialTick) {
+        return 1 - Mth.clamp(this.loading - partialTick, 0, RELOAD) / RELOAD;
+    }
+
+    /** From 0 to 1. */
+    public float glow(float partialTick) {
+        return Mth.lerp(partialTick, this.glowO, this.glow);
+    }
+
+    public float sinceShot(float partialTick) {
+        return this.sinceShot + partialTick;
+    }
+
+    @Override
+    public void write(RegistryFriendlyByteBuf buffer) {
+        buffer.writeVarInt(this.loading);
+        buffer.writeVarInt(this.waited);
+        buffer.writeVarInt(this.shots);
+    }
+
+    @Override
+    public void read(RegistryFriendlyByteBuf buffer) {
+        this.loading = buffer.readVarInt();
+        this.waited = buffer.readVarInt();
+        int shots = buffer.readVarInt();
+        if (shots > this.shots && this.known) this.sinceShot = 0;
+        this.shots = shots;
+        this.known = true;
+    }
+
+    @Override
+    public void watch(boolean fueled) {
+        super.watch(fueled);
+        if (this.sinceShot < 100) this.sinceShot++;
+        this.glowO = this.glow;
+        boolean there = this.pylon().ascent().isThere();
+        if (there && this.loading > 0) this.loading--;
+        else if (there && fueled && this.waited < STEP * BOSS_STEPS) this.waited++;
+        this.glow = Mth.approach(this.glow, there && fueled ? this.waited / (float) (STEP * BOSS_STEPS) : 0, this.waited == 0 ? 0.2F : 0.02F);
+    }
+
+    @Override
+    public void save(CompoundTag tag, HolderLookup.Provider registries) {
+        tag.putInt(LOADING, this.loading);
+        tag.putInt(WAITED, this.waited);
+    }
+
+    @Override
+    public void load(CompoundTag tag, HolderLookup.Provider registries) {
+        this.loading = tag.contains(LOADING) ? tag.getInt(LOADING) : RELOAD;
+        this.waited = tag.getInt(WAITED);
+    }
+}

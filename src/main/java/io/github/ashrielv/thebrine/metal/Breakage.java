@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.metal;
 
+import io.github.ashrielv.thebrine.prism.BlazePrism;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -103,6 +104,7 @@ public final class Breakage {
         if (state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) && state.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER) return pos.below();
         if (state.hasProperty(BlockStateProperties.BED_PART) && state.getValue(BlockStateProperties.BED_PART) == BedPart.HEAD && state.hasProperty(BlockStateProperties.HORIZONTAL_FACING))
             return pos.relative(state.getValue(BlockStateProperties.HORIZONTAL_FACING), -1);
+        if (state.getBlock() instanceof BlazePrism && state.getValue(BlazePrism.PART) == BlazePrism.Part.BURNER) return BlazePrism.other(pos, state);
         if (state.getBlock() instanceof PistonHeadBlock) return pos.relative(state.getValue(PistonHeadBlock.FACING), -1);
         return pos.immutable();
     }

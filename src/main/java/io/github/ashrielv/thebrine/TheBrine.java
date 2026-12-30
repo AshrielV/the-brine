@@ -35,6 +35,8 @@ import io.github.ashrielv.thebrine.metal.ZincFlicker;
 import io.github.ashrielv.thebrine.pet.BlazePylon;
 import io.github.ashrielv.thebrine.pet.PylonNews;
 import io.github.ashrielv.thebrine.pet.Taming;
+import io.github.ashrielv.thebrine.prism.BlazePrism;
+import io.github.ashrielv.thebrine.prism.PrismEntity;
 import io.github.ashrielv.thebrine.ruin.RuinGuards;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.SpawnPlacementTypes;
@@ -93,6 +95,7 @@ public final class TheBrine {
             if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
                 event.accept(Content.OXIDIZED_PILE_ITEM.get());
                 event.accept(Content.BLAZE_PYLON_ITEM.get());
+                event.accept(Content.BLAZE_PRISM_ITEM.get());
             }
             if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
                 event.accept(Content.BRINE_ROD.get());
@@ -126,6 +129,8 @@ public final class TheBrine {
         Fencer.listen(NeoForge.EVENT_BUS);
         Breakage.listen(NeoForge.EVENT_BUS);
         BlazePylon.listen(NeoForge.EVENT_BUS);
+        BlazePrism.listen(NeoForge.EVENT_BUS);
+        modBus.addListener(PrismEntity::register);
     }
 
     public static ResourceLocation id(String path) {

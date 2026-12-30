@@ -32,6 +32,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 /** With -Dthe_brine.shots=shots, flickerShots, or alexscavesShots for the bubbles only: opens the sea world, sets up one scene after another, screenshots each and quits. */
 @Mod(value = "the_brine_devtest", dist = Dist.CLIENT)
@@ -379,6 +380,66 @@ public final class Shots {
             this.add("work_row_side", 5, "tp @s -5 64 -2.4 -50 22");
             this.add("work_row_night", 10, "time set 18000", "tp @s 0.5 63.6 -3.6 0 12");
         }
+        // What a blaze does in a prism: one on the ground, and one on a wall that shoots to the left.
+        String half = "setblock %d %d 0 the_brine:blaze_prism[part=%s,facing=%s,axis=%s]";
+        java.util.function.BiFunction<String, Integer, List<String>> prismStands = (metal, fuel) -> new ArrayList<>(List.of("fill 0 63 0 0 65 1 air", half.formatted(0, 64, "chamber", "up", "x"), half.formatted(0, 65, "burner", "up", "x"), "setblock 0 63 0 " + pylon.apply(metal, fuel)));
+        java.util.function.BiFunction<String, Integer, List<String>> prismHangs = (metal, fuel) -> new ArrayList<>(List.of("fill 5 64 0 7 64 1 air", "fill 8 63 0 8 65 0 smooth_stone", half.formatted(6, 64, "chamber", "west", "z"), half.formatted(5, 64, "burner", "west", "z"), "setblock 8 64 0 redstone_block",
+                "setblock 7 64 0 " + pylon.apply(metal, fuel).replace("blaze_pylon[", "blaze_pylon[face=wall,facing=west,")));
+        String prismSignal = "setblock 0 65 1 redstone_block", prismSide = "setblock 5 65 0 redstone_block", prismNear = "tp @s -1.7 64.3 -2.7 -35 14";
+        // From close up: what is behind the glass.
+        for (String[] shot : new String[][]{{"prism_near_iron", "iron", "400"}, {"prism_near_silver", "silver", "200"}}) {
+            if (!has.test(shot[0])) continue;
+            clean.run();
+            this.add(null, 80, Stream.concat(Stream.of("tp @s -0.9 64.4 -1.5 -35 10"), prismStands.apply(shot[1], 1000).stream()).toArray(String[]::new));
+            for (int i = 1; i < 5; i++) this.add(shot[0] + "_" + i, Integer.parseInt(shot[2]) / 4, nothing);
+            this.series(shot[0] + "_shot", 40, 1, nothing, prismSignal);
+        }
+        if (has.test("prism_near_copper")) {
+            clean.run();
+            for (int i = 0; i < 4; i++) {
+                List<String> blocks = new ArrayList<>(List.of("tp @s -0.9 64.4 -1.5 -35 10"));
+                blocks.addAll(prismStands.apply("copper", 0));
+                blocks.set(2, blocks.get(2) + "{Tank:{Fluid:{id:\"%s\",amount:%d}}}".formatted(i == 3 ? "embers:molten_gold" : i == 2 ? "lava" : "water", 27000 / (4 - i)));
+                this.add("prism_near_copper_" + i, i == 0 ? 90 : 60, blocks.toArray(String[]::new));
+            }
+        }
+        if (has.test("prism_climb")) {
+            clean.run();
+            this.series("prism_climb", 84, 1, nothing, Stream.concat(Stream.of(prismNear), prismStands.apply("iron", 0).stream()).toArray(String[]::new));
+            this.series("prism_drop", 70, 1, nothing, "setblock 0 62 0 stone");
+        }
+        for (String metal : List.of("iron", "gold", "copper", "lead", "silver", "tin")) if (has.test("prism_look_" + metal)) {
+            clean.run();
+            this.add("prism_empty", 20, prismNear, half.formatted(0, 64, "chamber", "up", "x"), half.formatted(0, 65, "burner", "up", "x"), "setblock 0 63 0 the_brine:blaze_pylon");
+            this.add("prism_look_" + metal, 100, prismStands.apply(metal, 1000).toArray(String[]::new));
+            this.add("prism_look_" + metal + "_night", 20, "time set 18000");
+        }
+        for (String[] shot : new String[][]{{"prism_jet", "iron", "0", "50"}, {"prism_burst", "iron", "1000", "50"}, {"prism_spear", "silver", "0", "110"}, {"prism_moon", "silver", "1000", "40"}, {"prism_forge", "lead", "0", "70"}, {"prism_pins", "lead", "1000", "50"}}) {
+            if (!has.test(shot[0])) continue;
+            clean.run();
+            boolean fueled = !shot[2].equals("0");
+            this.add(null, 80, Stream.concat(Stream.of("tp @s 1.5 65.4 -7 0 10", "fill -9 63 -1 -9 67 1 stone_bricks", "setblock 5 65 0 air"), prismHangs.apply(shot[1], Integer.parseInt(shot[2])).stream()).toArray(String[]::new));
+            if (fueled && !shot[0].equals("prism_pins")) this.add(shot[0] + "_glow", shot[1].equals("iron") ? 400 : 200, nothing);
+            this.series(shot[0], Integer.parseInt(shot[3]), 1, nothing, prismSide, foe.formatted("-2.5", "0.5", "270").replace(" 63 ", " 64 "), "setblock -3 63 0 stone_bricks");
+        }
+        for (String[] shot : new String[][]{{"prism_gold", "0", "tp @s -2.2 65.6 -4.6 -28 6"}, {"prism_golds", "1000", "tp @s -2.6 65.8 -6 -26 2"}}) {
+            if (!has.test(shot[0])) continue;
+            clean.run();
+            this.add(null, 2, Stream.concat(Stream.of(shot[2], "setblock 0 62 0 stone"), prismStands.apply("gold", Integer.parseInt(shot[1])).stream()).toArray(String[]::new));
+            this.add(null, 80, level -> {
+                io.github.ashrielv.thebrine.pet.Pylon.at(level, new net.minecraft.core.BlockPos(0, 63, 0)).setPlacer(level.players().get(0).getUUID());
+                level.setBlockAndUpdate(new net.minecraft.core.BlockPos(0, 62, 0), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState());
+            });
+            this.series(shot[0], 60, 1, nothing, prismSignal);
+        }
+        for (String[] shot : new String[][]{{"prism_siphon", "0", "water"}, {"prism_siphons", "1000", "lava"}}) {
+            if (!has.test(shot[0])) continue;
+            clean.run();
+            // A basin on the left, and the nozzle right above the edge of that.
+            this.add(null, 80, Stream.concat(Stream.of("tp @s 0.5 66.6 -8.5 0 14", "fill -9 63 -3 -4 67 3 glass", "fill -8 63 -2 -4 67 2 " + shot[2]), prismHangs.apply("copper", Integer.parseInt(shot[1])).stream()).toArray(String[]::new));
+            this.series(shot[0], 110, 1, nothing, prismSide);
+            this.series(shot[0] + "_off", 40, 1, nothing, "setblock 5 65 0 air");
+        }
         if (has.test("lit_row")) {
             clean.run();
             List<String> blocks = new ArrayList<>(List.of("tp @s 0.5 63.9 -3.9 0 14", "fill -6 62 0 6 62 0 smooth_stone"));
@@ -699,6 +760,19 @@ public final class Shots {
                     "setblock -3 64 -3 " + hangs, "setblock 3 64 -3 " + hangs, "setblock -3 64 3 " + hangs, "setblock 3 64 3 " + hangs);
             this.add(null, 2, level -> Ship.assemble(level, new net.minecraft.core.BlockPos(-3, 64, -3), new net.minecraft.core.BlockPos(3, 65, 3)));
             this.series("ship_wind", 100, 1, nothing);
+        }
+        if (has.test("ship_prism")) {
+            // It waits on a pillar until the prism has built up enough.
+            clean.run();
+            List<String> blocks = new ArrayList<>(List.of("fill 8 63 -2 16 63 2 iron_block"));
+            blocks.addAll(prismHangs.apply("iron", 1000));
+            blocks.addAll(List.of("setblock 14 64 -2 lantern", "fill 16 64 -2 16 64 2 oak_fence"));
+            blocks.replaceAll(command -> command.replace(" 65 ", " 71 ").replace(" 64 ", " 70 ").replace(" 63 ", " 69 "));
+            blocks.addAll(List.of("fill 10 63 -1 14 68 1 stone_bricks", "tp @s 9.5 73.5 -15 0 14"));
+            this.add(null, 20, blocks.toArray(String[]::new));
+            this.add(null, 500, level -> Ship.assemble(level, new net.minecraft.core.BlockPos(5, 69, -2), new net.minecraft.core.BlockPos(16, 71, 2)));
+            this.add("ship_prism_ready", 4, Ship::trigger);
+            this.series("ship_prism", 50, 1, nothing);
         }
         if (has.test("disc_idle")) {
             clean.run();
@@ -1155,6 +1229,13 @@ public final class Shots {
             var handle = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
             var fall = handle.getLinearVelocity(new org.joml.Vector3d()).negate();
             handle.addLinearAndAngularVelocity(fall, roll == 0 ? new org.joml.Vector3d() : handle.getAngularVelocity(new org.joml.Vector3d()).negate().add(0, 0, roll));
+        }
+
+        /** A signal for the prisms on the last one, as long as they point to the west. */
+        static void trigger(ServerLevel level) {
+            var box = ship.getPlot().getBoundingBox();
+            for (var pos : net.minecraft.core.BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()))
+                if (io.github.ashrielv.thebrine.pet.Pylon.at(level, pos) != null) level.setBlockAndUpdate(pos.west(2).above(), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState());
         }
 
         /** Fills all the pylons on the last one. */

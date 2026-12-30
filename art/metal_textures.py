@@ -273,6 +273,10 @@ def glow():
             light = round(light * 14) / 14
             image.putpixel((x, y), gray(255 * light, 255 * min(1, light * 1.3)))
     save(image, 'glow', PARTICLES)
+    # The same for particles, which cover what is behind them: they must not get darker towards the edge.
+    glint = Image.new('RGBA', image.size)
+    glint.putdata([(255, 255, 255, min(255, int(a * (0.55 + 0.45 * r / 236)))) for r, _, _, a in image.getdata()])
+    save(glint, 'glint', PARTICLES)
 
 
 FLAME = ['...4....',

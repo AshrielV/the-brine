@@ -11,6 +11,7 @@ public final class Config {
     public static final ModConfigSpec.IntValue TRIAL_FLICKERS_TOTAL, TRIAL_BLAZES;
     public static final ModConfigSpec.IntValue PYLON_FUEL;
     public static final ModConfigSpec.DoubleValue PYLON_GYROSCOPE, PYLON_GYROSCOPE_FUELED;
+    public static final ModConfigSpec.DoubleValue PRISM_THRUST, PRISM_THRUST_FUELED, PRISM_BURST;
     static final ModConfigSpec SPEC;
 
     static {
@@ -58,6 +59,15 @@ public final class Config {
         PYLON_GYROSCOPE_FUELED = builder
                 .comment("The same for one that is fueled.")
                 .defineInRange("leadGyroscopeFueled", 2700, 0, 1_000_000.0);
+        PRISM_THRUST = builder
+                .comment("How hard the jet of an iron blaze in a Blaze Prism pushes a sub-level of Sable, in pN. With 1 pN, a block of 1 kpg gets 1 m/s faster every second.")
+                .defineInRange("ironPrismThrust", 300, 0, 1_000_000.0);
+        PRISM_THRUST_FUELED = builder
+                .comment("The same for one that is fueled.")
+                .defineInRange("ironPrismThrustFueled", 600, 0, 1_000_000.0);
+        PRISM_BURST = builder
+                .comment("How hard the blow is with which a fueled one lets go of all that it has built up in 20 seconds without a signal, in pN for a second.")
+                .defineInRange("ironPrismBurst", 6000, 0, 10_000_000.0);
         SPEC = builder.build();
     }
 

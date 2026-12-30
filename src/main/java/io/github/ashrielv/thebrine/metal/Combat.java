@@ -31,13 +31,13 @@ final class Combat {
     private Combat() {
     }
 
-    /** Whether the attacks of this mob pass someone by: itself, those its owner protects, and for a wild one the other monsters. */
+    /** Whether the attacks of this mob pass someone by: itself, those its owner protects, and for a wild one the other monsters. One in a pylon that nobody has placed is not on their side. */
     static boolean spares(@Nullable Entity attacker, Entity entity) {
         if (entity == attacker || entity.isSpectator() || !entity.isAlive()) return true;
         if (attacker == null) return false;
         Turret turret = Turret.of(attacker);
         if (turret != null) return !turret.isAfter(entity);
-        return Bond.of(attacker) != null ? Bond.protects(attacker, entity) : attacker instanceof Mob mob && entity instanceof Enemy && mob.getTarget() != entity;
+        return Bond.of(attacker) != null ? Bond.protects(attacker, entity) : attacker instanceof Mob mob && mob.isAddedToLevel() && entity instanceof Enemy && mob.getTarget() != entity;
     }
 
     /** The same for what it shoots, which may outlive it. */

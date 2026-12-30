@@ -32,12 +32,16 @@ public class SilverSpike extends Projectile {
     }
 
     SilverSpike(Mob owner, Vec3 from, Vec3 direction, float bossDamage) {
-        this(Content.SILVER_SPIKE.get(), owner.level());
+        this(Content.SILVER_SPIKE.get(), owner, from, direction, SPEED);
+        this.bossDamage = bossDamage;
+    }
+
+    protected SilverSpike(EntityType<? extends SilverSpike> type, Mob owner, Vec3 from, Vec3 direction, double speed) {
+        this(type, owner.level());
         this.setOwner(owner);
         Bond.lend(owner, this);
         this.setPos(from);
-        this.bossDamage = bossDamage;
-        this.setDeltaMovement(direction.normalize().scale(SPEED));
+        this.setDeltaMovement(direction.normalize().scale(speed));
         this.point();
         this.yRotO = this.getYRot();
         this.xRotO = this.getXRot();
@@ -98,8 +102,7 @@ public class SilverSpike extends Projectile {
         super.onHitEntity(hit);
         if (!(this.level() instanceof ServerLevel level)) return;
         Entity victim = hit.getEntity();
-        float damage = victim.getType().is(Tags.EntityTypes.BOSSES) ? this.bossDamage : victim instanceof LivingEntity living ? living.getMaxHealth() * this.share : 1;
-        victim.hurt(this.damageSources().source(Content.SILVER, this, this.getOwner()), damage);
+        victim.hurt(this.damageSources().source(Content.SILVER, this, this.getOwner()), this.damage(victim));
         this.shatter(level, hit.getLocation());
     }
 
@@ -107,6 +110,10 @@ public class SilverSpike extends Projectile {
     protected void onHitBlock(BlockHitResult hit) {
         super.onHitBlock(hit);
         if (this.level() instanceof ServerLevel level) this.shatter(level, SubLevels.real(level, hit).getLocation());
+    }
+
+    protected float damage(Entity victim) {
+        return victim.getType().is(Tags.EntityTypes.BOSSES) ? this.bossDamage : victim instanceof LivingEntity living ? living.getMaxHealth() * this.share : 1;
     }
 
     private void shatter(ServerLevel level, Vec3 at) {

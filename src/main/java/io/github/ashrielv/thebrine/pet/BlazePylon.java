@@ -3,6 +3,7 @@ package io.github.ashrielv.thebrine.pet;
 import com.mojang.serialization.MapCodec;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.compat.CreateMod;
+import io.github.ashrielv.thebrine.prism.BlazePrism;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -95,9 +96,9 @@ public class BlazePylon extends BaseEntityBlock {
         return Arrays.stream(parts).map(part -> Shapes.create(mount.box(part.bounds()))).reduce(Shapes.empty(), Shapes::or);
     }
 
-    /** Whether there is something at the top of its cage, so that it cannot open. */
+    /** Whether there is something at the top of its cage, so that it cannot open. A prism has room for that. */
     public static boolean isCovered(BlockGetter level, BlockPos pos, BlockState state) {
-        return !level.getBlockState(pos.relative(Mount.of(state).top())).isAir();
+        return !level.getBlockState(pos.relative(Mount.of(state).top())).isAir() && BlazePrism.on(level, pos, state) == null;
     }
 
     /** Turned in any way, also onto its side. */

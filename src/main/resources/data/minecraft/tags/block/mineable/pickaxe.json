@@ -4,6 +4,7 @@
     "the_brine:blaze_pylon",
     "the_brine:lit_blaze_pylon",
     "the_brine:soul_lit_blaze_pylon",
+    "the_brine:blaze_prism",
     {
       "id": "the_brine:copycat_block",
       "required": false
