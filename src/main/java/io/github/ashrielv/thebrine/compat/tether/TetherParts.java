@@ -4,7 +4,6 @@ import com.mojang.serialization.Codec;
 import com.simibubi.create.api.contraption.BlockMovementChecks;
 import io.github.ashrielv.thebrine.TheBrine;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
@@ -32,18 +31,20 @@ import org.jetbrains.annotations.Nullable;
 import java.util.UUID;
 import java.util.function.Consumer;
 
-/** The blaze tether and its link. They are only there together with Sable and Create, so they are not among the rest of the content. */
+/** The blaze tether, the seeker, and their link. They are only there together with Sable and Create, so they are not among the rest of the content. */
 public final class TetherParts {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(TheBrine.MODID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(TheBrine.MODID);
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, TheBrine.MODID);
     private static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, TheBrine.MODID);
 
-    public static final DeferredBlock<BlazeTether> BLAZE_TETHER = BLOCKS.registerBlock("blaze_tether", BlazeTether::new, BlockBehaviour.Properties.of()
-            .mapColor(MapColor.METAL).strength(3, 12).sound(SoundType.NETHERITE_BLOCK).noOcclusion().isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false)
-            .isViewBlocking((state, level, pos) -> false).lightLevel(state -> state.getValue(BlazeTether.OCCUPIED) ? BlazeTether.LIGHT : 0));
+    public static final DeferredBlock<BlazeTether> BLAZE_TETHER = BLOCKS.registerBlock("blaze_tether", BlazeTether::new, cage());
     public static final DeferredItem<TetherItem> BLAZE_TETHER_ITEM = ITEMS.register("blaze_tether", () -> new TetherItem(BLAZE_TETHER.get(), new Item.Properties().fireResistant()));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TetherEntity>> TETHER_ENTITY = BLOCK_ENTITIES.register("blaze_tether", () -> BlockEntityType.Builder.of(TetherEntity::new, BLAZE_TETHER.get()).build(null));
+
+    public static final DeferredBlock<BlazeSeeker> BLAZE_SEEKER = BLOCKS.registerBlock("blaze_seeker", BlazeSeeker::new, cage());
+    public static final DeferredItem<TetherItem> BLAZE_SEEKER_ITEM = ITEMS.register("blaze_seeker", () -> new TetherItem(BLAZE_SEEKER.get(), new Item.Properties().fireResistant()));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SeekerEntity>> SEEKER_ENTITY = BLOCK_ENTITIES.register("blaze_seeker", () -> BlockEntityType.Builder.of(SeekerEntity::new, BLAZE_SEEKER.get()).build(null));
 
     public static final DeferredBlock<TetherLink> TETHER_LINK = BLOCKS.registerBlock("tether_link", TetherLink::new, BlockBehaviour.Properties.of()
             .mapColor(MapColor.METAL).strength(1.5F, 6).sound(SoundType.NETHERITE_BLOCK).noOcclusion().noCollission().lightLevel(state -> state.getValue(TetherLink.POWERED) ? 7 : state.getValue(TetherLink.LINKED) ? 3 : 0));
@@ -53,6 +54,12 @@ public final class TetherParts {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<UUID>> TUNED = COMPONENTS.registerComponentType("tether", builder -> builder.persistent(Codec.withAlternative(UUIDUtil.CODEC, UUIDUtil.STRING_CODEC)).networkSynchronized(UUIDUtil.STREAM_CODEC));
 
     private TetherParts() {
+    }
+
+    private static BlockBehaviour.Properties cage() {
+        return BlockBehaviour.Properties.of()
+            .mapColor(MapColor.METAL).strength(3, 12).sound(SoundType.NETHERITE_BLOCK).noOcclusion().isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false)
+            .isViewBlocking((state, level, pos) -> false).lightLevel(state -> state.getValue(BlazeTether.OCCUPIED) ? BlazeTether.LIGHT : 0);
     }
 
     public static void listen(IEventBus modBus, IEventBus bus) {
@@ -66,21 +73,25 @@ public final class TetherParts {
                 state.getBlock() instanceof TetherLink ? BlockMovementChecks.CheckResult.of(side == state.getValue(TetherLink.FACING).getOpposite()) : Rig.isTogether(level, pos, state, pos.relative(side)) ? BlockMovementChecks.CheckResult.SUCCESS : BlockMovementChecks.CheckResult.PASS)));
         // Whoever crouches uses what is in their other hand instead of the block. An empty one means the tether anyway.
         bus.addListener((PlayerInteractEvent.RightClickBlock event) -> {
-            if (event.getHand() == InteractionHand.MAIN_HAND && event.getItemStack().isEmpty() && event.getEntity().isSecondaryUseActive() && event.getLevel().getBlockEntity(event.getPos()) instanceof TetherEntity) event.setUseBlock(TriState.TRUE);
+            if (event.getHand() == InteractionHand.MAIN_HAND && event.getItemStack().isEmpty() && event.getEntity().isSecondaryUseActive() && event.getLevel().getBlockEntity(event.getPos()) instanceof HolderEntity) event.setUseBlock(TriState.TRUE);
         });
-        modBus.addListener((RegisterCapabilitiesEvent event) -> event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, TETHER_ENTITY.get(), (tether, side) -> tether.passage(side)));
+        modBus.addListener((RegisterCapabilitiesEvent event) -> {
+            event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, TETHER_ENTITY.get(), (tether, side) -> tether.passage(side));
+            event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, SEEKER_ENTITY.get(), (seeker, side) -> seeker.passage(side));
+        });
         modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("1").optional().playToServer(Trigger.TYPE, Trigger.STREAM_CODEC, (trigger, context) -> trigger.handle(context.player())));
     }
 
     public static void addItems(Consumer<ItemLike> tab) {
         tab.accept(BLAZE_TETHER_ITEM);
+        tab.accept(BLAZE_SEEKER_ITEM);
         tab.accept(TETHER_LINK_ITEM);
     }
 
     /** Where the tether is that holds this sub-level, or null if it is free. */
     @Nullable
     public static BlockPos holder(ServerLevel level, UUID ship) {
-        TetherEntity tether = TetherEntity.holder(level, ship);
+        HolderEntity tether = HolderEntity.holder(level, ship);
         return tether == null ? null : tether.getBlockPos();
     }
 }

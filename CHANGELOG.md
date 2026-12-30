@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.6
+
+- New: the Blaze Seeker, a base for turrets that turns all the way round. Put an empty Blaze Tether into a crafting table by itself to get one. It needs a Flicker, holds what is on top of it, and turns a Blaze Tether on that towards its targets, so that the tether only has to aim up and down. A Tether Link that is tuned to the tether goes on one of the sides of the seeker, and says where and what it looks for. Seekers go on top of each other as well.
+- Crouch and right-click with a full Blaze Tether to let the Flicker out, now also in the air.
+- List Filters of Create work in the lower slot of a Tether Link. Out of a list only that counts what fits the upper slot. Pages of the Field Guide in it work as well.
+- A turret on a sub-level that another Blaze Tether holds no longer takes the ship below all of that for a target.
+- A lever on a Blaze Tether hangs on a clean plate. There was a bit of the Tether Link in the picture of that.
+
 ## 1.6.5
 
 - A Tether Link that sets off its prism now also gives off a strong redstone signal on all of its sides, so other things can go off together with the prism: dust, lamps, more prisms, or whatever is behind a block next to the link.

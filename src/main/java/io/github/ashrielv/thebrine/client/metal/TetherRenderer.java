@@ -8,8 +8,9 @@ import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.client.FlickerModel;
 import io.github.ashrielv.thebrine.compat.tether.BlazeTether;
-import io.github.ashrielv.thebrine.compat.tether.TetherEntity;
-import io.github.ashrielv.thebrine.compat.tether.TetherParts;
+import io.github.ashrielv.thebrine.compat.tether.HolderEntity;
+import io.github.ashrielv.thebrine.compat.tether.SeekerEntity;
+import io.github.ashrielv.thebrine.compat.tether.TetherLink;
 import io.github.ashrielv.thebrine.pet.Mount;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.EntityModelSet;
@@ -24,14 +25,16 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /** The Flicker in a tether: its head in the cage, and its rods, which stand close around that, or as far out as the teeth of a cogwheel, and turn like those. And whatever flows through the cage. */
-public final class TetherRenderer implements BlockEntityRenderer<TetherEntity> {
+public final class TetherRenderer implements BlockEntityRenderer<HolderEntity> {
     private static final RenderType FLICKER = RenderType.entityCutoutNoCull(TheBrine.id("textures/entity/flicker/flicker.png")), EMBERS = RenderType.eyes(TheBrine.id("textures/entity/flicker/flicker_glow.png"));
-    private static final RenderType STEEL = RenderType.entityCutout(TheBrine.id("textures/block/blaze_tether.png"));
+    private static final RenderType STEEL = RenderType.entityCutout(TheBrine.id("textures/block/blaze_tether.png")), ZINC = RenderType.entityCutout(TheBrine.id("textures/block/blaze_seeker.png"));
     private static final float SHEET = 64;
     private static final int RODS = 8, KINDS = 4;
     /** A rod is as large as that of a Flicker. Its head is smaller than usual, or it would not fit in there. */
@@ -55,7 +58,7 @@ public final class TetherRenderer implements BlockEntityRenderer<TetherEntity> {
     }
 
     @Override
-    public void render(TetherEntity tether, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
+    public void render(HolderEntity tether, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
         if (tether.getLevel() == null || !(tether.getBlockState().getBlock() instanceof BlazeTether)) return;
         BlockPos pos = tether.getBlockPos();
         Mount mount = tether.mount();
@@ -65,8 +68,9 @@ public final class TetherRenderer implements BlockEntityRenderer<TetherEntity> {
         poseStack.translate(-0.5F, -0.5F, -0.5F);
         boolean[] held = new boolean[4];
         for (Direction side : Direction.Plane.HORIZONTAL) {
-            held[side.get2DDataValue()] = PrismRenderer.hangs(tether.getLevel(), pos, mount.way(side));
-            if (held[side.get2DDataValue()]) bracket(side, poseStack, buffers, light, overlay);
+            boolean hangs = PrismRenderer.hangs(tether.getLevel(), pos, mount.way(side));
+            held[side.get2DDataValue()] = hangs || isLink(tether.getLevel().getBlockState(pos.relative(mount.way(side))), mount.way(side));
+            if (hangs) bracket(side, poseStack, buffers.getBuffer(tether instanceof SeekerEntity ? ZINC : STEEL), light, overlay);
         }
         boolean full = tether.soul() != null;
         float front = tether.front(partialTick), tail = tether.tail(partialTick);
@@ -133,9 +137,13 @@ public final class TetherRenderer implements BlockEntityRenderer<TetherEntity> {
         }
     }
 
+    /** A link of a seeker is wide enough to do without a plate. */
+    private static boolean isLink(BlockState state, Direction out) {
+        return state.getBlock() instanceof TetherLink && state.getValue(TetherLink.FACING) == out;
+    }
+
     /** There is only the cage behind whatever hangs on a side of it. So this plate goes from one end to the other. */
-    private static void bracket(Direction side, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
-        VertexConsumer buffer = buffers.getBuffer(STEEL);
+    private static void bracket(Direction side, PoseStack poseStack, VertexConsumer buffer, int light, int overlay) {
         PoseStack.Pose pose = poseStack.last();
         int ox = side.getStepX(), oz = side.getStepZ();
         for (int face = 0; face < 4; face++) {
@@ -158,7 +166,7 @@ public final class TetherRenderer implements BlockEntityRenderer<TetherEntity> {
     }
 
     @Override
-    public AABB getRenderBoundingBox(TetherEntity tether) {
+    public AABB getRenderBoundingBox(HolderEntity tether) {
         return new AABB(tether.getBlockPos()).inflate(0.25);
     }
 
@@ -175,7 +183,7 @@ public final class TetherRenderer implements BlockEntityRenderer<TetherEntity> {
         @Override
         public void renderByItem(ItemStack stack, ItemDisplayContext context, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
             Minecraft minecraft = Minecraft.getInstance();
-            minecraft.getBlockRenderer().renderSingleBlock(TetherParts.BLAZE_TETHER.get().defaultBlockState(), poseStack, buffers, light, overlay);
+            minecraft.getBlockRenderer().renderSingleBlock(((BlockItem) stack.getItem()).getBlock().defaultBlockState(), poseStack, buffers, light, overlay);
             if (stack.has(Content.SOUL.get())) this.renderer.draw(0, 0, 0, 0, PylonRenderer.age(BlockPos.ZERO, minecraft.getTimer().getGameTimeDeltaPartialTick(true)), FREE, false, poseStack, buffers, light);
         }
     }

@@ -14,6 +14,10 @@
       "required": false
     },
     {
+      "id": "the_brine:blaze_seeker",
+      "required": false
+    },
+    {
       "id": "the_brine:tether_link",
       "required": false
     }

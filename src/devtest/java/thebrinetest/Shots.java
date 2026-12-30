@@ -524,6 +524,35 @@ public final class Shots {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
         java.util.function.Consumer<ServerLevel> down = level -> mc.execute(() -> Work.hold(true)), up = level -> mc.execute(() -> Work.hold(false)), last = level -> mc.execute(Work::last);
         String turret = "setblock -1 64 0 the_brine:blaze_pylon[occupied=true,open=false,face=wall,facing=west]{Soul:{id:\"minecraft:blaze\"}}";
+        String seeker = "the_brine:blaze_seeker[occupied=true]{Soul:{id:\"the_brine:flicker\"},Id:[I;1,2,3,%d]}";
+        if (has.test("seeker_look")) {
+            clean.run();
+            this.add("seeker_look", 30, "tp @s 0.5 63.4 -3.4 0 20", "setblock 2 63 0 the_brine:blaze_seeker", "setblock 0 63 0 " + seeker.formatted(4), "setblock -2 63 0 " + full.formatted("z", 5));
+            this.add("seeker_look_top", 5, "tp @s 0.5 65.4 -2 0 50");
+            this.add("seeker_look_link", 10, "setblock 0 63 -1 the_brine:tether_link[facing=north]", "setblock -1 63 0 lever[face=wall,facing=west]", "setblock 2 63 -1 lever[face=wall,facing=north]", "tp @s -1.4 63.6 -2.6 -38 24");
+            this.add("seeker_look_lever", 5, "tp @s 3.6 63.2 -2 40 26");
+        }
+        if (has.test("seeker_docs")) {
+            clean.run();
+            net.minecraft.core.BlockPos foot = new net.minecraft.core.BlockPos(0, 64, 0), base = foot.below();
+            this.add(null, 125, level -> {
+                Glue.span(level, foot, foot.offset(1, 2, 0));
+                Glue.span(level, foot.offset(2, 1, 0), foot.offset(2, 1, -1));
+                Glue.click(level, foot.offset(1, 1, 0));
+            }, "tp @s -4.6 65.6 -4.6 -45 14", "setblock 1 62 0 create:creative_motor[facing=up]{ScrollValue:48}", "setblock 1 63 0 create:cogwheel[axis=y]", "setblock 0 63 0 " + seeker.formatted(5), "fill 0 64 0 0 65 0 create:industrial_iron_block", "setblock 0 66 0 create:creative_motor[facing=east]{ScrollValue:48}", "setblock 1 66 0 create:cogwheel[axis=x]",
+                    "setblock 1 65 0 the_brine:blaze_tether[facing=east,axis=x,occupied=true]{Soul:{id:\"the_brine:flicker\"},Id:[I;1,2,3,4]}", "setblock 1 65 -1 lever[face=wall,facing=north,powered=true]", "setblock 2 65 0 redstone_block",
+                    "setblock 2 65 -1 the_brine:blaze_pylon[occupied=true,open=false,face=wall,facing=north]{Soul:{id:\"minecraft:blaze\"},Tank:{Fluid:{id:\"minecraft:lava\",amount:1000}}}", "setblock 2 65 -2 the_brine:blaze_prism[part=chamber,facing=north,axis=x]", "setblock 2 65 -3 the_brine:blaze_prism[part=burner,facing=north,axis=x]", "setblock 2 66 -3 " + link.formatted("up", 4));
+            this.add("seeker_docs_rest", 30, level -> Glue.click(level, base));
+            this.series("seeker_docs", 40, 2, nothing, "setblock -1 63 0 " + link.formatted("west", 4), "summon husk -9.5 63 -2.5 {NoAI:1b,Silent:1b,Rotation:[270f,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900}]}");
+            this.series("seeker_docs_side", 12, 2, nothing, "tp @s -4.4 65 3.4 -136 14");
+            this.series("seeker_docs_near", 4, 3, nothing, "tp @s -2 62.9 1.9 -128 24");
+            this.series("seeker_docs_high", 30, 2, nothing, "tp @s -4.6 65.6 -4.6 -45 14", "kill @e[type=husk]", "summon husk -7.5 72.5 2.5 {NoAI:1b,NoGravity:1b,Silent:1b,Rotation:[270f,0f],Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900}]}");
+            this.add("seeker_docs_panel", 10, "gamemode creative", "tp @s -2.2 62.9 0.5 -90 26");
+            this.add("seeker_docs_panel_open", 24, down);
+            this.add("seeker_docs_panel_set", 15, last);
+            this.add("seeker_docs_filter", 10, "tp @s -2.2 62.9 0.5 -90 35", "item replace entity @s hotbar.0 with create:filter");
+            this.add(null, 5, "clear @s", "gamemode spectator");
+        }
         if (has.test("tether_docs")) {
             clean.run();
             // Lava comes up from below, through the tether, and around a bend into the pylon.
@@ -642,7 +671,7 @@ public final class Shots {
         }
 
         static void click(ServerLevel level, net.minecraft.core.BlockPos pos) {
-            var tether = (io.github.ashrielv.thebrine.compat.tether.TetherEntity) level.getBlockEntity(pos);
+            var tether = (io.github.ashrielv.thebrine.compat.tether.HolderEntity) level.getBlockEntity(pos);
             if (!tether.click(false)) tether.click(true);
         }
 

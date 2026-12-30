@@ -53,9 +53,9 @@ final class Clearance {
      * @param own    how the tether itself is mounted
      * @param blocks where the blocks of the turret are, seen from the one right above the tether
      */
-    Clearance(ServerLevel level, BlockPos tether, Mount own, Swivel swivel, List<BlockPos> blocks) {
+    Clearance(ServerLevel level, BlockPos tether, Mount own, Swivel swivel, List<Vec3> blocks) {
         this.swivel = swivel;
-        this.blocks = blocks.stream().map(block -> own.wayBack(Vec3.atLowerCornerOf(block))).toArray(Vec3[]::new);
+        this.blocks = blocks.stream().map(own::wayBack).toArray(Vec3[]::new);
         double far = 0;
         for (Vec3 block : this.blocks) far = Math.max(far, block.length());
         this.radius = Math.min((int) Math.ceil(far + 0.9), REACH);
@@ -232,7 +232,7 @@ final class Clearance {
             for (int side = 0; side < 8; side++) {
                 int turn = side < 3 ? -1 : side < 5 ? 0 : 1, tip = side == 0 || side == 3 || side == 5 ? -1 : side == 1 || side == 6 ? 0 : 1;
                 int pitch = cell % PITCHES + tip;
-                if (pitch < 0 || pitch >= PITCHES) continue;
+                if (pitch < 0 || pitch >= PITCHES || tip != 0 && this.swivel.isFlat()) continue;
                 int there = Math.floorMod(cell / PITCHES + turn, YAWS) * PITCHES + pitch;
                 if (this.swivel.isUpright() && pitch == 0) there = 0;
                 if (there == cell || !this.isClear(there)) {

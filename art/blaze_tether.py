@@ -1,4 +1,4 @@
-"""Draws the Blaze Tether and the Tether Link, and writes their models: python art/blaze_tether.py
+"""Draws the Blaze Tether, the Blaze Seeker and the Tether Link, and writes their models: python art/blaze_tether.py
 
 What moves is not in here: the rods and the head of the Flicker, and whatever flows through the cage, see TetherRenderer.
 """
@@ -12,6 +12,8 @@ A = os.path.join(os.path.dirname(__file__), '../src/main/resources/assets/the_br
 # The same steel and the same brass as those of the prism.
 STEEL = [(22, 19, 32), (28, 32, 46), (32, 46, 61), (42, 63, 80), (58, 85, 103), (86, 118, 135), (134, 164, 176)]
 BRASS = {'a': (92, 58, 28), 'b': (139, 94, 42), 'c': (184, 134, 58), 'd': (222, 178, 86), 'e': (247, 219, 140)}
+# Instead of that on a seeker.
+ZINC = {'a': (70, 84, 82), 'b': (106, 125, 118), 'c': (148, 167, 156), 'd': (188, 204, 191), 'e': (225, 236, 224)}
 VIOLET, HOLE, DEEP = (104, 28, 92), (13, 11, 18), (7, 6, 10)
 rnd = random.Random(5)
 sheet = Image.new('RGBA', (64, 64))
@@ -113,9 +115,9 @@ rows(32, 10, LINK)
 for y0, high in ((13, 4), (18, 4)):
     for y in range(high):
         for x in range(4): put(35 + x, y0 + y, STEEL[0 if y == 0 or x == 0 else 1])
-# The same on its side at 0, 44, 14 by 10. Its upper end is on the left, and the light still comes from above.
+# The same on its side at 0, 48, 14 by 10. Its upper end is on the left, and the light still comes from above.
 for y in range(10):
-    for x in range(14): sheet.putpixel((x, 44 + y), sheet.getpixel((32 + y, 10 + x)))
+    for x in range(14): sheet.putpixel((x, 48 + y), sheet.getpixel((32 + y, 10 + x)))
 # Its edges, 14 by 3 and 10 by 3, and its back.
 rows(43, 10, ["cdddcddddcdddb", "44443444434443", "22223222232222"]); rows(43, 14, ["cddcddcddb", "4443443443", "2222322322"])
 for y in range(14):
@@ -126,6 +128,15 @@ for y in range(12):
     for x in range(2): put(43 + x, 20 + y, BRASS[c[x]] if isinstance(c[x], str) else STEEL[c[x]] if y > 3 else ((44, 36, 34), (28, 23, 24))[x])
 rows(46, 20, ["dc", "cb"])
 sheet.save(B + 'blaze_tether.png', optimize=True)
+
+# The seeker: the same without the panels and the link, and everything of brass is of zinc.
+zinc = Image.new('RGBA', (64, 64))
+swap = {tuple(int(v * s) for v in BRASS[c]): tuple(int(v * s) for v in ZINC[c]) for c in BRASS for s in (1, .6)}
+for box_ in ((0, 0, 32, 23), (32, 0, 52, 8), (0, 34, 8, 46)):
+    for y in range(box_[1], box_[3]):
+        for x in range(box_[0], box_[2]):
+            r, g, b_, a_ = sheet.getpixel((x, y)); zinc.putpixel((x, y), swap.get((r, g, b_), (r, g, b_)) + (a_,))
+zinc.save(B + 'blaze_seeker.png', optimize=True)
 
 # The head of the match: cold, smoldering, and burning. 16 by 16 with 4 by 4 pictures of it below each other for the frames.
 def tip(name, frames, mcmeta=None):
@@ -166,6 +177,7 @@ for low in (True, False):
 OUT, IN = u(32, 0, 42, 8), u(42, 0, 52, 8)
 for front, back, a, b in (('north', 'south', [3, 4, 3], [13, 12, 3]), ('south', 'north', [3, 4, 13], [13, 12, 13]), ('west', 'east', [3, 4, 3], [3, 12, 13]), ('east', 'west', [13, 4, 3], [13, 12, 13])):
     tether.append(box(a, b, **{front: OUT, back: IN}))
+bare = list(tether)
 PLAQUE, EDGE = u(0, 24, 6, 30), u(0, 31, 6, 32)
 # They leave a pixel free at the edges of the block, and two in between.
 for z, side in ((-1, 'north'), (16, 'south')):
@@ -173,6 +185,7 @@ for z, side in ((-1, 'north'), (16, 'south')):
 TEXTURES = {"particle": "the_brine:block/blaze_prism_dust", "tether": "the_brine:block/blaze_tether"}
 base = {"parent": "minecraft:block/block", "render_type": "minecraft:cutout", "ambientocclusion": False, "textures": TEXTURES}
 dump('models/block/blaze_tether.json', dict(base, elements=tether))
+dump('models/block/blaze_seeker.json', dict(base, textures=dict(TEXTURES, tether="the_brine:block/blaze_seeker"), elements=bare))
 
 
 def quarter(element):
@@ -193,6 +206,8 @@ def quarter(element):
 dump('models/block/blaze_tether_turned.json', dict(base, elements=[quarter(e) for e in tether]))
 WAYS = {"up": {}, "down": {"x": 180, "y": 180}, "north": {"x": 90}, "east": {"x": 90, "y": 90}, "south": {"x": 90, "y": 180}, "west": {"x": 90, "y": 270}}
 dump('blockstates/blaze_tether.json', {"variants": {f"axis={axis},facing={way}": dict({"model": "the_brine:block/blaze_tether" + ("_turned" if axis == 'x' else "")}, **turned) for way, turned in WAYS.items() for axis in 'zx'}})
+# Without panels it looks the same from all sides.
+dump('blockstates/blaze_seeker.json', {"variants": {f"facing={way}": dict({"model": "the_brine:block/blaze_seeker"}, **turned) for way, turned in WAYS.items()}})
 
 STICK, KNOB, FACE_, BACK = u(43, 20, 45, 32), u(46, 20, 48, 22), u(32, 10, 42, 24), u(32, 26, 42, 40)
 LONG, SHORT = u(43, 10, 57, 13), u(43, 14, 53, 17)
@@ -219,7 +234,7 @@ for state, name in ((0, ''), (1, '_smoldering'), (2, '_burning')):
         for one in wall[:2]: turn(one["faces"][d], 90)
     dump(f'models/block/tether_link_wall{name}.json', dict(look, elements=wall))
     # The same on its side, for a prism that lies on its side. Its upper end is in the east, next to the antenna, which still points up.
-    level = [box([1, 3, 13], [15, 13, 16], north=u(0, 44, 14, 54), south=BACK, up=LONG, down=LONG, west=SHORT, east=SHORT), box([5, 5, 16], [11, 11, 18], south=SOLE, up=ANKLE, down=ANKLE, west=ANKLE, east=ANKLE), box([15, 5, 12.5], [16.5, 6.5, 14.5], up=KNOB, north=KNOB, east=KNOB, down=KNOB, south=KNOB),
+    level = [box([1, 3, 13], [15, 13, 16], north=u(0, 48, 14, 58), south=BACK, up=LONG, down=LONG, west=SHORT, east=SHORT), box([5, 5, 16], [11, 11, 18], south=SOLE, up=ANKLE, down=ANKLE, west=ANKLE, east=ANKLE), box([15, 5, 12.5], [16.5, 6.5, 14.5], up=KNOB, north=KNOB, east=KNOB, down=KNOB, south=KNOB),
              stick(15, 5.5, 14.5, 13, 9), head([14.5, 14.5, 12.5], [16.5, 16.5, 14.5], state)]
     turn(level[0]["faces"]["south"], 90)
     for d in ('west', 'east'):
@@ -245,4 +260,4 @@ dump('models/item/tether_link.json', {"parent": "the_brine:block/tether_link", "
     "firstperson_righthand": {"rotation": [0, 45, 0], "translation": [0, 3, 0], "scale": [.45] * 3},
     "firstperson_lefthand": {"rotation": [0, 225, 0], "translation": [0, 3, 0], "scale": [.45] * 3}}})
 pylon = json.load(open(A + '/models/item/blaze_pylon.json'))
-dump('models/item/blaze_tether.json', {"parent": "minecraft:builtin/entity", "gui_light": "side", "textures": {"particle": "the_brine:block/blaze_prism_dust"}, "display": pylon["display"]})
+for name in ('blaze_tether', 'blaze_seeker'): dump(f'models/item/{name}.json', {"parent": "minecraft:builtin/entity", "gui_light": "side", "textures": {"particle": "the_brine:block/blaze_prism_dust"}, "display": pylon["display"]})

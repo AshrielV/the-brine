@@ -86,7 +86,7 @@ public final class Config {
                 .comment("For how many ticks one blaze powder keeps the wind of a fueled aluminum blaze in a Blaze Prism hot.")
                 .defineInRange("aluminumPrismPowder", 200, 1, 72000);
         TETHER_WEIGHT = builder
-                .comment("How much more stress a Blaze Tether puts on whatever turns it for each kpg that it carries, in SU per rpm. Without anything on it that is 4.")
+                .comment("How much more stress a Blaze Tether or a Blaze Seeker puts on whatever turns it for each kpg that it carries, in SU per rpm. Without anything on it that is 4.")
                 .defineInRange("blazeTetherStress", 0.25, 0, 1000.0);
         SPEC = builder.build();
     }

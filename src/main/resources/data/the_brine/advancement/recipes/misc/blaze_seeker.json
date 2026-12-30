@@ -1,0 +1,35 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    },
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "sable"
+    }
+  ],
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_tether": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "the_brine:blaze_tether"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_tether"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "the_brine:blaze_seeker"
+    ]
+  }
+}

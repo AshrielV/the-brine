@@ -10,7 +10,9 @@ public enum AttackMode implements INamedIconOptions, Quarry {
     /** Only for silver. */
     BOSSES("bosses", true, false),
     /** Only for platinum, and only if the link knows which blocks. */
-    BLOCKS("blocks", false, false);
+    BLOCKS("blocks", false, false),
+    /** Only for seekers. */
+    WORLD("world", false, false);
 
     private final String key;
     private final AllIcons icon;
@@ -35,7 +37,7 @@ public enum AttackMode implements INamedIconOptions, Quarry {
 
     @Override
     public boolean isWorld() {
-        return this == BLOCKS;
+        return this == BLOCKS || this == WORLD;
     }
 
     @Override

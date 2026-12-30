@@ -21,8 +21,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
+import java.util.UUID;
 
-/** A click on a tether, and it knows that one from then on. */
+/** A click on a tether, and it knows that one from then on. The same goes for a seeker, but one that already knows something else goes onto that. */
 public class LinkItem extends BlockItem {
     public LinkItem(Block block, Properties properties) {
         super(block, properties);
@@ -34,20 +35,28 @@ public class LinkItem extends BlockItem {
         BlockPos pos = context.getClickedPos();
         Player player = context.getPlayer();
         if (level.getBlockState(pos).getBlock() instanceof BlazePrism) return super.useOn(beside(context, level.getBlockState(pos)));
-        if (!(level.getBlockEntity(pos) instanceof TetherEntity tether) || player != null && player.isSecondaryUseActive()) return super.useOn(context);
-        if (level.isClientSide) return InteractionResult.SUCCESS;
+        if (!(level.getBlockEntity(pos) instanceof HolderEntity tether)) return super.useOn(context);
         ItemStack stack = context.getItemInHand();
+        UUID known = stack.get(TetherParts.TUNED.get());
+        // Whoever sneaks wants the other one of the two.
+        boolean sneaks = player != null && player.isSecondaryUseActive(), goes = tether instanceof SeekerEntity && known != null && !known.equals(tether.id());
+        if (goes != sneaks) return super.useOn(tether instanceof SeekerEntity ? beside(context, tether.mount().top().getAxis()) : context);
+        if (level.isClientSide) return InteractionResult.SUCCESS;
         // All of them in the hand, as with whatever else one tunes.
         stack.set(TetherParts.TUNED.get(), tether.id());
         level.playSound(null, pos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 0.7F, 1.2F);
-        if (player != null) player.displayClientMessage(Component.translatable("the_brine.link.now_tuned").withStyle(ChatFormatting.GREEN), true);
+        if (player != null) player.displayClientMessage(Component.translatable(tether instanceof SeekerEntity ? "the_brine.link.now_tuned_seeker" : "the_brine.link.now_tuned").withStyle(ChatFormatting.GREEN), true);
         return InteractionResult.CONSUME;
     }
 
     /** The glass of a prism has narrow ledges at its collars. Whoever clicks on one of those means the side of it, as the pylon and the burner are above and below. */
     private static UseOnContext beside(UseOnContext context, BlockState prism) {
-        Direction.Axis length = prism.getValue(BlazePrism.FACING).getAxis();
-        if (prism.getValue(BlazePrism.PART) != BlazePrism.Part.CHAMBER || context.getClickedFace().getAxis() != length) return context;
+        return prism.getValue(BlazePrism.PART) == BlazePrism.Part.CHAMBER ? beside(context, prism.getValue(BlazePrism.FACING).getAxis()) : context;
+    }
+
+    /** Nobody wants it at one of the ends of a seeker either. */
+    private static UseOnContext beside(UseOnContext context, Direction.Axis length) {
+        if (context.getClickedFace().getAxis() != length) return context;
         Vec3 out = context.getClickLocation().subtract(Vec3.atCenterOf(context.getClickedPos())).with(length, 0);
         return new UseOnContext(context.getLevel(), context.getPlayer(), context.getHand(), context.getItemInHand(), new BlockHitResult(context.getClickLocation(), Direction.getNearest(out), context.getClickedPos(), context.isInside()));
     }

@@ -15,6 +15,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
@@ -30,7 +31,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 
-/** A tether in somebody's hand. Whoever clicks on a Flicker with an empty one has it in there, and lets it out again with a click on the ground while they sneak, as with a pylon. */
+/** A tether in somebody's hand. Whoever clicks on a Flicker with an empty one has it in there, and lets it out again with a click while they sneak, as with a pylon. */
 public class TetherItem extends BlockItem {
     public TetherItem(Block block, Properties properties) {
         super(block, properties);
@@ -84,6 +85,18 @@ public class TetherItem extends BlockItem {
         BlockPos pos = context.getLevel().getBlockState(clicked).getCollisionShape(context.getLevel(), clicked).isEmpty() ? clicked : clicked.relative(context.getClickedFace());
         if (context.getLevel() instanceof ServerLevel level) release(level, player, soul, pos, context.getHand());
         return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
+    }
+
+    /** The same if there is nothing within reach to click on. */
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        Soul soul = player.getItemInHand(hand).get(Content.SOUL.get());
+        if (soul == null || !player.isSecondaryUseActive()) return super.use(level, player, hand);
+        if (level instanceof ServerLevel server) {
+            BlockPos ahead = player.blockPosition().relative(player.getDirection());
+            release(server, player, soul, server.getBlockState(ahead).getCollisionShape(server, ahead).isEmpty() ? ahead : player.blockPosition(), hand);
+        }
+        return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
     }
 
     private static void release(ServerLevel level, Player player, Soul soul, BlockPos pos, InteractionHand hand) {

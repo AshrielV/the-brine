@@ -242,12 +242,12 @@ public final class TetherTests {
     }
 
     static final class Inside {
-        private static final String[] MOODS = {"empty", "bare", "rigid", "loose", "still", "homing", "free", "steered", "searching", "blocked", "turning", "aimed", "jammed"};
+        static final String[] MOODS = {"empty", "bare", "rigid", "loose", "still", "homing", "free", "steered", "searching", "blocked", "turning", "aimed", "jammed"};
 
         /** What a test has built. The places of the last three are on the turret as soon as there is one. */
         static final class Turret {
             final Sea sea;
-            final BlockPos tether;
+            BlockPos tether;
             final Direction front;
             BlockPos first, pylon, link;
 
@@ -882,7 +882,7 @@ public final class TetherTests {
         }
 
         @SuppressWarnings("unchecked")
-        private static ItemStack page(String entry) {
+        static ItemStack page(String entry) {
             Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse("fieldguide:page"));
             ItemStack stack = new ItemStack(item);
             stack.set((DataComponentType<ResourceLocation>) BuiltInRegistries.DATA_COMPONENT_TYPE.get(ResourceLocation.parse("fieldguide:entry_id")), ResourceLocation.parse(entry));
@@ -1040,11 +1040,11 @@ public final class TetherTests {
             return most;
         }
 
-        private static void place(Sea sea, ServerSubLevel ship, Vec3 at, org.joml.Quaterniond turn) {
+        static void place(Sea sea, ServerSubLevel ship, Vec3 at, org.joml.Quaterniond turn) {
             dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(sea.level).physicsSystem().getPipeline().teleport(ship, new org.joml.Vector3d(at.x, at.y, at.z), turn);
         }
 
-        private static void still(ServerSubLevel ship, double spin) {
+        static void still(ServerSubLevel ship, double spin) {
             dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle handle = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
             handle.addLinearAndAngularVelocity(handle.getLinearVelocity(new org.joml.Vector3d()).negate(), handle.getAngularVelocity(new org.joml.Vector3d()).negate().add(0, spin, 0));
         }

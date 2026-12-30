@@ -9,13 +9,16 @@ import org.joml.Quaterniond;
  * How a turret turns so that it points somewhere, as its tether sees it, in radians. One whose nozzle is level turns around the axis of the tether, and then tips up or down, and never leans to one side.
  * One whose nozzle points straight up or down leans over to wherever it should point.
  *
+ * And the platform of a seeker is flat: that only turns around the axis, no matter what points where on it.
+ *
  * @param rest where the nozzle points when it has not been turned
  */
-record Swivel(Vec3 rest) {
+record Swivel(Vec3 rest, boolean isFlat) {
+    static final Swivel FLAT = new Swivel(new Vec3(0, 0, 1), true);
     static final Swivel UPRIGHT = of(Direction.UP);
 
     static Swivel of(Direction rest) {
-        return new Swivel(Vec3.atLowerCornerOf(rest.getNormal()));
+        return new Swivel(Vec3.atLowerCornerOf(rest.getNormal()), false);
     }
 
     /** Which way it points: around the axis of the tether, and up and down, or if it is upright, how far away from where it rests. */

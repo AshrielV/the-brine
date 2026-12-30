@@ -22,7 +22,20 @@ record Purpose(List<AttackMode> attacks, List<ReachMode> reaches, double range, 
     enum Filter {BLOCK, FLUID, MOB}
 
     static final Purpose NONE = new Purpose(List.of(), List.of(), 0, List.of(), true);
-    private static final List<AttackMode> BREATHS = List.of(AttackMode.HOSTILE, AttackMode.ALL), SHOTS = List.of(AttackMode.HOSTILE, AttackMode.ALL, AttackMode.SHIPS);
+    private static final List<AttackMode> BREATHS = List.of(AttackMode.HOSTILE, AttackMode.ALL), SHOTS = List.of(AttackMode.HOSTILE, AttackMode.ALL, AttackMode.SHIPS), SEEKS = List.of(AttackMode.HOSTILE, AttackMode.ALL, AttackMode.SHIPS, AttackMode.WORLD);
+    /** How far a seeker looks if there is no prism. */
+    private static final double BLIND = 64;
+
+    /**
+     * What a seeker looks for. It finds as much as the prism at the end of all that it turns could point at.
+     *
+     * @param end what that one is good for
+     * @param arm how far away it is from the seeker
+     */
+    static Purpose seeking(Purpose end, double arm) {
+        List<Filter> filter = end.filter.contains(Filter.FLUID) ? List.of(Filter.values()) : List.of(Filter.BLOCK, Filter.MOB);
+        return new Purpose(SEEKS, List.of(), (end.isNothing() ? BLIND : end.range) + arm, filter, end.isNothing() || end.walls);
+    }
 
     /** @param metal null for an ordinary blaze */
     static Purpose of(@Nullable Metal metal, boolean fueled) {

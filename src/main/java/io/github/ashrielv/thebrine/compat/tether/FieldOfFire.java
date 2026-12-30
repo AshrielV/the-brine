@@ -5,6 +5,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * Where a turret may aim. Each of the four sides of its tether that has a signal opens a cone of 90 degrees in that direction. The cones of sides next to each other grow together with all that is between them, and those of opposite sides do not.
@@ -118,6 +119,10 @@ public final class FieldOfFire {
 
     /** Directions all over it, about this many degrees from each other. */
     static List<Vec3> spread(int sides, double degrees) {
+        return spread(degrees, way -> contains(sides, way));
+    }
+
+    static List<Vec3> spread(double degrees, Predicate<Vec3> fits) {
         List<Vec3> found = new ArrayList<>();
         int rings = (int) Math.round(180 / degrees);
         for (int ring = 0; ring <= rings; ring++) {
@@ -126,7 +131,7 @@ public final class FieldOfFire {
             for (int step = 0; step < steps; step++) {
                 double yaw = 2 * Math.PI * step / steps;
                 Vec3 way = new Vec3(Math.sin(yaw) * wide, Math.sin(pitch), Math.cos(yaw) * wide);
-                if (contains(sides, way)) found.add(way);
+                if (fits.test(way)) found.add(way);
             }
         }
         return found;

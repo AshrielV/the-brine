@@ -44,7 +44,7 @@ import java.util.function.UnaryOperator;
  * Holds whatever is on top of it as a sub-level of Sable, and turns that so that the prism on it points at something. A Flicker in its cage does that, with rods that reach out like the teeth of a cogwheel while there is a strong signal.
  * Fluids go right through it, also if nobody is in there.
  */
-public class BlazeTether extends KineticBlock implements IBE<TetherEntity>, ICogWheel, IWrenchable, BlockSubLevelCollisionShape {
+public class BlazeTether extends KineticBlock implements IBE<HolderEntity>, ICogWheel, IWrenchable, BlockSubLevelCollisionShape {
     public static final MapCodec<BlazeTether> CODEC = simpleCodec(BlazeTether::new);
     /** Whether there is a Flicker in it, and whether its rods are out. */
     public static final BooleanProperty OCCUPIED = BlockStateProperties.OCCUPIED, ACTIVE = BooleanProperty.create("active");
@@ -127,7 +127,7 @@ public class BlazeTether extends KineticBlock implements IBE<TetherEntity>, ICog
     /** It does not tip over while it holds something. */
     @Override
     public InteractionResult onWrenched(BlockState state, UseOnContext context) {
-        if (context.getClickedFace().getAxis() != state.getValue(TOP).getAxis() && context.getLevel().getBlockEntity(context.getClickedPos()) instanceof TetherEntity tether && tether.isHolding()) return InteractionResult.PASS;
+        if (context.getClickedFace().getAxis() != state.getValue(TOP).getAxis() && context.getLevel().getBlockEntity(context.getClickedPos()) instanceof HolderEntity tether && tether.isHolding()) return InteractionResult.PASS;
         return super.onWrenched(state, context);
     }
 
@@ -183,10 +183,10 @@ public class BlazeTether extends KineticBlock implements IBE<TetherEntity>, ICog
     /** An empty hand makes it take what is on top of it, like a bearing, or aims with that once it is up and waits for somebody. Whoever crouches puts it back. */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!player.getItemInHand(InteractionHand.MAIN_HAND).isEmpty() || !(level.getBlockEntity(pos) instanceof TetherEntity tether)) return InteractionResult.PASS;
+        if (!player.getItemInHand(InteractionHand.MAIN_HAND).isEmpty() || !(level.getBlockEntity(pos) instanceof HolderEntity tether)) return InteractionResult.PASS;
         boolean back = player.isSecondaryUseActive();
-        if (!back && tether.isOffered()) {
-            if (player instanceof ServerPlayer server) tether.steer(server);
+        if (!back && tether instanceof TetherEntity turret && turret.isOffered()) {
+            if (player instanceof ServerPlayer server) turret.steer(server);
         } else if (!player.mayBuild() || !tether.click(back)) return InteractionResult.PASS;
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
@@ -194,17 +194,17 @@ public class BlazeTether extends KineticBlock implements IBE<TetherEntity>, ICog
     /** If it does not only go somewhere else together with all around it, what it holds is free. */
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
-        if (!moving && !next.is(this) && level instanceof ServerLevel server && level.getBlockEntity(pos) instanceof TetherEntity tether) tether.setFree(server);
+        if (!moving && !next.is(this) && level instanceof ServerLevel server && level.getBlockEntity(pos) instanceof HolderEntity tether) tether.setFree(server);
         super.onRemove(state, level, pos, next, moving);
     }
 
     @Override
-    public Class<TetherEntity> getBlockEntityClass() {
-        return TetherEntity.class;
+    public Class<HolderEntity> getBlockEntityClass() {
+        return HolderEntity.class;
     }
 
     @Override
-    public BlockEntityType<? extends TetherEntity> getBlockEntityType() {
+    public BlockEntityType<? extends HolderEntity> getBlockEntityType() {
         return TetherParts.TETHER_ENTITY.get();
     }
 }

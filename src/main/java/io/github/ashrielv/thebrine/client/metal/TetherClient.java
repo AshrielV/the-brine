@@ -32,6 +32,7 @@ public final class TetherClient {
     public static void listen(IEventBus modBus, IEventBus bus) {
         modBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> {
             event.registerBlockEntityRenderer(TetherParts.TETHER_ENTITY.get(), context -> new TetherRenderer(context.getModelSet()));
+            event.registerBlockEntityRenderer(TetherParts.SEEKER_ENTITY.get(), context -> new TetherRenderer(context.getModelSet()));
             event.registerBlockEntityRenderer(TetherParts.LINK_ENTITY.get(), SmartBlockEntityRenderer::new);
         });
         modBus.addListener((RegisterClientExtensionsEvent event) -> event.registerItem(new IClientItemExtensions() {
@@ -42,9 +43,10 @@ public final class TetherClient {
                 if (this.renderer == null) this.renderer = new TetherRenderer.Carried();
                 return this.renderer;
             }
-        }, TetherParts.BLAZE_TETHER_ITEM.get()));
+        }, TetherParts.BLAZE_TETHER_ITEM.get(), TetherParts.BLAZE_SEEKER_ITEM.get()));
         modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() -> {
             PylonSummary.describe(TetherParts.BLAZE_TETHER_ITEM.get(), "the_brine.tether.summary");
+            PylonSummary.describe(TetherParts.BLAZE_SEEKER_ITEM.get(), "the_brine.seeker.summary");
             PylonSummary.describe(TetherParts.TETHER_LINK_ITEM.get(), "the_brine.link.summary");
         }));
         bus.addListener(TetherClient::click);

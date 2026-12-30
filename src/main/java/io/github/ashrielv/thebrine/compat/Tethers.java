@@ -15,7 +15,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.UUID;
 import java.util.function.Consumer;
 
-/** A blaze tether holds a sub-level of Sable, and the cogs of Create turn it. Without one of both there is no such block, and no link for it. All that needs those two is in the package next to this, which nobody touches without asking here first. */
+/** A blaze tether holds a sub-level of Sable, and the cogs of Create turn it. Without one of both there is no such block, and no link for it. All that needs those two is in the package next to this, which nobody touches without asking here first. The same goes for a blaze seeker. */
 public final class Tethers {
     private static final boolean LOADED = SubLevels.isLoaded() && CreateMod.isLoaded();
 

@@ -54,8 +54,6 @@ final class Rig {
     private static final int MOST = 1024, PATIENCE = 100;
     /** If the world is loaded as far as this, the sub-level would be as well. */
     private static final int NEAR = 32;
-    /** If it is pushed away further than this, something is in its way, in radians. */
-    private static final double STUCK = Math.toRadians(10);
 
     @Nullable
     private UUID ship;
@@ -260,14 +258,14 @@ final class Rig {
         return found;
     }
 
-    /** Those of its blocks that something could run into, seen from the one right above the tether. Those with others all around them do not matter. */
-    List<BlockPos> hull(ServerLevel level, ServerSubLevel ship) {
+    /** Those of its blocks that something could run into. Those with others all around them do not matter. */
+    static List<BlockPos> hull(ServerLevel level, ServerSubLevel ship) {
         List<BlockPos> found = new ArrayList<>();
         for (BlockPos pos : blocks(level, ship)) {
             if (level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) continue;
             boolean open = false;
             for (Direction side : Direction.values()) open |= !level.getBlockState(pos.relative(side)).isCollisionShapeFullBlock(level, pos.relative(side));
-            if (open) found.add(pos.subtract(this.first));
+            if (open) found.add(pos);
         }
         return found;
     }
@@ -310,12 +308,12 @@ final class Rig {
         if (home != null) pipeline.wakeUp(home);
     }
 
-    /** Whether something keeps it from getting to where it should be. */
-    boolean isStuck(ServerLevel level, BlockPos tether, Quaterniond turn) {
+    /** How far it is away from how it should be turned, in radians. */
+    double off(ServerLevel level, BlockPos tether, Quaterniond turn) {
         ServerSubLevel ship = this.ship(level);
-        if (ship == null) return false;
+        if (ship == null) return 0;
         Quaterniond now = turned(home(level, tether)).conjugate().mul(turned(ship));
-        return 2 * Math.acos(Math.clamp(Math.abs(now.dot(turn)), 0, 1)) > STUCK;
+        return 2 * Math.acos(Math.clamp(Math.abs(now.dot(turn)), 0, 1));
     }
 
     void letGo() {
@@ -324,10 +322,9 @@ final class Rig {
         this.jointHome = this.jointShip = null;
     }
 
-    /** What it weighs, in kpg. */
-    double mass(ServerLevel level) {
-        ServerSubLevel ship = this.ship(level);
-        MassData mass = ship == null ? null : ship.getMassTracker();
+    /** What this weighs, in kpg. */
+    static double mass(SubLevel one) {
+        MassData mass = one instanceof ServerSubLevel ship ? ship.getMassTracker() : null;
         return mass == null || mass.isInvalid() ? 0 : mass.getMass();
     }
 

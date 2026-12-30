@@ -1,0 +1,521 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "the_brine:block/blaze_prism_dust",
+    "tether": "the_brine:block/blaze_seeker"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        2,
+        16
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            4.0,
+            0.0,
+            8.0,
+            4.0
+          ],
+          "texture": "#tether"
+        },
+        "down": {
+          "uv": [
+            0.0,
+            0.0,
+            4.0,
+            4.0
+          ],
+          "texture": "#tether",
+          "cullface": "down"
+        },
+        "north": {
+          "uv": [
+            4.0,
+            4.75,
+            0.0,
+            4.25
+          ],
+          "texture": "#tether",
+          "cullface": "north"
+        },
+        "east": {
+          "uv": [
+            4.0,
+            4.75,
+            0.0,
+            4.25
+          ],
+          "texture": "#tether",
+          "cullface": "east"
+        },
+        "south": {
+          "uv": [
+            4.0,
+            4.75,
+            0.0,
+            4.25
+          ],
+          "texture": "#tether",
+          "cullface": "south"
+        },
+        "west": {
+          "uv": [
+            4.0,
+            4.75,
+            0.0,
+            4.25
+          ],
+          "texture": "#tether",
+          "cullface": "west"
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        2,
+        1
+      ],
+      "to": [
+        15,
+        3,
+        15
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            3.5,
+            5.25,
+            0.0,
+            5.0
+          ],
+          "texture": "#tether"
+        },
+        "east": {
+          "uv": [
+            3.5,
+            5.25,
+            0.0,
+            5.0
+          ],
+          "texture": "#tether"
+        },
+        "south": {
+          "uv": [
+            3.5,
+            5.25,
+            0.0,
+            5.0
+          ],
+          "texture": "#tether"
+        },
+        "west": {
+          "uv": [
+            3.5,
+            5.25,
+            0.0,
+            5.0
+          ],
+          "texture": "#tether"
+        },
+        "up": {
+          "uv": [
+            4.25,
+            0.25,
+            7.75,
+            3.75
+          ],
+          "texture": "#tether"
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        3,
+        2
+      ],
+      "to": [
+        14,
+        4,
+        14
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            3.0,
+            5.75,
+            0.0,
+            5.5
+          ],
+          "texture": "#tether"
+        },
+        "east": {
+          "uv": [
+            3.0,
+            5.75,
+            0.0,
+            5.5
+          ],
+          "texture": "#tether"
+        },
+        "south": {
+          "uv": [
+            3.0,
+            5.75,
+            0.0,
+            5.5
+          ],
+          "texture": "#tether"
+        },
+        "west": {
+          "uv": [
+            3.0,
+            5.75,
+            0.0,
+            5.5
+          ],
+          "texture": "#tether"
+        },
+        "up": {
+          "uv": [
+            4.5,
+            0.5,
+            7.5,
+            3.5
+          ],
+          "texture": "#tether"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        14,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            0.0,
+            0.0,
+            4.0,
+            4.0
+          ],
+          "texture": "#tether",
+          "cullface": "up"
+        },
+        "down": {
+          "uv": [
+            4.0,
+            0.0,
+            8.0,
+            4.0
+          ],
+          "texture": "#tether"
+        },
+        "north": {
+          "uv": [
+            0.0,
+            4.25,
+            4.0,
+            4.75
+          ],
+          "texture": "#tether",
+          "cullface": "north"
+        },
+        "east": {
+          "uv": [
+            0.0,
+            4.25,
+            4.0,
+            4.75
+          ],
+          "texture": "#tether",
+          "cullface": "east"
+        },
+        "south": {
+          "uv": [
+            0.0,
+            4.25,
+            4.0,
+            4.75
+          ],
+          "texture": "#tether",
+          "cullface": "south"
+        },
+        "west": {
+          "uv": [
+            0.0,
+            4.25,
+            4.0,
+            4.75
+          ],
+          "texture": "#tether",
+          "cullface": "west"
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        13,
+        1
+      ],
+      "to": [
+        15,
+        14,
+        15
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0.0,
+            5.0,
+            3.5,
+            5.25
+          ],
+          "texture": "#tether"
+        },
+        "east": {
+          "uv": [
+            0.0,
+            5.0,
+            3.5,
+            5.25
+          ],
+          "texture": "#tether"
+        },
+        "south": {
+          "uv": [
+            0.0,
+            5.0,
+            3.5,
+            5.25
+          ],
+          "texture": "#tether"
+        },
+        "west": {
+          "uv": [
+            0.0,
+            5.0,
+            3.5,
+            5.25
+          ],
+          "texture": "#tether"
+        },
+        "down": {
+          "uv": [
+            4.25,
+            0.25,
+            7.75,
+            3.75
+          ],
+          "texture": "#tether"
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        12,
+        2
+      ],
+      "to": [
+        14,
+        13,
+        14
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0.0,
+            5.5,
+            3.0,
+            5.75
+          ],
+          "texture": "#tether"
+        },
+        "east": {
+          "uv": [
+            0.0,
+            5.5,
+            3.0,
+            5.75
+          ],
+          "texture": "#tether"
+        },
+        "south": {
+          "uv": [
+            0.0,
+            5.5,
+            3.0,
+            5.75
+          ],
+          "texture": "#tether"
+        },
+        "west": {
+          "uv": [
+            0.0,
+            5.5,
+            3.0,
+            5.75
+          ],
+          "texture": "#tether"
+        },
+        "down": {
+          "uv": [
+            4.5,
+            0.5,
+            7.5,
+            3.5
+          ],
+          "texture": "#tether"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        4,
+        3
+      ],
+      "to": [
+        13,
+        12,
+        3
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8.0,
+            0.0,
+            10.5,
+            2.0
+          ],
+          "texture": "#tether"
+        },
+        "south": {
+          "uv": [
+            10.5,
+            0.0,
+            13.0,
+            2.0
+          ],
+          "texture": "#tether"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        4,
+        13
+      ],
+      "to": [
+        13,
+        12,
+        13
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            8.0,
+            0.0,
+            10.5,
+            2.0
+          ],
+          "texture": "#tether"
+        },
+        "north": {
+          "uv": [
+            10.5,
+            0.0,
+            13.0,
+            2.0
+          ],
+          "texture": "#tether"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        4,
+        3
+      ],
+      "to": [
+        3,
+        12,
+        13
+      ],
+      "faces": {
+        "west": {
+          "uv": [
+            8.0,
+            0.0,
+            10.5,
+            2.0
+          ],
+          "texture": "#tether"
+        },
+        "east": {
+          "uv": [
+            10.5,
+            0.0,
+            13.0,
+            2.0
+          ],
+          "texture": "#tether"
+        }
+      }
+    },
+    {
+      "from": [
+        13,
+        4,
+        3
+      ],
+      "to": [
+        13,
+        12,
+        13
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            8.0,
+            0.0,
+            10.5,
+            2.0
+          ],
+          "texture": "#tether"
+        },
+        "west": {
+          "uv": [
+            10.5,
+            0.0,
+            13.0,
+            2.0
+          ],
+          "texture": "#tether"
+        }
+      }
+    }
+  ]
+}

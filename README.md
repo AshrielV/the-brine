@@ -484,6 +484,30 @@ The link has two slots. The upper one says what to aim at, and the lower one tak
 
 An egg stands for all mobs of that kind and for nothing else, whatever the upper slot says, also for babies, and also if they are friendly. With the [Field Guide](https://github.com/evanbones/FieldGuide), a page about a mob does the same. Everything that only works right in front of the nozzle or on its own ship, such as gold, bronze, brass, electrum, invar, constantan and mithril, can only be aimed by hand.
 
+A List Filter of Create in the lower slot holds many of these at once. Out of a list, only what fits the upper slot counts: with a pig, a husk and a block of gold in it, a prism that is set to hostile mobs only fires at husks, and one that is set to blocks only at gold. If nothing in the list fits, it is as if the slot was empty. A list that is set to deny stands for everything but what is in it.
+
+Crouch and right-click with a full tether in your hand, on the ground or in the air, to let the Flicker out again.
+
+### Blaze Seeker
+
+A seeker is the base for a turret that turns all the way round. It holds what is on top of it like a tether does, but it only turns around its own axis, and it does not aim a prism, but a Blaze Tether. The tether then only has to take care of the height, and each of the two has only one way to move.
+
+![A Blaze Seeker with a Tether Link at its side has turned a column with a Blaze Tether on it, and the turret of that shoots](docs/blaze_seeker.png)
+
+Put an empty Blaze Tether into any crafting table, by itself, to get one. One with a Flicker in it does not work. A seeker needs a Flicker as well, and you catch it, let it out, assemble what is on top and put that back in the same way. It also passes fluids through, right into a tether on top of it, and it has no panels.
+
+A turret with both of them works like this:
+
+1. Put down the seeker, a block or two on top of it, and a Blaze Tether on the side of those, so that it hangs like on a wall. Glue the blocks, the tether, and whatever turns the cogwheel of the tether together: all of that goes round with the seeker, so the tether cannot get its power from the ground.
+2. Give the tether its lever and its turret as usual, and assemble that. Then assemble what is on the seeker.
+3. Right-click the tether with a Tether Link, and put the link on one of the four sides of the seeker. The rods of the seeker come out, and it needs a cogwheel next to it.
+
+The seeker looks for targets by itself, anywhere within 45 degrees to the left and right of the side with the link, no matter how high they are. Strong redstone signals on its other sides add those directions, with everything in between if they are next to each other. It turns until the nearest powered side of the tether is in front of the target. If the tether only has a signal from above or below, it turns the tether so that this only has to turn and not to tip over. It leaves out everything that the tether could not point at from there, and it never looks further than the prism on the tether reaches. If you aim with the tether by hand, the seeker follows your eyes as well.
+
+The link on a seeker also has two slots. The upper one is for hostile mobs, everybody, sub-levels or the world, and the lower one works like on a prism. For the world it needs a block in there, unless the seeker is on a sub-level itself, or the prism knows what it wants, like one of copper.
+
+Seekers go on walls and ceilings, too, and on top of each other: right-click a seeker with a link that is not tuned to anything, and put that link on the seeker below it. A link that is tuned to a tether goes onto the seeker instead. Crouch if you want it the other way round.
+
 ### Blazes
 
 A bucket of water turns any blaze into a Flicker. Wild blazes also turn into Flickers by themselves after 15 seconds outside the Nether, and shiver until then. Blazes that you raised with lava stay blazes.
@@ -911,7 +935,7 @@ In `config/the_brine-common.toml`, or in the game under Mods:
 | `nickelPrismForce` | 2000 | How hard a nickel one keeps its distance to the anchor at most, in pN. |
 | `nickelPrismForceFueled` | 10000 | The same for one with fuel. |
 | `aluminumPrismPowder` | 200 | For how many ticks one blaze powder keeps the wind of an aluminum one hot. |
-| `blazeTetherStress` | 0.25 | How much more stress a [Blaze Tether](#blaze-tether) puts on whatever turns it for each kpg that it carries, in SU per rpm. |
+| `blazeTetherStress` | 0.25 | How much more stress a [Blaze Tether](#blaze-tether) or a [Blaze Seeker](#blaze-seeker) puts on whatever turns it for each kpg that it carries, in SU per rpm. |
 
 With a data pack you can change these tags:
 
