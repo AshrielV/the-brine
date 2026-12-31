@@ -27,6 +27,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
@@ -121,14 +125,29 @@ public class BubblePylonEntity extends BlockEntity {
         return fluid.is(FluidTags.WATER) && fluid.isSource();
     }
 
+    /** Takes a bucket of water out of a tank, a cauldron or anything else right below it that holds fluids, or only looks whether there is one. */
+    private boolean sip(Level level, IFluidHandler.FluidAction how) {
+        IFluidHandler tank = level.getCapability(Capabilities.FluidHandler.BLOCK, this.worldPosition.below(), Direction.UP);
+        if (tank == null) return false;
+        for (int i = 0; i < tank.getTanks(); i++) {
+            FluidStack held = tank.getFluidInTank(i);
+            if (held.isEmpty() || !held.is(FluidTags.WATER)) continue;
+            FluidStack bucket = held.copyWithAmount(FluidType.BUCKET_VOLUME);
+            if (tank.drain(bucket, IFluidHandler.FluidAction.SIMULATE).getAmount() < FluidType.BUCKET_VOLUME) continue;
+            return how.simulate() || tank.drain(bucket, how).getAmount() >= FluidType.BUCKET_VOLUME;
+        }
+        return false;
+    }
+
     private boolean isWet(Level level) {
-        if (isSource(level, this.worldPosition)) return true;
+        if (isSource(level, this.worldPosition) || this.sip(level, IFluidHandler.FluidAction.SIMULATE)) return true;
         for (Direction side : Direction.values()) if (isSource(level, this.worldPosition.relative(side))) return true;
         return false;
     }
 
-    /** Uses up one of the sources next to it, and its own one last. */
+    /** Uses up a bucket from the tank below it, or else one of the sources next to it, and its own one last. */
     private boolean drink(ServerLevel level) {
+        if (this.sip(level, IFluidHandler.FluidAction.EXECUTE)) return true;
         List<BlockPos> places = new ArrayList<>();
         for (Direction side : Direction.values()) places.add(this.worldPosition.relative(side));
         places.add(this.worldPosition);

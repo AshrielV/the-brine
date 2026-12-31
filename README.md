@@ -586,7 +586,7 @@ These are made with brine rods. The core and the wand need [Sable](https://modri
 
 ### Bubble Pylon
 
-Right-click it, and it watches over you: its rods lean together and it gives off bubbles. If you leave the area of 24 x 24 x 24 blocks around it too fast, it puts you into a bubble and pulls you back, right through walls. That uses up one block of water next to it, or the water that it stands in. Without any water it does nothing. Crouch and right-click to end that. It only watches over one player at a time.
+Right-click it, and it watches over you: its rods lean together and it gives off bubbles. If you leave the area of 24 x 24 x 24 blocks around it too fast, it puts you into a bubble and pulls you back, right through walls. That uses up a bucket of water from a tank, a cauldron or any other block right below it that holds fluids. If there is none, it uses up one block of water next to it, or the water that it stands in. Without any water it does nothing. Crouch and right-click to end that. It only watches over one player at a time.
 
 On a sub-level it does the same when you fall off that. It also slows the ship down until you are back on board.
 
@@ -602,7 +602,7 @@ While it runs, there is a bubble around the whole ship that keeps the water out,
 
 Right-click a running Bubble Core with it, and the bubble closes with the whole ship in it, until only a single block is left: the Enchanted Bubble. That rolls around as a sub-level of its own and weighs a hundredth of the ship. Nothing breaks it, not even a player in creative mode. If the ship has a name, goggles or the wand in your hand show it.
 
-Right-click the Enchanted Bubble with the wand, and the ship is back, the way round that it was. If there is not enough room for it, the bubble refuses to pop. Water is no obstacle. The wand can put away 32 ships, and takes Unbreaking and Mending.
+Right-click the Enchanted Bubble with the wand, and the ship is back, the way round that it was. You can place blocks on the bubble, but it does not pop until they are gone again. A Physics Assembler never takes a sub-level apart that has the bubble on it. If there is not enough room for the ship, the bubble refuses to pop, too. Water is no obstacle. The wand can put away 32 ships, and takes Unbreaking and Mending.
 
 ## Sparklings, scorchlings and kindles
 

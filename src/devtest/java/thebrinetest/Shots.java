@@ -463,6 +463,15 @@ public final class Shots {
             this.series("deck_close", 14, 2, level -> Decks.wave(level));
             this.series("deck_open", 14, 2, level -> Decks.wave(level));
         }
+        if (has.test("deck_ground")) {
+            // A tower that stands on the ground, with a bubble that reaches into that. Then the core next to other blocks.
+            clean.run();
+            this.add(null, 20, "time set 5000", "tp @s 7 69 -8 40 32", "fill -1 63 -1 1 67 1 sandstone", "setblock 0 68 0 the_brine:bubble_core[lit=true]{Soul:{id:\"the_brine:brine\"},Water:{Fluid:{id:\"minecraft:water\",amount:60000}}}", "setblock 1 68 0 redstone_block", "fill -7 63 -3 -5 63 2 water", "setblock -1 68 0 sandstone");
+            this.add(null, 40, level -> Decks.sail(level, new net.minecraft.core.BlockPos(-1, 63, -1), new net.minecraft.core.BlockPos(1, 68, 1)));
+            this.add("deck_ground_0", 5, nothing);
+            this.add("deck_ground_1", 5, "tp @s -6 68 -6 -45 35");
+            this.series("deck_ground_edge", 4, 3, nothing, "tp @s 0.9 69.2 -2.6 20 28");
+        }
         if (has.test("deck_mithril")) {
             clean.run();
             this.add(null, 60, "time set 5000", "tp @s 0.5 68.5 -9 0 32", "setblock 0 62 0 redstone_block", "setblock 0 63 0 the_brine:blaze_pylon[occupied=true,open=false]{Soul:{id:\"the_brine:mithril_blaze\"}}", "fill 3 63 -4 4 64 -2 stone_bricks", "setblock -3 63 -3 stone_brick_stairs", "setblock -4 63 -2 stone_brick_slab");

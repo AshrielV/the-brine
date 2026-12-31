@@ -13,6 +13,7 @@ import dev.ryanhcode.sable.companion.math.BoundingBox3dc;
 import dev.ryanhcode.sable.companion.math.BoundingBox3ic;
 import dev.ryanhcode.sable.companion.math.Pose3d;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.ryanhcode.sable.sublevel.plot.PlotChunkHolder;
 import dev.ryanhcode.sable.sublevel.storage.SubLevelOccupancySavedData;
 import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
@@ -30,6 +31,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.decoration.HangingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
@@ -69,6 +71,11 @@ public final class Stowage {
     /** What this one weighs. */
     public static double mass(BlockGetter level, BlockPos pos) {
         return level.getBlockEntity(pos) instanceof EnchantedBubbleEntity bubble && bubble.mass() > 0 ? bubble.mass() : Math.max(expected, LEAST);
+    }
+
+    /** What the next one weighs until it knows that itself. */
+    public static void expect(double mass) {
+        expected = mass;
     }
 
     /** The ship that this block is on, and all that hangs together with it. Nothing if the ground holds some of that. */
@@ -190,11 +197,15 @@ public final class Stowage {
     @Nullable
     public static String open(ServerLevel level, EnchantedBubbleEntity bubble) {
         ServerSubLevelContainer container = SubLevelContainer.getContainer(level);
-        if (container == null || !(SableCompanion.INSTANCE.getContaining(level, bubble.getBlockPos()) instanceof ServerSubLevel own) || own.isRemoved()) return "the_brine.wand.no_room";
+        BlockPos pos = bubble.getBlockPos();
+        // Somebody may have put it back into the world together with what has been built onto it.
+        ServerSubLevel own = SableCompanion.INSTANCE.getContaining(level, pos) instanceof ServerSubLevel ship ? ship : null;
+        if (container == null || own != null && own.isRemoved()) return "the_brine.wand.no_room";
+        if (own != null && isBuiltOn(level, own, pos)) return "the_brine.wand.burdened";
         CompoundTag cargo = bubble.cargo();
         ListTag ships = cargo.getList(SHIPS, Tag.TAG_COMPOUND);
         int[] hull = cargo.getIntArray(HULL);
-        Vec3 here = SubLevels.outside(level, bubble.getBlockPos(), Vec3.atCenterOf(bubble.getBlockPos())), middle = room(level, container, own, here, hull);
+        Vec3 here = SubLevels.outside(level, pos, Vec3.atCenterOf(pos)), middle = room(level, container, own, pos, here, hull);
         if (middle == null || ships.isEmpty()) return "the_brine.wand.no_room";
         Vec3 step = middle.subtract(vector(cargo.getCompound(CENTER)));
         List<ServerSubLevel> there = new ArrayList<>();
@@ -224,8 +235,22 @@ public final class Stowage {
             Entity entity = EntityType.loadEntityRecursive((CompoundTag) tag, level, one -> one);
             if (entity != null) level.tryAddFreshEntityWithPassengers(entity);
         }
-        container.removeSubLevel(own, SubLevelRemovalReason.REMOVED);
+        if (own != null) container.removeSubLevel(own, SubLevelRemovalReason.REMOVED);
+        else level.removeBlock(pos, false);
         return null;
+    }
+
+    /** Whether there is an enchanted bubble anywhere on it. Nothing puts such a sub-level back into the world. */
+    public static boolean hasBubble(SubLevel ship) {
+        for (PlotChunkHolder holder : ship.getPlot().getLoadedChunks()) for (BlockEntity entity : holder.getChunk().getBlockEntities().values()) if (entity instanceof EnchantedBubbleEntity) return true;
+        return false;
+    }
+
+    /** Whether there is anything else on the sub-level of the bubble. All of that would be gone. */
+    private static boolean isBuiltOn(ServerLevel level, ServerSubLevel own, BlockPos bubble) {
+        BoundingBox3ic box = own.getPlot().getBoundingBox();
+        for (BlockPos pos : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) if (!pos.equals(bubble) && !level.getBlockState(pos).isAir()) return true;
+        return aboard(level, own).stream().anyMatch(entity -> entity instanceof HangingEntity);
     }
 
     private static void move(CompoundTag tag, Vec3 step) {
@@ -260,14 +285,14 @@ public final class Stowage {
 
     /** Where the middle of it can be. The bubble may lie on the ground, and then the ship has to be above that. */
     @Nullable
-    private static Vec3 room(ServerLevel level, ServerSubLevelContainer container, ServerSubLevel own, Vec3 here, int[] hull) {
+    private static Vec3 room(ServerLevel level, ServerSubLevelContainer container, @Nullable ServerSubLevel own, BlockPos bubble, Vec3 here, int[] hull) {
         int low = 0;
         for (int i = 1; i < hull.length; i += 3) low = Math.min(low, hull[i]);
-        for (int up = 0; up <= -low / GRAIN + 2; up++) if (fits(level, container, own, here.add(0, up, 0), hull)) return here.add(0, up, 0);
+        for (int up = 0; up <= -low / GRAIN + 2; up++) if (fits(level, container, own, bubble, here.add(0, up, 0), hull)) return here.add(0, up, 0);
         return null;
     }
 
-    private static boolean fits(ServerLevel level, ServerSubLevelContainer container, ServerSubLevel own, Vec3 middle, int[] hull) {
+    private static boolean fits(ServerLevel level, ServerSubLevelContainer container, @Nullable ServerSubLevel own, BlockPos bubble, Vec3 middle, int[] hull) {
         List<ServerSubLevel> others = new ArrayList<>();
         for (ServerSubLevel ship : container.getAllSubLevels()) if (ship != own && !ship.isRemoved()) others.add(ship);
         Vector3d in = new Vector3d();
@@ -276,7 +301,7 @@ public final class Stowage {
             BlockPos pos = BlockPos.containing(at);
             if (!level.isLoaded(pos)) return false;
             AABB box = AABB.ofSize(at, ROOM * 2, ROOM * 2, ROOM * 2);
-            for (BlockPos near : BlockPos.betweenClosed(BlockPos.containing(box.getMinPosition()), BlockPos.containing(box.getMaxPosition()))) if (isIn(level, near, box)) return false;
+            for (BlockPos near : BlockPos.betweenClosed(BlockPos.containing(box.getMinPosition()), BlockPos.containing(box.getMaxPosition()))) if (!near.equals(bubble) && isIn(level, near, box)) return false;
             for (ServerSubLevel ship : others) {
                 BoundingBox3dc all = ship.boundingBox();
                 if (at.x < all.minX() || at.x > all.maxX() || at.y < all.minY() || at.y > all.maxY() || at.z < all.minZ() || at.z > all.maxZ()) continue;

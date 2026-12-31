@@ -34,6 +34,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -67,6 +68,12 @@ public final class DeckTests {
     }
 
     @GameTest(template = "pad", timeoutTicks = 900, batch = "bubbles")
+    public static void bubbleIsBuiltOn(GameTestHelper helper) {
+        if (ModList.get().isLoaded("sable") && ModList.get().isLoaded("create")) Inside.built(helper);
+        else helper.succeed();
+    }
+
+    @GameTest(template = "pad", timeoutTicks = 900)
     public static void shipGoesIntoBubble(GameTestHelper helper) {
         Inside.bubble(helper);
     }
@@ -201,6 +208,88 @@ public final class DeckTests {
         private static BlockPos find(Sea sea, ServerSubLevel ship, net.minecraft.world.level.block.Block block) {
             var box = ship.getPlot().getBoundingBox();
             return BlockPos.betweenClosedStream(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()).filter(pos -> sea.level.getBlockState(pos).is(block)).map(BlockPos::immutable).findFirst().orElseThrow();
+        }
+
+        private static ServerSubLevel bubbleOf(Sea sea) {
+            for (ServerSubLevel one : SubLevelContainer.getContainer(sea.level).getAllSubLevels()) {
+                if (one.isRemoved() || one.logicalPose().position().distance(sea.origin.x, sea.origin.y + YARD, sea.origin.z) > 30) continue;
+                var box = one.getPlot().getBoundingBox();
+                if (BlockPos.betweenClosedStream(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()).anyMatch(pos -> sea.level.getBlockState(pos).is(Content.ENCHANTED_BUBBLE.get()))) return one;
+            }
+            return null;
+        }
+
+        /** Blocks stay on it and keep it closed. If it goes somewhere else with them, the ship in it goes along. */
+        static void built(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 64, 24);
+            ServerPlayer player = sea.player(-12, YARD, 0);
+            BlockPos deck = CreateTests.Inside.at(sea, 0, 0).above(4), world = CreateTests.Inside.at(sea, 0, 0).above(12);
+            raft(sea, player, deck, 3);
+            ServerSubLevel ship = assemble(sea, deck.offset(-3, 0, -3), deck.offset(3, 1, 3));
+            UUID id = ship.getUniqueId();
+            ItemStack wand = new ItemStack(Content.SEAFARERS_WAND.get());
+            BlockPos[] bubble = new BlockPos[1];
+            double[] mass = new double[1];
+            Plan plan = new Plan();
+            plan.then(20, () -> PylonTests.useOn(player, wand, find(sea, ship, Content.BUBBLE_CORE.get()), Direction.UP));
+            plan.then(40, () -> {
+                ServerSubLevel own = bubbleOf(sea);
+                helper.assertTrue(own != null, "there is no bubble");
+                bubble[0] = find(sea, own, Content.ENCHANTED_BUBBLE.get());
+                mass[0] = own.getMassTracker().getMass();
+                player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                ItemStack stones = new ItemStack(Items.STONE, 5);
+                PylonTests.useOn(player, stones, bubble[0], Direction.UP);
+                helper.assertTrue(sea.level.getBlockState(bubble[0].above()).is(Blocks.STONE) && stones.getCount() == 4, "no stone on it, and " + stones + " left");
+                PylonTests.useOn(player, stones, bubble[0].above(), Direction.UP);
+                helper.assertTrue(sea.level.getBlockState(bubble[0].above(2)).is(Blocks.STONE) && stones.getCount() == 3, "no second stone, and " + stones + " left");
+            });
+            if (ModList.get().isLoaded("simulated")) Assembler.refuses(sea, plan, bubble, CreateTests.Inside.at(sea, 14, 14).above());
+            plan.then(10, () -> {
+                PylonTests.useOn(player, wand, bubble[0], Direction.NORTH);
+                helper.assertTrue(bubbleOf(sea) != null && SubLevelContainer.getContainer(sea.level).getSubLevel(id) == null, "pops with stones on it");
+                // The two parts of it go separate ways.
+                sea.level.destroyBlock(bubble[0].above(), false);
+            });
+            plan.then(20, () -> {
+                ServerSubLevel own = bubbleOf(sea);
+                helper.assertTrue(own != null, "the bubble is gone");
+                double now = own.getMassTracker().getMass();
+                helper.assertTrue(Math.abs(now - mass[0]) < 0.01 * mass[0], "weighs " + now + " instead of " + mass[0]);
+                BlockPos from = find(sea, own, Content.ENCHANTED_BUBBLE.get());
+                dev.ryanhcode.sable.api.SubLevelAssemblyHelper.moveBlocks(sea.level, new dev.ryanhcode.sable.api.SubLevelAssemblyHelper.AssemblyTransform(from, world, 0, net.minecraft.world.level.block.Rotation.NONE, sea.level), List.of(from));
+            });
+            plan.then(10, () -> {
+                helper.assertTrue(sea.level.getBlockState(world).is(Content.ENCHANTED_BUBBLE.get()), "is not in the world");
+                PylonTests.useOn(player, wand, world, Direction.UP);
+                helper.assertTrue(SubLevelContainer.getContainer(sea.level).getSubLevel(id) != null && sea.level.getBlockState(world).isAir(), "the ship does not come back out of the world");
+            });
+            sea.run(400, plan::run);
+        }
+
+        /** Only ever loaded together with Create: Simulated. */
+        private static final class Assembler {
+            static void refuses(Sea sea, Plan plan, BlockPos[] bubble, BlockPos other) {
+                var block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("simulated", "physics_assembler"));
+                ServerSubLevel[] plain = new ServerSubLevel[1];
+                plan.then(5, () -> {
+                    sea.level.setBlockAndUpdate(bubble[0].north(), block.defaultBlockState());
+                    ((dev.simulated_team.simulated.content.blocks.physics_assembler.PhysicsAssemblerBlockEntity) sea.level.getBlockEntity(bubble[0].north())).assembleOrDisassemble();
+                    sea.level.setBlockAndUpdate(other, Blocks.STONE.defaultBlockState());
+                    plain[0] = assemble(sea, other, other);
+                });
+                plan.then(60, () -> {
+                    var entity = (dev.simulated_team.simulated.content.blocks.physics_assembler.PhysicsAssemblerBlockEntity) sea.level.getBlockEntity(bubble[0].north());
+                    sea.helper.assertTrue(entity != null && entity.getLastAssemblyException() != null && entity.getLastAssemblyException().component.getString().contains("Enchanted Bubble"), "the assembler does not refuse: " + (entity == null ? null : entity.getLastAssemblyException()));
+                    ServerSubLevel own = bubbleOf(sea);
+                    dev.simulated_team.simulated.util.SimAssemblyHelper.disassembleSubLevel(sea.level, own, bubble[0], other.above(5), net.minecraft.world.level.block.Rotation.NONE, false);
+                    sea.helper.assertTrue(sea.level.getBlockState(bubble[0]).is(Content.ENCHANTED_BUBBLE.get()) && sea.level.getBlockState(other.above(5)).isAir(), "something else takes it apart");
+                    // Others are none of its business.
+                    dev.simulated_team.simulated.util.SimAssemblyHelper.disassembleSubLevel(sea.level, plain[0], find(sea, plain[0], Blocks.STONE), other.above(5), net.minecraft.world.level.block.Rotation.NONE, false);
+                    sea.helper.assertTrue(sea.level.getBlockState(other.above(5)).is(Blocks.STONE), "nothing at all comes apart any more");
+                    sea.level.removeBlock(bubble[0].north(), false);
+                });
+            }
         }
 
         static void bubble(GameTestHelper helper) {

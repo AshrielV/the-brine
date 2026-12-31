@@ -69,6 +69,14 @@ public final class Bubbles {
         return false;
     }
 
+    /** Only for clients: whether there is one in the level of whoever plays. */
+    public static boolean isAnyShown() {
+        synchronized (ALL) {
+            for (Map.Entry<Level, Set<Bubble>> all : ALL.entrySet()) if (all.getKey().isClientSide && !all.getValue().isEmpty()) return true;
+        }
+        return false;
+    }
+
     /** Whether this ship has one. */
     public static boolean isAround(UUID ship) {
         synchronized (ALL) {

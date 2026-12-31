@@ -141,8 +141,8 @@ public class EnchantedBubbleEntity extends BlockEntity {
             return;
         }
         this.since++;
-        if (this.level != null && this.level.random.nextInt(80) == 0) {
-            this.level.playLocalSound(this.worldPosition, Content.BUBBLE_AMBIENT.get(), SoundSource.BLOCKS, 0.6F, 0.95F + this.level.random.nextFloat() * 0.1F, false);
+        if (this.level != null && this.level.random.nextInt(600) == 0) {
+            this.level.playLocalSound(this.worldPosition, Content.BUBBLE_AMBIENT.get(), SoundSource.BLOCKS, 0.15F, 0.95F + this.level.random.nextFloat() * 0.1F, false);
         }
     }
 

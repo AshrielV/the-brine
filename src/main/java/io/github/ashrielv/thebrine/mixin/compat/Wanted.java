@@ -42,9 +42,11 @@ public final class Wanted implements IMixinConfigPlugin {
         if (isLoaded("sable") && isLoaded("create")) wanted.addAll(List.of("BlazeTetherMixin", "MovedBlocksMixin", "ShotRangeMixin"));
         if (isLoaded("sable") && isLoaded("create") && client) wanted.addAll(List.of("ShotCameraMixin", "ShotMouseMixin"));
         if (isLoaded("sable")) wanted.addAll(List.of("BubbleMassMixin", "BubbleKnockMixin"));
+        if (isLoaded("sable") && isLoaded("simulated")) wanted.addAll(List.of("AssemblerMixin", "DisassemblyMixin"));
         if (isLoaded("sable") && client) wanted.addAll(List.of("ShrinkingMixin", "ShrinkingBlocksMixin"));
         if (isLoaded("sable") && isLoaded("thick_air")) wanted.add("ThickAirMixin");
         if (isLoaded("sable") && isLoaded("create_submarine")) wanted.add("PressureMixin");
+        if (isLoaded("sable") && isLoaded("create_submarine") && client) wanted.add("BubbleSodiumMixin");
         if (isLoaded("modulargolems")) wanted.addAll(List.of("GolemPathMixin", "GolemCardMixin"));
         if (isLoaded("cruor") && client) for (String name : CRUOR) wanted.add("cruor." + name + "Mixin");
         return wanted;

@@ -9,7 +9,6 @@ import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.ryanhcode.sable.sublevel.water_occlusion.WaterOcclusionContainer;
 import dev.ryanhcode.sable.sublevel.water_occlusion.WaterOcclusionRegion;
 import dev.ryanhcode.sable.util.BoundedBitVolume3i;
-import io.github.ashrielv.thebrine.Content;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
@@ -44,11 +43,6 @@ public final class Aboard {
         return SubLevels.isLoaded() ? Sable.ship(level, pos) : null;
     }
 
-    /** Whether there is nothing but an enchanted bubble on the sub-level there. */
-    public static boolean isBubble(Level level, BlockPos pos) {
-        return SubLevels.isLoaded() && Sable.isBubble(level, pos);
-    }
-
     /** Every tick. Water pushes a bubble up that is this large. */
     public static void lift(ServerLevel level, BlockPos pos, AABB box) {
         if (SubLevels.isLoaded()) Sable.lift(level, pos, box);
@@ -78,10 +72,6 @@ public final class Aboard {
         @Nullable
         static UUID ship(Level level, BlockPos pos) {
             return SableCompanion.INSTANCE.getContaining(level, pos) instanceof SubLevel ship ? ship.getUniqueId() : null;
-        }
-
-        static boolean isBubble(Level level, BlockPos pos) {
-            return SableCompanion.INSTANCE.getContaining(level, pos) instanceof SubLevel ship && level.getBlockState(ship.getPlot().getCenterBlock()).is(Content.ENCHANTED_BUBBLE);
         }
 
         static void lift(ServerLevel level, BlockPos pos, AABB box) {

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.2
+
+- The Bubble Pylon can take its water out of a tank, a cauldron or any other block right below it that holds fluids: one bucket each time. It does so before it uses up any water around it.
+- You can build onto the Enchanted Bubble. It does not pop as long as there is anything on it. Before, the blocks that you tried to place there were lost. A Physics Assembler does not take a sub-level apart that has the bubble on it.
+- The Enchanted Bubble is much quieter while nothing happens to it, and makes that sound far less often.
+- Fixed: with Create: Deep Seas one could see through the ground inside the bubble of a Bubble Core.
+- Fixed: the edges of the Bubble Core and of the cage of the Blaze Pylon flickered next to other blocks.
+
 ## 1.7.1
 
 - While you aim Blaze Tethers yourself, at the tether or with a Flickering Helm, middle-click within a second after a shot, and your camera goes along with it. The mouse goes around the shot meanwhile, and your own view stays as it was. The camera stays for a moment at the first block that is hit, then you are back. Any key or click ends it at once, and so does a shot that gets out of your render distance. Beams have nothing to follow.

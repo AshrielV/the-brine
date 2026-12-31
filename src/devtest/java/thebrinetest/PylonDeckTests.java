@@ -23,6 +23,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.fml.ModList;
@@ -59,6 +61,47 @@ public final class PylonDeckTests {
             }
         }
         helper.succeed();
+    }
+
+    /** A bucket of the tank below it pays before the water around it does, and nothing but water counts. */
+    @GameTest(template = "pad", timeoutTicks = 300)
+    public static void bubblePylonDrinksFromBelow(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 15);
+        sea.yard(24, 60, 60, 0, 0);
+        BlockPos pos = BlockPos.containing(sea.origin.add(0, Sea.YARD + 1, 0)), below = pos.below();
+        sea.level.setBlockAndUpdate(below, Blocks.LAVA_CAULDRON.defaultBlockState());
+        sea.level.setBlockAndUpdate(pos, Content.BUBBLE_PYLON.get().defaultBlockState());
+        ServerPlayer player = Sea.join(sea.level, "drinker");
+        player.moveTo(sea.origin.add(2, Sea.YARD, 0));
+        BlockState full = Blocks.WATER_CAULDRON.defaultBlockState().setValue(LayeredCauldronBlock.LEVEL, 3);
+        double[] x = {2}, speed = {0};
+        boolean[] fetched = new boolean[1];
+        Plan plan = new Plan();
+        plan.then(3, () -> PylonTests.useOn(player, ItemStack.EMPTY, pos, Direction.NORTH));
+        plan.then(5, () -> {
+            helper.assertTrue(!sea.level.getBlockState(pos).getValue(BubblePylon.LIT), "runs on lava");
+            sea.level.setBlockAndUpdate(below, full.setValue(LayeredCauldronBlock.LEVEL, 2));
+        });
+        plan.then(5, () -> {
+            helper.assertTrue(!sea.level.getBlockState(pos).getValue(BubblePylon.LIT), "runs on less than a bucket");
+            sea.level.setBlockAndUpdate(below, full);
+            sea.level.setBlockAndUpdate(pos, sea.level.getBlockState(pos).setValue(BubblePylon.WATERLOGGED, true));
+        });
+        plan.then(5, () -> {
+            helper.assertTrue(sea.level.getBlockState(pos).getValue(BubblePylon.LIT), "does not notice the cauldron");
+            speed[0] = 5;
+        });
+        plan.then(100, () -> {
+            helper.assertTrue(fetched[0], "was not fetched");
+            helper.assertTrue(sea.level.getBlockState(below).is(Blocks.CAULDRON), "the cauldron is " + sea.level.getBlockState(below));
+            helper.assertTrue(sea.level.getBlockState(pos).getValue(BubblePylon.WATERLOGGED), "used up its own water too");
+            player.discard();
+        });
+        sea.run(250, tick -> {
+            if (player.getVehicle() instanceof Undertow) fetched[0] = true;
+            if (!fetched[0] && x[0] < 40) player.setPos(sea.origin.add(x[0] += speed[0], Sea.YARD, 0));
+            return plan.run(tick);
+        });
     }
 
     /** Whoever runs away is brought back, whoever walks is not, and it costs a source of water. */

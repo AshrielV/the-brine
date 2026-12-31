@@ -2,7 +2,6 @@ package io.github.ashrielv.thebrine.deck;
 
 import com.mojang.serialization.MapCodec;
 import io.github.ashrielv.thebrine.Content;
-import io.github.ashrielv.thebrine.compat.Aboard;
 import io.github.ashrielv.thebrine.compat.SubLevels;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -21,7 +20,6 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.property.Properties;
-import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
 import org.jetbrains.annotations.Nullable;
 
@@ -34,10 +32,6 @@ public class EnchantedBubble extends BaseEntityBlock {
     }
 
     public static void listen(IEventBus bus) {
-        // It is alone on its sub-level, so that nobody can put that back into the world.
-        bus.addListener((BlockEvent.EntityPlaceEvent event) -> {
-            if (event.getLevel() instanceof Level level && Aboard.isBubble(level, event.getPos())) event.setCanceled(true);
-        });
         bus.addListener((ExplosionEvent.Detonate event) -> {
             if (event.getLevel() instanceof ServerLevel level) EnchantedBubbleEntity.shake(level, event.getExplosion().center(), event.getExplosion().radius() * 2);
         });
