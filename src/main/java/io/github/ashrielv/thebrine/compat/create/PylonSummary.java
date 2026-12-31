@@ -3,6 +3,8 @@ package io.github.ashrielv.thebrine.compat.create;
 import com.simibubi.create.foundation.item.ItemDescription;
 import com.simibubi.create.foundation.item.TooltipModifier;
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.compat.SubLevels;
+import io.github.ashrielv.thebrine.compat.Tethers;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.pet.Soul;
 import net.createmod.catnip.lang.FontHelper;
@@ -26,6 +28,12 @@ public final class PylonSummary {
             event.getToolTip().addAll(Math.min(line, event.getToolTip().size()), summary.getCurrentLines());
         });
         describe(Content.BLAZE_PRISM_ITEM.get(), PRISM);
+        describe(Content.FOOLGLASS_ITEM.get(), Tethers.isLoaded() ? "the_brine.foolglass.summary" : "the_brine.foolglass.lamp");
+        describe(Content.FLICKERING_HELM_ITEM.get(), Tethers.isLoaded() ? "the_brine.helm.summary" : "the_brine.helm.lamp");
+        describe(Content.BUBBLE_PYLON_ITEM.get(), "the_brine.bubble_pylon.summary");
+        if (!SubLevels.isLoaded()) return;
+        describe(Content.BUBBLE_CORE_ITEM.get(), "the_brine.bubble_core.summary");
+        describe(Content.SEAFARERS_WAND.get(), "the_brine.wand.summary");
     }
 
     /** One that is always the same, right below the name. */

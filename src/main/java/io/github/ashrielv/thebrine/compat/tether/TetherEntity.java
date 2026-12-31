@@ -4,10 +4,12 @@ import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.compat.tether.Swivel.Pose;
+import io.github.ashrielv.thebrine.deck.HelmEntity;
 import io.github.ashrielv.thebrine.metal.PrismPower;
 import io.github.ashrielv.thebrine.pet.Pylon;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -52,6 +54,9 @@ public class TetherEntity extends HolderEntity {
     private Vec3 gaze;
     /** What clients know as well: whether it is up to somebody to aim with it right now. */
     private boolean offered, offers;
+    /** The one that a link at one of its sides belongs to, or null. */
+    @Nullable
+    private HelmEntity helm;
 
     public TetherEntity(BlockPos pos, BlockState state) {
         super(TetherParts.TETHER_ENTITY.get(), pos, state);
@@ -96,7 +101,16 @@ public class TetherEntity extends HolderEntity {
 
     @Override
     int sides(ServerLevel level) {
-        return this.signals(level);
+        int sides = this.signals(level);
+        this.helm = null;
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            Direction real = this.mount().way(side);
+            if (!(level.getBlockEntity(this.worldPosition.relative(real)) instanceof LinkEntity link) || link.helm() == null || link.getBlockState().getValue(TetherLink.FACING) != real) continue;
+            // It counts as the strongest signal there is.
+            sides |= FieldOfFire.bit(side);
+            if (this.helm == null) this.helm = HelmEntity.find(level, link.helm());
+        }
+        return sides;
     }
 
     @Override
@@ -104,13 +118,14 @@ public class TetherEntity extends HolderEntity {
         this.offers = this.fires = false;
         this.gaze = null;
         LinkEntity link = this.link(level);
-        PrismPower power = this.power(level);
+        Barrel barrel = this.barrel(level);
         if (sides == 0) return this.isHome() || speed == 0 ? Mood.RIGID : Mood.HOMING;
-        if (link == null || power == null || speed == 0) {
+        if (link == null || barrel == null || !barrel.isReady() || speed == 0) {
             this.hunt.clear();
-            return link == null || power == null ? Mood.LOOSE : Mood.STILL;
+            return link == null || barrel == null || !barrel.isReady() ? Mood.LOOSE : Mood.STILL;
         }
-        Nozzle sight = this.sight(level, power.pylon());
+        PrismPower power = barrel.power();
+        Nozzle sight = this.sight(level, barrel);
         // One that is locked to its axis, or not any more, only has to be level for that. For another prism, which points somewhere else, it has to be straight.
         boolean same = sight.swivel().rest().equals(this.swivel.rest()), flat = Math.abs(this.pose.pitch()) < 1.0E-4;
         if (!sight.swivel().equals(this.swivel) && (this.isHome() || same && flat)) {
@@ -134,34 +149,34 @@ public class TetherEntity extends HolderEntity {
             this.hunt.clear();
             this.offers = true;
             this.fires = this.follow(level, sight, ship, sides);
-            if (this.pulled && this.pilot(level) instanceof ServerPlayer player) this.explain(level, player, power.pylon(), power);
+            if (this.pulled && power != null && this.pilot(level) instanceof ServerPlayer player) this.explain(level, player, power.pylon(), power);
             this.pulled = false;
-            return this.pilot != null ? Mood.STEERED : Mood.FREE;
+            return this.gaze != null ? Mood.STEERED : Mood.FREE;
         }
         this.dismiss();
-        this.fires = this.hunt(level, sight, ship, sides, link, power);
-        return this.hunt.prey() != null || power.isBusy() && this.fires ? this.aimed ? Mood.AIMED : Mood.TURNING : this.hunt.isBlocked() ? Mood.BLOCKED : Mood.SEARCHING;
+        this.fires = this.hunt(level, sight, ship, sides, link, barrel);
+        return this.hunt.prey() != null || power != null && power.isBusy() && this.fires ? this.aimed ? Mood.AIMED : Mood.TURNING : this.hunt.isBlocked() ? Mood.BLOCKED : Mood.SEARCHING;
     }
 
     /** The panel of a seeker below it may lock it to its axis. */
-    private Nozzle sight(ServerLevel level, Pylon pylon) {
+    private Nozzle sight(ServerLevel level, Barrel barrel) {
         SeekerEntity seeker = this.seeker(level);
         Rail rail = seeker == null || !seeker.lock().holdsTether() ? null : seeker.isLocked(level) && seeker.mount().top().getAxis() == this.mount().top().getAxis() ? Rail.ALONE : Rail.LED;
-        return Nozzle.of(this.worldPosition, this.mount(), Rig.home(level, this.worldPosition), this.rig.first(), pylon, rail);
+        return Nozzle.of(this.worldPosition, this.mount(), Rig.home(level, this.worldPosition), this.rig.first(), barrel, rail);
     }
 
     /** What it points with, or null if there is nothing. */
     @Nullable
     Nozzle nozzle(ServerLevel level) {
-        Pylon pylon = this.pylon(level);
-        return pylon == null ? null : this.sight(level, pylon);
+        Barrel barrel = this.barrel(level);
+        return barrel == null ? null : this.sight(level, barrel);
     }
 
     @Override
     void finish(ServerLevel level, Mood mood) {
         // The panel is about what it does by itself.
         LinkEntity link = this.link(level);
-        if (link != null) link.setPowered(this.fires && (this.pilot != null || this.fire == FireMode.AUTO));
+        if (link != null) link.setPowered(this.fires && (this.gaze != null || this.fire == FireMode.AUTO));
         Prey target = this.hunt.prey();
         this.tell(mood, target == null ? null : target.name());
         this.offer(this.offers);
@@ -176,6 +191,7 @@ public class TetherEntity extends HolderEntity {
     @Override
     void rest() {
         this.dismiss();
+        this.gaze = null;
         this.hunt.clear();
         this.offer(false);
     }
@@ -194,21 +210,21 @@ public class TetherEntity extends HolderEntity {
 
     @Override
     @Nullable
-    Pylon pylon(ServerLevel level) {
+    Barrel barrel(ServerLevel level) {
         LinkEntity link = this.rig.holds() ? this.link(level) : null;
-        return link == null ? null : link.pylon();
+        return link == null ? null : link.barrel();
     }
 
     @Override
     double arm(ServerLevel level) {
-        Pylon pylon = this.pylon(level);
-        return pylon == null ? 0 : Nozzle.of(this.worldPosition, this.mount(), Rig.home(level, this.worldPosition), this.rig.first(), pylon).length();
+        Barrel barrel = this.barrel(level);
+        return barrel == null ? 0 : Nozzle.of(this.worldPosition, this.mount(), Rig.home(level, this.worldPosition), this.rig.first(), barrel).length();
     }
 
     @Override
     @Nullable
     Vec3 gaze(ServerLevel level) {
-        return this.pilot == null ? null : this.gaze;
+        return this.gaze;
     }
 
     @Override
@@ -228,9 +244,9 @@ public class TetherEntity extends HolderEntity {
     /** Where its nozzle really points, or null without one. */
     @Nullable
     Vec3 bearing(ServerLevel level) {
-        Pylon pylon = this.pylon(level);
+        Barrel barrel = this.barrel(level);
         ServerSubLevel ship = this.rig.ship(level);
-        return pylon == null || ship == null ? null : Nozzle.of(this.worldPosition, this.mount(), Rig.home(level, this.worldPosition), this.rig.first(), pylon).bearing(ship);
+        return barrel == null || ship == null ? null : Nozzle.of(this.worldPosition, this.mount(), Rig.home(level, this.worldPosition), this.rig.first(), barrel).bearing(ship);
     }
 
     ControlMode control() {
@@ -243,9 +259,10 @@ public class TetherEntity extends HolderEntity {
 
     // By itself
 
-    private boolean hunt(ServerLevel level, Nozzle sight, ServerSubLevel ship, int sides, LinkEntity link, PrismPower power) {
+    private boolean hunt(ServerLevel level, Nozzle sight, ServerSubLevel ship, int sides, LinkEntity link, Barrel barrel) {
+        PrismPower power = barrel.power();
         // Whatever it has got hold of, it does not let go of that, as long as it may still point there.
-        if (power.isBusy() && link.getBlockState().getValue(TetherLink.POWERED)) {
+        if (power != null && power.isBusy() && link.getBlockState().getValue(TetherLink.POWERED)) {
             Vec3 grip = power.grip(level);
             Pose pose = grip == null ? this.pose : sight.pose(grip, this.pose);
             if (pose != null && (grip == null ? FieldOfFire.contains(sides, sight.aim(pose)) : sight.mayAim(sides, pose, grip))) {
@@ -257,12 +274,12 @@ public class TetherEntity extends HolderEntity {
         Quarry quarry = link.quarry();
         if (quarry == null || this.clearance == null) return false;
         // Otherwise it would not hurt whoever has put it there, even with their own head in the link.
-        power.mark(level, link.sieve().marked(level));
-        Pose pose = this.hunt.tick(level, new Hunt.Look(sight, ship, tower(level, ship), sides, link.purpose(), quarry, link.sieve(), power, power.pylon().placer(), this.clearance, this.pose, this.taken(level)));
+        if (power != null) power.mark(level, link.sieve().marked(level));
+        Pose pose = this.hunt.tick(level, new Hunt.Look(sight, ship, tower(level, ship), sides, link.purpose(), quarry, link.sieve(), power, barrel.owner(), this.clearance, this.pose, this.taken(level)));
         this.goal = pose;
         Prey prey = this.hunt.prey();
         this.aimed = pose != null && prey != null && this.isAimed(sight, ship, prey, pose, prey.at(level).distanceTo(sight.pivot()));
-        return this.aimed && power.isCharged(prey.isBoss());
+        return this.aimed && (power == null || power.isCharged(prey.isBoss()));
     }
 
     /** Whether the turret really points there by now, and is not only on its way. */
@@ -338,13 +355,15 @@ public class TetherEntity extends HolderEntity {
     /** It points at whatever they look at. Returns whether they want to set it off. */
     private boolean follow(ServerLevel level, Nozzle sight, ServerSubLevel ship, int sides) {
         ServerPlayer player = this.pilot(level);
+        boolean fire = this.trigger || this.pulse > 0;
         if (player == null) {
             this.dismiss();
-            return false;
+            player = this.helm == null ? null : this.helm.ask(level);
+            if (player == null) return false;
+            fire = this.helm.fires();
         }
-        boolean fire = this.trigger || this.pulse > 0;
         if (this.pulse > 0) this.pulse--;
-        this.gaze = Gaze.of(level, player, ship, VIEW);
+        this.gaze = Gaze.of(level, player, one -> one == ship || this.helm != null && holder(level, one.getUniqueId()) instanceof TetherEntity other && other.helm == this.helm, VIEW);
         Vec3 real = this.gaze, way = sight.wayTo(real, this.pose);
         if (way.lengthSqr() < 1.0E-4) return fire;
         Pose pose = sight.pose(real, this.pose);

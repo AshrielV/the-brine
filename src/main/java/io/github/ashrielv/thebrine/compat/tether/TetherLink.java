@@ -3,6 +3,7 @@ package io.github.ashrielv.thebrine.compat.tether;
 import com.mojang.serialization.MapCodec;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import com.simibubi.create.foundation.block.IBE;
+import io.github.ashrielv.thebrine.deck.Foolglass;
 import io.github.ashrielv.thebrine.prism.BlazePrism;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -30,6 +31,7 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.neoforge.common.property.Properties;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumMap;
@@ -92,8 +94,8 @@ public class TetherLink extends DirectionalBlock implements IBE<LinkEntity>, IWr
     /** Lined up with the prism that it is on, if there is one. */
     static BlockState along(BlockState state, BlockGetter level, BlockPos pos) {
         BlockState prism = level.getBlockState(behind(pos, state));
-        if (!(prism.getBlock() instanceof BlazePrism)) return state;
-        Direction.Axis length = prism.getValue(BlazePrism.FACING).getAxis(), out = state.getValue(FACING).getAxis();
+        if (!(prism.getBlock() instanceof BlazePrism || prism.getBlock() instanceof Foolglass)) return state;
+        Direction.Axis length = prism.getValue(prism.getBlock() instanceof Foolglass ? Foolglass.FACING : BlazePrism.FACING).getAxis(), out = state.getValue(FACING).getAxis();
         return length == out ? state : state.setValue(TURNED, out.isVertical() ? length == Direction.Axis.X : length.isHorizontal());
     }
 

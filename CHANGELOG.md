@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.7.0
+
+- New: the Sparkling Foolglass, a jar with a sparkling in it. On a Blaze Tether it takes the place of a powered prism, so a tether can aim with any other weapon. The link on it gives its signal as soon as the glass points at a target. The panel around its base sets an arc: so many degrees above the target, up to 80, for weapons whose shots drop. Without Sable or Create it is a bright lamp.
+- New: the Flickering Helm, which steers Blaze Tethers from afar. Right-click it with a Tether Link, and put that on the side of a tether where that should aim. An empty hand takes over all of its tethers at once, and they aim at the spot that you look at. The rods around its cage turn with your view. Without Sable or Create its cage rises when somebody comes close.
+- New: the Bubble Pylon. It watches over one player and brings them back in a bubble, through walls, if they leave too fast. On a sub-level it does so if they fall off, and slows the ship down until they are back. A trident makes it stricter.
+- New, with Sable: the Bubble Core. With a brine, water and a redstone signal it puts a bubble around the whole ship, with breathable air and no water inside, and lifts it if it is sunken. Thick Air and Create: Deep Seas know about it.
+- New, with Sable: the Seafarer's Wand. It closes the bubble of a running core until the whole ship is in a single block, the Enchanted Bubble. Nothing breaks that. Another click with the wand brings the ship back.
+- Brines like conduits. One that finds an active conduit dances for it, stays, and fights the monsters around it. If somebody breaks the conduit or its frame, it hangs its head and moves on, but holds that against nobody.
+- The edge of the area of a mithril pylon shimmers where it meets the ground and other blocks.
+- Sparklings do not run from a player who is on fire.
+- With Create and JEI, the mysterious conversions show which block needs which mob.
+- There are ponder scenes about the Sparkling Foolglass and the Flickering Helm.
+
 ## 1.6.10
 
 - There is a lot to ponder about now. Hold W over one of these in your inventory:

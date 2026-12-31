@@ -399,11 +399,78 @@ public final class Shots {
             this.wipe();
             this.add(null, 4, "fill -20 63 -16 16 70 16 air", "fill -20 71 -16 16 95 16 air", "fill -16 62 -16 16 62 16 smooth_stone", "effect clear @s", "clear @s", "time set 5000", "gamemode spectator");
             // A turret without its tether is a ship like any other.
-            this.add(null, 2, Glue::clear, "kill @e[type=item]");
+            if (net.neoforged.fml.ModList.get().isLoaded("sable")) this.add(null, 2, level -> Glue.clear(level), "kill @e[type=item]");
         };
         String full = "the_brine:blaze_tether[occupied=true,axis=%s]{Soul:{id:\"the_brine:flicker\"},Id:[I;1,2,3,%d]}", link = "the_brine:tether_link[facing=%s]{Tether:[I;1,2,3,%d]}";
         java.util.function.Consumer<ServerLevel> nothing = level -> {
         };
+        if (has.test("deck_glass")) {
+            clean.run();
+            String glass = "the_brine:sparkling_foolglass[facing=%s,lit=true]{Soul:{id:\"the_brine:sparkling\"}}", helm = "the_brine:flickering_helm[facing=%s,lit=true]{Soul:{id:\"the_brine:flicker\"}}";
+            this.add(null, 20, "tp @s 0.5 65.2 -3.4 0 16", "fill -4 63 2 5 67 2 stone_bricks", "fill -4 67 0 5 67 1 stone_bricks", "setblock -2 63 0 the_brine:sparkling_foolglass", "setblock 0 63 0 " + glass.formatted("up"), "setblock 1 64 1 " + glass.formatted("north"), "setblock 0 66 0 " + glass.formatted("down"),
+                    "setblock 2 63 0 " + helm.formatted("up"), "setblock 3 65 1 " + helm.formatted("north"), "setblock -2 66 0 " + helm.formatted("down"), "setblock -3 63 1 the_brine:flickering_helm");
+            this.series("deck_glass", 4, 5, nothing);
+            this.add("deck_glass_near", 5, "tp @s 0.2 63.1 -1.6 -5 14");
+            this.add("deck_helm_near", 5, "tp @s 2.2 63.6 -1.7 -5 24");
+            this.add("deck_night", 10, "time set 18000", "tp @s 0.5 65.2 -4.4 0 16");
+            // As if somebody was at the helm.
+            if (net.neoforged.fml.ModList.get().isLoaded("sable")) {
+            this.add(null, 3, "time set 5000", "fill -4 67 0 5 67 1 air", "tp @s 2.5 65.4 -3.2 0 10");
+            this.series("deck_helm_rise", 10, 2, level -> Decks.steer(level, new net.minecraft.core.BlockPos(2, 63, 0)));
+            this.add("deck_helm_turn_0", 6, "tp @s 2.5 65.4 -3.2 14 10");
+            this.add("deck_helm_turn_1", 6, "tp @s 2.5 65.4 -3.2 14 30");
+            this.add("deck_helm_turn_2", 6, "tp @s 2.5 64.4 -2.6 0 -5");
+            }
+        }
+        if (has.test("deck_bubble")) {
+            clean.run();
+            String brine = "{Soul:{id:\"the_brine:brine\"},Water:{Fluid:{id:\"minecraft:water\",amount:%d}}}";
+            this.add(null, 20, "time set 5000", "tp @s 0.5 65.2 -3.4 0 16", "fill -4 63 2 5 67 2 stone_bricks", "setblock -2 63 0 the_brine:bubble_pylon", "setblock -1 63 1 the_brine:bubble_pylon", "setblock 0 63 0 the_brine:bubble_core", "setblock 2 63 0 the_brine:bubble_core[lit=true]" + brine.formatted(24000), "setblock 1 65 1 the_brine:enchanted_bubble");
+            this.series("deck_bubble", 4, 5, nothing);
+            this.add(null, 14, level -> Decks.lean(level, new net.minecraft.core.BlockPos(-2, 63, 0), 0));
+            this.series("deck_bubble_on", 3, 4, level -> Decks.lean(level, new net.minecraft.core.BlockPos(-1, 63, 1), 14));
+            this.add("deck_core_near", 5, "tp @s 2.5 63.4 -1.5 0 24");
+            this.add(null, 10, "tp @s 1.5 64.6 -1.2 0 18");
+            this.series("deck_runes", 8, 2, level -> Decks.hit(level, new net.minecraft.core.BlockPos(1, 65, 1)));
+            this.series("deck_sheen", 14, 10, nothing);
+        }
+        if (has.test("deck_jei")) {
+            // Which mob belongs into which block. Needs JEI and Create.
+            for (int page = 0; page < 3; page++) {
+                int at = page;
+                this.add("deck_jei_" + page, 15, level -> MC.execute(() -> conversions(at)));
+            }
+            this.add(null, 5, level -> MC.execute(() -> MC.setScreen(null)));
+        }
+        if (has.test("deck_conduit")) {
+            // A brine in a glass of water with a conduit, that dances, and mopes.
+            clean.run();
+            this.add(null, 60, "time set 5000", "effect give @s night_vision infinite 0 true", "tp @s 0.5 64.2 -5.6 0 4", "fill -5 63 -7 5 69 5 water", "setblock 0 65 2 conduit[waterlogged=true]", "fill -2 65 0 2 65 0 prismarine", "fill -2 65 4 2 65 4 prismarine", "fill -2 65 0 -2 65 4 prismarine", "fill 2 65 0 2 65 4 prismarine",
+                    "summon the_brine:brine 0.5 63.4 -1.6 {NoAI:1b,Rotation:[180f,0f]}");
+            this.series("deck_dance", 16, 4, level -> force(level, Brine.Move.DANCE));
+            this.series("deck_mope", 10, 4, level -> force(level, Brine.Move.MOPE));
+            this.add(null, 5, "effect clear @s night_vision", "kill @e[type=the_brine:brine]", "fill -5 63 -7 5 69 5 air");
+        }
+        if (has.test("deck_ship")) {
+            // A raft in the open air that goes into its bubble.
+            clean.run();
+            this.add(null, 20, "time set 5000", "tp @s 0.5 74 -17 0 12", "fill -3 70 -3 3 70 3 oak_planks", "fill -3 71 -3 3 71 -3 oak_fence", "fill 2 71 2 2 74 2 oak_log", "fill 2 73 -1 2 74 1 white_wool", "setblock 0 71 0 the_brine:bubble_core[lit=true]{Soul:{id:\"the_brine:brine\"},Water:{Fluid:{id:\"minecraft:water\",amount:60000}}}", "setblock 1 71 0 redstone_block", "fill -3 69 -3 3 69 3 stone_bricks");
+            this.add(null, 30, level -> Decks.sail(level, new net.minecraft.core.BlockPos(-3, 70, -3), new net.minecraft.core.BlockPos(3, 74, 3)));
+            this.add("deck_ship", 5, nothing);
+            this.add("deck_ship_inside", 5, "tp @s -1.5 71.1 -2 -30 0");
+            this.add("deck_ship_core", 5, "tp @s -0.9 71.1 -1.6 -35 25");
+            this.add(null, 5, "tp @s 0.5 74 -17 0 12");
+            this.series("deck_close", 14, 2, level -> Decks.wave(level));
+            this.series("deck_open", 14, 2, level -> Decks.wave(level));
+        }
+        if (has.test("deck_mithril")) {
+            clean.run();
+            this.add(null, 60, "time set 5000", "tp @s 0.5 68.5 -9 0 32", "setblock 0 62 0 redstone_block", "setblock 0 63 0 the_brine:blaze_pylon[occupied=true,open=false]{Soul:{id:\"the_brine:mithril_blaze\"}}", "fill 3 63 -4 4 64 -2 stone_bricks", "setblock -3 63 -3 stone_brick_stairs", "setblock -4 63 -2 stone_brick_slab");
+            this.series("deck_mithril", 4, 6, nothing);
+            this.add("deck_mithril_near", 5, "tp @s 1.5 64.4 -7.4 -8 34");
+            this.add("deck_mithril_dusk", 20, "time set 13200", "tp @s 0.5 68.5 -9 0 32");
+            this.add(null, 5, "time set 5000");
+        }
         if (has.test("tether_sides")) {
             // On all six sides of something, and then with rods that hold on to levers.
             clean.run();
@@ -3851,9 +3918,25 @@ String shown = "summon item_display %s 64.6 0.5 {item:{id:\"the_brine:%s\",count
         }
     }
 
+    /** JEI is not there while this is compiled. */
+    private static void conversions(int page) {
+        try {
+            var field = Class.forName("io.github.ashrielv.thebrine.compat.viewer.JeiViews").getDeclaredField("runtime");
+            field.setAccessible(true);
+            Object runtime = field.get(null), recipes = Class.forName("mezz.jei.api.runtime.IJeiRuntime").getMethod("getRecipeManager").invoke(runtime), gui = Class.forName("mezz.jei.api.runtime.IJeiRuntime").getMethod("getRecipesGui").invoke(runtime);
+            Class<?> kind = Class.forName("mezz.jei.api.recipe.RecipeType");
+            Object type = ((java.util.Optional<?>) Class.forName("mezz.jei.api.recipe.IRecipeManager").getMethod("getRecipeType", net.minecraft.resources.ResourceLocation.class).invoke(recipes, net.minecraft.resources.ResourceLocation.parse("create:mystery_conversion"))).orElseThrow();
+            DevTest.LOG.info("JEI knows {}", kind.getMethod("getUid").invoke(type));
+            if (page == 0) Class.forName("mezz.jei.api.runtime.IRecipesGui").getMethod("showTypes", java.util.List.class).invoke(gui, java.util.List.of(type));
+            else MC.screen.mouseScrolled(MC.getWindow().getGuiScaledWidth() / 2.0, MC.getWindow().getGuiScaledHeight() / 2.0, 0, -1);
+        } catch (ReflectiveOperationException e) {
+            DevTest.LOG.error("JEI", e);
+        }
+    }
+
     /** The scenes that Create shows if one ponders. Only this knows its classes. */
     private static final class Ponder {
-        static final java.util.List<String> SCENES = java.util.List.of("pylon0", "pylon1", "pylon2", "prism0", "prism1", "tether0", "tether1", "link0", "seeker0", "seeker1", "rod0", "rod1", "rod2");
+        static final java.util.List<String> SCENES = java.util.List.of("pylon0", "pylon1", "pylon2", "prism0", "prism1", "tether0", "tether1", "link0", "seeker0", "seeker1", "rod0", "rod1", "rod2", "glass0", "helm0");
 
         /** Whatever they say, for the language file. */
         static void texts() {
@@ -3869,6 +3952,8 @@ String shown = "summon item_display %s 64.6 0.5 {item:{id:\"the_brine:%s\",count
                 case "tether" -> new net.minecraft.world.item.ItemStack(io.github.ashrielv.thebrine.compat.tether.TetherParts.BLAZE_TETHER_ITEM.get());
                 case "link" -> new net.minecraft.world.item.ItemStack(io.github.ashrielv.thebrine.compat.tether.TetherParts.TETHER_LINK_ITEM.get());
                 case "seeker" -> new net.minecraft.world.item.ItemStack(io.github.ashrielv.thebrine.compat.tether.TetherParts.BLAZE_SEEKER_ITEM.get());
+                case "glass" -> new net.minecraft.world.item.ItemStack(io.github.ashrielv.thebrine.Content.FOOLGLASS_ITEM.get());
+                case "helm" -> new net.minecraft.world.item.ItemStack(io.github.ashrielv.thebrine.Content.FLICKERING_HELM_ITEM.get());
                 default -> new net.minecraft.world.item.ItemStack(io.github.ashrielv.thebrine.Content.FLICKERING_ROD.get());
             };
             var ui = net.createmod.ponder.foundation.ui.PonderUI.of(stack);

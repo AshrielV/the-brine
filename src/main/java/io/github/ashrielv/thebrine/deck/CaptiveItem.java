@@ -1,18 +1,14 @@
-package io.github.ashrielv.thebrine.compat.tether;
+package io.github.ashrielv.thebrine.deck;
 
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.pet.Bond;
-import io.github.ashrielv.thebrine.entity.Flicker;
 import io.github.ashrielv.thebrine.pet.Soul;
 import io.github.ashrielv.thebrine.pet.SoulItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
@@ -28,40 +24,57 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.property.Properties;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-/** A tether in somebody's hand. Whoever clicks on a Flicker with an empty one has it in there, and lets it out again with a click while they sneak, as with a pylon. */
-public class TetherItem extends BlockItem {
-    public TetherItem(Block block, Properties properties) {
+/** Something in somebody's hand that one can catch a mob with. Whoever clicks on that with an empty one has it in there, and lets it out again with a click while they sneak, as with a pylon. */
+public abstract class CaptiveItem extends BlockItem {
+    private final String needs;
+
+    /** @param needs what it says as long as it is empty */
+    protected CaptiveItem(Block block, Properties properties, String needs) {
         super(block, properties);
+        this.needs = needs;
     }
 
-    /** Runs on both sides. Returns whether the click was for the tether. Those of metal are too heavy to lean on their rods. */
+    /** Whether a click on them is about this item at all. */
+    protected abstract boolean isFor(Mob mob);
+
+    /** Why it does not take this one, or null if it does. */
+    @Nullable
+    protected Component refuse(Mob mob) {
+        return null;
+    }
+
+    /** What one sees and hears. They are still where they have been, or already where they are now. */
+    protected abstract void shut(ServerLevel level, Player player, Mob mob);
+
+    protected abstract void open(ServerLevel level, Player player, Mob mob);
+
+    /** Runs on both sides. Returns whether the click was for the item. */
     public static boolean capture(Player player, Mob mob, InteractionHand hand, ItemStack stack) {
-        if (!(stack.getItem() instanceof TetherItem) || stack.has(Content.SOUL.get()) || !(mob instanceof Flicker flicker)) return false;
+        if (!(stack.getItem() instanceof CaptiveItem item) || stack.has(Content.SOUL.get()) || !item.isFor(mob)) return false;
         Bond bond = Bond.of(mob);
         if (bond != null && !bond.owner().equals(player.getUUID())) return false;
-        if (mob.getType() != Content.FLICKER.get() || flicker.isDoused()) {
-            if (!mob.level().isClientSide) player.displayClientMessage(Component.translatable(flicker.isDoused() ? "the_brine.tether.doused" : "the_brine.tether.metal", mob.getDisplayName()), true);
+        Component refusal = item.refuse(mob);
+        if (refusal != null) {
+            if (!mob.level().isClientSide) player.displayClientMessage(refusal, true);
             return true;
         }
-        if (mob.level() instanceof ServerLevel level) capture(level, player, mob, hand, stack);
+        if (mob.level() instanceof ServerLevel level) item.capture(level, player, mob, hand, stack);
         return true;
     }
 
-    private static void capture(ServerLevel level, Player player, Mob flicker, InteractionHand hand, ItemStack stack) {
-        flicker.stopRiding();
-        flicker.ejectPassengers();
-        flicker.dropLeash(true, true);
+    private void capture(ServerLevel level, Player player, Mob mob, InteractionHand hand, ItemStack stack) {
+        mob.stopRiding();
+        mob.ejectPassengers();
+        mob.dropLeash(true, true);
         ItemStack full = stack.copyWithCount(1);
-        full.set(Content.SOUL.get(), Soul.of(flicker));
-        level.sendParticles(ParticleTypes.SMALL_FLAME, flicker.getX(), flicker.getY(0.5), flicker.getZ(), 24, 0.2, 0.3, 0.2, 0.03);
-        level.sendParticles(ParticleTypes.SMOKE, flicker.getX(), flicker.getY(0.4), flicker.getZ(), 8, 0.2, 0.3, 0.2, 0.01);
-        level.playSound(null, flicker, SoundEvents.BLAZE_SHOOT, SoundSource.NEUTRAL, 0.4F, 1.8F);
-        level.playSound(null, player, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.PLAYERS, 0.9F, 0.9F);
-        level.playSound(null, player, SoundEvents.CHAIN_PLACE, SoundSource.PLAYERS, 0.8F, 1);
-        flicker.discard();
+        full.set(Content.SOUL.get(), Soul.of(mob));
+        this.shut(level, player, mob);
+        mob.discard();
         swap(player, hand, stack, full);
     }
 
@@ -83,7 +96,7 @@ public class TetherItem extends BlockItem {
         BlockPos clicked = context.getClickedPos();
         // Grass is no ground.
         BlockPos pos = context.getLevel().getBlockState(clicked).getCollisionShape(context.getLevel(), clicked).isEmpty() ? clicked : clicked.relative(context.getClickedFace());
-        if (context.getLevel() instanceof ServerLevel level) release(level, player, soul, pos, context.getHand());
+        if (context.getLevel() instanceof ServerLevel level) this.release(level, player, soul, pos, context.getHand());
         return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
     }
 
@@ -94,29 +107,27 @@ public class TetherItem extends BlockItem {
         if (soul == null || !player.isSecondaryUseActive()) return super.use(level, player, hand);
         if (level instanceof ServerLevel server) {
             BlockPos ahead = player.blockPosition().relative(player.getDirection());
-            release(server, player, soul, server.getBlockState(ahead).getCollisionShape(server, ahead).isEmpty() ? ahead : player.blockPosition(), hand);
+            this.release(server, player, soul, server.getBlockState(ahead).getCollisionShape(server, ahead).isEmpty() ? ahead : player.blockPosition(), hand);
         }
         return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
     }
 
-    private static void release(ServerLevel level, Player player, Soul soul, BlockPos pos, InteractionHand hand) {
+    private void release(ServerLevel level, Player player, Soul soul, BlockPos pos, InteractionHand hand) {
         Direction front = player.getDirection().getOpposite();
         Vec3 there = Vec3.atBottomCenterOf(pos), at = soul.kind().map(type -> Soul.room(level, type, there, there.subtract(0, 1, 0), Vec3.atBottomCenterOf(pos.relative(front)))).orElse(there);
-        Mob flicker = soul.release(level, at, front.toYRot());
-        if (flicker == null) return;
+        Mob mob = soul.release(level, at, front.toYRot());
+        if (mob == null) return;
         ItemStack stack = player.getItemInHand(hand), empty = stack.copyWithCount(1);
         empty.remove(Content.SOUL.get());
         swap(player, hand, stack, empty);
-        level.sendParticles(ParticleTypes.SMALL_FLAME, flicker.getX(), flicker.getY(0.4), flicker.getZ(), 24, 0.2, 0.3, 0.2, 0.04);
-        level.playSound(null, flicker, SoundEvents.FIRECHARGE_USE, SoundSource.NEUTRAL, 0.5F, 1.4F);
-        level.playSound(null, player, SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.PLAYERS, 0.9F, 0.9F);
-        level.gameEvent(player, GameEvent.ENTITY_PLACE, flicker.position());
+        this.open(level, player, mob);
+        level.gameEvent(player, GameEvent.ENTITY_PLACE, mob.position());
     }
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
         SoulItem.describe(stack, context, lines);
-        lines.add(Component.translatable(stack.has(Content.SOUL.get()) ? "the_brine.tether.let_out" : "the_brine.tether.needs").withStyle(ChatFormatting.DARK_GRAY));
+        lines.add(Component.translatable(stack.has(Content.SOUL.get()) ? "the_brine.tether.let_out" : this.needs).withStyle(ChatFormatting.DARK_GRAY));
     }
 
     @Override

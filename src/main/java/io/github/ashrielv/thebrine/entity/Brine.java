@@ -8,6 +8,8 @@ import io.github.ashrielv.thebrine.entity.ai.CircleRuinsGoal;
 import io.github.ashrielv.thebrine.entity.ai.FightGoal;
 import io.github.ashrielv.thebrine.entity.ai.FlyControl;
 import io.github.ashrielv.thebrine.entity.ai.FollowAidedPlayerGoal;
+import io.github.ashrielv.thebrine.entity.ai.HavenGoal;
+import io.github.ashrielv.thebrine.entity.ai.PatrolHavenGoal;
 import io.github.ashrielv.thebrine.entity.ai.ReturnToWaterGoal;
 import io.github.ashrielv.thebrine.entity.ai.SwimControl;
 import io.github.ashrielv.thebrine.entity.ai.WanderGoal;
@@ -25,7 +27,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
@@ -42,6 +43,7 @@ import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Guardian;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
@@ -68,7 +70,9 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 public class Brine extends PathfinderMob implements GeoEntity {
     /** What the whole body is busy with, and for how many ticks. */
     public enum Move {
-        NONE(0), CAST(25), SPIN(70), COLLAPSE(80);
+        NONE(0), CAST(25), SPIN(70), COLLAPSE(80),
+        /** What it feels: that it has found a conduit, and that it has lost it. */
+        DANCE(64), MOPE(36);
 
         public final int ticks;
 
@@ -83,6 +87,8 @@ public class Brine extends PathfinderMob implements GeoEntity {
     private static final RawAnimation CAST = RawAnimation.begin().thenPlay("animation.brine.cast");
     private static final RawAnimation SPIN = RawAnimation.begin().thenPlay("animation.brine.spin");
     private static final RawAnimation COLLAPSE = RawAnimation.begin().thenPlayAndHold("animation.brine.collapse");
+    private static final RawAnimation DANCE = RawAnimation.begin().thenPlay("animation.brine.dance");
+    private static final RawAnimation MOPE = RawAnimation.begin().thenPlay("animation.brine.mope");
     /** A target that gets this far away has escaped. */
     private static final double ESCAPE_DISTANCE = 64;
     /** Ticks for it to regain one health under water. A well-fed player heals just as fast. */
@@ -91,6 +97,7 @@ public class Brine extends PathfinderMob implements GeoEntity {
     private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
     private final MageCombat combat = new MageCombat(this);
     private final Allegiance allegiance = new Allegiance(this);
+    private final Haven haven = new Haven(this);
     @Nullable
     private GuardPost guardPost;
     private boolean outOfWater;
@@ -127,17 +134,19 @@ public class Brine extends PathfinderMob implements GeoEntity {
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FightGoal(this));
         this.goalSelector.addGoal(1, new FollowAidedPlayerGoal(this));
-        this.goalSelector.addGoal(2, new AvoidGuardiansGoal(this));
-        this.goalSelector.addGoal(3, new ReturnToWaterGoal(this));
-        this.goalSelector.addGoal(4, new CircleRuinsGoal(this));
-        this.goalSelector.addGoal(5, new WanderGoal(this));
-        this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 16) {
+        this.goalSelector.addGoal(2, new HavenGoal(this));
+        this.goalSelector.addGoal(3, new AvoidGuardiansGoal(this));
+        this.goalSelector.addGoal(4, new ReturnToWaterGoal(this));
+        this.goalSelector.addGoal(5, new CircleRuinsGoal(this));
+        this.goalSelector.addGoal(5, new PatrolHavenGoal(this));
+        this.goalSelector.addGoal(6, new WanderGoal(this));
+        this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 16) {
             @Override
             public boolean canUse() {
                 return !Brine.this.isGuarding() && super.canUse();
             }
         });
-        this.goalSelector.addGoal(6, new RandomLookAroundGoal(this));
+        this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
     }
 
     public MageCombat combat() {
@@ -146,6 +155,20 @@ public class Brine extends PathfinderMob implements GeoEntity {
 
     public Allegiance allegiance() {
         return this.allegiance;
+    }
+
+    public Haven haven() {
+        return this.haven;
+    }
+
+    /** Whether it dances or hangs its head. */
+    public boolean isMoved() {
+        return this.getMove() == Move.DANCE || this.getMove() == Move.MOPE;
+    }
+
+    /** Whether nothing else keeps it busy. */
+    boolean isFree() {
+        return this.isAlive() && !this.isNoAi() && !this.isGuarding() && !this.isCollapsing() && !this.allegiance.isAiding() && this.getTarget() == null;
     }
 
     // Guarding
@@ -190,6 +213,8 @@ public class Brine extends PathfinderMob implements GeoEntity {
         if (entity == this || entity instanceof Brine) return true;
         if (entity == this.getTarget()) return false;
         if (entity instanceof Guardian guardian && !this.allegiance.hunts(guardian)) return true;
+        // Those who come to see its conduit are not to be washed away along with the monsters.
+        if (this.haven.isSettled() && !(entity instanceof Enemy)) return true;
         return this.isAlliedTo(entity);
     }
 
@@ -209,6 +234,8 @@ public class Brine extends PathfinderMob implements GeoEntity {
         super.customServerAiStep();
         if (this.getTarget() != null && !this.isWithinReach(this.getTarget())) this.setTarget(null);
         this.allegiance.tick();
+        this.haven.tick((ServerLevel) this.level());
+        if (this.isMoved() && this.getTarget() != null) this.setMove(Move.NONE);
     }
 
     @Override
@@ -289,7 +316,10 @@ public class Brine extends PathfinderMob implements GeoEntity {
             if (this.level() instanceof ServerLevel level) {
                 if (this.moveTicks < move.ticks) this.combat.act(move, this.moveTicks);
                 else if (move == Move.COLLAPSE) this.vanish(level);
-                else this.setMove(Move.NONE);
+                else {
+                    this.setMove(Move.NONE);
+                    if (move == Move.DANCE) this.haven.settle(level);
+                }
             }
         }
         this.combat.coolDown();
@@ -308,6 +338,7 @@ public class Brine extends PathfinderMob implements GeoEntity {
         int count = this.isInWaterOrBubble() ? 2 : this.random.nextInt(4) == 0 ? 1 : 0;
         if (move == Move.CAST && this.moveTicks < MageCombat.RELEASE_TICK) count += 3;
         if (move == Move.SPIN) count += 2;
+        if (move == Move.DANCE) count++;
         if (move == Move.COLLAPSE) count += this.moveTicks / 12;
         for (int i = 0; i < count; i++) {
             this.level().addParticle(bubble, this.getRandomX(1), this.getRandomY(), this.getRandomZ(1), 0, 0.1, 0);
@@ -378,13 +409,14 @@ public class Brine extends PathfinderMob implements GeoEntity {
 
     @Override
     public boolean requiresCustomPersistence() {
-        return super.requiresCustomPersistence() || this.isGuarding() || this.isCollapsing() || this.allegiance.isAiding();
+        return super.requiresCustomPersistence() || this.isGuarding() || this.isCollapsing() || this.allegiance.isAiding() || this.haven.isSettled();
     }
 
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         if (this.guardPost != null) tag.put("GuardPost", this.guardPost.save());
+        this.haven.save(tag);
         if (this.isCollapsing()) tag.putInt("CollapseTicks", this.moveTicks);
     }
 
@@ -392,6 +424,7 @@ public class Brine extends PathfinderMob implements GeoEntity {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         this.guardPost = tag.contains("GuardPost") ? GuardPost.load(tag.getCompound("GuardPost")) : null;
+        this.haven.load(tag);
         if (tag.contains("CollapseTicks")) {
             this.setMove(Move.COLLAPSE);
             this.moveTicks = tag.getInt("CollapseTicks");
@@ -441,6 +474,8 @@ public class Brine extends PathfinderMob implements GeoEntity {
                 case CAST -> state.setAndContinue(CAST);
                 case SPIN -> state.setAndContinue(SPIN);
                 case COLLAPSE -> state.setAndContinue(COLLAPSE);
+                case DANCE -> state.setAndContinue(DANCE);
+                case MOPE -> state.setAndContinue(MOPE);
             };
         }));
     }

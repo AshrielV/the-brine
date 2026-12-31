@@ -3,6 +3,8 @@ package io.github.ashrielv.thebrine.pet;
 import com.mojang.serialization.MapCodec;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.compat.CreateMod;
+import io.github.ashrielv.thebrine.deck.CageBlock;
+import io.github.ashrielv.thebrine.deck.Captive;
 import io.github.ashrielv.thebrine.prism.BlazePrism;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -51,6 +53,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.Tags;
+import net.neoforged.neoforge.common.property.Properties;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
@@ -252,7 +255,7 @@ public class BlazePylon extends BaseEntityBlock {
         bus.addListener((PlayerInteractEvent.RightClickBlock event) -> {
             Player player = event.getEntity();
             BlockState state = event.getLevel().getBlockState(event.getPos());
-            if (!(state.getBlock() instanceof BlazePylon) || !event.getItemStack().is(Tags.Items.TOOLS_WRENCH) || !player.isShiftKeyDown() || !player.mayBuild()) return;
+            if (!(state.getBlock() instanceof BlazePylon || state.getBlock() instanceof CageBlock) || !event.getItemStack().is(Tags.Items.TOOLS_WRENCH) || !player.isShiftKeyDown() || !player.mayBuild()) return;
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide));
             if (event.getLevel() instanceof ServerLevel level) takeDown(level, event.getPos(), state, player, event.getItemStack());
@@ -262,8 +265,9 @@ public class BlazePylon extends BaseEntityBlock {
     private static void takeDown(ServerLevel level, BlockPos pos, BlockState state, Player player, ItemStack wrench) {
         if (NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, player)).isCanceled()) return;
         Pylon pylon = Pylon.at(level, pos);
+        Captive captive = Captive.at(level, pos);
         // As with other machines there is nothing for players in creative mode, unless there is somebody in it.
-        if (!player.isCreative() || pylon != null && pylon.soul() != null) {
+        if (!player.isCreative() || pylon != null && pylon.soul() != null || captive != null && !captive.isEmpty()) {
             for (ItemStack drop : getDrops(state, level, pos, level.getBlockEntity(pos), player, wrench)) player.getInventory().placeItemBackInInventory(drop);
         }
         level.destroyBlock(pos, false, player);

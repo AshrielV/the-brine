@@ -111,3 +111,16 @@ stage('blaze_seeker/turret', 9, 7, {
 POOL = {(x, 0, z): 'lava[level=0]' for x in (2, 3) for z in (2, 3)}
 stage('flickering_rod/pool', 5, 4, {}, POOL)
 stage('flickering_rod/hearth', 5, 4, {}, {**POOL, (1, 0, 1): 'netherrack'})
+
+# What a turret aims with if it has no prism, and what steers two that have one.
+stage('sparkling_foolglass/turret', 9, 6, {
+    (4, 1, 6): holder('blaze_tether'), (5, 1, 6): 'create:cogwheel[axis=y]', (4, 1, 5): 'lever[face=wall,facing=north,powered=false]',
+    (4, 2, 6): IRON, (4, 3, 6): IRON, (4, 4, 6): 'dispenser[facing=north,triggered=false]', (4, 3, 5): 'the_brine:tether_link[facing=up]',
+    (4, 2, 5): ('the_brine:sparkling_foolglass[facing=north,lit=true]', {'Soul': {'id': 'the_brine:sparkling'}}),
+})
+stage('flickering_helm/turrets', 9, 5, {
+    (4, 1, 2): ('the_brine:flickering_helm[facing=up,lit=true,raised=false]', FLICKER),
+    **{place: what for x in (2, 6) for place, what in {
+        (x, 1, 7): holder('blaze_tether'), (x + 1, 1, 7): 'create:cogwheel[axis=y]', **turret(x, 2, 7), (x, 3, 4): 'the_brine:tether_link[facing=up]', (x, 1, 6): 'the_brine:tether_link[facing=north]',
+    }.items()},
+})

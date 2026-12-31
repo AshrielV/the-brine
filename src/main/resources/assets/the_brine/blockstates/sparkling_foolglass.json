@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=up": {
+      "model": "the_brine:block/sparkling_foolglass"
+    },
+    "facing=down": {
+      "model": "the_brine:block/sparkling_foolglass",
+      "x": 180
+    },
+    "facing=north": {
+      "model": "the_brine:block/sparkling_foolglass",
+      "x": 90
+    },
+    "facing=east": {
+      "model": "the_brine:block/sparkling_foolglass",
+      "x": 90,
+      "y": 90
+    },
+    "facing=south": {
+      "model": "the_brine:block/sparkling_foolglass",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west": {
+      "model": "the_brine:block/sparkling_foolglass",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

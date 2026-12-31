@@ -34,7 +34,7 @@ final class TetherScenes {
     }
 
     /** A turret whose nozzle points north as long as it rests, and how far it has turned. */
-    private static final class Turret {
+    static final class Turret {
         private final Stage stage;
         private final ElementLink<WorldSectionElement> section;
         private final BlockPos first, pylon, link;
@@ -43,11 +43,15 @@ final class TetherScenes {
         private double yaw, pitch;
 
         Turret(Stage stage, ElementLink<WorldSectionElement> section, BlockPos first, Vec3 pivot) {
+            this(stage, section, first, first.north(3).above(), pivot);
+        }
+
+        Turret(Stage stage, ElementLink<WorldSectionElement> section, BlockPos first, BlockPos link, Vec3 pivot) {
             this.stage = stage;
             this.section = section;
             this.first = first;
             this.pylon = first.north();
-            this.link = first.north(3).above();
+            this.link = link;
             this.pivot = pivot;
             stage.world().configureCenterOfRotation(section, pivot);
         }
@@ -69,8 +73,23 @@ final class TetherScenes {
 
         /** Where the nozzle is once it has turned. */
         Vec3 nozzle() {
-            Vector3d at = this.turned().transform(new Vector3d(this.first.getX() + 0.5 - this.pivot.x, this.first.getY() + 0.5 - this.pivot.y, this.first.getZ() - 3 - this.pivot.z));
+            return this.where(new Vec3(this.first.getX() + 0.5, this.first.getY() + 0.5, this.first.getZ() - 3));
+        }
+
+        /** Where some place on it is once it has turned. */
+        Vec3 where(Vec3 rests) {
+            Vector3d at = this.turned().transform(new Vector3d(rests.x - this.pivot.x, rests.y - this.pivot.y, rests.z - this.pivot.z));
             return this.pivot.add(at.x, at.y, at.z);
+        }
+
+        /** Points it at something, or so many degrees above that. */
+        void aim(Vec3 at, double above, int ticks) {
+            Vec3 way = at.subtract(this.pivot);
+            this.turn(Math.toDegrees(Math.atan2(-way.x, -way.z)), Math.toDegrees(Math.atan2(way.y, way.horizontalDistance())) + above, ticks);
+        }
+
+        void signal(boolean on) {
+            this.stage.set(this.link, TetherLink.POWERED, on);
         }
 
         void fire(int shots, ElementLink<EntityElement> target, Vec3 there) {
@@ -147,7 +166,7 @@ final class TetherScenes {
         stage.scene.markAsFinished();
     }
 
-    private static void spin(Stage stage, SceneBuildingUtil util, BlockPos holder, BlockPos cog) {
+    static void spin(Stage stage, SceneBuildingUtil util, BlockPos holder, BlockPos cog) {
         stage.world().setKineticSpeed(util.select().position(cog), 32);
         stage.world().setKineticSpeed(util.select().position(holder), -32);
     }

@@ -3,9 +3,7 @@ package io.github.ashrielv.thebrine.compat.tether;
 import dev.ryanhcode.sable.companion.math.BoundingBox3ic;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import io.github.ashrielv.thebrine.compat.tether.Swivel.Pose;
-import io.github.ashrielv.thebrine.metal.PrismPower;
 import io.github.ashrielv.thebrine.pet.Mount;
-import io.github.ashrielv.thebrine.pet.Pylon;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -24,8 +22,11 @@ import java.util.List;
  * @param home   what the tether itself is on, or null
  * @param muzzle where the nozzle is if nothing has been turned, seen from the middle of the block above the tether
  * @param rail   why it stays level, or null if it may tip over
+ * @param arc    how far above whatever it is after it points, in radians
  */
-record Nozzle(BlockPos tether, Mount own, @Nullable ServerSubLevel home, Swivel swivel, Vec3 muzzle, @Nullable Rail rail) implements Sight {
+record Nozzle(BlockPos tether, Mount own, @Nullable ServerSubLevel home, Swivel swivel, Vec3 muzzle, @Nullable Rail rail, double arc) implements Sight {
+    /** There is no use in pointing further up than that, as it would have to turn around then. */
+    private static final double STEEPEST = Math.toRadians(89.5);
     /** If it has to stay level: how much higher or lower something may be, in blocks, and in radians as long as a seeker is still on its way there. */
     private static final double NEAR = 0.2, ASIDE = Math.toRadians(10);
 
@@ -33,15 +34,15 @@ record Nozzle(BlockPos tether, Mount own, @Nullable ServerSubLevel home, Swivel 
      * @param own   how the tether itself is mounted
      * @param first where the block is now that has been right above the tether
      */
-    static Nozzle of(BlockPos tether, Mount own, @Nullable ServerSubLevel home, BlockPos first, Pylon pylon) {
-        return of(tether, own, home, first, pylon, null);
+    static Nozzle of(BlockPos tether, Mount own, @Nullable ServerSubLevel home, BlockPos first, Barrel barrel) {
+        return of(tether, own, home, first, barrel, null);
     }
 
     /** @param rail null if the tether may tip it over */
-    static Nozzle of(BlockPos tether, Mount own, @Nullable ServerSubLevel home, BlockPos first, Pylon pylon, @Nullable Rail rail) {
-        Mount mount = pylon.mount();
-        Vec3 muzzle = own.wayBack(Vec3.atLowerCornerOf(pylon.pos()).add(mount.place(PrismPower.MUZZLE)).subtract(Vec3.atCenterOf(first)));
-        return new Nozzle(tether, own, home, new Swivel(Swivel.of(own.wayBack(mount.top())).rest(), rail != null), muzzle, rail);
+    static Nozzle of(BlockPos tether, Mount own, @Nullable ServerSubLevel home, BlockPos first, Barrel barrel, @Nullable Rail rail) {
+        Mount mount = barrel.mount();
+        Vec3 muzzle = own.wayBack(Vec3.atLowerCornerOf(barrel.pos()).add(mount.place(barrel.muzzle())).subtract(Vec3.atCenterOf(first)));
+        return new Nozzle(tether, own, home, new Swivel(Swivel.of(own.wayBack(mount.top())).rest(), rail != null), muzzle, rail, rail == null ? barrel.arc() : 0);
     }
 
     // As the tether sees it, which believes that it is upright, from the middle of the block above it
@@ -63,10 +64,22 @@ record Nozzle(BlockPos tether, Mount own, @Nullable ServerSubLevel home, Swivel 
         return this.own.wayBack((this.home == null ? real : this.home.logicalPose().transformPositionInverse(real)).subtract(this.middle()));
     }
 
+    /** The same way, but further up by the arc, no matter how the tether is turned. */
+    private Vec3 raised(Vec3 way) {
+        if (this.arc <= 0) return way;
+        Vec3 real = new Vec3(0, 1, 0), up = this.own.wayBack(this.home == null ? real : this.home.logicalPose().transformNormalInverse(real));
+        double high = way.dot(up);
+        Vec3 flat = way.subtract(up.scale(high));
+        double far = flat.length(), length = way.length();
+        if (far < 1.0E-3) return way;
+        double angle = Math.max(Math.atan2(high, far), Math.min(Math.atan2(high, far) + this.arc, STEEPEST));
+        return flat.scale(length * Math.cos(angle) / far).add(up.scale(length * Math.sin(angle)));
+    }
+
     /** The nozzle may be next to what it turns around, so it aims a bit past that. */
     @Override
     public boolean mightAim(int sides, Vec3 real) {
-        Vec3 goal = this.inside(real), rest = this.swivel.rest();
+        Vec3 goal = this.raised(this.inside(real)), rest = this.swivel.rest();
         double aside = this.muzzle.subtract(rest.scale(this.muzzle.dot(rest))).length(), far = goal.length();
         return aside < far && FieldOfFire.almost(sides, goal, Math.asin(aside / far) + 0.01);
     }
@@ -142,11 +155,11 @@ record Nozzle(BlockPos tether, Mount own, @Nullable ServerSubLevel home, Swivel 
         Vec3 way = level ? flat(goal) : goal;
         Pose pose = level ? new Pose(now.yaw(), 0) : now;
         for (int i = 0; i < 7; i++) {
-            pose = this.swivel.towards(way, pose);
+            pose = this.swivel.towards(this.raised(way), pose);
             way = goal.subtract(this.turned(pose, this.muzzle));
             if (way.lengthSqr() < 1.0E-4) return null;
         }
-        return this.swivel.towards(way, pose);
+        return this.swivel.towards(this.raised(way), pose);
     }
 
     /**
@@ -195,7 +208,7 @@ record Nozzle(BlockPos tether, Mount own, @Nullable ServerSubLevel home, Swivel 
 
     /** The real direction to this one, as the tether sees it. */
     Vec3 wayTo(Vec3 real, Pose now) {
-        return this.inside(real).subtract(this.turned(now, this.muzzle));
+        return this.raised(this.inside(real).subtract(this.turned(now, this.muzzle)));
     }
 
     // As everybody sees it

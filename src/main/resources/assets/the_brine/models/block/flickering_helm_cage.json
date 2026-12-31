@@ -1,0 +1,203 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "the_brine:block/blaze_prism_dust",
+    "all": "the_brine:block/flickering_helm"
+  },
+  "elements": [
+    {
+      "from": [
+        3,
+        4,
+        3
+      ],
+      "to": [
+        13,
+        14,
+        3
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0.0,
+            6.0,
+            2.5,
+            8.5
+          ],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [
+            2.75,
+            6.0,
+            5.25,
+            8.5
+          ],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        4,
+        13
+      ],
+      "to": [
+        13,
+        14,
+        13
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            0.0,
+            6.0,
+            2.5,
+            8.5
+          ],
+          "texture": "#all"
+        },
+        "north": {
+          "uv": [
+            2.75,
+            6.0,
+            5.25,
+            8.5
+          ],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        4,
+        3
+      ],
+      "to": [
+        3,
+        14,
+        13
+      ],
+      "faces": {
+        "west": {
+          "uv": [
+            0.0,
+            6.0,
+            2.5,
+            8.5
+          ],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [
+            2.75,
+            6.0,
+            5.25,
+            8.5
+          ],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [
+        13,
+        4,
+        3
+      ],
+      "to": [
+        13,
+        14,
+        13
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            0.0,
+            6.0,
+            2.5,
+            8.5
+          ],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [
+            2.75,
+            6.0,
+            5.25,
+            8.5
+          ],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        14,
+        3
+      ],
+      "to": [
+        13,
+        14,
+        13
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            5.5,
+            6.0,
+            8.0,
+            8.5
+          ],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [
+            5.5,
+            6.0,
+            8.0,
+            8.5
+          ],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        4.01,
+        3
+      ],
+      "to": [
+        13,
+        4.01,
+        13
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            5.5,
+            6.0,
+            8.0,
+            8.5
+          ],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [
+            5.5,
+            6.0,
+            8.0,
+            8.5
+          ],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}

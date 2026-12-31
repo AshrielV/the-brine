@@ -370,6 +370,6 @@ public final class Fencer extends CagedBlaze {
 
     @Override
     public AABB extent() {
-        return new AABB(0, 0, 0, 1, 1, 1).inflate(this.parries.isEmpty() ? 2 : FAR + 1);
+        return new AABB(0, 0, 0, 1, 1, 1).inflate(this.up || !this.parries.isEmpty() ? FAR + 1 : 2);
     }
 }

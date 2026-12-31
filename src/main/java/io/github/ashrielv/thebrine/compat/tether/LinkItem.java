@@ -1,9 +1,12 @@
 package io.github.ashrielv.thebrine.compat.tether;
 
+import io.github.ashrielv.thebrine.deck.Foolglass;
+import io.github.ashrielv.thebrine.deck.HelmEntity;
 import io.github.ashrielv.thebrine.prism.BlazePrism;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -19,6 +22,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.property.Properties;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.UUID;
@@ -35,17 +40,27 @@ public class LinkItem extends BlockItem {
         BlockPos pos = context.getClickedPos();
         Player player = context.getPlayer();
         if (level.getBlockState(pos).getBlock() instanceof BlazePrism) return super.useOn(beside(context, level.getBlockState(pos)));
-        if (!(level.getBlockEntity(pos) instanceof HolderEntity tether)) return super.useOn(context);
+        if (level.getBlockState(pos).getBlock() instanceof Foolglass) return super.useOn(beside(context, level.getBlockState(pos).getValue(Foolglass.FACING).getAxis()));
         ItemStack stack = context.getItemInHand();
+        if (level.getBlockEntity(pos) instanceof HelmEntity helm && (player == null || !player.isSecondaryUseActive())) return tune(level, pos, player, stack, TetherParts.HELM.get(), helm.id(), "the_brine.link.now_tuned_helm");
+        if (!(level.getBlockEntity(pos) instanceof HolderEntity tether)) return super.useOn(context);
+        // One of a helm goes onto the side of the tether, and only somebody who sneaks wants to have it tuned to that instead.
+        if (stack.has(TetherParts.HELM.get()) && tether instanceof TetherEntity && (player == null || !player.isSecondaryUseActive())) return super.useOn(beside(context, tether.mount().top().getAxis()));
         UUID known = stack.get(TetherParts.TUNED.get());
         // Whoever sneaks wants the other one of the two.
         boolean sneaks = player != null && player.isSecondaryUseActive(), goes = tether instanceof SeekerEntity && known != null && !known.equals(tether.id());
         if (goes != sneaks) return super.useOn(tether instanceof SeekerEntity ? beside(context, tether.mount().top().getAxis()) : context);
+        return tune(level, pos, player, stack, TetherParts.TUNED.get(), tether.id(), tether instanceof SeekerEntity ? "the_brine.link.now_tuned_seeker" : "the_brine.link.now_tuned");
+    }
+
+    /** All of them in the hand, as with whatever else one tunes. It only knows one thing at a time. */
+    private static InteractionResult tune(Level level, BlockPos pos, @Nullable Player player, ItemStack stack, DataComponentType<UUID> what, UUID id, String message) {
         if (level.isClientSide) return InteractionResult.SUCCESS;
-        // All of them in the hand, as with whatever else one tunes.
-        stack.set(TetherParts.TUNED.get(), tether.id());
+        stack.remove(TetherParts.TUNED.get());
+        stack.remove(TetherParts.HELM.get());
+        stack.set(what, id);
         level.playSound(null, pos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 0.7F, 1.2F);
-        if (player != null) player.displayClientMessage(Component.translatable(tether instanceof SeekerEntity ? "the_brine.link.now_tuned_seeker" : "the_brine.link.now_tuned").withStyle(ChatFormatting.GREEN), true);
+        if (player != null) player.displayClientMessage(Component.translatable(message).withStyle(ChatFormatting.GREEN), true);
         return InteractionResult.CONSUME;
     }
 
@@ -64,11 +79,11 @@ public class LinkItem extends BlockItem {
     /** It shimmers as long as it knows one. */
     @Override
     public boolean isFoil(ItemStack stack) {
-        return super.isFoil(stack) || stack.has(TetherParts.TUNED.get());
+        return super.isFoil(stack) || stack.has(TetherParts.TUNED.get()) || stack.has(TetherParts.HELM.get());
     }
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.translatable(stack.has(TetherParts.TUNED.get()) ? "the_brine.link.is_tuned" : "the_brine.link.not_tuned").withStyle(ChatFormatting.DARK_GRAY));
+        lines.add(Component.translatable(stack.has(TetherParts.HELM.get()) ? "the_brine.link.is_tuned_helm" : stack.has(TetherParts.TUNED.get()) ? "the_brine.link.is_tuned" : "the_brine.link.not_tuned").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

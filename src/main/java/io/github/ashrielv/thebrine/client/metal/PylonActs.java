@@ -980,8 +980,9 @@ final class PylonActs {
 
     /** What the rod draws behind it while it swings, and the light that it leaves on its way there. */
     private static void mithril(Fencer fencer, Mount mount, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
-        float t = fencer.ticks(partialTick);
+        float t = fencer.ticks(partialTick), held = Ease.smooth(fencer.held(partialTick));
         Vec3 crown = mount.place(Fencer.CROWN);
+        if (held > 0 && fencer.pylonLevel() != null) RangeLine.draw(fencer, fencer.pylonLevel(), fencer.pos(), held, age, partialTick, poseStack, buffers);
         if (t >= 0 && t < Fencer.FLICK) Light.flare(poseStack, buffers, crown, Ease.part(t, 2, Fencer.FLICK) * 0.4F, Metal.MITHRIL.flame, 0xFFFFFF, age);
         for (int i = 0; i < 3; i++) {
             float flash = Ease.hit(t, Fencer.FLICK + i * Fencer.NEXT, 5);

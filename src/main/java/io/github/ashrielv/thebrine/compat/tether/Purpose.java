@@ -25,6 +25,8 @@ record Purpose(List<AttackMode> attacks, List<ReachMode> reaches, double range, 
     static final Purpose NONE = new Purpose(List.of(), List.of(), 0, List.of(), true, false);
     private static final List<AttackMode> BREATHS = List.of(AttackMode.HOSTILE, AttackMode.ALL), SHOTS = List.of(AttackMode.HOSTILE, AttackMode.ALL, AttackMode.SHIPS),
             BREAKS = List.of(AttackMode.HOSTILE, AttackMode.ALL, AttackMode.SHIPS, AttackMode.BLOCKS), SEEKS = List.of(AttackMode.HOSTILE, AttackMode.ALL, AttackMode.SHIPS, AttackMode.WORLD);
+    /** For a foolglass, which may aim for anything, with whatever weapon there is next to it. So it goes by what it sees. */
+    static final Purpose GLASS = new Purpose(BREAKS, List.of(), 128, List.of(Filter.BLOCK, Filter.MOB), true, false);
     /** How far a seeker looks if there is no prism. */
     private static final double BLIND = 64;
 

@@ -24,6 +24,12 @@ They spawn in every ocean, rarely, and one at a time. They leave you alone unles
 
 ![The head sinks, the rods draw in, and it falls apart](docs/collapse.png)
 
+## Brines and conduits
+
+A wandering Brine that comes within 32 blocks of an active conduit swims there, burbles happily and dances. Hearts rise above its head, and from then on it stays: it circles the conduit, does not despawn, and goes after monsters within 16 blocks of it. Its waves do not hurt anybody else there.
+
+If the conduit stops, because somebody has broken it or its frame, the Brine hangs its head for a moment and goes back to wandering the ocean. It does not turn on whoever did that.
+
 ## Guarding Brines
 
 Some ocean ruins have a Brine that slowly circles them. It ignores you until you break a block of the ruins or open one of their chests. Blocks that you placed yourself do not count.
@@ -42,7 +48,7 @@ A Brine has 18 health and regains one every 4 seconds under water. It keeps movi
 
 It also follows you out of the water. On land, or in a monument that you have drained, it floats around in a bubble of its own.
 
-When you kill one, there is a 40% chance that it drops one or two Brine Rods. They have no use yet. A Brine that falls apart after the elder guardian only leaves the heart of the sea.
+When you kill one, there is a 40% chance that it drops one or two Brine Rods. They are for [things that have to do with ships and bubbles](#ships-and-bubbles). A Brine that falls apart after the elder guardian only leaves the heart of the sea.
 
 ## With Alex's Caves
 
@@ -313,7 +319,7 @@ With [Modular Golems](https://www.curseforge.com/minecraft/mc-mods/modular-golem
 
 ![A mithril pylon beats arrows back, and sends sparks to three golems that are poisoned](docs/pylon_mithril.png)
 
-Whatever somebody shoots, be it an arrow, a potion, a fireball or a shell of [Create Big Cannons](https://modrinth.com/mod/create-big-cannons), turns around 5 blocks from the pylon and flies back the way it came. That goes for the shots of its owner as well. What is shot from the inside gets out. With fuel, nothing gets closer than 15 blocks.
+Whatever somebody shoots, be it an arrow, a potion, a fireball or a shell of [Create Big Cannons](https://modrinth.com/mod/create-big-cannons), turns around 5 blocks from the pylon and flies back the way it came. That goes for the shots of its owner as well. What is shot from the inside gets out. With fuel, nothing gets closer than 15 blocks. A shimmering line runs over the ground and all other blocks where this area ends.
 
 Every ten seconds it looks for friends with bad effects in the same area, and sends one of them a spark that washes those away. With fuel it does so every five seconds, and for three of them at once. The plaque says whether that is for all allies, for the owner and their pets, or for the owner only.
 
@@ -539,6 +545,29 @@ The link on a seeker also has two slots. The upper one is for hostile mobs, ever
 
 Seekers go on walls and ceilings, too, and on top of each other: right-click a seeker with a link that is not tuned to anything, and put that link on the seeker below it. A link that is tuned to a tether goes onto the seeker instead. Crouch if you want it the other way round.
 
+### Sparkling Foolglass
+
+A jar with a dark cap and four flickering rods around it. Right-click a [sparkling](#sparklings-scorchlings-and-kindles) with it to catch that, and it lights up. It is made from a jar of [Supplementaries](https://modrinth.com/mod/supplementaries), or from a block of glass without that mod. It goes on the ground, on walls and on ceilings.
+
+On a turret it takes the place of a powered prism. It needs no pylon and no signal: the Blaze Tether points its cap at the target. Put a Tether Link on it as on a prism. That gives its signal as soon as the glass points at the target, so it can set off any other weapon next to it.
+
+The panel around its base sets an arc of up to 80 degrees. The tether then aims so far above its target, for weapons whose shots drop. "Above" always means away from gravity, no matter how the ship lies.
+
+Without Sable or Create it is a lamp.
+
+### Flickering Helm
+
+A cage for an ordinary Flicker on a slab with brass filigree. It also heats a cooking pot of [Farmer's Delight](https://modrinth.com/mod/farmers-delight).
+
+1. Right-click it with a Tether Link.
+2. Put that link on the side of a Blaze Tether where that should aim. This also sets the tether to aim by hand, which you can change on its panel. Power other sides of the tether to add those directions.
+3. Do the same with as many tethers as you like.
+4. Right-click the helm with an empty hand. Its cage rises into the block above, which has to be free, and all of its tethers aim at the spot that you look at. The rods stand out like the spokes of a ship's wheel and turn with your view.
+
+Attack to fire. Sneak or go more than 8 blocks away to let go. If a Blaze Seeker holds one of the tethers, the seeker turns along, and only its own directions count. It needs no link to the helm.
+
+Without Sable or Create the cage rises by itself when somebody comes close. A click with an empty hand turns that off and on.
+
 ### Blazes
 
 A bucket of water turns any blaze into a Flicker. Wild blazes also turn into Flickers by themselves after 15 seconds outside the Nether, and shiver until then. Blazes that you raised with lava stay blazes.
@@ -550,6 +579,30 @@ Flickers and blazes shiver where it is freezing, and take damage after about 20 
 With [Legendary Survival Overhaul](https://www.curseforge.com/minecraft/mc-mods/legendary-survival-overhaul), its temperature decides instead. They shiver where it is cold for you, such as in a snowy plain by day, and take damage where you would get frostbite, such as in the same place at night. Fires and lava nearby keep them warm.
 
 A blaze with something warm on its head, such as a leather cap, does not mind the cold at all. With Legendary Survival Overhaul, that is everything that gives you resistance to cold or warms you. Bone blazes never mind it, nor powder snow and snowballs.
+
+## Ships and bubbles
+
+These are made with brine rods. The core and the wand need [Sable](https://modrinth.com/mod/sable).
+
+### Bubble Pylon
+
+Right-click it, and it watches over you: its rods lean together and it gives off bubbles. If you leave the area of 24 x 24 x 24 blocks around it too fast, it puts you into a bubble and pulls you back, right through walls. That uses up one block of water next to it, or the water that it stands in. Without any water it does nothing. Crouch and right-click to end that. It only watches over one player at a time.
+
+On a sub-level it does the same when you fall off that. It also slows the ship down until you are back on board.
+
+It starts with a limit of 74 blocks a second. Each click with a trident pulls the rods closer together and makes it stricter, down to the speed of somebody who runs. The next click takes it back to the start.
+
+### Bubble Core
+
+Right-click a Brine with it to catch that. It holds 60 buckets of water, which you can pump in from any side, and uses one a second for as long as it has a redstone signal.
+
+While it runs, there is a bubble around the whole ship that keeps the water out, and you see as if you were not under water. A ship that is under water rises. With [Thick Air](https://modrinth.com/mod/thick-air) the air in the bubble is good to breathe, and with Create: Deep Seas there is no pressure on the ship.
+
+### Seafarer's Wand
+
+Right-click a running Bubble Core with it, and the bubble closes with the whole ship in it, until only a single block is left: the Enchanted Bubble. That rolls around as a sub-level of its own and weighs a hundredth of the ship. Nothing breaks it, not even a player in creative mode. If the ship has a name, goggles or the wand in your hand show it.
+
+Right-click the Enchanted Bubble with the wand, and the ship is back, the way round that it was. If there is not enough room for it, the bubble refuses to pop. Water is no obstacle. The wand can put away 32 ships, and takes Unbreaking and Mending.
 
 ## Sparklings, scorchlings and kindles
 
@@ -1000,6 +1053,7 @@ To change what they drop, override the files in `data/the_brine/loot_table/entit
 - The molten metals, and the shots, rays and fireballs of the dawnstone ones: from Embers Re-Ignited (MIT). The mod uses them if it is installed and does not contain any of it.
 - The soul fire of the bone blazes: from Soul Fire'd by Crystal Nest. The mod uses it if it is installed and does not contain any of it.
 - The blood: from Cruor by raiiiden. The mod only adds its own colors and the glow if it is installed, and does not contain any of it.
+- How a ship goes into a bubble and comes back: after [Sable in Bottle](https://modrinth.com/mod/sable-in-bottle) by Clownfish170 ([MIT](licenses/sable_in_bottle.txt)).
 - How the silver pylon hides a sub-level: from the Aero Cloaking Core by Fireboy ([MIT](licenses/aerocloakingcore.txt)).
 - How the lightning of the electrum ones wanders: from [Kismet Lite](https://github.com/AshrielV/kismet-lite), and before that from Kismet by Scouter456 and Crydigo ([MIT](licenses/kismet.txt)).
 - Sounds of the Flicker: made from two CC0 recordings, [Fire Staff Sound Effects](https://opengameart.org/content/fire-staff-sound-effects) by LEGIT Audio and [Torch 3](https://freesound.org/s/848457) by lfyaudio.
@@ -1018,6 +1072,7 @@ To change what they drop, override the files in `data/the_brine/loot_table/entit
 - Teamwork: made from four CC0 recordings. [A muted trumpet](https://freesound.org/s/374142) by sgossner for the copper ones, [a singing saw](https://freesound.org/s/846421) by NikoletB for the trance, and [a blade](https://freesound.org/s/320521) by a user who is gone and [steam](https://freesound.org/s/365071) by sniperous for a new weapon. The ringing in the ears is made from scratch.
 - Pylons: made from two CC0 recordings. [Cracking ice](https://freesound.org/s/262635) by j_p_higgins for the char, and [a sad robot](https://freesound.org/s/521775) by Jerimee for the cry of the invar blaze.
 - Blaze Prism: made from 16 CC0 recordings. [Sliding metal](https://freesound.org/s/323369) by WasabiWielder and [a gate](https://freesound.org/s/571419) by FartMuffin for the rods of lead, [freezing ice](https://freesound.org/s/452645) by kyles for the spear of silver, [bubbles](https://freesound.org/s/852478) by KolbyRFX and [more bubbles](https://freesound.org/s/478653) by xUMR for the fluids of copper, [sparks](https://freesound.org/s/871766) by harrisonlace and [an explosion](https://freesound.org/s/741174) by qubodup for the ships of electrum, [a flame](https://freesound.org/s/581078) by magnuswaker and [a flamethrower](https://freesound.org/s/867029) by raphavpires for the beam of dawnstone, [a ray](https://freesound.org/s/584191) by unfa for the laser of platinum, [magnets](https://freesound.org/s/803547) by TuneSeeker for the anchor of nickel, [a Geiger counter](https://freesound.org/s/555934) by cookies+policy for uranium, [a burst of flame](https://freesound.org/s/592572) by magnuswaker and [rattling bones](https://freesound.org/s/202102) by spookymodem for the bell of bronze, and [another explosion](https://freesound.org/s/259300) by unfa and [hissing metal](https://freesound.org/s/50620) by vibe_crc for the blow of iron. The pull of zinc, the bolt of electrum, the magnet of nickel, the flash of uranium and the music box of brass are made from scratch.
+- Foolglass, helm and bubbles: made from 15 CC0 recordings. [A glass jar](https://freesound.org/s/767043) by ThabzMalik for how the enchanted bubble tumbles, [a balloon](https://freesound.org/s/878410) by debbicar and [swirling water](https://freesound.org/s/193755) by Jaturo for how it bounces, for the start of the core and for the brine that it catches, [a champagne cork](https://freesound.org/s/392624) by KenRT, [a bottle](https://freesound.org/s/553954) by isbeorn and [bursting bubbles](https://freesound.org/s/683100) by florianreichelt for how it closes and bursts, [a drop](https://freesound.org/s/348022) by LilMati for the tuning of the bubble pylon, [a crank](https://freesound.org/s/138260) by genel, [another one](https://freesound.org/s/214851) by kikuchiyo and [a burst of flame](https://freesound.org/s/592572) by magnuswaker for the helm, [a gate](https://freesound.org/s/571419) by FartMuffin and [a chain](https://freesound.org/s/162156) by Mediapaja2009 for its cage, and [a swoosh](https://freesound.org/s/445963) by Breviceps, [a cork](https://freesound.org/s/335358) by Andre_Desartistes and [glass](https://freesound.org/s/171939) by qubodup for the foolglass. The happy and the sad brine are made from its own voice, and the rest from scratch.
 - The whirl of lead, and the buzz of the aluminum blaze and of a strained nickel link: made from two CC0 recordings. [A bullroarer](https://freesound.org/s/269049) by tubbers, and [a bumblebee](https://freesound.org/s/466795) by Breviceps.
 
 [GPL-3.0](LICENSE), like both of those mods.

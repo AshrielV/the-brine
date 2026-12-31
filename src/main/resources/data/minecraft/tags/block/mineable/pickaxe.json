@@ -5,6 +5,9 @@
     "the_brine:lit_blaze_pylon",
     "the_brine:soul_lit_blaze_pylon",
     "the_brine:blaze_prism",
+    "the_brine:bubble_pylon",
+    "the_brine:flickering_helm",
+    "the_brine:sparkling_foolglass",
     {
       "id": "the_brine:copycat_block",
       "required": false
@@ -19,6 +22,10 @@
     },
     {
       "id": "the_brine:tether_link",
+      "required": false
+    },
+    {
+      "id": "the_brine:bubble_core",
       "required": false
     }
   ]

@@ -8,6 +8,7 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.TheBrine;
+import io.github.ashrielv.thebrine.deck.Undertow;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -28,7 +29,7 @@ final class BubbleOverlay {
     static void render(GuiGraphics graphics, DeltaTracker delta) {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
-        if (player == null || !player.hasEffect(Content.BUBBLED) || !minecraft.options.getCameraType().isFirstPerson()) return;
+        if (player == null || !player.hasEffect(Content.BUBBLED) && !(player.getVehicle() instanceof Undertow) || !minecraft.options.getCameraType().isFirstPerson()) return;
         BlockPos eyes = BlockPos.containing(player.getEyePosition());
         float light = LightTexture.getBrightness(player.level().dimensionType(), player.level().getMaxLocalRawBrightness(eyes));
         float yaw = -player.getYRot() / 64, pitch = player.getXRot() / 64;

@@ -1,0 +1,45 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "sable"
+    },
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:tag_empty",
+        "tag": "c:plates/bronze"
+      }
+    },
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:item_exists",
+        "item": "better_respawn:broken_anchor"
+      }
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "bubble_core",
+  "pattern": [
+    "bcb",
+    "cic",
+    "bcb"
+  ],
+  "key": {
+    "b": {
+      "item": "the_brine:brine_rod"
+    },
+    "c": {
+      "tag": "c:plates/bronze"
+    },
+    "i": {
+      "tag": "c:ingots/netherite"
+    }
+  },
+  "result": {
+    "id": "the_brine:bubble_core",
+    "count": 1
+  }
+}

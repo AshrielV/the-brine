@@ -37,6 +37,7 @@ import java.util.EnumSet;
 
 /**
  * A spark that has come alive in a fire. It runs at players and sets fire to the ground under their feet, and that is the end of it.
+ * Somebody who burns already is one of its own.
  * It likes {@link Scorchling scorchlings} even better: when it gets to one, that catches fire and is a {@link Kindle}.
  */
 public class Sparkling extends Monster {
@@ -83,7 +84,7 @@ public class Sparkling extends Monster {
         this.goalSelector.addGoal(3, new LookAtPlayerGoal(this, Player.class, 8));
         this.goalSelector.addGoal(3, new RandomLookAroundGoal(this));
         this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Scorchling.class, 10, true, false, other -> true));
-        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, null));
+        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, player -> !player.isOnFire()));
     }
 
     /** Straight at whoever it is after, as fast as it can. */
@@ -97,7 +98,8 @@ public class Sparkling extends Monster {
         @Override
         public boolean canUse() {
             LivingEntity target = Sparkling.this.getTarget();
-            return target != null && target.isAlive();
+            if (target instanceof Player && target.isOnFire()) Sparkling.this.setTarget(null);
+            return Sparkling.this.getTarget() != null && target.isAlive();
         }
 
         @Override

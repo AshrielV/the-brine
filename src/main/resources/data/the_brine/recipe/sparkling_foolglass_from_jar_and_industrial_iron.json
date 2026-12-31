@@ -1,0 +1,35 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:item_exists",
+      "item": "supplementaries:jar"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "create:industrial_iron_block"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "sparkling_foolglass",
+  "pattern": [
+    "rir",
+    " j ",
+    "rir"
+  ],
+  "key": {
+    "r": {
+      "item": "the_brine:flickering_rod"
+    },
+    "j": {
+      "item": "supplementaries:jar"
+    },
+    "i": {
+      "item": "create:industrial_iron_block"
+    }
+  },
+  "result": {
+    "id": "the_brine:sparkling_foolglass",
+    "count": 1
+  }
+}

@@ -155,9 +155,16 @@ public abstract class HolderEntity extends KineticBlockEntity implements BlockEn
     /** Whether this link could be the one that belongs to it. */
     abstract boolean owns(ServerLevel level, LinkEntity link);
 
-    /** The pylon of the prism at the end of all that it holds, or null. */
+    /** What is at the end of all that it holds, or null. */
     @Nullable
-    abstract Pylon pylon(ServerLevel level);
+    abstract Barrel barrel(ServerLevel level);
+
+    /** The pylon of the prism there, or null. */
+    @Nullable
+    Pylon pylon(ServerLevel level) {
+        Barrel barrel = this.barrel(level);
+        return barrel == null ? null : barrel.pylon();
+    }
 
     /** How far away from its pivot the nozzle of that can be. */
     abstract double arm(ServerLevel level);
@@ -472,8 +479,8 @@ public abstract class HolderEntity extends KineticBlockEntity implements BlockEn
     /** What that prism does, or null. */
     @Nullable
     PrismPower power(ServerLevel level) {
-        Pylon pylon = this.pylon(level);
-        return pylon != null && pylon.power() instanceof PrismPower power ? power : null;
+        Barrel barrel = this.barrel(level);
+        return barrel == null ? null : barrel.power();
     }
 
     /** In kpg, or 0 if it holds nothing. */

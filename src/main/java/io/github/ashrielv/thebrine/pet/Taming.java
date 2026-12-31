@@ -1,7 +1,7 @@
 package io.github.ashrielv.thebrine.pet;
 
 import io.github.ashrielv.thebrine.Content;
-import io.github.ashrielv.thebrine.compat.Tethers;
+import io.github.ashrielv.thebrine.deck.CaptiveItem;
 import io.github.ashrielv.thebrine.entity.Flicker;
 import io.github.ashrielv.thebrine.kindle.Kindle;
 import io.github.ashrielv.thebrine.metal.BoneBlaze;
@@ -57,8 +57,9 @@ public final class Taming {
     public static void listen(IEventBus bus) {
         Outfit.listen(bus);
         bus.addListener((PlayerInteractEvent.EntityInteract event) -> {
-            if (!(event.getTarget() instanceof Mob mob) || !(mob instanceof Flicker || mob instanceof Blaze || mob instanceof Kindle) || !mob.isAlive() || event.getEntity().isSpectator()) return;
-            if (!interact(event.getEntity(), mob, event.getHand())) return;
+            if (!(event.getTarget() instanceof Mob mob) || !mob.isAlive() || event.getEntity().isSpectator()) return;
+            boolean caught = CaptiveItem.capture(event.getEntity(), mob, event.getHand(), event.getItemStack());
+            if (!caught && !((mob instanceof Flicker || mob instanceof Blaze || mob instanceof Kindle) && interact(event.getEntity(), mob, event.getHand()))) return;
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide));
         });
@@ -94,7 +95,7 @@ public final class Taming {
             if (mob.level() instanceof ServerLevel level) tame(level, mob, player, stack);
             return true;
         }
-        if (PylonItem.capture(player, mob, hand, stack) || Tethers.capture(player, mob, hand, stack)) return true;
+        if (PylonItem.capture(player, mob, hand, stack)) return true;
         // Nobody tells these what to do.
         if (mob instanceof BoneBlaze) return false;
         boolean owned = bond != null && bond.owner().equals(player.getUUID());

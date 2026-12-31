@@ -3,6 +3,7 @@ package io.github.ashrielv.thebrine.compat.tether;
 import com.mojang.serialization.Codec;
 import com.simibubi.create.api.contraption.BlockMovementChecks;
 import io.github.ashrielv.thebrine.TheBrine;
+import io.github.ashrielv.thebrine.deck.FlickerItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponentType;
@@ -39,11 +40,11 @@ public final class TetherParts {
     private static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, TheBrine.MODID);
 
     public static final DeferredBlock<BlazeTether> BLAZE_TETHER = BLOCKS.registerBlock("blaze_tether", BlazeTether::new, cage());
-    public static final DeferredItem<TetherItem> BLAZE_TETHER_ITEM = ITEMS.register("blaze_tether", () -> new TetherItem(BLAZE_TETHER.get(), new Item.Properties().fireResistant()));
+    public static final DeferredItem<FlickerItem> BLAZE_TETHER_ITEM = ITEMS.register("blaze_tether", () -> new FlickerItem(BLAZE_TETHER.get(), new Item.Properties().fireResistant()));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TetherEntity>> TETHER_ENTITY = BLOCK_ENTITIES.register("blaze_tether", () -> BlockEntityType.Builder.of(TetherEntity::new, BLAZE_TETHER.get()).build(null));
 
     public static final DeferredBlock<BlazeSeeker> BLAZE_SEEKER = BLOCKS.registerBlock("blaze_seeker", BlazeSeeker::new, cage());
-    public static final DeferredItem<TetherItem> BLAZE_SEEKER_ITEM = ITEMS.register("blaze_seeker", () -> new TetherItem(BLAZE_SEEKER.get(), new Item.Properties().fireResistant()));
+    public static final DeferredItem<FlickerItem> BLAZE_SEEKER_ITEM = ITEMS.register("blaze_seeker", () -> new FlickerItem(BLAZE_SEEKER.get(), new Item.Properties().fireResistant()));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SeekerEntity>> SEEKER_ENTITY = BLOCK_ENTITIES.register("blaze_seeker", () -> BlockEntityType.Builder.of(SeekerEntity::new, BLAZE_SEEKER.get()).build(null));
 
     public static final DeferredBlock<TetherLink> TETHER_LINK = BLOCKS.registerBlock("tether_link", TetherLink::new, BlockBehaviour.Properties.of()
@@ -52,6 +53,8 @@ public final class TetherParts {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<LinkEntity>> LINK_ENTITY = BLOCK_ENTITIES.register("tether_link", () -> BlockEntityType.Builder.of(LinkEntity::new, TETHER_LINK.get()).build(null));
     /** On a link: which tether it belongs to. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<UUID>> TUNED = COMPONENTS.registerComponentType("tether", builder -> builder.persistent(Codec.withAlternative(UUIDUtil.CODEC, UUIDUtil.STRING_CODEC)).networkSynchronized(UUIDUtil.STREAM_CODEC));
+    /** The same for a helm: such a link belongs onto the side of a tether. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<UUID>> HELM = COMPONENTS.registerComponentType("helm", builder -> builder.persistent(Codec.withAlternative(UUIDUtil.CODEC, UUIDUtil.STRING_CODEC)).networkSynchronized(UUIDUtil.STREAM_CODEC));
 
     private TetherParts() {
     }

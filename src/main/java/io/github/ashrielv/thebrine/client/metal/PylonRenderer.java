@@ -103,6 +103,7 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
     static void registerModels(ModelEvent.RegisterAdditional event) {
         event.register(LEFT);
         event.register(RIGHT);
+        HelmRenderer.registerModels(event);
         if (CreateMod.isLoaded()) event.register(COPYCAT);
     }
 

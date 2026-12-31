@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=up": {
+      "model": "the_brine:block/flickering_helm"
+    },
+    "facing=down": {
+      "model": "the_brine:block/flickering_helm",
+      "x": 180
+    },
+    "facing=north": {
+      "model": "the_brine:block/flickering_helm",
+      "x": 90
+    },
+    "facing=east": {
+      "model": "the_brine:block/flickering_helm",
+      "x": 90,
+      "y": 90
+    },
+    "facing=south": {
+      "model": "the_brine:block/flickering_helm",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west": {
+      "model": "the_brine:block/flickering_helm",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

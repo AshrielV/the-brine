@@ -2,7 +2,10 @@ package io.github.ashrielv.thebrine;
 
 import io.github.ashrielv.thebrine.compat.CreateMod;
 import io.github.ashrielv.thebrine.compat.Forces;
+import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.compat.Tethers;
+import io.github.ashrielv.thebrine.deck.BubblePylon;
+import io.github.ashrielv.thebrine.deck.EnchantedBubble;
 import io.github.ashrielv.thebrine.effect.BubbledEffect;
 import io.github.ashrielv.thebrine.entity.Allegiance;
 import io.github.ashrielv.thebrine.entity.BlazeCooling;
@@ -11,14 +14,14 @@ import io.github.ashrielv.thebrine.entity.Flicker;
 import io.github.ashrielv.thebrine.kindle.Kindle;
 import io.github.ashrielv.thebrine.kindle.Scorchling;
 import io.github.ashrielv.thebrine.kindle.Sparkling;
+import io.github.ashrielv.thebrine.metal.AluminumBlaze;
 import io.github.ashrielv.thebrine.metal.Bastion;
-import io.github.ashrielv.thebrine.metal.Encore;
-import io.github.ashrielv.thebrine.metal.Fencer;
+import io.github.ashrielv.thebrine.metal.BoneBlaze;
 import io.github.ashrielv.thebrine.metal.Breakage;
 import io.github.ashrielv.thebrine.metal.CharNews;
-import io.github.ashrielv.thebrine.metal.AluminumBlaze;
-import io.github.ashrielv.thebrine.metal.BoneBlaze;
 import io.github.ashrielv.thebrine.metal.CopperBlaze;
+import io.github.ashrielv.thebrine.metal.Encore;
+import io.github.ashrielv.thebrine.metal.Fencer;
 import io.github.ashrielv.thebrine.metal.ForceField;
 import io.github.ashrielv.thebrine.metal.Forged;
 import io.github.ashrielv.thebrine.metal.ForgedArms;
@@ -30,9 +33,9 @@ import io.github.ashrielv.thebrine.metal.Orders;
 import io.github.ashrielv.thebrine.metal.PatternMenu;
 import io.github.ashrielv.thebrine.metal.Raised;
 import io.github.ashrielv.thebrine.metal.Strength;
+import io.github.ashrielv.thebrine.metal.Thrift;
 import io.github.ashrielv.thebrine.metal.TinRod;
 import io.github.ashrielv.thebrine.metal.Truce;
-import io.github.ashrielv.thebrine.metal.Thrift;
 import io.github.ashrielv.thebrine.metal.Turret;
 import io.github.ashrielv.thebrine.metal.UraniumCannon;
 import io.github.ashrielv.thebrine.metal.ZincBlaze;
@@ -51,6 +54,8 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
@@ -101,6 +106,13 @@ public final class TheBrine {
                 event.accept(Content.OXIDIZED_PILE_ITEM.get());
                 event.accept(Content.BLAZE_PYLON_ITEM.get());
                 event.accept(Content.BLAZE_PRISM_ITEM.get());
+                event.accept(Content.FOOLGLASS_ITEM.get());
+                event.accept(Content.FLICKERING_HELM_ITEM.get());
+                event.accept(Content.BUBBLE_PYLON_ITEM.get());
+                if (SubLevels.isLoaded()) {
+                    event.accept(Content.BUBBLE_CORE_ITEM.get());
+                    event.accept(Content.SEAFARERS_WAND.get());
+                }
                 Tethers.addItems(event::accept);
             }
             if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
@@ -141,6 +153,11 @@ public final class TheBrine {
         Breakage.listen(NeoForge.EVENT_BUS);
         BlazePylon.listen(NeoForge.EVENT_BUS);
         BlazePrism.listen(NeoForge.EVENT_BUS);
+        BubblePylon.listen(NeoForge.EVENT_BUS);
+        if (SubLevels.isLoaded()) {
+            EnchantedBubble.listen(NeoForge.EVENT_BUS);
+            modBus.addListener((RegisterCapabilitiesEvent event) -> event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, Content.BUBBLE_CORE_ENTITY.get(), (core, side) -> core.tank()));
+        }
         modBus.addListener(PrismEntity::register);
     }
 

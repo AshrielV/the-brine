@@ -1,7 +1,22 @@
 package io.github.ashrielv.thebrine;
 
 import com.mojang.serialization.Codec;
+import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.compat.create.SeenPrism;
+import io.github.ashrielv.thebrine.deck.BubbleCore;
+import io.github.ashrielv.thebrine.deck.BubbleCoreEntity;
+import io.github.ashrielv.thebrine.deck.BubblePylon;
+import io.github.ashrielv.thebrine.deck.BubblePylonEntity;
+import io.github.ashrielv.thebrine.deck.CoreItem;
+import io.github.ashrielv.thebrine.deck.EnchantedBubble;
+import io.github.ashrielv.thebrine.deck.EnchantedBubbleEntity;
+import io.github.ashrielv.thebrine.deck.FlickerItem;
+import io.github.ashrielv.thebrine.deck.FlickeringHelm;
+import io.github.ashrielv.thebrine.deck.Foolglass;
+import io.github.ashrielv.thebrine.deck.GlassItem;
+import io.github.ashrielv.thebrine.deck.HelmEntity;
+import io.github.ashrielv.thebrine.deck.SeafarersWand;
+import io.github.ashrielv.thebrine.deck.Undertow;
 import io.github.ashrielv.thebrine.effect.BubbledEffect;
 import io.github.ashrielv.thebrine.effect.PinnedEffect;
 import io.github.ashrielv.thebrine.entity.Brine;
@@ -100,10 +115,10 @@ import io.github.ashrielv.thebrine.metal.UraniumFlicker;
 import io.github.ashrielv.thebrine.metal.ZincBlaze;
 import io.github.ashrielv.thebrine.metal.ZincFlicker;
 import io.github.ashrielv.thebrine.pet.BlazePylon;
-import io.github.ashrielv.thebrine.pet.LitPylon;
-import io.github.ashrielv.thebrine.pet.PatrolCard;
 import io.github.ashrielv.thebrine.pet.Bond;
 import io.github.ashrielv.thebrine.pet.BrisingrHeart;
+import io.github.ashrielv.thebrine.pet.LitPylon;
+import io.github.ashrielv.thebrine.pet.PatrolCard;
 import io.github.ashrielv.thebrine.pet.PylonItem;
 import io.github.ashrielv.thebrine.pet.Soul;
 import io.github.ashrielv.thebrine.prism.BlazePrism;
@@ -350,6 +365,40 @@ public final class Content {
     public static final DeferredItem<PrismItem> BLAZE_PRISM_ITEM = ITEMS.register("blaze_prism", () -> new PrismItem(BLAZE_PRISM.get(), new Item.Properties()));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PrismEntity>> PRISM_ENTITY = BLOCK_ENTITIES.register("blaze_prism", () ->
             BlockEntityType.Builder.of(PrismEntity::new, BLAZE_PRISM.get()).build(null));
+    /** A lamp with a sparkling in it, which a blaze tether takes for a prism. */
+    public static final DeferredBlock<Foolglass> FOOLGLASS = BLOCKS.registerBlock("sparkling_foolglass", Foolglass::new, BlockBehaviour.Properties.of()
+            .mapColor(MapColor.METAL).strength(1.5F, 6).sound(SoundType.GLASS).noOcclusion().isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false)
+            .lightLevel(state -> state.getValue(Foolglass.LIT) ? Foolglass.LIGHT : 0));
+    public static final DeferredItem<GlassItem> FOOLGLASS_ITEM = ITEMS.register("sparkling_foolglass", () -> new GlassItem(FOOLGLASS.get(), new Item.Properties().fireResistant()));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BlockEntity>> FOOLGLASS_ENTITY = BLOCK_ENTITIES.register("sparkling_foolglass", () ->
+            BlockEntityType.Builder.of((pos, state) -> FOOLGLASS.get().newBlockEntity(pos, state), FOOLGLASS.get()).build(null));
+    /** Aims with all blaze tethers that are linked to it at once. */
+    public static final DeferredBlock<FlickeringHelm> FLICKERING_HELM = BLOCKS.registerBlock("flickering_helm", FlickeringHelm::new, BlockBehaviour.Properties.of()
+            .mapColor(MapColor.METAL).strength(3, 12).sound(SoundType.NETHERITE_BLOCK).noOcclusion().isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false)
+            .lightLevel(state -> state.getValue(FlickeringHelm.LIT) ? FlickeringHelm.LIGHT : 0));
+    public static final DeferredItem<FlickerItem> FLICKERING_HELM_ITEM = ITEMS.register("flickering_helm", () -> new FlickerItem(FLICKERING_HELM.get(), new Item.Properties().fireResistant()));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<HelmEntity>> HELM_ENTITY = BLOCK_ENTITIES.register("flickering_helm", () ->
+            BlockEntityType.Builder.of(HelmEntity::new, FLICKERING_HELM.get()).build(null));
+    /** Fetches back whoever belongs to it. */
+    public static final DeferredBlock<BubblePylon> BUBBLE_PYLON = BLOCKS.registerBlock("bubble_pylon", BubblePylon::new, BlockBehaviour.Properties.of()
+            .mapColor(MapColor.WATER).strength(3, 6).sound(SoundType.GLASS).noOcclusion().isRedstoneConductor((state, level, pos) -> false).lightLevel(state -> state.getValue(BubblePylon.LIT) ? BubblePylon.LIGHT : 3));
+    public static final DeferredItem<BlockItem> BUBBLE_PYLON_ITEM = ITEMS.registerSimpleBlockItem(BUBBLE_PYLON);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BubblePylonEntity>> BUBBLE_PYLON_ENTITY = BLOCK_ENTITIES.register("bubble_pylon", () ->
+            BlockEntityType.Builder.of(BubblePylonEntity::new, BUBBLE_PYLON.get()).build(null));
+    public static final DeferredHolder<EntityType<?>, EntityType<Undertow>> UNDERTOW = ENTITIES.register("undertow", id ->
+            EntityType.Builder.<Undertow>of(Undertow::new, MobCategory.MISC).sized(0.6F, 1.8F).fireImmune().clientTrackingRange(12).updateInterval(1).noSummon().noSave().build(id.toString()));
+    // These only make sense on a ship, so they are only there with Sable. Whoever asks for them has to know that.
+    public static final DeferredBlock<BubbleCore> BUBBLE_CORE = SubLevels.isLoaded() ? BLOCKS.registerBlock("bubble_core", BubbleCore::new, BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_BLUE).strength(5, 1200).requiresCorrectToolForDrops().sound(SoundType.NETHERITE_BLOCK).noOcclusion().isRedstoneConductor((state, level, pos) -> false).lightLevel(BubbleCore::light)) : null;
+    public static final DeferredItem<CoreItem> BUBBLE_CORE_ITEM = SubLevels.isLoaded() ? ITEMS.registerItem("bubble_core", properties -> new CoreItem(BUBBLE_CORE.get(), properties)) : null;
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BubbleCoreEntity>> BUBBLE_CORE_ENTITY = SubLevels.isLoaded() ? BLOCK_ENTITIES.register("bubble_core", () ->
+            BlockEntityType.Builder.of(BubbleCoreEntity::new, BUBBLE_CORE.get()).build(null)) : null;
+    /** There is no item for it. */
+    public static final DeferredBlock<EnchantedBubble> ENCHANTED_BUBBLE = SubLevels.isLoaded() ? BLOCKS.registerBlock("enchanted_bubble", EnchantedBubble::new, BlockBehaviour.Properties.of()
+            .mapColor(MapColor.WATER).strength(-1, 3600000).noLootTable().pushReaction(PushReaction.BLOCK).sound(SoundType.AMETHYST).noOcclusion().isRedstoneConductor((state, level, pos) -> false).lightLevel(state -> 7)) : null;
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<EnchantedBubbleEntity>> ENCHANTED_BUBBLE_ENTITY = SubLevels.isLoaded() ? BLOCK_ENTITIES.register("enchanted_bubble", () ->
+            BlockEntityType.Builder.of(EnchantedBubbleEntity::new, ENCHANTED_BUBBLE.get()).build(null)) : null;
+    public static final DeferredItem<SeafarersWand> SEAFARERS_WAND = SubLevels.isLoaded() ? ITEMS.registerItem("seafarers_wand", SeafarersWand::new, new Item.Properties().durability(32).rarity(Rarity.RARE)) : null;
     /** All that is left of a blaze with a totem. */
     public static final DeferredItem<BrisingrHeart> BRISINGR_HEART = ITEMS.register("brisingr_heart", () -> new BrisingrHeart(new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.UNCOMMON)));
     /** On both of these: which blaze is in there. */
@@ -370,6 +419,8 @@ public final class Content {
     public static final DeferredHolder<SoundEvent, SoundEvent> BRINE_HURT = sound("entity.brine.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> BRINE_DEATH = sound("entity.brine.death");
     public static final DeferredHolder<SoundEvent, SoundEvent> BRINE_COLLAPSE = sound("entity.brine.collapse");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BRINE_HAPPY = sound("entity.brine.happy");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BRINE_SAD = sound("entity.brine.sad");
     public static final DeferredHolder<SoundEvent, SoundEvent> BRINE_CAST = sound("entity.brine.cast");
     public static final DeferredHolder<SoundEvent, SoundEvent> WATER_BOLT_WOOSH = sound("entity.water_bolt.woosh");
     public static final DeferredHolder<SoundEvent, SoundEvent> WATER_BOLT_HIT = sound("entity.water_bolt.hit");
@@ -610,6 +661,23 @@ public final class Content {
     public static final DeferredHolder<SoundEvent, SoundEvent> URANIUM_MELTDOWN = sound("entity.metal_flicker.uranium_meltdown");
     public static final DeferredHolder<SoundEvent, SoundEvent> URANIUM_BLAST = sound("entity.metal_flicker.uranium_blast");
     public static final DeferredHolder<SoundEvent, SoundEvent> URANIUM_WHINE = sound("entity.metal_flicker.uranium_whine");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BUBBLE_HIT = sound("block.enchanted_bubble.hit");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BUBBLE_IMPACT = sound("block.enchanted_bubble.impact");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BUBBLE_TUMBLE = sound("block.enchanted_bubble.tumble");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BUBBLE_AMBIENT = sound("block.enchanted_bubble.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BUBBLE_CLOSE = sound("block.enchanted_bubble.close");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BUBBLE_OPEN = sound("block.enchanted_bubble.open");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BUBBLE_REFUSE = sound("block.enchanted_bubble.refuse");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CORE_HUM = sound("block.bubble_core.hum");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CORE_START = sound("block.bubble_core.start");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CORE_STOP = sound("block.bubble_core.stop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CORE_CATCH = sound("block.bubble_core.catch");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BUBBLE_PYLON_TUNE = sound("block.bubble_pylon.tune");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BUBBLE_PYLON_BOND = sound("block.bubble_pylon.bond");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BUBBLE_PYLON_FETCH = sound("block.bubble_pylon.fetch");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HELM_RISE = sound("block.flickering_helm.rise");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HELM_CATCH = sound("block.flickering_helm.catch");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GLASS_CATCH = sound("block.sparkling_foolglass.catch");
     public static final DeferredHolder<SoundEvent, SoundEvent> BONE_RASP = sound("entity.bone_blaze.rasp");
     public static final DeferredHolder<SoundEvent, SoundEvent> BONE_HURT = sound("entity.bone_blaze.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> BONE_CRUMBLE = sound("entity.bone_blaze.crumble");

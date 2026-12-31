@@ -4,7 +4,6 @@ import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import io.github.ashrielv.thebrine.compat.tether.Swivel.Pose;
 import io.github.ashrielv.thebrine.metal.PrismPower;
-import io.github.ashrielv.thebrine.pet.Pylon;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -144,9 +143,9 @@ public class SeekerEntity extends HolderEntity {
 
     @Override
     @Nullable
-    Pylon pylon(ServerLevel level) {
+    Barrel barrel(ServerLevel level) {
         HolderEntity head = this.head(level);
-        return head == null ? null : head.pylon(level);
+        return head == null ? null : head.barrel(level);
     }
 
     @Override
@@ -228,7 +227,8 @@ public class SeekerEntity extends HolderEntity {
         }
         Quarry quarry = link.quarry();
         if (quarry == null || this.clearance == null) return Mood.SEARCHING;
-        UUID owner = power == null || power.pylon().placer() == null ? this.owner : power.pylon().placer();
+        Barrel barrel = head.barrel(level);
+        UUID owner = barrel == null || barrel.owner() == null ? this.owner : barrel.owner();
         this.goal = this.hunt.tick(level, new Hunt.Look(sight, ship, tower(level, ship), sides, link.purpose(), quarry, link.sieve(), power, owner, this.clearance, this.pose, this.taken(level)));
         long now = level.getGameTime();
         Prey prey = this.hunt.prey();

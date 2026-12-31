@@ -113,6 +113,14 @@ final class Sea {
         return mob;
     }
 
+    /** One that nobody has made stay. */
+    <T extends Mob> T type(EntityType<T> type, double x, double y, double z) {
+        T mob = type.create(this.level);
+        mob.moveTo(this.origin.add(x, y, z));
+        this.level.addFreshEntity(mob);
+        return mob;
+    }
+
     Brine brine(double x, double y, double z) {
         return this.add(Content.BRINE.get(), x, y, z);
     }

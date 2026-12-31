@@ -1,0 +1,79 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "the_brine:block/blaze_prism_dust",
+    "all": "the_brine:block/bubble_pylon"
+  },
+  "elements": [
+    {
+      "from": [
+        -1,
+        -4,
+        -1
+      ],
+      "to": [
+        1,
+        4,
+        1
+      ],
+      "faces": {
+        "west": {
+          "uv": [
+            0.0,
+            0.5,
+            0.5,
+            2.5
+          ],
+          "texture": "#all"
+        },
+        "north": {
+          "uv": [
+            0.5,
+            0.5,
+            1.0,
+            2.5
+          ],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [
+            1.0,
+            0.5,
+            1.5,
+            2.5
+          ],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [
+            1.5,
+            0.5,
+            2.0,
+            2.5
+          ],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [
+            0.5,
+            0.0,
+            1.0,
+            0.5
+          ],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [
+            1.0,
+            0.0,
+            1.5,
+            0.5
+          ],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}

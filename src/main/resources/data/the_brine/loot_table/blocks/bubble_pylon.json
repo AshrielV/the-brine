@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "the_brine:bubble_pylon"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "the_brine:blocks/bubble_pylon"
+}

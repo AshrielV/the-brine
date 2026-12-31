@@ -52,6 +52,11 @@ public final class Mount {
         return ALL.get(face).get(facing);
     }
 
+    /** For everything that is the same from all sides, so that only its top matters. */
+    public static Mount of(Direction top) {
+        return top.getAxis().isVertical() ? of(top == Direction.UP ? AttachFace.FLOOR : AttachFace.CEILING, Direction.NORTH) : of(AttachFace.WALL, top);
+    }
+
     public static Mount of(BlockState state) {
         return of(state.getOptionalValue(BlazePylon.FACE).orElse(AttachFace.FLOOR), state.getOptionalValue(BlazePylon.FACING).orElse(Direction.NORTH));
     }

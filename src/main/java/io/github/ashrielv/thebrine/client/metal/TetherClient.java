@@ -5,6 +5,7 @@ import io.github.ashrielv.thebrine.compat.create.PylonSummary;
 import io.github.ashrielv.thebrine.compat.tether.TetherEntity;
 import io.github.ashrielv.thebrine.compat.tether.TetherParts;
 import io.github.ashrielv.thebrine.compat.tether.Trigger;
+import io.github.ashrielv.thebrine.deck.HelmEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
@@ -54,9 +55,12 @@ public final class TetherClient {
     }
 
     @Nullable
-    private static TetherEntity steered() {
+    private static BlockPos steered() {
         LocalPlayer player = Minecraft.getInstance().player;
-        return player == null ? null : TetherEntity.steeredBy(player);
+        if (player == null) return null;
+        TetherEntity tether = TetherEntity.steeredBy(player);
+        HelmEntity helm = tether == null ? HelmEntity.steeredBy(player) : null;
+        return tether != null ? tether.getBlockPos() : helm != null ? helm.getBlockPos() : null;
     }
 
     /** Whoever aims with a tether does not hit anything with their own hand. */
@@ -69,10 +73,10 @@ public final class TetherClient {
 
     private static void tick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
-        TetherEntity tether = steered();
+        BlockPos tether = steered();
         boolean down = tether != null && minecraft.screen == null && (clicked || minecraft.options.keyAttack.isDown());
         clicked = false;
-        BlockPos now = down ? tether.getBlockPos() : null;
+        BlockPos now = down ? tether : null;
         if (now == null ? firing == null : now.equals(firing)) return;
         if (minecraft.getConnection() != null) PacketDistributor.sendToServer(now != null ? new Trigger(now, true) : new Trigger(firing, false));
         firing = now;

@@ -15,6 +15,7 @@ import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import org.jetbrains.annotations.Nullable;
@@ -22,7 +23,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.function.Function;
 
 /** A wobbling cube of water with a shiny skin. */
-final class Bubble extends RenderStateShard {
+public final class Bubble extends RenderStateShard {
     static final ResourceLocation SKIN = TheBrine.id("textures/entity/bubble.png");
     private static final ResourceLocation WATER = ResourceLocation.withDefaultNamespace("textures/block/water_still.png");
     private static final int WATER_FRAMES = 32;
@@ -67,6 +68,23 @@ final class Bubble extends RenderStateShard {
         cube(poseStack.last(), buffers.getBuffer(CULLED.apply(WATER)), size - 0.1F, size * 0.5F, frame / WATER_FRAMES, size * 0.5F / WATER_FRAMES,
                 waterColor(entity) & 0xFFFFFF | 200 << 24, light);
         cube(poseStack.last(), buffers.getBuffer(TWO_SIDED.apply(SKIN)), size, 1, 0, 1, -1, light);
+    }
+
+    /** Only its skin, of any size. The larger it is, the coarser are its pixels, but not as much as that. */
+    public static void skin(PoseStack poseStack, MultiBufferSource buffers, float size, int color, int light) {
+        VertexConsumer buffer = buffers.getBuffer(TWO_SIDED.apply(SKIN));
+        float half = size / 2, rim = Math.min(half, Math.max(0.4F, size / 12));
+        float[] at = {-half, -half + rim, half - rim, half}, uv = {0, 0.3125F, 0.6875F, 1};
+        for (Direction side : Direction.values()) {
+            poseStack.pushPose();
+            poseStack.mulPose(side.getRotation());
+            for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) {
+                float[][] corners = {{at[i], half, at[j + 1]}, {at[i + 1], half, at[j + 1]}, {at[i + 1], half, at[j]}, {at[i], half, at[j]}};
+                for (int k = 0; k < 4; k++) buffer.addVertex(poseStack.last(), corners[k][0], corners[k][1], corners[k][2]).setColor(color)
+                        .setUv(uv[k == 1 || k == 2 ? i + 1 : i], uv[k < 2 ? j + 1 : j]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 1, 0);
+            }
+            poseStack.popPose();
+        }
     }
 
     private static void cube(PoseStack.Pose pose, VertexConsumer buffer, float size, float u, float v, float vSize, int color, int light) {

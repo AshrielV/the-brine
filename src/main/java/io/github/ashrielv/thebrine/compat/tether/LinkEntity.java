@@ -37,9 +37,11 @@ import java.util.UUID;
 
 /** What a link knows: its tether, the prism that it is on, and what that should be pointed at. Or it is on a seeker, and says what that should look for, and for which tether. */
 public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformation {
-    private static final String TETHER = "Tether", METAL = "Metal", FUELED = "Fueled", ATTACK = "Attack", REACH = "Reach", WHY = "Why", SEEKING = "Seeking", ARM = "Arm";
+    private static final String TETHER = "Tether", METAL = "Metal", FUELED = "Fueled", ATTACK = "Attack", REACH = "Reach", WHY = "Why", SEEKING = "Seeking", ARM = "Arm", HELM = "Helm";
     /** Nobody that a tether could do something with is in the pylon. */
     private static final int NOBODY = -2, ORDINARY = -1;
+    /** There is no prism at all, but a foolglass. */
+    private static final int GLASS = -3;
     private static final int PACE = 5;
 
     /** Why it does not work, if it does not. */
@@ -57,6 +59,9 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
 
     @Nullable
     private UUID tether;
+    /** The helm that it belongs to instead. Then it is on the side of a tether. */
+    @Nullable
+    private UUID helm;
     private Trouble trouble = Trouble.LOST;
     private int metal = NOBODY;
     private boolean fueled;
@@ -80,6 +85,11 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
     @Nullable
     UUID tether() {
         return this.tether;
+    }
+
+    @Nullable
+    UUID helm() {
+        return this.helm;
     }
 
     Purpose purpose() {
@@ -127,7 +137,7 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
     }
 
     private void arrange() {
-        Purpose now = this.metal == NOBODY ? Purpose.NONE : Purpose.of(this.metal == ORDINARY ? null : Metal.values()[this.metal], this.fueled);
+        Purpose now = this.metal == NOBODY ? Purpose.NONE : this.metal == GLASS ? Purpose.GLASS : Purpose.of(this.metal == ORDINARY ? null : Metal.values()[this.metal], this.fueled);
         if (this.seeking) now = this.trouble == Trouble.NONE ? Purpose.seeking(now, this.arm) : Purpose.NONE;
         if (now.equals(this.purpose)) return;
         this.purpose = now;
@@ -178,6 +188,27 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
         return chamber == null ? null : Pylon.at(this.level, below);
     }
 
+    /** The foolglass that it is on, or null. */
+    @Nullable
+    private GlassEntity glass() {
+        return this.level != null && this.level.getBlockEntity(TetherLink.behind(this.worldPosition, this.getBlockState())) instanceof GlassEntity glass ? glass : null;
+    }
+
+    /** What the tether should point with, or null. */
+    @Nullable
+    Barrel barrel() {
+        GlassEntity glass = this.glass();
+        if (glass != null) return glass.captive().isEmpty() ? null : Barrel.of(glass);
+        Pylon pylon = this.pylon();
+        return pylon == null ? null : Barrel.of(pylon);
+    }
+
+    /** The tether that it is on, or null. That is only good for one that belongs to a helm. */
+    @Nullable
+    private TetherEntity side() {
+        return this.level != null && this.level.getBlockEntity(TetherLink.behind(this.worldPosition, this.getBlockState())) instanceof TetherEntity tether && tether.mount().top().getAxis() != this.getBlockState().getValue(TetherLink.FACING).getAxis() ? tether : null;
+    }
+
     /** Whether it is where it should be, and knows what it is for. */
     boolean isReady() {
         return !this.isRemoved() && this.trouble == Trouble.NONE;
@@ -211,12 +242,13 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
     public void look(ServerLevel level) {
         SeekerEntity seeker = this.seeker();
         HolderEntity tether = this.tether == null ? null : HolderEntity.find(level, this.tether);
-        Pylon pylon = seeker == null ? this.pylon() : tether == null ? null : tether.pylon(level);
-        Trouble trouble = this.tether == null ? Trouble.LOST : seeker != null ? this.look(level, seeker, tether)
-                : pylon == null && !this.isOnPrism() || !(tether instanceof TetherEntity) || !tether.carries(level, this.worldPosition) ? Trouble.PLACE : tether.accept(level, this) ? Trouble.NONE : Trouble.TAKEN;
+        Barrel barrel = this.helm != null ? null : seeker == null ? this.barrel() : tether == null ? null : tether.barrel(level);
+        Pylon pylon = barrel == null ? null : barrel.pylon();
+        Trouble trouble = this.helm != null ? this.side() == null ? Trouble.PLACE : Trouble.NONE : this.tether == null ? Trouble.LOST : seeker != null ? this.look(level, seeker, tether)
+                : barrel == null && !this.isOnPrism() && this.glass() == null || !(tether instanceof TetherEntity) || !tether.carries(level, this.worldPosition) ? Trouble.PLACE : tether.accept(level, this) ? Trouble.NONE : Trouble.TAKEN;
         Soul soul = pylon == null ? null : pylon.soul();
-        int metal = trouble != Trouble.NONE || soul == null || !(pylon.power() instanceof PrismPower) ? NOBODY : soul.metal() == null ? ORDINARY : soul.metal().ordinal();
-        boolean fueled = metal != NOBODY && (pylon.isFueled() || pylon.hasFuel());
+        int metal = trouble == Trouble.NONE && barrel != null && barrel.isGlass() ? GLASS : trouble != Trouble.NONE || soul == null || !(pylon.power() instanceof PrismPower) ? NOBODY : soul.metal() == null ? ORDINARY : soul.metal().ordinal();
+        boolean fueled = metal != NOBODY && metal != GLASS && (pylon.isFueled() || pylon.hasFuel());
         int arm = seeker == null || trouble != Trouble.NONE ? 0 : (int) Math.ceil(tether.arm(level));
         boolean news = trouble != this.trouble || metal != this.metal || fueled != this.fueled || seeker != null != this.seeking || arm != this.arm;
         this.trouble = trouble;
@@ -255,12 +287,14 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
         this.locks = false;
         this.look(server);
         this.fresh = false;
+        if (this.helm != null && this.side() instanceof TetherEntity side && this.trouble == Trouble.NONE) side.choose(ControlMode.MANUAL, side.fire());
         if (!(placer instanceof Player player)) return;
         if (this.trouble != Trouble.NONE) player.displayClientMessage(this.explain(), true);
         else if (this.locks) player.displayClientMessage(Component.translatable("the_brine.link.seeker.locks").withStyle(ChatFormatting.GREEN), true);
     }
 
     private Component explain() {
+        if (this.helm != null) return Component.translatable("the_brine.link.helm.place").withStyle(ChatFormatting.GOLD);
         return Component.translatable((this.seeking ? "the_brine.link.seeker." : "the_brine.link.") + this.trouble.name().toLowerCase(java.util.Locale.ROOT)).withStyle(ChatFormatting.GOLD);
     }
 
@@ -274,14 +308,15 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
         List<Component> lines = new ArrayList<>(List.of(Component.translatable("the_brine.link.title").withStyle(ChatFormatting.WHITE)));
         if (this.trouble != Trouble.NONE) lines.add(this.explain());
-        else if (this.metal == NOBODY && !this.seeking) lines.add(Component.translatable("the_brine.link.nobody").withStyle(ChatFormatting.GOLD));
+        else if (this.helm != null) lines.add(Component.translatable("the_brine.link.helm").withStyle(ChatFormatting.GREEN));
+        else if (this.metal == NOBODY && !this.seeking) lines.add(Component.translatable(this.glass() != null ? "the_brine.link.no_sparkling" : "the_brine.link.nobody").withStyle(ChatFormatting.GOLD));
         else if (this.purpose.isNothing()) lines.add(Component.translatable("the_brine.link.manual").withStyle(ChatFormatting.GRAY));
         else {
             lines.add(Component.translatable("the_brine.link.tuned").withStyle(ChatFormatting.GREEN));
             if (this.needsBlock() && !this.sieve().namesBlocks()) lines.add(Component.translatable("the_brine.link.needs_block").withStyle(ChatFormatting.GOLD));
         }
         // On a seeker it does not set off anything.
-        if (!this.seeking) lines.add(Component.translatable("the_brine.link.strength", this.getBlockState().getValue(TetherLink.STRENGTH)).withStyle(ChatFormatting.GRAY));
+        if (!this.seeking && this.helm == null) lines.add(Component.translatable("the_brine.link.strength", this.getBlockState().getValue(TetherLink.STRENGTH)).withStyle(ChatFormatting.GRAY));
         for (int i = 0; i < lines.size(); i++) CreateLang.builder().add(lines.get(i).copy()).forGoggles(tooltip, Math.min(i, 1));
         return true;
     }
@@ -299,6 +334,7 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
     protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.write(tag, registries, clientPacket);
         if (this.tether != null) tag.putUUID(TETHER, this.tether);
+        if (this.helm != null) tag.putUUID(HELM, this.helm);
         tag.putInt(METAL, this.metal);
         tag.putBoolean(FUELED, this.fueled);
         tag.putBoolean(SEEKING, this.seeking);
@@ -311,7 +347,8 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
     @Override
     protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         this.tether = tag.hasUUID(TETHER) ? tag.getUUID(TETHER) : null;
-        this.metal = tag.contains(METAL) ? Math.clamp(tag.getInt(METAL), NOBODY, Metal.values().length - 1) : NOBODY;
+        this.helm = tag.hasUUID(HELM) ? tag.getUUID(HELM) : null;
+        this.metal = tag.contains(METAL) ? Math.clamp(tag.getInt(METAL), GLASS, Metal.values().length - 1) : NOBODY;
         this.fueled = tag.getBoolean(FUELED);
         this.seeking = tag.getBoolean(SEEKING);
         this.arm = tag.getInt(ARM);
@@ -337,12 +374,15 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
         super.applyImplicitComponents(input);
         UUID tether = input.get(TetherParts.TUNED.get());
         if (tether != null) this.tether = tether;
+        UUID helm = input.get(TetherParts.HELM.get());
+        if (helm != null) this.helm = helm;
     }
 
     @Override
     protected void collectImplicitComponents(DataComponentMap.Builder builder) {
         super.collectImplicitComponents(builder);
         if (this.tether != null) builder.set(TetherParts.TUNED.get(), this.tether);
+        if (this.helm != null) builder.set(TetherParts.HELM.get(), this.helm);
     }
 
     @Override
@@ -350,5 +390,6 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
     public void removeComponentsFromTag(CompoundTag tag) {
         super.removeComponentsFromTag(tag);
         tag.remove(TETHER);
+        tag.remove(HELM);
     }
 }

@@ -1,14 +1,12 @@
 package io.github.ashrielv.thebrine.compat;
 
-import io.github.ashrielv.thebrine.compat.tether.TetherItem;
+import io.github.ashrielv.thebrine.compat.tether.GlassEntity;
 import io.github.ashrielv.thebrine.compat.tether.TetherParts;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.IEventBus;
 import org.jetbrains.annotations.Nullable;
 
@@ -40,8 +38,15 @@ public final class Tethers {
         return LOADED ? TetherParts.holder(level, ship) : null;
     }
 
-    /** Runs on both sides. Returns whether the click was for the tether. */
-    public static boolean capture(Player player, Mob mob, InteractionHand hand, ItemStack stack) {
-        return LOADED && TetherItem.capture(player, mob, hand, stack);
+    /** A foolglass that a tether can aim with. Only if there are any. */
+    public static BlockEntity newGlass(BlockPos pos, BlockState state) {
+        return Glass.make(pos, state);
+    }
+
+    /** Apart from the rest, as Java wants to know at once whether that really is a block entity, and Create may not be there. */
+    private static final class Glass {
+        static BlockEntity make(BlockPos pos, BlockState state) {
+            return new GlassEntity(pos, state);
+        }
     }
 }

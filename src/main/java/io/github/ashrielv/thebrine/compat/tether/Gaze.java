@@ -14,19 +14,20 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Optional;
+import java.util.function.Predicate;
 
 /** What somebody looks at who aims with a tether. */
 final class Gaze {
     private Gaze() {
     }
 
-    /** @param through the turret, which they look past */
-    static Vec3 of(Level level, Player player, SubLevel through, double range) {
+    /** @param through all turrets that turn with them, which they look past */
+    static Vec3 of(Level level, Player player, Predicate<SubLevel> through, double range) {
         Vec3 from = player.getEyePosition(), way = player.getLookAngle();
         double far = 0;
         while (far < range && level.hasChunkAt(BlockPos.containing(from.add(way.scale(far + 8))))) far = Math.min(far + 8, range);
         ClipContext context = new ClipContext(from, from.add(way.scale(Math.max(far, 1))), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player);
-        ((ClipContextExtension) context).sable$setSubLevelIgnoring(one -> one == through);
+        ((ClipContextExtension) context).sable$setSubLevelIgnoring(through::test);
         HitResult wall = SubLevels.clip(level, context);
         Vec3 best = wall.getType() == HitResult.Type.MISS ? from.add(way.scale(range)) : wall.getLocation();
         double least = best.distanceTo(from);

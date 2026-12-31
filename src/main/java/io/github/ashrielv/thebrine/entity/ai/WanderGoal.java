@@ -16,7 +16,7 @@ public class WanderGoal extends RandomSwimmingGoal {
 
     @Override
     public boolean canUse() {
-        return !this.brine.isGuarding() && this.brine.isInWaterOrBubble() && super.canUse();
+        return !this.brine.isGuarding() && !this.brine.haven().isSettled() && this.brine.isInWaterOrBubble() && super.canUse();
     }
 
     @Nullable

@@ -70,10 +70,12 @@ public final class Ponders implements PonderPlugin {
             helper.forComponents(TetherParts.BLAZE_TETHER.getId()).addStoryBoard("blaze_tether/turret", TetherScenes::building, BLAZES).addStoryBoard("blaze_tether/turret", TetherScenes::aiming);
             helper.forComponents(TetherParts.TETHER_LINK.getId(), TetherParts.BLAZE_TETHER.getId()).addStoryBoard("blaze_tether/turret", TetherScenes::choosing, BLAZES);
             helper.forComponents(TetherParts.BLAZE_SEEKER.getId()).addStoryBoard("blaze_seeker/turret", TetherScenes::stacking, BLAZES).addStoryBoard("blaze_seeker/turret", TetherScenes::seeking);
+            helper.forComponents(Content.FOOLGLASS.getId()).addStoryBoard("sparkling_foolglass/turret", DeckScenes::glass, BLAZES);
+            helper.forComponents(Content.FLICKERING_HELM.getId()).addStoryBoard("flickering_helm/turrets", DeckScenes::helm, BLAZES);
         }
 
         static void tag(MultiTagBuilder.Tag<ResourceLocation> tag) {
-            tag.add(TetherParts.BLAZE_TETHER.getId()).add(TetherParts.BLAZE_SEEKER.getId()).add(TetherParts.TETHER_LINK.getId());
+            tag.add(TetherParts.BLAZE_TETHER.getId()).add(TetherParts.BLAZE_SEEKER.getId()).add(TetherParts.TETHER_LINK.getId()).add(Content.FOOLGLASS.getId()).add(Content.FLICKERING_HELM.getId());
         }
     }
 }

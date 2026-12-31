@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "bubble_pylon",
+  "pattern": [
+    " b ",
+    "bhb",
+    " b "
+  ],
+  "key": {
+    "b": {
+      "item": "the_brine:brine_rod"
+    },
+    "h": {
+      "item": "minecraft:heart_of_the_sea"
+    }
+  },
+  "result": {
+    "id": "the_brine:bubble_pylon",
+    "count": 1
+  }
+}

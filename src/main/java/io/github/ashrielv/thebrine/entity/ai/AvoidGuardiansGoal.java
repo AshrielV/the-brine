@@ -42,7 +42,7 @@ public class AvoidGuardiansGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (this.brine.isGuarding() || this.brine.getRandom().nextInt(this.adjustedTickDelay(5)) != 0) return false;
+        if (this.brine.isGuarding() || this.brine.haven().isSettled() || this.brine.getRandom().nextInt(this.adjustedTickDelay(5)) != 0) return false;
         Guardian guardian = nearestGuardian(this.brine.level(), this.brine.position());
         if (guardian == null) return false;
         Vec3 away = DefaultRandomPos.getPosAway(this.brine, 16, 7, guardian.position());

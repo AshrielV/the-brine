@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine.client.kindle;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.kindle.Sparkling;
 import net.minecraft.client.model.HierarchicalModel;
@@ -34,6 +35,18 @@ public class SparklingRenderer extends MobRenderer<Sparkling, SparklingRenderer.
         this.addLayer(new Glow(this));
     }
 
+    /** Without anybody around it who would have to be in the world, with its middle at the origin. */
+    public static void draw(Model model, Sparkling sparkling, float age, float yaw, float pitch, float size, PoseStack poseStack, MultiBufferSource buffers) {
+        poseStack.pushPose();
+        poseStack.mulPose(Axis.YP.rotationDegrees(180 - yaw));
+        poseStack.scale(-size, -size, size);
+        poseStack.translate(0, -22.5F / 16, 0);
+        model.setupAnim(sparkling, 0, 0, age, 0, pitch);
+        model.renderToBuffer(poseStack, buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        model.renderToBuffer(poseStack, buffers.getBuffer(Glow.SHINE), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        poseStack.popPose();
+    }
+
     @Override
     public ResourceLocation getTextureLocation(Sparkling sparkling) {
         return TEXTURE;
@@ -65,7 +78,7 @@ public class SparklingRenderer extends MobRenderer<Sparkling, SparklingRenderer.
         private final ModelPart root, spark, eyes;
         private final ModelPart[] frames = new ModelPart[FRAMES];
 
-        Model(ModelPart root) {
+        public Model(ModelPart root) {
             this.root = root;
             this.spark = root.getChild("spark");
             this.eyes = this.spark.getChild("eyes");

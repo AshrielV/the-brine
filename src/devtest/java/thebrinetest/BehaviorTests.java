@@ -631,4 +631,73 @@ public final class BehaviorTests {
             return true;
         });
     }
+
+    /** Dances for a conduit, stays, fights monsters but nobody else, and leaves without a grudge once somebody breaks the frame. */
+    @GameTest(template = "pad", timeoutTicks = 4000)
+    public static void takesToConduits(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 22);
+        BlockPos conduit = BlockPos.containing(sea.origin);
+        sea.level.setBlockAndUpdate(conduit, net.minecraft.world.level.block.Blocks.CONDUIT.defaultBlockState().setValue(net.minecraft.world.level.block.ConduitBlock.WATERLOGGED, true));
+        for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) if (Math.abs(i) == 2 || Math.abs(j) == 2) {
+            sea.level.setBlockAndUpdate(conduit.offset(i, 0, j), net.minecraft.world.level.block.Blocks.PRISMARINE.defaultBlockState());
+        }
+        Brine brine = sea.type(Content.BRINE.get(), 18, 0, 3);
+        ServerPlayer player = sea.player(-6, 0, 0);
+        net.minecraft.world.entity.monster.Drowned[] drowned = new net.minecraft.world.entity.monster.Drowned[1];
+        int[] phase = {0}, since = {0};
+        double[] far = {0};
+        Set<BlockPos> places = new HashSet<>();
+        sea.run(3800, tick -> {
+            int time = tick - since[0];
+            helper.assertTrue(brine.getTarget() != player, "is angry at the player");
+            switch (phase[0]) {
+                case 0 -> {
+                    helper.assertTrue(time < 700, "does not dance, at " + sea.offset(brine) + " found " + brine.haven().found() + " " + brine.getMove());
+                    if (brine.getMove() != Brine.Move.DANCE) return false;
+                    helper.assertTrue(!brine.requiresCustomPersistence() && brine.haven().found() != null, "stays before it has danced");
+                }
+                case 1 -> {
+                    helper.assertTrue(time < 80, "does not settle");
+                    if (!brine.haven().isSettled()) return false;
+                    helper.assertTrue(time > 55 && brine.requiresCustomPersistence() && conduit.equals(brine.haven().home()), "danced only for " + time);
+                    Brine copy = Content.BRINE.get().create(sea.level);
+                    copy.load(brine.saveWithoutId(new CompoundTag()));
+                    helper.assertTrue(conduit.equals(copy.haven().home()), "forgets it");
+                }
+                case 2 -> {
+                    places.add(brine.blockPosition());
+                    far[0] = Math.max(far[0], Math.sqrt(conduit.distToCenterSqr(brine.position())));
+                    if (time < 800) return false;
+                    DevTest.LOG.info("CONDUIT {} places, up to {} away", places.size(), far[0]);
+                    helper.assertTrue(places.size() > 30 && far[0] < 22, "patrols " + places.size() + " places, up to " + far[0] + " away");
+                    drowned[0] = sea.still(EntityType.DROWNED, -9, 0, -7);
+                }
+                case 3 -> {
+                    helper.assertTrue(time < 1200, "leaves the drowned alone, target " + brine.getTarget());
+                    brine.setHealth(brine.getMaxHealth());
+                    if (drowned[0].isAlive()) return false;
+                    helper.assertTrue(sea.damage(brine, drowned[0]) > 0 && sea.damage(brine, player) == 0, "somebody else did that");
+                    DevTest.LOG.info("CONDUIT drowned is gone after {}", time);
+                }
+                case 4 -> {
+                    if (time < 60) return false;
+                    player.gameMode.destroyBlock(conduit.offset(2, 0, 0));
+                    sea.level.destroyBlock(conduit.offset(2, 0, 0), false);
+                }
+                case 5 -> {
+                    helper.assertTrue(time < 80, "does not mind");
+                    if (brine.getMove() != Brine.Move.MOPE) return false;
+                    helper.assertTrue(!brine.haven().isSettled() && !brine.requiresCustomPersistence() && brine.getTarget() == null, "stays anyway");
+                }
+                default -> {
+                    if (time < 200) return false;
+                    helper.assertTrue(brine.getMove() == Brine.Move.NONE && !brine.haven().isSettled(), "still mopes");
+                    return true;
+                }
+            }
+            phase[0]++;
+            since[0] = tick;
+            return false;
+        });
+    }
 }

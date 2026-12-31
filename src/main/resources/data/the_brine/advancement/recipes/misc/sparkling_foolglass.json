@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_rod": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "the_brine:flickering_rod"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_rod"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "the_brine:sparkling_foolglass_from_jar_and_industrial_iron",
+      "the_brine:sparkling_foolglass_from_jar_and_iron",
+      "the_brine:sparkling_foolglass_from_glass_and_industrial_iron",
+      "the_brine:sparkling_foolglass_from_glass_and_iron",
+      "the_brine:flickering_helm_from_anchor_and_industrial_iron",
+      "the_brine:flickering_helm_from_anchor_and_iron",
+      "the_brine:flickering_helm_from_bars_and_industrial_iron",
+      "the_brine:flickering_helm_from_bars_and_iron"
+    ]
+  }
+}

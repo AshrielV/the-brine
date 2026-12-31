@@ -88,7 +88,7 @@ public abstract class CagedBlaze implements PylonJob {
         return this.pylon;
     }
 
-    protected BlockPos pos() {
+    public BlockPos pos() {
         return this.pylon.pos();
     }
 
@@ -99,7 +99,7 @@ public abstract class CagedBlaze implements PylonJob {
     }
 
     @Nullable
-    protected Level pylonLevel() {
+    public Level pylonLevel() {
         return this.pylon.level();
     }
 

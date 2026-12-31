@@ -26,6 +26,11 @@ public class BrineRenderer extends GeoEntityRenderer<Brine> {
     /** When the collapsed Brine starts to shake, and how long it takes to vanish at the end. */
     private static final int SHAKE_FROM = 42, VANISH_TICKS = 5;
 
+    /** Ticks in which it rocks to one side and back to the other one, and when it twirls. */
+    private static final float BEAT = 16, TWIRL = 24;
+    /** How far its head hangs when it is sad, in degrees. */
+    private static final float SAD = 58;
+
     /** Big enough for the rods when it raises them. */
     private static final float BUBBLE_SIZE = 2.5F;
 
@@ -64,6 +69,12 @@ public class BrineRenderer extends GeoEntityRenderer<Brine> {
         float ticks = brine.getMoveTicks() + partialTick;
         if (brine.getMove() == Move.SPIN) {
             poseStack.mulPose(Axis.YP.rotationDegrees(spin(ticks)));
+        } else if (brine.getMove() == Move.DANCE) {
+            // It rocks to and fro, twirls once around, and rocks again.
+            float beat = ticks * Mth.TWO_PI / BEAT, fade = Mth.clamp(Math.min(ticks, Move.DANCE.ticks - ticks) / 5, 0, 1);
+            poseStack.translate(0, Math.abs(Mth.sin(beat)) * 0.22F * fade, 0);
+            poseStack.mulPose(Axis.YP.rotationDegrees(360 * (float) Mth.smoothstep(Mth.clamp((ticks - TWIRL) / BEAT, 0, 1))));
+            poseStack.mulPose(Axis.ZP.rotationDegrees(Mth.sin(beat) * 13 * fade));
         } else if (brine.getMove() == Move.COLLAPSE) {
             float shake = Mth.clamp((ticks - SHAKE_FROM) / (Move.COLLAPSE.ticks - SHAKE_FROM), 0, 1) * 0.09F;
             poseStack.translate(Math.sin(ticks * 2.9) * shake, Math.sin(ticks * 4.3) * shake * 0.4, Math.cos(ticks * 3.7) * shake);
@@ -95,8 +106,11 @@ public class BrineRenderer extends GeoEntityRenderer<Brine> {
             GeoBone head = this.getAnimationProcessor().getBone("realhead");
             EntityModelData look = state.getData(DataTickets.ENTITY_MODEL_DATA);
             if (head == null || look == null) return;
-            head.setRotX(look.headPitch() * Mth.DEG_TO_RAD);
-            head.setRotY(look.netHeadYaw() * Mth.DEG_TO_RAD);
+            float ticks = brine.getMoveTicks() + state.getPartialTick(), hang = brine.getMove() != Move.MOPE ? 0 : (float) Mth.smoothstep(Mth.clamp(Math.min(ticks / 8, (Move.MOPE.ticks - ticks) / 8), 0, 1));
+            head.setRotX(Mth.lerp(hang, look.headPitch(), SAD) * Mth.DEG_TO_RAD);
+            head.setRotY(look.netHeadYaw() * (1 - hang) * Mth.DEG_TO_RAD);
+            // To the beat, but against the body.
+            head.setRotZ(brine.getMove() == Move.DANCE ? -0.3F * Mth.sin((ticks - 2) * Mth.TWO_PI / BEAT) : 0);
         }
     }
 
