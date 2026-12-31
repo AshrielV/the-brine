@@ -7,8 +7,9 @@ import io.github.ashrielv.thebrine.metal.Glint;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.PrismPower;
 import io.github.ashrielv.thebrine.prism.Ascent;
+import io.github.ashrielv.thebrine.prism.BlazePrism;
+import io.github.ashrielv.thebrine.prism.PrismEntity;
 import io.netty.buffer.Unpooled;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.RegistryAccess;
@@ -26,6 +27,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
@@ -69,6 +71,11 @@ public final class Pylon {
             return false;
         }
 
+        /** The pylons that have what it needs, which nearly always is only this one. */
+        default List<Pylon> suppliers(Pylon own) {
+            return List.of(own);
+        }
+
         /** The block is gone. */
         default void destroyed() {
         }
@@ -87,6 +94,10 @@ public final class Pylon {
 
     private final BlockEntity entity;
     private final Holder holder;
+    /** Whether it is not a pylon at all, but what comes out of a caged pipe below a prism. See {@link io.github.ashrielv.thebrine.prism.Guest}. */
+    private final boolean guest;
+    /** How many blazes there are for this at once. Whatever takes some time takes that many times less. */
+    private int helpers = 1;
     @Nullable
     private Soul soul;
     /** Who has put it there. Wild blazes listen to them as well once they are in a pylon. */
@@ -104,7 +115,7 @@ public final class Pylon {
     /** Whether it burns molten metal, or lava, right now. */
     private boolean fueled;
     /** Whether there was something on top of it the last time that it has looked, and until when it is upset about that. Only servers know. */
-    private boolean covered;
+    private boolean covered, fresh;
     private long upset;
     /** Until when somebody holds its cage shut. Only servers know that, and clients only as long as it is upset about it. */
     private long shut;
@@ -117,7 +128,52 @@ public final class Pylon {
     public <T extends BlockEntity & Holder> Pylon(T entity) {
         this.entity = entity;
         this.holder = entity;
+        this.guest = false;
         this.open = entity.getBlockState().getOptionalValue(BlazePylon.OPEN).orElse(true);
+    }
+
+    /** The one that a prism sees at the end of its pipe. */
+    public Pylon(PrismEntity prism, Holder holder) {
+        this.entity = prism;
+        this.holder = holder;
+        this.guest = true;
+    }
+
+    /** The one that lives in the block entity at this place, which is a prism for a guest. */
+    @Nullable
+    public static Pylon find(BlockGetter level, BlockPos address) {
+        return level.getBlockEntity(address) instanceof PrismEntity prism ? prism.guest().pylon() : at(level, address);
+    }
+
+    /** See {@link #find}. For all but guests, that is where the pylon is. */
+    public BlockPos address() {
+        return this.entity.getBlockPos();
+    }
+
+    /** Whether it is still there, and that place is loaded. */
+    public boolean isHere(Level level) {
+        return this.level() == level && level.isLoaded(this.address()) && find(level, this.address()) == this;
+    }
+
+    public boolean isGuest() {
+        return this.guest;
+    }
+
+    /** At least 1, on both sides. */
+    public int helpers() {
+        return this.helpers;
+    }
+
+    /** Only on servers. */
+    public void setHelpers(int helpers) {
+        if (this.helpers == Math.max(helpers, 1)) return;
+        this.helpers = Math.max(helpers, 1);
+        this.fresh = true;
+    }
+
+    /** All pylons that whatever it does draws on. */
+    public List<Pylon> suppliers() {
+        return this.holder.suppliers(this);
     }
 
     /** The one at this place, or null if there is none. */
@@ -156,13 +212,14 @@ public final class Pylon {
         this.entity.setChanged();
     }
 
+    /** Where the pylon is, or where the pipe ends that takes its place. */
     public BlockPos pos() {
-        return this.entity.getBlockPos();
+        return this.guest ? this.entity.getBlockPos().relative(this.mount().base()) : this.entity.getBlockPos();
     }
 
     /** Which way it points. */
     public Mount mount() {
-        return Mount.of(this.entity.getBlockState());
+        return this.guest ? BlazePrism.mount(this.entity.getBlockState()) : Mount.of(this.entity.getBlockState());
     }
 
     @Nullable
@@ -191,12 +248,12 @@ public final class Pylon {
 
     /** Only on servers: something takes more fuel than usual. Returns how much there was. */
     public int drink(int amount) {
-        return this.entity instanceof Holder holder ? holder.drink(amount) : 0;
+        return this.holder.drink(amount);
     }
 
     /** Only on servers: whether there is some fuel for it, also while it is idle. */
     public boolean hasFuel() {
-        return this.entity instanceof Holder holder && holder.hasFuel();
+        return this.holder.hasFuel();
     }
 
     /** Whether nothing but its rods goes up into a prism. */
@@ -304,15 +361,16 @@ public final class Pylon {
     /** Only on servers. Tells everybody around if something has changed that they can see. */
     public void announce(boolean fueled) {
         // Each of them has to be asked, also after one of them has said yes.
-        boolean news = this.ascent.takeNews();
+        boolean news = this.ascent.takeNews() | this.fresh;
+        this.fresh = false;
         if (this.job != null) news |= this.job.takeNews();
         if (this.power != null) news |= this.power.takeNews();
         if (fueled == this.fueled && !news) return;
         this.fueled = fueled;
         if (!(this.level() instanceof ServerLevel level)) return;
-        List<ServerPlayer> watching = level.getChunkSource().chunkMap.getPlayers(new ChunkPos(this.pos()), false);
+        List<ServerPlayer> watching = level.getChunkSource().chunkMap.getPlayers(new ChunkPos(this.address()), false);
         if (watching.isEmpty()) return;
-        PylonNews what = new PylonNews(this.pos(), fueled, this.look(level.registryAccess()));
+        PylonNews what = new PylonNews(this.address(), fueled, this.look(level.registryAccess()));
         for (ServerPlayer player : watching) if (player.connection.hasChannel(PylonNews.TYPE)) PacketDistributor.sendToPlayer(player, what);
     }
 
@@ -322,6 +380,7 @@ public final class Pylon {
         if (look.length == 0 || level == null) return;
         RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(look), level.registryAccess(), ConnectionType.NEOFORGE);
         this.ascent.read(buffer);
+        this.helpers = Math.max(buffer.readVarInt(), 1);
         read(this.job, buffer);
         read(this.power, buffer);
     }
@@ -334,6 +393,7 @@ public final class Pylon {
     private byte[] look(RegistryAccess registries) {
         return this.soul == null ? NOTHING : bytes(registries, buffer -> {
             this.ascent.write(buffer);
+            buffer.writeVarInt(this.helpers);
             buffer.writeByteArray(this.job == null ? NOTHING : bytes(registries, this.job::write));
             buffer.writeByteArray(this.power == null ? NOTHING : bytes(registries, this.power::write));
         });
@@ -385,6 +445,12 @@ public final class Pylon {
         this.change(soul);
     }
 
+    /** Another blaze of the same kind goes on with what this one has been doing. */
+    public void relieve(Soul soul) {
+        if (this.soul == null || this.soul.metal() != soul.metal()) this.change(soul);
+        else this.soul = soul;
+    }
+
     public void give(DataComponentMap.Builder builder) {
         if (this.soul != null) builder.set(Content.SOUL.get(), this.soul);
     }
@@ -403,7 +469,7 @@ public final class Pylon {
         if (level == null) return;
         BlockPos pos = this.pos();
         BlockState state = this.entity.getBlockState();
-        boolean open = state.getValue(BlazePylon.OPEN);
+        boolean open = state.getOptionalValue(BlazePylon.OPEN).orElse(true);
         if (this.sinceMoved < SWING) this.sinceMoved++;
         if (open != this.open) {
             this.open = open;
@@ -416,7 +482,7 @@ public final class Pylon {
         if (this.job != null) this.job.watch(this.fueled);
         if (this.power != null) this.power.watch(this.fueled);
         this.ascent.watch(this.power instanceof PrismPower power && power.holdsStill(), spin(level, pos, 0), SPIN);
-        this.rage(level, pos);
+        if (!this.guest) this.rage(level, pos);
         if (state.getBlock() instanceof LitPylon lit) lit.burn(level, pos, state);
         if (this.soul == null) return;
         // While it is fueled it looks straight ahead, unless it is up in a prism.
@@ -426,12 +492,14 @@ public final class Pylon {
         float yaw = 0, pitch = 0;
         if (near != null) {
             Vec3 way = SubLevels.turnInside(level, pos, near.getEyePosition().subtract(middle));
-            yaw = Mth.wrapDegrees((float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90 - state.getValue(BlazePylon.FACING).toYRot());
+            yaw = Mth.wrapDegrees((float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90 - (this.mount().isOnWall() ? this.mount().top() : this.mount().front()).toYRot());
             pitch = Mth.clamp((float) -(Mth.atan2(way.y, way.horizontalDistance()) * Mth.RAD_TO_DEG), -35, 25);
         }
         this.yaw += Mth.wrapDegrees(yaw - this.yaw) * 0.2F;
         this.pitch += (pitch - this.pitch) * 0.2F;
         RandomSource random = level.random;
+        // All of that comes out of the brazier.
+        if (this.guest) return;
         Metal metal = this.soul.metal();
         if (random.nextInt(this.fueled ? 3 : 9) == 0) {
             Vec3 at = this.mount().place(new Vec3(0.25 + random.nextDouble() * 0.5, 0.5 + random.nextDouble() * 0.4, 0.25 + random.nextDouble() * 0.5)), rise = this.fueled ? this.mount().way(new Vec3(0, 0.07, 0)) : new Vec3(0, 0.02, 0);

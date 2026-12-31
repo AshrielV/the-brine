@@ -9,6 +9,11 @@ import com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsBoard;
 import com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsFormatter;
 import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour;
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.TheBrine;
+import io.github.ashrielv.thebrine.api.ArcGlass;
+import io.github.ashrielv.thebrine.api.Tunable;
+import io.github.ashrielv.thebrine.compat.Dial;
+import io.github.ashrielv.thebrine.compat.RedstoneInput;
 import io.github.ashrielv.thebrine.deck.CageBlock;
 import io.github.ashrielv.thebrine.deck.Captive;
 import io.github.ashrielv.thebrine.pet.Mount;
@@ -18,6 +23,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
@@ -28,14 +34,17 @@ import org.joml.Quaternionf;
 
 import java.util.List;
 
-/** A foolglass that a tether can aim with. The panel around its foot says how far above its target that should point, for weapons whose shots drop. */
-public class GlassEntity extends SmartBlockEntity implements Captive.Holder {
+/** A foolglass that a tether can aim with. The panel around its foot says how far above its target that should point, for weapons whose shots drop. The signal from below turns that down. */
+public class GlassEntity extends SmartBlockEntity implements Captive.Holder, Tunable.Holder, ArcGlass {
     /** In degrees. */
     static final int STEEPEST = 80;
     private static final int MARKS = 10;
 
     private final Captive captive = new Captive(this);
+    private final RedstoneInput input = new RedstoneInput(this::signal);
     private ScrollValueBehaviour arc;
+    /** What another mod wants it to be, or less than 0. */
+    private double set = -1;
 
     public GlassEntity(BlockPos pos, BlockState state) {
         super(Content.FOOLGLASS_ENTITY.get(), pos, state);
@@ -46,12 +55,47 @@ public class GlassEntity extends SmartBlockEntity implements Captive.Holder {
         return this.captive;
     }
 
-    /** In degrees. */
-    int arc() {
+    /** How far above its target it points right now, in degrees: what somebody has chosen, or the part of that which the signal into its foot leaves of it. */
+    @Override
+    public double arc() {
+        return this.set >= 0 ? this.set : this.arc.getValue() * this.input.get() / (double) Tunable.STRONGEST;
+    }
+
+    @Override
+    public void setArc(double degrees) {
+        this.set = Math.clamp(degrees, 0, STEEPEST);
+    }
+
+    @Override
+    public void releaseArc() {
+        this.set = -1;
+    }
+
+    /** What somebody has chosen, in degrees. */
+    public int chosen() {
         return this.arc.getValue();
     }
 
-    /** For tests and the like: as if somebody had chosen that. */
+    /** From below. If there is a tether right below it, that hands it on from its own foot, and so does a seeker below that. */
+    private int signal() {
+        if (this.level == null) return 0;
+        Direction base = CageBlock.mount(this.getBlockState()).base();
+        int signal = this.level.getSignal(this.worldPosition.relative(base), base);
+        if (!(this.level instanceof ServerLevel server)) return signal;
+        BlockPos pos = this.worldPosition;
+        for (int i = 0; i < 4 && HolderEntity.under(server, pos) instanceof HolderEntity tether && tether.mount().base() == base; i++) {
+            pos = tether.getBlockPos();
+            signal = Math.max(signal, this.level.getSignal(pos.relative(base), base));
+        }
+        return signal;
+    }
+
+    @Override
+    public List<Tunable> tunables() {
+        return List.of(new Dial(TheBrine.id("foolglass_arc"), 0, STEEPEST, this::chosen, this::choose, this.input, this::arc, "\u00B0"));
+    }
+
+    /** As if somebody had chosen that. */
     public void choose(int degrees) {
         this.arc.setValue(degrees);
     }

@@ -43,12 +43,12 @@ public final class ChargeThrower extends PrismPower {
 
     @Override
     public int left() {
-        return this.rest;
+        return this.soon(this.rest);
     }
 
     @Override
     public int whole() {
-        return Math.max(this.rest, this.pylon().isFueled() ? RELOAD : RATE);
+        return this.soon(Math.max(this.rest, this.pylon().isFueled() ? RELOAD : RATE));
     }
 
     /** Only the large ones do, and it does not take much to stop these either. */
@@ -67,7 +67,7 @@ public final class ChargeThrower extends PrismPower {
         Vec3 mouth = this.ahead(level, 0.3);
         Blaze self = this.self(level, Blaze.class, mouth);
         if (self == null) return false;
-        if (this.rest > 0) this.rest--;
+        this.rest = Math.max(this.rest - this.pace(), 0);
         if (this.ticks >= 0) this.grow(level, self);
         else if (this.isSignaled() && this.rest <= 0) {
             if (fueled) {
@@ -89,8 +89,9 @@ public final class ChargeThrower extends PrismPower {
     }
 
     private void grow(ServerLevel level, Blaze self) {
-        this.ticks++;
-        if (this.ticks == SHOT) {
+        int before = this.ticks;
+        this.ticks += this.pace();
+        if (before < SHOT && this.ticks >= SHOT) {
             Vec3 at = this.ahead(level, PLACE.y - MUZZLE.y);
             level.addFreshEntity(new GreatCharge(self, at, this.aim(level)));
             play(level, at, SoundEvents.GHAST_SHOOT, 2, 0.8F + level.random.nextFloat() * 0.15F);
@@ -130,7 +131,9 @@ public final class ChargeThrower extends PrismPower {
     public void watch(boolean fueled) {
         super.watch(fueled);
         if (this.sinceShot < 100) this.sinceShot++;
-        if (this.ticks >= 0) this.ticks++;
+        int before = this.ticks;
+        if (this.ticks >= 0) this.ticks += this.pace();
+        boolean shoots = before < SHOT && this.ticks >= SHOT;
         Level level = this.pylonLevel();
         if (level == null) return;
         // It draws them in from all around the nozzle, and they burst out of it afterwards.
@@ -138,9 +141,9 @@ public final class ChargeThrower extends PrismPower {
             Vec3 off = new Vec3(level.random.nextGaussian(), level.random.nextGaussian() * 0.6, level.random.nextGaussian()).normalize();
             this.puff(level, PLACE.add(off.scale(1.3)), off.scale(-0.11));
         }
-        if (this.sinceShot == 1 || this.ticks == SHOT) for (int i = 0; i < (this.ticks == SHOT ? 22 : 5); i++) {
+        if (this.sinceShot == 1 || shoots) for (int i = 0; i < (shoots ? 22 : 5); i++) {
             Vec3 off = new Vec3(level.random.nextGaussian() * 0.06, 0.04 + level.random.nextDouble() * 0.12, level.random.nextGaussian() * 0.06);
-            this.puff(level, MUZZLE.add(0, 0.15, 0), this.ticks == SHOT ? off.scale(1.8) : off);
+            this.puff(level, MUZZLE.add(0, 0.15, 0), shoots ? off.scale(1.8) : off);
         }
     }
 

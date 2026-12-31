@@ -82,12 +82,12 @@ public final class ElectrumGate extends PrismPower {
 
     @Override
     public int left() {
-        return this.rest.left();
+        return this.soon(this.rest.left());
     }
 
     @Override
     public int whole() {
-        return this.rest.whole();
+        return this.soon(this.rest.whole());
     }
 
     @Override
@@ -97,7 +97,7 @@ public final class ElectrumGate extends PrismPower {
         if (self == null) return false;
         if (this.ticks++ < 0) this.spread();
         if (Bond.of(self) != null && this.ticks % 10 == 0) this.friends.learn(level, self, mouth, 15);
-        this.rest.tick();
+        this.rest.tick(this.pace());
         if (this.coming > 0) {
             if (this.leaps && this.coming % 4 == 3) this.crackle(level, mouth);
             if (--this.coming > 0) return true;
@@ -216,7 +216,7 @@ public final class ElectrumGate extends PrismPower {
     /** It also recovers down in its cage. */
     @Override
     public boolean pause(ServerLevel level, boolean free) {
-        this.rest.tick();
+        this.rest.tick(this.pace());
         this.coming = 0;
         return super.pause(level, free);
     }
@@ -262,7 +262,7 @@ public final class ElectrumGate extends PrismPower {
     public void watch(boolean fueled) {
         super.watch(fueled);
         if (this.sinceShot < 100) this.sinceShot++;
-        this.rest.tick();
+        this.rest.tick(this.pace());
         this.shown.tick(this.ticks >= 0 ? 1 : 0);
         if (this.ticks >= 0) this.ticks++;
     }

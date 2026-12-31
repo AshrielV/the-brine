@@ -1,0 +1,37 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:item_exists",
+      "item": "create:industrial_iron_block"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "group": "blaze_hood",
+  "pattern": [
+    "iti",
+    "bsb",
+    "ifi"
+  ],
+  "key": {
+    "i": {
+      "item": "create:industrial_iron_block"
+    },
+    "b": {
+      "tag": "c:plates/brass"
+    },
+    "t": {
+      "item": "minecraft:tinted_glass"
+    },
+    "s": {
+      "item": "minecraft:soul_sand"
+    },
+    "f": {
+      "item": "create:propeller"
+    }
+  },
+  "result": {
+    "id": "the_brine:blaze_hood",
+    "count": 1
+  }
+}

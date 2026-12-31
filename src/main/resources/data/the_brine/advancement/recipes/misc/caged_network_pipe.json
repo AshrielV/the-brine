@@ -1,0 +1,28 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_pylon": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "the_brine:blaze_pylon"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_pylon"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "the_brine:caged_network_pipe_from_industrial_iron",
+      "the_brine:caged_network_pipe_from_iron",
+      "the_brine:blaze_hood_from_industrial_iron",
+      "the_brine:blaze_hood_from_iron"
+    ]
+  }
+}

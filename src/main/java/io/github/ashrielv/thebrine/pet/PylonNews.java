@@ -19,7 +19,7 @@ public record PylonNews(BlockPos pos, boolean fueled, byte[] look) implements Cu
     }
 
     public void handle(Player player) {
-        Pylon pylon = Pylon.at(player.level(), this.pos);
+        Pylon pylon = Pylon.find(player.level(), this.pos);
         if (pylon != null) pylon.hear(this.fueled, this.look);
     }
 }

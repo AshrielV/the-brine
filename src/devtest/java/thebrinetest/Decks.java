@@ -29,6 +29,12 @@ final class Decks {
     }
 
     /** As if whoever takes the pictures was at this helm, although they are a spectator. Only clients believe that. */
+    /** Links the network of a hood to this prism. */
+    static void join(ServerLevel level, BlockPos hood, BlockPos prism) {
+        if (level.getBlockEntity(hood) instanceof io.github.ashrielv.thebrine.hood.HoodEntity one && level.getBlockEntity(prism) instanceof io.github.ashrielv.thebrine.prism.PrismEntity goal && one.network() != null) io.github.ashrielv.thebrine.hood.HoodNetworks.of(level).link(one.network(), goal.id());
+        else DevTest.LOG.info("HOOD cannot be linked: {} {}", level.getBlockEntity(hood), level.getBlockEntity(prism));
+    }
+
     static void steer(ServerLevel level, BlockPos pos) {
         Player player = level.players().getFirst();
         Minecraft.getInstance().execute(() -> {

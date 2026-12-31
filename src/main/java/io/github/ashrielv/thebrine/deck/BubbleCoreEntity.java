@@ -1,8 +1,11 @@
 package io.github.ashrielv.thebrine.deck;
 
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.api.Tunable;
 import io.github.ashrielv.thebrine.compat.Aboard;
 import io.github.ashrielv.thebrine.compat.Bubbles;
+import io.github.ashrielv.thebrine.compat.Dial;
+import io.github.ashrielv.thebrine.compat.RedstoneInput;
 import io.github.ashrielv.thebrine.compat.Stowage;
 import io.github.ashrielv.thebrine.compat.SubLevels;
 import net.minecraft.core.BlockPos;
@@ -35,7 +38,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /** Keeps the water of a bubble core and the bubble that it blows. */
-public class BubbleCoreEntity extends CageEntity {
+public class BubbleCoreEntity extends CageEntity implements Tunable.Holder {
     public static final int CAPACITY = 60 * FluidType.BUCKET_VOLUME;
     /** Ticks in which the bubble closes around the ship, or opens again. */
     public static final int CLOSING = 24;
@@ -62,6 +65,8 @@ public class BubbleCoreEntity extends CageEntity {
     @Nullable
     private Bubbles.Bubble bubble;
     private float spin, spinO;
+
+    private final RedstoneInput input = new RedstoneInput(() -> this.level == null ? 0 : this.level.getBestNeighborSignal(this.worldPosition));
 
     public BubbleCoreEntity(BlockPos pos, BlockState state) {
         super(Content.BUBBLE_CORE_ENTITY.get(), pos, state);
@@ -102,6 +107,12 @@ public class BubbleCoreEntity extends CageEntity {
         if (this.level != null && this.level.isClientSide && (this.closing > 0 || this.opening > 0)) FOLDING.add(this);
     }
 
+    /** It only matters whether there is any signal at all. */
+    @Override
+    public List<Tunable> tunables() {
+        return List.of(Dial.signal("bubble_core_signal", this.input));
+    }
+
     @Nullable
     public Bubbles.Bubble bubble() {
         return this.bubble;
@@ -130,7 +141,7 @@ public class BubbleCoreEntity extends CageEntity {
 
     private void work(ServerLevel level) {
         if (this.opening > 0) this.opening--;
-        boolean ready = !this.captive.isEmpty() && (level.hasNeighborSignal(this.worldPosition) || this.closing > 0) && Aboard.bounds(level, this.worldPosition) != null;
+        boolean ready = !this.captive.isEmpty() && (this.input.get() > 0 || this.closing > 0) && Aboard.bounds(level, this.worldPosition) != null;
         boolean running = ready && this.tank.getFluidAmount() >= (this.isRunning() ? THIRST : ENOUGH);
         if (running != this.isRunning()) {
             level.setBlockAndUpdate(this.worldPosition, this.getBlockState().setValue(BubbleCore.RUNNING, running));

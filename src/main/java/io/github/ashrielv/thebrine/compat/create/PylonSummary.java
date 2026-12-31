@@ -28,6 +28,8 @@ public final class PylonSummary {
             event.getToolTip().addAll(Math.min(line, event.getToolTip().size()), summary.getCurrentLines());
         });
         describe(Content.BLAZE_PRISM_ITEM.get(), PRISM);
+        describe(Content.BLAZE_HOOD_ITEM.get(), Tethers.isLoaded() ? "the_brine.hood.summary" : "the_brine.hood.bare");
+        describe(Content.CAGED_PIPE_ITEM.get(), "the_brine.pipe.summary");
         describe(Content.FOOLGLASS_ITEM.get(), Tethers.isLoaded() ? "the_brine.foolglass.summary" : "the_brine.foolglass.lamp");
         describe(Content.FLICKERING_HELM_ITEM.get(), Tethers.isLoaded() ? "the_brine.helm.summary" : "the_brine.helm.lamp");
         describe(Content.BUBBLE_PYLON_ITEM.get(), "the_brine.bubble_pylon.summary");

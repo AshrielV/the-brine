@@ -5,6 +5,7 @@ import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.compat.Thrust;
 import io.github.ashrielv.thebrine.pet.Pylon;
+import io.github.ashrielv.thebrine.prism.PrismEntity;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -91,7 +92,7 @@ public final class IronJet extends PrismPower {
 
     private void build(ServerLevel level, Vec3 mouth, boolean fueled) {
         int before = this.charge;
-        this.charge = fueled ? Math.min(this.charge + 1, FULL) : Math.max(this.charge - LEAK, 0);
+        this.charge = this.chamber(level) instanceof PrismEntity prism && prism.isHeldBack() ? 0 : fueled ? Math.min(this.charge + this.pace(), FULL) : Math.max(this.charge - LEAK, 0);
         if (this.charge == before) return;
         if (this.charge / STEP != before / STEP) this.spread();
         // It gets louder in four steps.
@@ -165,7 +166,7 @@ public final class IronJet extends PrismPower {
         super.watch(fueled);
         if (this.sinceBurst < 100) this.sinceBurst++;
         this.glowO = this.glow;
-        this.glow = Mth.approach(this.glow, this.charge / (float) FULL, this.charge == 0 ? 0.2F : 0.02F);
+        this.glow = Mth.approach(this.glow, this.charge / (float) FULL, this.charge == 0 ? 0.2F : 0.02F * this.pace());
         Level level = this.pylonLevel();
         if (level == null) return;
         if (this.ticks >= 0) {

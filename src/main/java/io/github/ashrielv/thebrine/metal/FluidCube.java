@@ -2,7 +2,6 @@ package io.github.ashrielv.thebrine.metal;
 
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.compat.SubLevels;
-import io.github.ashrielv.thebrine.pet.Pylon;
 import io.github.ashrielv.thebrine.prism.PrismEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -141,7 +140,7 @@ public class FluidCube extends Entity {
                 return;
             }
             // Its pylon may be gone without a word.
-            if (this.holder != null && (this.holder.pylon().level() != level || !level.isLoaded(this.holder.pylon().pos()) || Pylon.at(level, this.holder.pylon().pos()) != this.holder.pylon())) this.holder = null;
+            if (this.holder != null && !this.holder.pylon().isHere(level)) this.holder = null;
             if (this.holder == null) this.fall(level);
             return;
         }

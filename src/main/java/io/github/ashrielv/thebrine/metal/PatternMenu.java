@@ -45,7 +45,7 @@ public final class PatternMenu extends AbstractContainerMenu {
     /** The one that this belongs to, or null if it is gone. */
     @Nullable
     public Etcher etcher() {
-        Pylon pylon = Pylon.at(this.level, this.pos);
+        Pylon pylon = Pylon.find(this.level, this.pos);
         return pylon != null && pylon.power() instanceof Etcher etcher ? etcher : null;
     }
 

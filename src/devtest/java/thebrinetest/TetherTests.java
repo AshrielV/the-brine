@@ -77,6 +77,18 @@ public final class TetherTests {
     }
 
     /** Cones, what is between them, and nothing between opposite ones. */
+    /** What other mods can tell it. */
+    @GameTest(template = "pad", timeoutTicks = 900)
+    public static void obeysOtherMods(GameTestHelper helper) {
+        Inside.obeys(helper);
+    }
+
+    /** A blaze below the tether, and its prism on top of that. */
+    @GameTest(template = "pad", timeoutTicks = 700)
+    public static void blazesPassThrough(GameTestHelper helper) {
+        Inside.passes(helper);
+    }
+
     @GameTest(template = "pad", timeoutTicks = 100, batch = "small")
     public static void conesJoin(GameTestHelper helper) {
         Inside.cones(helper);
@@ -853,6 +865,113 @@ public final class TetherTests {
             sea.run(200, plan::run);
         }
 
+        static void obeys(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 66, 26);
+            ServerPlayer player = sea.player(-14, YARD, 6);
+            Turret turret = build(sea, player, CreateTests.Inside.at(sea, 0, 0), null, 256);
+            turret.lever(Direction.EAST, true);
+            var tether = io.github.ashrielv.thebrine.api.Turret.at(sea.level, turret.tether);
+            helper.assertTrue(tether.heldShip() == null && !tether.letGo() && tether.takeHold(), "does not take hold");
+            java.util.UUID[] ships = new java.util.UUID[2];
+            for (int i = 0; i < 2; i++) {
+                BlockPos center = CreateTests.Inside.at(sea, 13 + i * 5, i == 0 ? -8 : 8).above(1);
+                PrismPowerTests.Inside.wall(sea, center.offset(-1, -1, -1), center.offset(1, 1, 1), Blocks.OBSIDIAN);
+                ships[i] = PrismTests.Inside.ship(sea, CreateTests.Inside.assemble(sea, center.offset(-1, -1, -1), center.offset(1, 1, 1))).getUniqueId();
+            }
+            java.util.function.Supplier<io.github.ashrielv.thebrine.api.TargetLink> link = () -> io.github.ashrielv.thebrine.api.TargetLink.at(sea.level, turret.link);
+            // The nearer one is in the north.
+            java.util.function.BiConsumer<String, Integer> at = (what, side) -> {
+                DevTest.LOG.info("TETHER api, {}: {}, {}, fires {}", what, turret.mood(), tether.aim(), turret.fires());
+                if (side != 0) turret.is("aimed");
+                helper.assertTrue(side == 0 ? !turret.mood().startsWith("aimed") : tether.aim().z * side > 0.2, what + ": " + turret.mood() + " " + tether.aim());
+            };
+            Plan plan = new Plan();
+            plan.then(30, () -> {
+                turret.find();
+                helper.assertTrue(turret.ship().getUniqueId().equals(tether.heldShip()), "holds " + tether.heldShip());
+            });
+            plan.then(PrismTests.Inside.UP, () -> {
+                helper.assertTrue(link.get().targets().equals("hostile") && link.get().targetChoices().contains("ships") && !link.get().setTargets("mobs") && link.get().setTargets("ships") && link.get().targets().equals("ships"), "choices: " + link.get().targetChoices() + " " + link.get().targets());
+            });
+            plan.then(60, () -> {
+                at.accept("the nearest one", -1);
+                helper.assertTrue(turret.fires() && link.get().firesByItself(), "does not fire");
+                link.get().spareShips(List.of(ships[0]));
+                link.get().setFiresByItself(false);
+            });
+            plan.then(60, () -> {
+                at.accept("the other one", 1);
+                helper.assertTrue(!turret.fires() && !link.get().firesByItself(), "still fires");
+                link.get().spareShips(List.of(ships));
+            });
+            plan.then(60, () -> {
+                at.accept("none", 0);
+                link.get().spareShips(List.of());
+                link.get().setOnlyShip(ships[1]);
+                // This is all in there when it is saved.
+                CompoundTag tag = turret.link().saveWithFullMetadata(sea.level.registryAccess());
+                link.get().setOnlyShip(null);
+                turret.link().loadWithComponents(tag, sea.level.registryAccess());
+                helper.assertTrue(ships[1].equals(link.get().onlyShip()), "has forgotten the only one");
+            });
+            plan.then(60, () -> {
+                at.accept("only the far one", 1);
+                link.get().setOnlyShip(ships[0]);
+            });
+            plan.then(60, () -> {
+                at.accept("only the near one", -1);
+                tether.aimAt(turret.pivot().add(20, 6, 20), true);
+            });
+            plan.then(60, () -> {
+                double off = tether.aim().normalize().dot(new Vec3(20, 6, 20).normalize());
+                DevTest.LOG.info("TETHER api, a place: {}, {}, fires {}", turret.mood(), off, turret.fires());
+                helper.assertTrue(off > 0.998 && turret.fires(), "points past it: " + off);
+                tether.aimAt(turret.pivot().add(20, 6, 20), false);
+            });
+            plan.then(5, () -> {
+                helper.assertTrue(!turret.fires(), "still fires there");
+                tether.aimFreely();
+            });
+            plan.then(60, () -> {
+                at.accept("the near one again", -1);
+                helper.assertTrue(tether.letGo(), "does not let go");
+            });
+            plan.then(60, () -> helper.assertTrue(tether.heldShip() == null, "still holds it"));
+            sea.run(800, plan::run);
+        }
+
+        static void passes(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 65, 16);
+            ServerPlayer player = sea.player(-6, YARD, 6);
+            BlockPos pylon = CreateTests.Inside.at(sea, 0, 0), tether = pylon.above(3), prism = tether.above(2);
+            PylonTests.place(player, CreateTests.Inside.packed(sea, player, Metal.SILVER), pylon.below());
+            io.github.ashrielv.thebrine.hood.HoodEntity hood = HoodTests.Inside.hood(sea, player, pylon, new ItemStack(Content.BLAZE_HOOD_ITEM.get()));
+            HoodTests.Inside.pipe(sea, player, pylon.above(2), pylon.above(2));
+            PylonTests.useOn(player, flickering(sea, player), pylon.above(2), Direction.UP);
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            HoodTests.Inside.pipe(sea, player, tether.above(), tether.above());
+            HoodTests.Inside.prism(sea, prism, Direction.UP);
+            HoodTests.Inside.pipe(sea, player, tether.above(), tether.above());
+            HoodTests.Inside.link(sea, player, prism, hood);
+            java.util.UUID id = ((io.github.ashrielv.thebrine.prism.PrismEntity) sea.level.getBlockEntity(prism)).id();
+            PrismTests.Inside.wake(sea, pylon, true);
+            Plan plan = new Plan();
+            plan.then(100, () -> {
+                DevTest.LOG.info("TETHER hood before: {}, pipes {} {}", hood.status(), sea.level.getBlockState(pylon.above(2)), sea.level.getBlockState(tether.above()));
+                helper.assertTrue(hood.status() == io.github.ashrielv.thebrine.hood.HoodEntity.Status.LINKED, "not through a tether at rest: " + hood.status());
+                click(player, tether);
+            });
+            plan.then(120, () -> {
+                io.github.ashrielv.thebrine.prism.PrismEntity goal = hood.route(sea.level);
+                DevTest.LOG.info("TETHER hood after: {}, {} at {}", hood.status(), goal, goal == null ? null : goal.getBlockPos());
+                helper.assertTrue(sea.level.getBlockState(prism).isAir() && hood.status() == io.github.ashrielv.thebrine.hood.HoodEntity.Status.LINKED && goal != null && goal.id().equals(id), "not onto the sub-level: " + hood.status());
+                helper.assertTrue(goal.pylon() != null && goal.pylon().ascent().isThere(), "nobody is up there");
+                BlockState low = sea.level.getBlockState(goal.getBlockPos().below());
+                helper.assertTrue(io.github.ashrielv.thebrine.hood.CagedPipe.isOpen(low, Direction.DOWN) && !io.github.ashrielv.thebrine.hood.CagedPipe.isOpen(low, Direction.NORTH), "bends away: " + low);
+            });
+            sea.run(400, plan::run);
+        }
+
         static void follows(GameTestHelper helper) {
             Sea sea = CreateTests.Inside.sea(helper, 62, 34);
             ServerPlayer player = sea.player(-2.5, YARD, 2.5);
@@ -1565,6 +1684,8 @@ public final class TetherTests {
         static void linesUp(GameTestHelper helper) {
             Sea sea = CreateTests.Inside.sea(helper, 16, 26);
             ServerPlayer player = sea.player(-14, YARD, 6);
+            // Otherwise that would tune it to the prism.
+            player.setShiftKeyDown(true);
             var prism = io.github.ashrielv.thebrine.Content.BLAZE_PRISM.get().defaultBlockState();
             BlockPos at = CreateTests.Inside.at(sea, 8, 8).above(3);
             for (Direction top : Direction.values()) {
@@ -1601,6 +1722,7 @@ public final class TetherTests {
             }
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 
+            player.setShiftKeyDown(false);
             // All of the others are on the glass. This one is on the burner.
             Turret turret = build(sea, player, CreateTests.Inside.at(sea, 0, 0), null, 256);
             sea.level.removeBlock(turret.link, false);

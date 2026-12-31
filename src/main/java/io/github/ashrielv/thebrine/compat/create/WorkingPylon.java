@@ -12,11 +12,17 @@ import com.simibubi.create.foundation.utility.CreateLang;
 import com.simibubi.create.infrastructure.config.AllConfigs;
 import io.github.ashrielv.thebrine.Config;
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.TheBrine;
+import io.github.ashrielv.thebrine.api.Tunable;
+import io.github.ashrielv.thebrine.compat.Dial;
+import io.github.ashrielv.thebrine.compat.RedstoneInput;
 import io.github.ashrielv.thebrine.compat.SubLevels;
+import io.github.ashrielv.thebrine.hood.BlazeHood;
+import io.github.ashrielv.thebrine.hood.HoodEntity;
+import io.github.ashrielv.thebrine.hood.HoodNetworks;
 import io.github.ashrielv.thebrine.metal.Bastion;
 import io.github.ashrielv.thebrine.metal.Blower;
 import io.github.ashrielv.thebrine.metal.Bulwark;
-import io.github.ashrielv.thebrine.metal.ChargeThrower;
 import io.github.ashrielv.thebrine.metal.ChargeTurret;
 import io.github.ashrielv.thebrine.metal.ChimeAura;
 import io.github.ashrielv.thebrine.metal.Cupbearers;
@@ -24,6 +30,7 @@ import io.github.ashrielv.thebrine.metal.DiscPlayer;
 import io.github.ashrielv.thebrine.metal.Dynamo;
 import io.github.ashrielv.thebrine.metal.ElectrumGate;
 import io.github.ashrielv.thebrine.metal.EmberCaster;
+import io.github.ashrielv.thebrine.metal.Etcher;
 import io.github.ashrielv.thebrine.metal.Fencer;
 import io.github.ashrielv.thebrine.metal.Gale;
 import io.github.ashrielv.thebrine.metal.GoldAura;
@@ -37,10 +44,10 @@ import io.github.ashrielv.thebrine.metal.Plating;
 import io.github.ashrielv.thebrine.metal.PlatinumDrill;
 import io.github.ashrielv.thebrine.metal.PlatinumTurret;
 import io.github.ashrielv.thebrine.metal.PrismPower;
+import io.github.ashrielv.thebrine.metal.SilverTurret;
 import io.github.ashrielv.thebrine.metal.SoulAura;
 import io.github.ashrielv.thebrine.metal.Stoker;
 import io.github.ashrielv.thebrine.metal.Thrift;
-import io.github.ashrielv.thebrine.metal.SilverTurret;
 import io.github.ashrielv.thebrine.metal.TinCry;
 import io.github.ashrielv.thebrine.metal.Turret;
 import io.github.ashrielv.thebrine.metal.ZincBeam;
@@ -50,8 +57,9 @@ import io.github.ashrielv.thebrine.pet.PylonJob;
 import io.github.ashrielv.thebrine.pet.Soul;
 import io.github.ashrielv.thebrine.prism.Ascent;
 import io.github.ashrielv.thebrine.prism.BlazePrism;
+import io.github.ashrielv.thebrine.prism.Guest;
+import io.github.ashrielv.thebrine.prism.PrismEntity;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
@@ -72,21 +80,27 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidUtil;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
 import java.util.function.IntSupplier;
 
 /** A pylon whose blaze works while there is a redstone signal, and gets more done if there is molten metal of its kind, or lava, coming in from below. */
-public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, TransformableBlockEntity, Clearable, Thrift.Own, IHaveGoggleInformation {
+public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, TransformableBlockEntity, Clearable, Thrift.Own, IHaveGoggleInformation, Tunable.Holder {
     private static final String TANK = "Tank", BURNING = "Burning", JOB = "Job", POWER = "Power", PRISM = "Prism", SETTINGS = "Settings";
     private static final int CAPACITY = 1000;
     /** How long each of the meals from {@link Config#PYLON_FUEL} lasts. */
     private static final int MEAL = 100;
     /** For how long the cage stays open after there is nothing left to do. */
     private static final int LINGER = 12;
+    /** Ticks between two looks at what the others have chosen for laser crafting. */
+    private static final int AGREES = 5;
     /** Nobody has used that panel yet. */
     private static final int UNTOUCHED = -1;
 
@@ -102,9 +116,16 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
     /** For how many more ticks the last meal lasts. */
     private int burning;
     private int idle;
-    /** Whether there is a prism on top of it, and what the panel for its cage and the one for the prism say, as there is only one of them at a time. */
+    /** Whether there is a prism on top of it, or a hood that leads to one, and what the panel for its cage and the one for the prism say, as there is only one of them at a time. */
     private boolean prism;
     private final int[] settings = {UNTOUCHED, UNTOUCHED};
+    private final RedstoneInput input = new RedstoneInput(() -> this.level == null ? 0 : this.level.getBestNeighborSignal(this.worldPosition));
+    /** What the panel and the window have said when all pylons in the network of its hood have agreed on that the last time, and which network that was. */
+    private int agreed = UNTOUCHED;
+    @Nullable
+    private CompoundTag agreedWishes;
+    @Nullable
+    private UUID agreedWith;
     /** Whether it had a redstone signal the last time. If it is loaded with one, that is nothing new. */
     private boolean signaled = true;
 
@@ -186,7 +207,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         };
         this.pylon.setJob(job);
         if (this.level instanceof ServerLevel server && this.pylon.power() != null) this.pylon.power().end(server);
-        this.pylon.setPower(soul == null ? null : metal == null ? new ChargeThrower(this.pylon) : metal == Metal.ALUMINUM ? new Gale(this.pylon, Drafts::new) : metal == Metal.INVAR ? new InvarEtcher(this.pylon) : PrismPower.of(metal, this.pylon));
+        this.pylon.setPower(PrismOrders.power(this.pylon));
         if (!this.tank.isEmpty() && !this.burns(this.tank.getFluid())) this.tank.setFluid(FluidStack.EMPTY);
         this.burning = 0;
         Arrays.fill(this.settings, UNTOUCHED);
@@ -295,20 +316,9 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         return () -> this.pylon.isFueled() ? fueled : usual;
     }
 
-    /** The number of blocks on the slider for the prism, or what the signal into the pylon makes of it: 15 is all of it. */
-    private int distance(ServerLevel level, int most) {
-        int value = this.value(true);
-        return value == Slider.REDSTONE ? Math.round(most * level.getBestNeighborSignal(this.worldPosition) / 15F) : Math.min(value, most);
-    }
-
     /** What the panel for its job says, also if it is not there at the moment. */
     <E extends Enum<E>> E setting(Class<E> options) {
         return this.setting(false, options);
-    }
-
-    /** What the panel for the prism says. */
-    private <E extends Enum<E>> E prismSetting(Class<E> options) {
-        return this.setting(true, options);
     }
 
     private <E extends Enum<E>> E setting(boolean prism, Class<E> options) {
@@ -340,8 +350,10 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         PylonJob job = this.pylon.job();
         // It needs some room to work, and a redstone signal. While it is idle it burns nothing.
         BlockPos chamber = BlazePrism.on(level, this.worldPosition, this.getBlockState());
-        boolean ready = chamber == null || !(this.pylon.power() instanceof PrismPower power) || power.isReady();
-        boolean free = !this.pylon.lookUp(level), signal = level.hasNeighborSignal(this.worldPosition), active = free && signal && ready, fueled = active && this.burn(), busy = active;
+        HoodEntity hood = chamber != null ? null : BlazeHood.at(level, this.worldPosition, this.getBlockState());
+        PrismEntity goal = hood == null ? null : hood.route(level);
+        boolean ready = hood != null ? goal != null && (!goal.guest().isThere() || goal.guest().isReady()) : chamber == null || !(this.pylon.power() instanceof PrismPower power) || power.isReady();
+        boolean free = !this.pylon.lookUp(level), signal = this.input.get() > 0, active = free && signal && ready, fueled = active && this.burn(), busy = active;
         if (signal && !this.signaled && !free) this.pylon.complain(level);
         this.signaled = signal;
         if (job instanceof SilverTurret turret) {
@@ -352,19 +364,21 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         if (job instanceof GoldTender tender) tender.setEveryone(this.setting(AidMode.class) == AidMode.EVERYONE);
         if (job instanceof Patrol patrol) patrol.setEveryone(this.setting(FearMode.class) == FearMode.ALL);
         if (job instanceof Fencer fencer) fencer.setFriends(this.setting(CleanseMode.class).ordinal());
-        if (job instanceof Blower blower) blower.setSignal(level.getBestNeighborSignal(this.worldPosition));
+        if (job instanceof Blower blower) blower.setSignal(this.input.get());
         if (job instanceof Blower blower) blower.set(this.setting(BlowMode.class) == BlowMode.PULL, AllConfigs.server().kinetics.fanPushDistance.get(), AllConfigs.server().kinetics.fanPullDistance.get());
         if (job instanceof Plating plating) plating.setFills(this.setting(FillMode.class) == FillMode.REPLACE);
         if (job instanceof DiscPlayer player) player.setEndless(this.setting(PlayMode.class) == PlayMode.LOOP);
         if (job instanceof Cupbearers bearers) bearers.setMode(Cupbearers.Mode.values()[this.setting(SelectionMode.class).ordinal()]);
         if (job instanceof Bastion bastion) bastion.setMode(Bastion.Mode.values()[this.setting(ShieldMode.class).ordinal()]);
-        if (this.prism != (chamber != null)) {
-            this.setPrism(chamber != null);
+        if (this.prism != (chamber != null || hood != null)) {
+            this.setPrism(!this.prism);
             this.notifyUpdate();
         }
+        if (hood != null) this.agree(level, hood);
         if (!free) chamber = null;
-        if (this.pylon.power() != null) this.instruct(level, fueled);
-        if (chamber != null || this.pylon.ascent().isAway()) busy = this.ascend(level, chamber, free, active, fueled);
+        PrismOrders.instruct(this.pylon.power(), this.value(true), this.input.get(), fueled);
+        if (hood != null) busy = this.sink(level, hood, goal, free, active, fueled);
+        else if (chamber != null || this.pylon.ascent().isAway()) busy = this.ascend(level, chamber, free, active, fueled);
         else {
             if (this.pylon.power() != null) this.pylon.power().pause(level, free);
             if (job != null) busy = active ? job.work(level, fueled) : job.pause(level, free) && free;
@@ -375,25 +389,6 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         boolean open = free && !this.pylon.isShut(level) && !(chamber != null && this.pylon.staysHome()) && (this.pylon.isKeptOpen() || this.idle < LINGER && (fueled || busy || this.getBlockState().getValue(BlazePylon.OPEN)));
         BlockState state = this.getBlockState();
         if (state.getValue(BlazePylon.OPEN) != open) BlazePylon.move(level, this.worldPosition, state, state.setValue(BlazePylon.OPEN, open));
-    }
-
-    /** Tells the blaze what the panel for the prism says. */
-    private void instruct(ServerLevel level, boolean fueled) {
-        switch (this.pylon.power()) {
-            case GoldAura aura -> aura.setEveryone(this.prismSetting(AidMode.class) == AidMode.EVERYONE);
-            case SoulAura aura -> aura.setOwner(this.prismSetting(CircleMode.class) == CircleMode.OWNER);
-            case ChimeAura aura -> aura.setOwner(this.prismSetting(CircleMode.class) == CircleMode.OWNER);
-            case TinCry cry -> cry.setEveryone(this.prismSetting(TargetMode.class) != TargetMode.HOSTILE);
-            case PlatinumDrill drill -> drill.setDrops(this.prismSetting(DropMode.class) == DropMode.DROPS);
-            case ElectrumGate gate -> gate.setEveryone(this.prismSetting(SwapMode.class) == SwapMode.ALL);
-            case Bulwark bulwark -> bulwark.setMode(Bastion.Mode.values()[this.prismSetting(ShieldMode.class).ordinal()]);
-            case Gale gale -> gale.set(Math.min(this.value(true), Gale.RANGE), level.getBestNeighborSignal(this.worldPosition));
-            case MithrilDash dash -> dash.setDistance(this.distance(level, fueled ? MithrilDash.FUELED_RANGE : MithrilDash.RANGE));
-            case ZincBeam beam -> beam.setDistance(this.distance(level, ZincBeam.FUELED_RANGE));
-            case NickelTether tether -> tether.setDistance(this.distance(level, fueled ? NickelTether.FUELED_RANGE : NickelTether.RANGE));
-            case null, default -> {
-            }
-        }
     }
 
     /**
@@ -413,6 +408,81 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         ascent.go((wanted && !ending || acts) && (this.getBlockState().getValue(BlazePylon.OPEN) || this.pylon.staysHome()) && free);
         if (chamber != null) BlazePrism.light(level, chamber, ascent.isLit());
         return ending || wanted || acts || ascent.isAway();
+    }
+
+    /**
+     * Into a hood instead of its usual job. What it does in the prism is up to {@link Guest}.
+     *
+     * @param goal the prism that the pipe leads to, or null if there is none
+     */
+    private boolean sink(ServerLevel level, HoodEntity hood, @Nullable PrismEntity goal, boolean free, boolean active, boolean fueled) {
+        PylonJob job = this.pylon.job(), power = this.pylon.power();
+        Ascent ascent = this.pylon.ascent();
+        if (!free) ascent.cancel();
+        boolean ending = job != null && job.pause(level, free) && free;
+        if (power instanceof PrismPower one) one.look(level, null);
+        if (power != null) power.pause(level, free);
+        ascent.go(active && !ending && this.getBlockState().getValue(BlazePylon.OPEN) && free);
+        boolean gone = active && ascent.ticks() >= Ascent.HEAD;
+        if (goal != null) goal.guest().support(this.pylon, this.value(true), this.input.get(), gone, fueled);
+        return ending || active || ascent.isAway();
+    }
+
+    /** All panels in the network of a hood say the same. Whoever has touched one of them the last is right. */
+    private void agree(ServerLevel level, HoodEntity hood) {
+        HoodNetworks.Network network = hood.agreement(level);
+        if (network == null || !Objects.equals(this.agreedWith, hood.network())) {
+            this.agreed = UNTOUCHED;
+            this.agreedWishes = null;
+            this.agreedWith = network == null ? null : hood.network();
+            if (network == null) return;
+        }
+        ScrollValueBehaviour panel = this.getBehaviour(ScrollValueBehaviour.TYPE);
+        if (panel != null && !(this.pylon.power() instanceof Etcher)) {
+            int own = panel.getValue();
+            if (network.value() < 0 || this.agreed != UNTOUCHED && own != this.agreed) network.setValue(own);
+            else if (network.value() != own) panel.setValue(network.value());
+            this.agreed = network.value();
+        }
+        if (!(this.pylon.power() instanceof Etcher etcher) || (level.getGameTime() + this.worldPosition.hashCode()) % AGREES != 0) return;
+        CompoundTag own = etcher.wishes(level.registryAccess());
+        if (network.wishes() == null || this.agreedWishes != null && !own.equals(this.agreedWishes)) network.setWishes(own);
+        else if (!network.wishes().equals(own)) etcher.setWishes(network.wishes(), level.registryAccess());
+        this.agreedWishes = network.wishes();
+    }
+
+    // For other mods
+
+    /** What somebody has chosen for how far it reaches in a prism, in blocks, or what the panel says otherwise. */
+    public int prismSetting() {
+        return this.value(true);
+    }
+
+    /** As if somebody had chosen that at the panel for the prism, also if that is not there at the moment. */
+    public void setPrismSetting(int value) {
+        ScrollValueBehaviour panel = this.prism ? this.getBehaviour(ScrollValueBehaviour.TYPE) : null;
+        this.settings[1] = value;
+        if (panel != null) panel.setValue(value);
+        this.notifyUpdate();
+    }
+
+    /** The redstone signal into the pylon. */
+    public RedstoneInput input() {
+        return this.input;
+    }
+
+    @Override
+    public List<Tunable> tunables() {
+        List<Tunable> all = new ArrayList<>(List.of(Dial.signal("pylon_signal", this.input)));
+        int most = PrismOrders.most(this.pylon.power(), this.pylon.isFueled());
+        if (most > 0) all.add(new Dial(TheBrine.id("prism_distance"), 0, most, this::prismSetting, this::setPrismSetting, this.input, () -> PrismOrders.distance(this.prismSetting(), PrismOrders.most(this.pylon.power(), this.pylon.isFueled()), this.input.get()), " m"));
+        if (this.pylon.power() instanceof Gale) all.add(new Dial(TheBrine.id("prism_wind"), 0, Gale.RPM, () -> Gale.RPM, null, this.input, () -> Gale.RPM * this.input.get() / (double) Tunable.STRONGEST, " RPM"));
+        if (this.pylon.job() instanceof Blower) all.add(new Dial(TheBrine.id("pylon_wind"), 0, Gale.RPM, () -> Gale.RPM, null, this.input, () -> Gale.RPM * this.input.get() / (double) Tunable.STRONGEST, " RPM"));
+        if (this.pylon.job() instanceof LeadTurret turret) {
+            int force = (int) Math.round((this.pylon.isFueled() ? Config.PYLON_GYROSCOPE_FUELED : Config.PYLON_GYROSCOPE).get());
+            all.add(new Dial(TheBrine.id("pylon_gyroscope"), 0, force, () -> force, null, turret.input(), () -> force * turret.input().get() / (double) Tunable.STRONGEST, " pN m"));
+        }
+        return all;
     }
 
     /** Takes a sip every few seconds. Returns whether there is something burning. */
@@ -462,6 +532,8 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
         if (this.level != null && BlazePrism.on(this.level, this.worldPosition, this.getBlockState()) != null) return PrismNotes.add(this.level, this.pylon.power(), tooltip);
+        HoodEntity hood = this.level == null ? null : BlazeHood.at(this.level, this.worldPosition, this.getBlockState());
+        if (hood != null) return SeenHood.add(hood, tooltip);
         if (this.pylon.job() instanceof LeadTurret turret) return GyroNotes.add(turret, tooltip);
         if (!(this.pylon.job() instanceof Patrol patrol)) return false;
         PatrolNotes.add(patrol, tooltip);

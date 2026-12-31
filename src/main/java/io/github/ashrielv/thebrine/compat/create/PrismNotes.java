@@ -6,13 +6,14 @@ import io.github.ashrielv.thebrine.metal.Etcher;
 import io.github.ashrielv.thebrine.metal.MithrilDash;
 import io.github.ashrielv.thebrine.metal.PrismPower;
 import io.github.ashrielv.thebrine.metal.Recharge;
+import io.github.ashrielv.thebrine.metal.ZincBeam;
 import io.github.ashrielv.thebrine.pet.Pylon;
 import io.github.ashrielv.thebrine.pet.PylonJob;
-import io.github.ashrielv.thebrine.metal.ZincBeam;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
@@ -37,8 +38,8 @@ public final class PrismNotes {
     /** The first one is the title. */
     public static List<Component> lines(Level level, PylonJob power) {
         if (power instanceof ZincBeam beam && beam.perches(level).isEmpty()) return List.of(Component.translatable(KEY + "zinc").withStyle(ChatFormatting.WHITE), Component.translatable(KEY + "zinc.missing", ZincBeam.NEAR).withStyle(ChatFormatting.GOLD));
-        if (power instanceof ElectrumGate gate) return recharge("electrum", gate.recharge(), gate.canHurry());
-        if (power instanceof MithrilDash dash) return recharge("mithril", dash.recharge(), false);
+        if (power instanceof ElectrumGate gate) return recharge("electrum", gate.recharge(), gate.canHurry(), gate.pylon().helpers());
+        if (power instanceof MithrilDash dash) return recharge("mithril", dash.recharge(), false, dash.pylon().helpers());
         return power instanceof Etcher etcher ? etcher.notes() : List.of();
     }
 
@@ -65,15 +66,18 @@ public final class PrismNotes {
         return rest.stream().map(line -> line.copy().setStyle(Style.EMPTY)).toList();
     }
 
-    /** @param hurries whether there is no need to wait for that */
-    private static List<Component> recharge(String who, Recharge rest, boolean hurries) {
+    /**
+     * @param hurries whether there is no need to wait for that
+     * @param pace    how many times as fast as usual that goes
+     */
+    private static List<Component> recharge(String who, Recharge rest, boolean hurries, int pace) {
         List<Component> lines = new ArrayList<>(List.of(Component.translatable(KEY + who).withStyle(ChatFormatting.WHITE)));
-        if (rest.left() > 0) lines.add(Component.translatable(KEY + (hurries ? "recharging.hurries" : "recharging"), time(rest.left())).withStyle(hurries ? ChatFormatting.GREEN : ChatFormatting.GOLD));
+        if (rest.left() > 0) lines.add(Component.translatable(KEY + (hurries ? "recharging.hurries" : "recharging"), time(Mth.positiveCeilDiv(rest.left(), pace))).withStyle(hurries ? ChatFormatting.GREEN : ChatFormatting.GOLD));
         else if (rest.next() > 0) lines.add(Component.translatable(KEY + "recharged").withStyle(ChatFormatting.GREEN));
         // Nothing but a ship can dash.
         if (rest.next() <= 0) lines.add(Component.translatable(KEY + "no_ship").withStyle(ChatFormatting.GOLD));
-        else if (rest.weight() > 0) lines.add(Component.translatable(KEY + "weighs", time(rest.next()), rest.weight()).withStyle(ChatFormatting.GRAY));
-        else lines.add(Component.translatable(KEY + "rests", time(rest.next())).withStyle(ChatFormatting.GRAY));
+        else if (rest.weight() > 0) lines.add(Component.translatable(KEY + "weighs", time(Mth.positiveCeilDiv(rest.next(), pace)), rest.weight()).withStyle(ChatFormatting.GRAY));
+        else lines.add(Component.translatable(KEY + "rests", time(Mth.positiveCeilDiv(rest.next(), pace))).withStyle(ChatFormatting.GRAY));
         return lines;
     }
 

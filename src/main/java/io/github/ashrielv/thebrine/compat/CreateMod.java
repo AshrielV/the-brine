@@ -4,11 +4,16 @@ import io.github.ashrielv.thebrine.compat.create.ArmPlacement;
 import io.github.ashrielv.thebrine.compat.create.Footprint;
 import io.github.ashrielv.thebrine.compat.create.InvarMason;
 import io.github.ashrielv.thebrine.compat.create.LitParts;
+import io.github.ashrielv.thebrine.compat.create.PrismOrders;
 import io.github.ashrielv.thebrine.compat.create.PrismReadings;
 import io.github.ashrielv.thebrine.compat.create.PrismUnpacking;
+import io.github.ashrielv.thebrine.compat.create.SeenChamber;
+import io.github.ashrielv.thebrine.compat.create.SeenHood;
 import io.github.ashrielv.thebrine.compat.create.WorkingPylon;
 import io.github.ashrielv.thebrine.metal.DiscPlayer;
 import io.github.ashrielv.thebrine.metal.Dynamo;
+import io.github.ashrielv.thebrine.pet.Pylon;
+import io.github.ashrielv.thebrine.pet.PylonJob;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.player.Player;
@@ -21,6 +26,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import org.jetbrains.annotations.Nullable;
 
 /** Blazes only work in their pylons if there is Create. All that needs it is in the package next to this, which nobody touches without asking here first. */
 public final class CreateMod {
@@ -51,6 +57,26 @@ public final class CreateMod {
     public static BlockEntity newPylon(BlockPos pos, BlockState state) {
         // Java looks at what this class returns before anybody calls it, so nothing in here may make one of those itself.
         return WorkingPylon.create(pos, state);
+    }
+
+    /** The same for a hood on top of one, and for the chamber of a prism. */
+    public static BlockEntity newHood(BlockPos pos, BlockState state) {
+        return SeenHood.create(pos, state);
+    }
+
+    public static BlockEntity newChamber(BlockPos pos, BlockState state) {
+        return SeenChamber.create(pos, state);
+    }
+
+    /** What the blaze of this pylon does in a prism. */
+    @Nullable
+    public static PylonJob newPower(Pylon pylon) {
+        return PrismOrders.power(pylon);
+    }
+
+    /** Tells it what the panel of its pylon says. */
+    public static void instruct(@Nullable PylonJob power, int value, int signal, boolean fueled) {
+        if (LOADED) PrismOrders.instruct(power, value, signal, fueled);
     }
 
     /** Whether a click with this is about choosing where the nickel, copper or tin blaze in it should reach. */

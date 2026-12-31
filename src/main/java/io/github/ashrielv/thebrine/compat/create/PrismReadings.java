@@ -10,14 +10,11 @@ import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.metal.PrismPower;
 import io.github.ashrielv.thebrine.pet.Pylon;
-import io.github.ashrielv.thebrine.prism.BlazePrism;
 import io.github.ashrielv.thebrine.prism.PrismEntity;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.IEventBus;
@@ -49,17 +46,13 @@ public final class PrismReadings {
 
     @Nullable
     private static Pylon pylon(DisplayLinkContext context) {
-        BlockPos pos = context.getSourcePos();
-        BlockState state = context.level().getBlockState(pos);
-        return state.getBlock() instanceof BlazePrism && chamber(context) != null ? Pylon.at(context.level(), BlazePrism.below(pos, state)) : null;
+        PrismEntity chamber = chamber(context);
+        return chamber == null ? null : chamber.pylon();
     }
 
     @Nullable
     private static PrismEntity chamber(DisplayLinkContext context) {
-        BlockPos pos = context.getSourcePos();
-        BlockState state = context.level().getBlockState(pos);
-        if (!(state.getBlock() instanceof BlazePrism)) return null;
-        return context.level().getBlockEntity(state.getValue(BlazePrism.PART) == BlazePrism.Part.CHAMBER ? pos : BlazePrism.other(pos, state)) instanceof PrismEntity chamber ? chamber : null;
+        return PrismEntity.at(context.level(), context.getSourcePos());
     }
 
     static MutableComponent item(ItemStack stack) {

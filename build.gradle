@@ -84,7 +84,7 @@ neoForge {
                 loadedMods = [mods.the_brine, mods.the_brine_devtest]
                 systemProperty 'neoforge.enabledGameTestNamespaces', "the_brine_${group}"
                 gameDirectory = file("run/${group}-tests")
-                jvmArguments.addAll group == 'create' ? '-Xmx3000M' : group in ['alexscaves', 'survival', 'embers', 'beyond', 'create', 'bastion', 'reactor', 'plating', 'mason', 'hearth', 'golem', 'prism', 'workshop', 'tether'] ? '-Xmx1800M' : '-Xmx1100M', '-XX:+UseSerialGC'
+                jvmArguments.addAll group in ['create', 'prism'] ? '-Xmx3000M' : group in ['alexscaves', 'survival', 'embers', 'beyond', 'create', 'bastion', 'reactor', 'plating', 'mason', 'hearth', 'golem', 'prism', 'workshop', 'tether'] ? '-Xmx1800M' : '-Xmx1100M', '-XX:+UseSerialGC'
             }
         }
         // ./gradlew runShots: opens a world, takes screenshots of the Brine, then exits. runFlickerShots does that for the Flicker. runAlexscavesShots only looks at the bubbles, or at scenes of runMetalShots,

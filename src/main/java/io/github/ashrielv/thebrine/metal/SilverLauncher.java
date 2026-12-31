@@ -48,12 +48,12 @@ public final class SilverLauncher extends PrismPower {
 
     @Override
     public int left() {
-        return this.loading;
+        return this.soon(this.loading);
     }
 
     @Override
     public int whole() {
-        return RELOAD;
+        return this.soon(RELOAD);
     }
 
     @Override
@@ -62,7 +62,9 @@ public final class SilverLauncher extends PrismPower {
         SilverBlaze self = this.self(level, SilverBlaze.class, mouth);
         if (self == null) return false;
         if (this.loading > 0) {
-            if (--this.loading == GROWS) play(level, mouth, Content.PRISM_FROST.get(), 1, 1);
+            int left = this.loading;
+            this.loading = Math.max(left - this.pace(), 0);
+            if (left > GROWS && this.loading <= GROWS) play(level, mouth, Content.PRISM_FROST.get(), 1, 1);
             if (this.loading > 0) return true;
             this.spread();
         }
@@ -71,8 +73,8 @@ public final class SilverLauncher extends PrismPower {
             return true;
         }
         int before = this.waited;
-        this.waited = fueled ? Math.min(this.waited + 1, STEP * BOSS_STEPS) : 0;
-        if (this.waited != before && this.waited % STEP == 0) {
+        this.waited = fueled ? Math.min(this.waited + this.pace(), STEP * BOSS_STEPS) : 0;
+        if (this.waited / STEP != before / STEP || this.waited == 0 && before > 0) {
             this.spread();
             if (this.waited > 0) play(level, mouth, SoundEvents.AMETHYST_BLOCK_RESONATE, 1, 0.7F + this.waited / STEP * 0.2F);
         }
@@ -147,8 +149,8 @@ public final class SilverLauncher extends PrismPower {
         if (this.sinceShot < 100) this.sinceShot++;
         this.glowO = this.glow;
         boolean there = this.pylon().ascent().isThere();
-        if (there && this.loading > 0) this.loading--;
-        else if (there && fueled && this.waited < STEP * BOSS_STEPS) this.waited++;
+        if (there && this.loading > 0) this.loading = Math.max(this.loading - this.pace(), 0);
+        else if (there && fueled && this.waited < STEP * BOSS_STEPS) this.waited = Math.min(this.waited + this.pace(), STEP * BOSS_STEPS);
         this.sinceLoaded = there && this.loading == 0 ? this.sinceLoaded + 1 : 0;
         this.sinceFull = there && fueled && this.loading == 0 && this.waited >= STEP * BOSS_STEPS ? this.sinceFull + 1 : 0;
         this.glow = Mth.approach(this.glow, there && fueled ? this.waited / (float) (STEP * BOSS_STEPS) : 0, this.waited == 0 ? 0.2F : 0.02F);

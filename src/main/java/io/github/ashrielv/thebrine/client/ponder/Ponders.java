@@ -60,7 +60,7 @@ public final class Ponders implements PonderPlugin {
     @Override
     public void registerTags(PonderTagRegistrationHelper<ResourceLocation> helper) {
         helper.registerTag(BLAZES).addToIndex().item(Content.FLICKERING_ROD.get()).title("Blazes at Work").description("Tame blazes, and what they do for you").register();
-        MultiTagBuilder.Tag<ResourceLocation> tag = helper.addToTag(BLAZES).add(Content.FLICKERING_ROD.getId()).add(Content.BLAZE_PYLON.getId()).add(Content.BLAZE_PRISM.getId());
+        MultiTagBuilder.Tag<ResourceLocation> tag = helper.addToTag(BLAZES).add(Content.FLICKERING_ROD.getId()).add(Content.BLAZE_PYLON.getId()).add(Content.BLAZE_PRISM.getId()).add(Content.BLAZE_HOOD.getId()).add(Content.CAGED_PIPE.getId());
         if (Tethers.isLoaded()) Turrets.tag(tag);
     }
 
@@ -71,6 +71,7 @@ public final class Ponders implements PonderPlugin {
             helper.forComponents(TetherParts.TETHER_LINK.getId(), TetherParts.BLAZE_TETHER.getId()).addStoryBoard("blaze_tether/turret", TetherScenes::choosing, BLAZES);
             helper.forComponents(TetherParts.BLAZE_SEEKER.getId()).addStoryBoard("blaze_seeker/turret", TetherScenes::stacking, BLAZES).addStoryBoard("blaze_seeker/turret", TetherScenes::seeking);
             helper.forComponents(Content.FOOLGLASS.getId()).addStoryBoard("sparkling_foolglass/turret", DeckScenes::glass, BLAZES);
+            helper.forComponents(Content.BLAZE_HOOD.getId(), Content.CAGED_PIPE.getId()).addStoryBoard("blaze_hood/network", HoodScenes::network, BLAZES).addStoryBoard("blaze_hood/turret", HoodScenes::turret);
             helper.forComponents(Content.FLICKERING_HELM.getId()).addStoryBoard("flickering_helm/turrets", DeckScenes::helm, BLAZES);
         }
 

@@ -110,6 +110,41 @@ public abstract class Etcher extends PrismPower {
         return BuiltInRegistries.ITEM.getKey(target.getItem());
     }
 
+    /** Wants the same as this other one from now on. Returns whether that is news. */
+    public boolean adopt(Etcher other) {
+        if (ItemStack.matches(this.filter, other.filter) && this.choices.equals(other.choices)) return false;
+        this.take(other.filter.copy(), Map.copyOf(other.choices));
+        this.spread();
+        this.pylon().setChanged();
+        return true;
+    }
+
+    /** What players have chosen. */
+    public CompoundTag wishes(HolderLookup.Provider registries) {
+        CompoundTag tag = new CompoundTag();
+        tag.put(FILTER, this.filter.saveOptional(registries));
+        CompoundTag choices = new CompoundTag();
+        this.choices.forEach((item, recipe) -> choices.putString(item.toString(), recipe.toString()));
+        tag.put(CHOICES, choices);
+        return tag;
+    }
+
+    public void setWishes(CompoundTag tag, HolderLookup.Provider registries) {
+        this.take(ItemStack.parseOptional(registries, tag.getCompound(FILTER)), choices(tag));
+        this.spread();
+        this.pylon().setChanged();
+    }
+
+    private static Map<ResourceLocation, ResourceLocation> choices(CompoundTag tag) {
+        CompoundTag saved = tag.getCompound(CHOICES);
+        Map<ResourceLocation, ResourceLocation> choices = new HashMap<>();
+        for (String item : saved.getAllKeys()) {
+            ResourceLocation key = ResourceLocation.tryParse(item), recipe = ResourceLocation.tryParse(saved.getString(item));
+            if (key != null && recipe != null) choices.put(key, recipe);
+        }
+        return choices;
+    }
+
     /** Somebody wants something else now. */
     protected abstract void rethink();
 
@@ -117,7 +152,7 @@ public abstract class Etcher extends PrismPower {
     protected abstract void reconsider();
 
     public void open(ServerPlayer player) {
-        BlockPos pos = this.pos();
+        BlockPos pos = this.pylon().address();
         player.openMenu(new SimpleMenuProvider((id, inventory, who) -> new PatternMenu(id, inventory, pos), Component.translatable("the_brine.prism.invar")), buffer -> buffer.writeBlockPos(pos));
     }
 
@@ -227,10 +262,7 @@ public abstract class Etcher extends PrismPower {
     @Override
     public void save(CompoundTag tag, HolderLookup.Provider registries) {
         super.save(tag, registries);
-        tag.put(FILTER, this.filter.saveOptional(registries));
-        CompoundTag choices = new CompoundTag();
-        this.choices.forEach((item, recipe) -> choices.putString(item.toString(), recipe.toString()));
-        tag.put(CHOICES, choices);
+        tag.merge(this.wishes(registries));
     }
 
     @Override
@@ -244,13 +276,7 @@ public abstract class Etcher extends PrismPower {
     @Override
     public void load(CompoundTag tag, HolderLookup.Provider registries) {
         super.load(tag, registries);
-        CompoundTag saved = tag.getCompound(CHOICES);
-        Map<ResourceLocation, ResourceLocation> choices = new HashMap<>();
-        for (String item : saved.getAllKeys()) {
-            ResourceLocation key = ResourceLocation.tryParse(item), recipe = ResourceLocation.tryParse(saved.getString(item));
-            if (key != null && recipe != null) choices.put(key, recipe);
-        }
-        this.take(ItemStack.parseOptional(registries, tag.getCompound(FILTER)), choices);
+        this.take(ItemStack.parseOptional(registries, tag.getCompound(FILTER)), choices(tag));
         if (!tag.contains(NOTES)) return;
         List<Component> notes = new ArrayList<>();
         for (Tag note : tag.getList(NOTES, Tag.TAG_STRING)) notes.add(Component.Serializer.fromJson(note.getAsString(), registries));

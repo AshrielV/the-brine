@@ -10,9 +10,9 @@ import io.github.ashrielv.thebrine.metal.OxidizedPile;
 import io.github.ashrielv.thebrine.metal.Pipework;
 import io.github.ashrielv.thebrine.metal.UraniumBlaze;
 import io.github.ashrielv.thebrine.pet.BlazePylon;
-import io.github.ashrielv.thebrine.pet.Mount;
 import io.github.ashrielv.thebrine.pet.Bond;
 import io.github.ashrielv.thebrine.pet.BrisingrHeart;
+import io.github.ashrielv.thebrine.pet.Mount;
 import io.github.ashrielv.thebrine.pet.Outfit;
 import io.github.ashrielv.thebrine.pet.Pylon;
 import io.github.ashrielv.thebrine.pet.Soul;
@@ -745,6 +745,37 @@ public final class PylonTests {
             helper.assertTrue(cell(sea, pos).soul() != null && !BlazePylon.isCovered(sea.level, pos, sea.level.getBlockState(pos)) && sea.level.getBlockState(pos).getValue(BlazePylon.OPEN) && !cell(sea, pos).ascent().isAway(), "not just sitting there: " + sea.level.getBlockState(pos));
             sea.level.destroyBlock(pos.above(), true);
             helper.assertTrue(sea.level.getBlockState(pos.above(2)).isAir() && items(sea, Content.BLAZE_PRISM_ITEM.get()).size() == 1, "does not come off in one piece");
+            return true;
+        });
+    }
+
+    /** Hoods and pipes are there without Create, and connect, but nobody goes anywhere. */
+    @GameTest(template = "pad", timeoutTicks = 200)
+    public static void hoodWithoutCreate(GameTestHelper helper) {
+        Sea sea = sea(helper, 16, 0);
+        ServerPlayer player = sea.player(6, YARD, 6);
+        BlockPos floor = BlockPos.containing(sea.origin.add(0, YARD - 1, 0)), pos = floor.above();
+        sea.level.setBlockAndUpdate(floor, Blocks.REDSTONE_BLOCK.defaultBlockState());
+        place(player, use(player, blaze(sea, Metal.IRON, 0, 4), Content.BLAZE_PYLON_ITEM.get()), floor);
+        useOn(player, new ItemStack(Content.BLAZE_HOOD_ITEM.get()), pos, Direction.NORTH);
+        useOn(player, new ItemStack(Content.CAGED_PIPE_ITEM.get()), pos.above(), Direction.UP);
+        useOn(player, new ItemStack(Content.BLAZE_PRISM_ITEM.get()), pos.above(2), Direction.UP);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        var hood = io.github.ashrielv.thebrine.hood.BlazeHood.at(sea.level, pos, sea.level.getBlockState(pos));
+        helper.assertTrue(hood != null && hood.network() != null, "no network without Create");
+        // There are no tether links, so this does it.
+        useOn(player, new ItemStack(Content.BLAZE_HOOD_ITEM.get()), pos.above(), Direction.NORTH);
+        useOn(player, player.getMainHandItem(), pos.above(3), Direction.NORTH);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        ItemStack iron = new ItemStack(Items.IRON_INGOT), glass = new ItemStack(Items.TINTED_GLASS), gold = new ItemStack(Items.GOLD_INGOT), no = ItemStack.EMPTY;
+        for (var grid : java.util.List.of(CraftingInput.of(3, 3, NonNullList.of(no, iron, glass, iron, gold, no, gold, iron, glass, iron)), CraftingInput.of(3, 3, NonNullList.of(no, iron, glass, iron, gold, new ItemStack(Items.SOUL_SAND), gold, iron, new ItemStack(Items.FURNACE), iron)))) {
+            var found = helper.getLevel().getRecipeManager().getRecipesFor(RecipeType.CRAFTING, grid, helper.getLevel());
+            ItemStack made = found.size() == 1 ? found.getFirst().value().assemble(grid, helper.getLevel().registryAccess()) : no;
+            helper.assertTrue(made.is(Content.BLAZE_HOOD_ITEM.get()) && made.getCount() == 1 || made.is(Content.CAGED_PIPE_ITEM.get()) && made.getCount() == 10, "makes " + made);
+        }
+        sea.run(150, tick -> {
+            if (tick < 80) return false;
+            helper.assertTrue(hood.status() == io.github.ashrielv.thebrine.hood.HoodEntity.Status.LINKED && cell(sea, pos).soul() != null && !cell(sea, pos).ascent().isAway(), "not just sitting there: " + hood.status());
             return true;
         });
     }

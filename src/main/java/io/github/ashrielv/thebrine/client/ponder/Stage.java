@@ -11,6 +11,7 @@ import io.github.ashrielv.thebrine.pet.PylonJob;
 import io.github.ashrielv.thebrine.pet.Soul;
 import io.github.ashrielv.thebrine.prism.Ascent;
 import io.github.ashrielv.thebrine.prism.BlazePrism;
+import io.github.ashrielv.thebrine.prism.PrismEntity;
 import io.netty.buffer.Unpooled;
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.element.ElementLink;
@@ -36,7 +37,6 @@ import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.connection.ConnectionType;
-
 import org.joml.Vector3f;
 
 import java.util.List;
@@ -263,6 +263,22 @@ final class Stage {
         this.idle(up ? Ascent.TOP - Ascent.LIT + 4 : Ascent.LIT);
         if (up) this.power(pos, false, 0);
         else this.open(pos, false);
+    }
+
+    /** A blaze comes through a pipe into this prism, or leaves it again. Its pylon is opened as well. */
+    void visit(BlockPos chamber, EntityType<?> blaze, boolean up, BlockPos... pylons) {
+        for (BlockPos pos : pylons) {
+            this.pylon(pos, pylon -> tell(pylon, up));
+            if (up) this.open(pos, true);
+        }
+        this.act(level -> {
+            if (!(level.getBlockEntity(chamber) instanceof PrismEntity prism)) return;
+            Pylon guest = prism.guest().pylon();
+            if (up && guest.soul() == null) guest.take(soul(blaze));
+            tell(guest, up);
+        });
+        this.idle(Ascent.TOP + 4);
+        if (!up) for (BlockPos pos : pylons) this.open(pos, false);
     }
 
     private static void tell(Pylon pylon, boolean up) {

@@ -52,7 +52,7 @@ public final class Movers {
             all = new ArrayList<>(ALL);
         }
         // Not before it is a list of its own: the level may make another one while somebody looks for a pylon there.
-        all.removeIf(one -> one.pylon().level() != level || !one.isFollowing() || Pylon.at(level, one.pylon().pos()) != one.pylon());
+        all.removeIf(one -> !one.isFollowing() || !one.pylon().isHere(level));
         if (all.isEmpty()) return;
         Set<BlockPos> moving = new HashSet<>();
         for (BlockPos block : blocks) moving.add(block.immutable());

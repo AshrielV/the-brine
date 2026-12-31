@@ -2,15 +2,18 @@ package io.github.ashrielv.thebrine.prism;
 
 import com.mojang.serialization.MapCodec;
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.compat.CreateMod;
 import io.github.ashrielv.thebrine.pet.BlazePylon;
 import io.github.ashrielv.thebrine.pet.Mount;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
@@ -18,8 +21,10 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -30,6 +35,7 @@ import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -48,6 +54,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.Tags;
+import net.neoforged.neoforge.common.property.Properties;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import org.jetbrains.annotations.Nullable;
@@ -86,6 +93,10 @@ public class BlazePrism extends BaseEntityBlock {
     public static final EnumProperty<Part> PART = EnumProperty.create("part", Part.class);
     /** Whether the crystal in the nozzle shines. */
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
+    /** Whether there is a casing around it. Which one that is only the chamber knows. */
+    public static final BooleanProperty CASED = BooleanProperty.create("cased");
+    /** All that fit around it. Create says which those are, and mods that add some to that. */
+    public static final TagKey<Block> CASINGS = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("create", "casing"));
     public static final int LIGHT = 10;
     private static final ResourceLocation WRENCH_SOUND = ResourceLocation.fromNamespaceAndPath("create", "wrench_remove");
     private static final VoxelShape[] CHAMBER = {Block.box(1, 0, 1, 15, 2, 15), Block.box(2, 2, 2, 14, 14, 14), Block.box(1, 14, 1, 15, 16, 15)};
@@ -108,7 +119,7 @@ public class BlazePrism extends BaseEntityBlock {
 
     public BlazePrism(Properties properties) {
         super(properties);
-        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.UP).setValue(PORTS, Direction.Axis.X).setValue(PART, Part.CHAMBER).setValue(LIT, false));
+        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.UP).setValue(PORTS, Direction.Axis.X).setValue(PART, Part.CHAMBER).setValue(LIT, false).setValue(CASED, false));
     }
 
     private static VoxelShape turned(Mount mount, VoxelShape[] parts) {
@@ -171,12 +182,17 @@ public class BlazePrism extends BaseEntityBlock {
     // Putting it down
 
     /** Whoever clicks on a pylon wants to have it on top of that, no matter from which side. */
-    static BlockPlaceContext onto(BlockPlaceContext context) {
+    public static BlockPlaceContext onto(BlockPlaceContext context) {
         BlockPos clicked = context.replacingClickedOnBlock() ? context.getClickedPos() : context.getClickedPos().relative(context.getClickedFace(), -1);
         BlockState state = context.getLevel().getBlockState(clicked);
         if (!(state.getBlock() instanceof BlazePylon)) return context;
         Direction top = Mount.of(state).top();
         return new Onto(BlockPlaceContext.at(context, clicked.relative(top), top), clicked.relative(top));
+    }
+
+    /** Whether that is what {@link #onto} has made of a click. */
+    public static boolean isOnto(BlockPlaceContext context) {
+        return context instanceof Onto;
     }
 
     /** Says where it goes even if there is something else in the way, so that somebody can point that out. */
@@ -229,7 +245,7 @@ public class BlazePrism extends BaseEntityBlock {
         Direction top = state.getValue(FACING);
         if (side == (chamber ? top : top.getOpposite())) {
             if (!belongs(state, there)) return Blocks.AIR.defaultBlockState();
-            if (!chamber) return state.setValue(PORTS, there.getValue(PORTS));
+            if (!chamber) return state.setValue(PORTS, there.getValue(PORTS)).setValue(CASED, there.getValue(CASED));
         }
         if (chamber && side == top.getOpposite() && there.getBlock() instanceof BlazePylon && Mount.of(there).top() == top) return state.setValue(PORTS, ports(Mount.of(there)));
         return super.updateShape(state, side, there, level, pos, near);
@@ -254,10 +270,15 @@ public class BlazePrism extends BaseEntityBlock {
         bus.addListener((PlayerInteractEvent.RightClickBlock event) -> {
             Player player = event.getEntity();
             BlockState state = event.getLevel().getBlockState(event.getPos());
-            if (!(state.getBlock() instanceof BlazePrism) || !event.getItemStack().is(Tags.Items.TOOLS_WRENCH) || !player.isShiftKeyDown() || !player.mayBuild()) return;
+            if (!(state.getBlock() instanceof BlazePrism) || !event.getItemStack().is(Tags.Items.TOOLS_WRENCH) || !player.isShiftKeyDown() && !state.getValue(CASED) || !player.mayBuild()) return;
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide));
-            if (event.getLevel() instanceof ServerLevel level) takeDown(level, event.getPos(), state, player);
+            if (!(event.getLevel() instanceof ServerLevel level)) return;
+            if (player.isShiftKeyDown()) takeDown(level, event.getPos(), state, player);
+            else {
+                encase(level, event.getPos(), null);
+                BuiltInRegistries.SOUND_EVENT.getOptional(WRENCH_SOUND).ifPresent(sound -> level.playSound(null, event.getPos(), sound, SoundSource.BLOCKS, 1, 0.5F + level.random.nextFloat() * 0.5F));
+            }
         });
     }
 
@@ -270,9 +291,28 @@ public class BlazePrism extends BaseEntityBlock {
         BuiltInRegistries.SOUND_EVENT.getOptional(WRENCH_SOUND).ifPresent(sound -> level.playSound(null, pos, sound, SoundSource.BLOCKS, 1, 0.5F + level.random.nextFloat() * 0.5F));
     }
 
-    /** What the blaze needs can also be put in there by hand. */
+    /** Puts a casing around both halves, or takes it off again if that is null. As with the machines of Create, nobody loses or gets one for that. */
+    public static boolean encase(ServerLevel level, BlockPos pos, @Nullable Block casing) {
+        PrismEntity chamber = PrismEntity.at(level, pos);
+        if (chamber == null || chamber.casing() == casing) return false;
+        chamber.setCasing(casing);
+        BlockState state = chamber.getBlockState();
+        // The other half does the same.
+        level.setBlockAndUpdate(chamber.getBlockPos(), state.setValue(CASED, casing != null));
+        return true;
+    }
+
+    /** What the blaze needs can also be put in there by hand, and a casing goes around it. */
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (stack.getItem() instanceof BlockItem item && item.getBlock().builtInRegistryHolder().is(CASINGS) && player.mayBuild() && PrismEntity.at(level, pos) instanceof PrismEntity prism && prism.casing() != item.getBlock()) {
+            if (level instanceof ServerLevel server) {
+                encase(server, pos, item.getBlock());
+                SoundType sound = item.getBlock().defaultBlockState().getSoundType(level, pos, player);
+                level.playSound(null, pos, sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1) / 2, sound.getPitch() * 0.8F);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (stack.isEmpty() || !(level.getBlockEntity(pos) instanceof PrismEntity chamber)) return super.useItemOn(stack, state, level, pos, player, hand, hit);
         ItemStack rest = chamber.store().insert(stack, level.isClientSide);
         if (rest.getCount() == stack.getCount()) return super.useItemOn(stack, state, level, pos, player, hand, hit);
@@ -289,6 +329,7 @@ public class BlazePrism extends BaseEntityBlock {
         if (!state.is(next.getBlock()) && level.getBlockEntity(pos) instanceof PrismEntity chamber) {
             for (ItemStack stack : chamber.store().all()) Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), stack.copy());
             chamber.store().clear();
+            chamber.guest().destroyed();
         }
         super.onRemove(state, level, pos, next, moving);
     }
@@ -322,13 +363,13 @@ public class BlazePrism extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, PORTS, PART, LIT);
+        builder.add(FACING, PORTS, PART, LIT, CASED);
     }
 
     @Override
     @Nullable
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return state.getValue(PART) == Part.CHAMBER ? new PrismEntity(pos, state) : null;
+        return state.getValue(PART) != Part.CHAMBER ? null : CreateMod.isLoaded() ? CreateMod.newChamber(pos, state) : new PrismEntity(pos, state);
     }
 
     @Override
@@ -344,12 +385,14 @@ public class BlazePrism extends BaseEntityBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        if (state.getValue(CASED)) return Shapes.block();
         return (state.getValue(PART) == Part.CHAMBER ? CHAMBERS : BURNERS).get(mount(state));
     }
 
     /** Levers, buttons and the like go on the sides of the burner, next to the nozzle. See {@link io.github.ashrielv.thebrine.client.metal.PrismRenderer} for what holds them there. */
     @Override
     protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
+        if (state.getValue(CASED)) return Shapes.block();
         return state.getValue(PART) == Part.CHAMBER ? super.getBlockSupportShape(state, level, pos) : SIDES.get(state.getValue(FACING).getAxis());
     }
 
@@ -377,5 +420,12 @@ public class BlazePrism extends BaseEntityBlock {
     @Override
     protected boolean isPathfindable(BlockState state, PathComputationType type) {
         return false;
+    }
+
+    /** In a casing it passes for one, so that the casings around it connect to it. */
+    @Override
+    public BlockState getAppearance(BlockState state, BlockAndTintGetter level, BlockPos pos, Direction side, @Nullable BlockState asks, @Nullable BlockPos from) {
+        PrismEntity prism = state.getValue(CASED) ? PrismEntity.at(level, pos) : null;
+        return prism == null || prism.casing() == null ? state : prism.casing().defaultBlockState();
     }
 }

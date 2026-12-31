@@ -18,6 +18,8 @@ import dev.ryanhcode.sable.companion.math.BoundingBox3ic;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
+import io.github.ashrielv.thebrine.hood.BlazeHood;
+import io.github.ashrielv.thebrine.hood.CagedPipe;
 import io.github.ashrielv.thebrine.pet.BlazePylon;
 import io.github.ashrielv.thebrine.prism.BlazePrism;
 import net.minecraft.core.BlockPos;
@@ -205,7 +207,7 @@ final class Rig {
         return found;
     }
 
-    /** On a tether, a prism goes with its pylon, and the other way around. */
+    /** On a tether, a prism goes with its pylon, and the other way around. The same goes for hoods and caged pipes. */
     static boolean isTogether(BlockGetter level, BlockPos pos, BlockState state, BlockPos near) {
         if (!taking) return false;
         BlockState there = level.getBlockState(near);
@@ -213,7 +215,9 @@ final class Rig {
     }
 
     private static boolean belongs(BlockGetter level, BlockPos pos, BlockState state, BlockPos near, BlockState there) {
-        if (state.getBlock() instanceof BlazePylon) return near.equals(BlazePrism.on(level, pos, state));
+        if (state.getBlock() instanceof BlazePylon) return near.equals(BlazePrism.on(level, pos, state)) || near.equals(BlazeHood.on(level, pos, state));
+        // Pipes come along with all that they lead to up there.
+        if (state.getBlock() instanceof CagedPipe) for (Direction side : Direction.values()) if (pos.relative(side).equals(near)) return CagedPipe.isOpen(state, side) && CagedPipe.fits(there, side);
         return state.getBlock() instanceof BlazePrism && there.getBlock() instanceof BlazePrism && BlazePrism.other(pos, state).equals(near);
     }
 

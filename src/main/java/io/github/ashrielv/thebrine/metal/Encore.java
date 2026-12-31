@@ -54,7 +54,7 @@ public record Encore(List<Loan> loans) {
 
     private static boolean isPlaying(ServerLevel here, GlobalPos place) {
         ServerLevel level = here.getServer().getLevel(place.dimension());
-        Pylon pylon = level != null && level.isLoaded(place.pos()) ? Pylon.at(level, place.pos()) : null;
+        Pylon pylon = level != null && level.isLoaded(place.pos()) ? Pylon.find(level, place.pos()) : null;
         return pylon != null && pylon.isFueled() && pylon.power() instanceof ChimeAura && pylon.ascent().isAway();
     }
 

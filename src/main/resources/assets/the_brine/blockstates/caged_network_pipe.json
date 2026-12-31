@@ -1,0 +1,177 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "the_brine:block/caged_network_pipe/core"
+      }
+    },
+    {
+      "when": {
+        "up": "none"
+      },
+      "apply": {
+        "model": "the_brine:block/caged_network_pipe/wall"
+      }
+    },
+    {
+      "when": {
+        "up": "pipe"
+      },
+      "apply": {
+        "model": "the_brine:block/caged_network_pipe/arm"
+      }
+    },
+    {
+      "when": {
+        "up": "end"
+      },
+      "apply": {
+        "model": "the_brine:block/caged_network_pipe/end"
+      }
+    },
+    {
+      "when": {
+        "down": "none"
+      },
+      "apply": {
+        "model": "the_brine:block/caged_network_pipe/wall",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "down": "pipe"
+      },
+      "apply": {
+        "model": "the_brine:block/caged_network_pipe/arm",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "down": "end"
+      },
+      "apply": {
+        "model": "the_brine:block/caged_network_pipe/end",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "north": "none"
+      },
+      "apply": {
+        "model": "the_brine:block/caged_network_pipe/wall",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "north": "pipe"
+      },
+      "apply": {
+        "model": "the_brine:block/caged_network_pipe/arm",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "north": "end"
+      },
+      "apply": {
+        "model": "the_brine:block/caged_network_pipe/end",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "east": "none"
+      },
+      "apply": {
+        "model": "the_brine:block/caged_network_pipe/wall",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "pipe"
+      },
+      "apply": {
+        "model": "the_brine:block/caged_network_pipe/arm",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "end"
+      },
+      "apply": {
+        "model": "the_brine:block/caged_network_pipe/end",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "none"
+      },
+      "apply": {
+        "model": "the_brine:block/caged_network_pipe/wall",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "pipe"
+      },
+      "apply": {
+        "model": "the_brine:block/caged_network_pipe/arm",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "end"
+      },
+      "apply": {
+        "model": "the_brine:block/caged_network_pipe/end",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "none"
+      },
+      "apply": {
+        "model": "the_brine:block/caged_network_pipe/wall",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "pipe"
+      },
+      "apply": {
+        "model": "the_brine:block/caged_network_pipe/arm",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "end"
+      },
+      "apply": {
+        "model": "the_brine:block/caged_network_pipe/end",
+        "x": 90,
+        "y": 270
+      }
+    }
+  ]
+}

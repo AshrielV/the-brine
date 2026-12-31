@@ -97,7 +97,7 @@ public final class EmberBeam extends PrismPower {
     @Override
     public void look(ServerLevel level, @Nullable BlockPos chamber) {
         super.look(level, chamber);
-        if (chamber != null && this.pylon().job() instanceof EmberCaster caster) caster.add(this.pump(level, caster.add(RATE, false)), true);
+        if (chamber != null) for (EmberCaster caster : this.casters()) caster.add(this.pump(level, caster.add(RATE, false)), true);
     }
 
     // Where it goes
@@ -209,7 +209,7 @@ public final class EmberBeam extends PrismPower {
         double wanted = rate - left, got = wanted <= 0 ? 0 : this.draw(level, wanted), spare = got;
         for (int i = 0; i < shares.length && got > 0; i++) spare -= EmberGrid.give(level, wishes.get(i).pos, shares[i] * got / wanted, true);
         // Two relays may lead to the same cell.
-        if (spare > 0.001 && this.pylon().job() instanceof EmberCaster caster) caster.add(spare, true);
+        for (EmberCaster caster : this.casters()) if (spare > 0.001) spare -= caster.add(spare, true);
         if (this.flows == got > 0) return;
         this.flows = got > 0;
         this.spread();
@@ -218,7 +218,15 @@ public final class EmberBeam extends PrismPower {
     /** From the machines at its ports first, and then from what is in the pylon. */
     private double draw(ServerLevel level, double amount) {
         double got = this.pump(level, amount);
-        return got < amount && this.pylon().job() instanceof EmberCaster caster ? got + caster.take(amount - got) : got;
+        for (EmberCaster caster : this.casters()) if (got < amount) got += caster.take(amount - got);
+        return got;
+    }
+
+    /** Whoever keeps some ember for it. */
+    private List<EmberCaster> casters() {
+        List<EmberCaster> all = new ArrayList<>();
+        for (Pylon pylon : this.pylon().suppliers()) if (pylon.job() instanceof EmberCaster caster) all.add(caster);
+        return all;
     }
 
     /** Only from the machines. */

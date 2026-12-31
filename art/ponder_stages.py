@@ -124,3 +124,22 @@ stage('flickering_helm/turrets', 9, 5, {
         (x, 1, 7): holder('blaze_tether'), (x + 1, 1, 7): 'create:cogwheel[axis=y]', **turret(x, 2, 7), (x, 3, 4): 'the_brine:tether_link[facing=up]', (x, 1, 6): 'the_brine:tether_link[facing=north]',
     }.items()},
 })
+
+# Blazes that take a pipe to their prism.
+HOOD = 'the_brine:blaze_hood[face=floor,facing=north,lit=false]'
+
+
+def pipe(**sides):
+    every = {side: sides.get(side, 'none') for side in ('down', 'east', 'north', 'south', 'up', 'west')}
+    return 'the_brine:caged_network_pipe[' + ','.join(f'{side}={end}' for side, end in every.items()) + ',waterlogged=false]'
+
+
+stage('blaze_hood/network', 9, 5, {
+    (6, 1, 4): pylon(), (4, 1, 4): pylon(), (6, 2, 4): HOOD, (4, 2, 4): HOOD, (5, 1, 4): LEVER, (3, 1, 4): LEVER, (6, 2, 3): 'the_brine:tether_link[facing=north]',
+    (6, 3, 4): pipe(down='end', west='pipe'), (5, 3, 4): pipe(east='pipe', west='pipe'), (4, 3, 4): pipe(down='end', east='pipe', west='pipe'), (3, 3, 4): pipe(east='pipe', west='end'),
+    (2, 3, 4): prism('chamber', 'west', 'z'), (1, 3, 4): prism('burner', 'west', 'z'), (1, 3, 3): 'lever[face=wall,facing=north,powered=false]',
+})
+stage('blaze_hood/turret', 9, 7, {
+    (4, 1, 6): pylon(), (3, 1, 6): LEVER, (4, 2, 6): HOOD, (4, 3, 6): pipe(down='end', up='end'), (4, 4, 6): holder('blaze_tether'), (5, 4, 6): 'create:cogwheel[axis=y]', (4, 4, 5): 'lever[face=wall,facing=north,powered=false]',
+    (4, 5, 6): pipe(down='end', north='end'), (4, 5, 5): prism('chamber', 'north'), (4, 5, 4): prism('burner', 'north'), (4, 6, 4): 'the_brine:tether_link[facing=up]',
+})

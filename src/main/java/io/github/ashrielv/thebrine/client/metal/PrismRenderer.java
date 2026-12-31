@@ -7,13 +7,13 @@ import io.github.ashrielv.thebrine.pet.Mount;
 import io.github.ashrielv.thebrine.pet.Pylon;
 import io.github.ashrielv.thebrine.pet.Soul;
 import io.github.ashrielv.thebrine.prism.Ascent;
+import io.github.ashrielv.thebrine.prism.BlazePrism;
 import io.github.ashrielv.thebrine.prism.PrismEntity;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.FastColor;
@@ -53,13 +53,20 @@ public final class PrismRenderer implements BlockEntityRenderer<PrismEntity> {
         Pylon pylon = prism.pylon();
         Soul soul = pylon == null ? null : pylon.soul();
         float t = soul == null ? 0 : pylon.ascent().ticks(partialTick), fire = soul == null ? 0 : pylon.fire(partialTick), age = PylonRenderer.age(prism.getBlockPos(), partialTick);
+        boolean guest = pylon != null && pylon.isGuest(), cased = prism.getBlockState().getValue(BlazePrism.CASED);
+        if (guest) PylonRenderer.guest(pylon, cased, partialTick, poseStack, buffers, light);
         poseStack.pushPose();
         poseStack.translate(0.5F, 0.5F, 0.5F);
         poseStack.mulPose(mount.turn());
         poseStack.translate(-0.5F, -0.5F, -0.5F);
         // Some of them only send their rods up here.
         boolean home = pylon != null && pylon.staysHome();
-        if (!home) sleeve(Ease.smooth(t, Ascent.CAGE - 2, Ascent.SLEEVE), poseStack, buffers, light, overlay);
+        if (!home && !guest) sleeve(Ease.smooth(t, Ascent.CAGE - 2, Ascent.SLEEVE), poseStack, buffers, light, overlay);
+        // Nobody sees any of the rest in a casing.
+        if (cased) {
+            poseStack.popPose();
+            return;
+        }
         int above = prism.getLevel() == null ? light : LevelRenderer.getLightColor(prism.getLevel(), prism.getBlockPos().relative(mount.top()));
         crown(Ease.over(t, Ascent.LIT, Ascent.TOP), mount, poseStack, buffers, above, overlay);
         for (Direction side : Direction.values()) if (holds(prism, mount, side)) bracket(side, mount, poseStack, buffers, above, overlay);
@@ -73,7 +80,7 @@ public final class PrismRenderer implements BlockEntityRenderer<PrismEntity> {
     }
 
     /** Folds down out of the lower ring. */
-    private static void sleeve(float out, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
+    static void sleeve(float out, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
         if (out <= 0) return;
         VertexConsumer buffer = buffers.getBuffer(SLEEVE);
         float high = Mth.lerp(out, FOLDED, UNFOLDED), y = TOP;
@@ -232,6 +239,8 @@ public final class PrismRenderer implements BlockEntityRenderer<PrismEntity> {
     /** It reaches down to the pylon and up to the end of the nozzle. */
     @Override
     public AABB getRenderBoundingBox(PrismEntity prism) {
-        return prism.mount().box(new AABB(-0.1, -1, -0.1, 1.1, 2.1, 1.1)).move(prism.getBlockPos());
+        AABB box = prism.mount().box(new AABB(-0.1, -1, -0.1, 1.1, 2.1, 1.1)).move(prism.getBlockPos());
+        Pylon pylon = prism.pylon();
+        return pylon == null || !pylon.isGuest() || pylon.power() == null || !pylon.ascent().isAway() ? box : box.minmax(pylon.power().extent().move(pylon.pos()));
     }
 }

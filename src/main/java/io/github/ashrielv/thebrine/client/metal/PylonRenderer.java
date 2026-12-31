@@ -8,6 +8,7 @@ import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.compat.CreateMod;
 import io.github.ashrielv.thebrine.compat.create.FilterSlot;
+import io.github.ashrielv.thebrine.hood.BlazeHood;
 import io.github.ashrielv.thebrine.metal.Bastion;
 import io.github.ashrielv.thebrine.metal.Mason;
 import io.github.ashrielv.thebrine.metal.MetalBlaze;
@@ -68,7 +69,8 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
     private static final RenderType CAMPFIRE = RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS);
     private static final ResourceLocation FIRE = ResourceLocation.withDefaultNamespace("block/campfire_fire"), SOUL_FIRE = ResourceLocation.withDefaultNamespace("block/soul_campfire_fire");
     /** How far the halves lean outwards when it is open, in degrees, and the height of their hinges, in pixels. */
-    private static final float OPEN = 34, HINGE = 3;
+    static final float OPEN = 34;
+    private static final float HINGE = 3;
     private static final int RODS = 4, FRAMES = 16;
     /** The rings of fire: how many there are at a time, how long one takes, in how many pieces and pictures it is, and how far out it is, in pixels. */
     private static final int RINGS = 2, RING_TICKS = 24, PIECES = 8, JET_FRAMES = 8;
@@ -129,23 +131,77 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
         PylonJob job = pylon.job();
         BlockPos pos = entity.getBlockPos();
         Mount mount = pylon.mount();
-        float moved = pylon.sinceMoved(partialTick);
-        float open = pylon.isOpen() ? swing(moved) : clap(moved), age = age(pos, partialTick), spin = age * Pylon.SPIN + pylon.ascent().drift(partialTick);
+        float open = open(pylon, partialTick), age = age(pos, partialTick), spin = age * Pylon.SPIN + pylon.ascent().drift(partialTick);
         Ascent ascent = pylon.ascent();
-        boolean prism = entity.getLevel() != null && BlazePrism.on(entity.getLevel(), pos, entity.getBlockState()) != null;
+        BlockPos chamber = entity.getLevel() == null ? null : BlazePrism.on(entity.getLevel(), pos, entity.getBlockState());
+        boolean hood = entity.getLevel() != null && BlazeHood.on(entity.getLevel(), pos, entity.getBlockState()) != null, cased = chamber != null && entity.getLevel().getBlockState(chamber).getValue(BlazePrism.CASED);
+        Way way = hood ? Way.HOOD : cased ? Way.CASED : Way.FREE;
         poseStack.pushPose();
         poseStack.translate(0.5F, 0.5F, 0.5F);
         poseStack.mulPose(mount.turn());
         poseStack.translate(-0.5F, -0.5F, -0.5F);
-        this.draw(pylon.soul(), job, pylon.power(), ascent, mount, open, prism, pylon.yaw(partialTick), pylon.pitch(partialTick), pylon.fire(partialTick), pylon.fit(partialTick), age, spin, partialTick, poseStack, buffers, light, overlay);
+        this.draw(pylon.soul(), job, hood ? null : pylon.power(), ascent, mount, open, chamber != null || hood, way, pylon.yaw(partialTick), pylon.pitch(partialTick), pylon.fire(partialTick), pylon.fit(partialTick), age, spin, partialTick, poseStack, buffers, light, overlay);
         if (entity.getBlockState().getBlock() instanceof LitPylon lit) {
             boolean free = entity.getLevel() == null || !BlazePylon.isCovered(entity.getLevel(), pos, entity.getBlockState());
             burn(lit, mount, free ? Mth.clamp(open, 0, 1) : 0, age, poseStack, buffers);
         }
         poseStack.popPose();
         if (job != null) LATER.add(poseStack, buffers, (turned, to) -> PylonActs.light(job, mount, age, partialTick, turned, to, pos, light));
-        if (pylon.power() != null && ascent.isAway()) LATER.add(poseStack, buffers, (turned, to) -> PrismActs.light(pylon.power(), mount, age, partialTick, turned, to));
+        if (!hood && pylon.power() != null && ascent.isAway()) LATER.add(poseStack, buffers, (turned, to) -> PrismActs.light(pylon.power(), mount, age, partialTick, turned, to));
         if (CreateMod.isLoaded()) FilterSlot.render(entity, partialTick, poseStack, buffers, light, overlay);
+    }
+
+    /** Where a blaze is on its way to, which decides how much one can see of it. */
+    private enum Way {
+        FREE,
+        /** Up into a prism that is cased. Whatever is in there is out of sight. */
+        CASED,
+        /** Into a hood, and there it gets smaller until it is gone. */
+        HOOD,
+        /** Out of a pipe into a prism. */
+        PIPE,
+        /** The same into one that is cased. */
+        CASED_PIPE;
+
+        /** How large something is there, that far above the floor of the pylon, in pixels. */
+        private float size(float height) {
+            float shrunk = this == HOOD ? 1 - Ease.smooth(height, 14, 25) : 1;
+            if (this == PIPE || this == CASED_PIPE) shrunk = Ease.smooth(height, 13, 22);
+            if (this == CASED || this == CASED_PIPE) shrunk = Math.min(shrunk, 1 - Ease.smooth(height, 20, 28));
+            return shrunk;
+        }
+
+        private void squeeze(Pose pose) {
+            if (this == FREE) return;
+            for (Pose.Part part : pose.parts) {
+                // Those that stay outside of the prism all the time are too far away from its axis for that.
+                if (this == CASED && Mth.length(part.at.x, part.at.z) > 10.8F) continue;
+                float size = this.size(-part.at.y);
+                part.size *= size;
+                if (this != CASED) part.at.mul(Mth.lerp(size, 0.4F, 1), 1, Mth.lerp(size, 0.4F, 1));
+            }
+        }
+    }
+
+    /** Whoever comes out of a pipe into this prism. */
+    static void guest(Pylon pylon, boolean cased, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light) {
+        Ascent ascent = pylon.ascent();
+        Blaze blaze = pylon.soul() == null ? null : face(pylon.soul());
+        if (blaze == null || !ascent.isAway() || current == null) return;
+        Mount mount = pylon.mount();
+        float age = age(pylon.pos(), partialTick), spin = age * Pylon.SPIN + ascent.drift(partialTick);
+        poseStack.pushPose();
+        // All of that is measured from where the pylon would be.
+        poseStack.translate(mount.base().getStepX(), mount.base().getStepY(), mount.base().getStepZ());
+        poseStack.pushPose();
+        poseStack.translate(0.5F, 0.5F, 0.5F);
+        poseStack.mulPose(mount.turn());
+        poseStack.translate(0, -0.5F, 0);
+        current.arrange(mount, 1, pylon.yaw(partialTick), pylon.pitch(partialTick), age, spin);
+        current.creature(blaze, null, pylon.power(), ascent, mount, cased ? Way.CASED_PIPE : Way.PIPE, pylon.fire(partialTick), age, spin, partialTick, poseStack, buffers, light);
+        poseStack.popPose();
+        if (pylon.power() != null) LATER.add(poseStack, buffers, (turned, to) -> PrismActs.light(pylon.power(), mount, age, partialTick, turned, to));
+        poseStack.popPose();
     }
 
     /** For the prism on top of it. */
@@ -193,6 +249,12 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
         return now == null ? 0 : now.getGameTime() % 72000 + partialTick;
     }
 
+    /** From 0 for shut to 1 for open, and a bit more or less while it swings. */
+    static float open(Pylon pylon, float partialTick) {
+        float moved = pylon.sinceMoved(partialTick);
+        return pylon.isOpen() ? swing(moved) : clap(moved);
+    }
+
     /** From 0 for shut to 1 for open. It snaps open, too far at first, and swings until it has come to rest. */
     private static float swing(float ticks) {
         return ticks >= Pylon.SWING ? 1 : 1 - (float) Math.exp(-ticks * 0.24F) * Mth.cos(ticks * 0.62F);
@@ -210,11 +272,12 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
      *
      * @param power what it does in a prism, and how far it has got on its way there
      * @param mount how that has been turned
-     * @param prism whether there is one on top of it
+     * @param prism whether there is one on top of it, or a hood
+     * @param way   what that is
      * @param fire  from 0 to 1, how much of the fire of molten metal there is
      * @param fit   how long it has been bumping its head into the lid, see {@link Rattle}
      */
-    private void draw(@Nullable Soul soul, @Nullable PylonJob job, @Nullable PylonJob power, @Nullable Ascent ascent, Mount mount, float open, boolean prism, float yaw, float pitch, float fire, float fit, float age, float spin, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
+    private void draw(@Nullable Soul soul, @Nullable PylonJob job, @Nullable PylonJob power, @Nullable Ascent ascent, Mount mount, float open, boolean prism, Way way, float yaw, float pitch, float fire, float fit, float age, float spin, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
         float dip = prism ? dip(open) : 0;
         half(LEFT, 0, mount, open, dip, fit, poseStack, buffers, light, overlay);
         half(RIGHT, 1, mount, open, dip, fit, poseStack, buffers, light, overlay);
@@ -224,19 +287,7 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
         poseStack.translate(0.5F, 0, 0.5F);
         this.arrange(mount, Mth.clamp(open, 0, 1), yaw, pitch, age, spin);
         Rattle.pose(this.pose, mount.top(), fit);
-        PylonActs.Scene scene = new PylonActs.Scene(this.pose, mount, age, partialTick, fire, spin);
-        if (job != null) PylonActs.pose(job, scene);
-        if (ascent != null && ascent.isAway()) {
-            if (power instanceof PrismPower one && one.staysHome()) PrismTethers.climb(this.pose, ascent, spin, age, partialTick);
-            else PrismActs.climb(this.pose, ascent, spin, age, partialTick);
-            if (power != null) PrismActs.pose(power, scene);
-        }
-        poseStack.scale(-1, -1, 1);
-        this.blaze(blaze, this.pose, age, partialTick, poseStack, buffers, light);
-        if (power instanceof ZincBeam beam && ascent != null && ascent.isAway() && beam.more(partialTick) > 0) {
-            PrismTethers.more(beam, scene, this.more);
-            this.blaze(blaze, this.more, age, partialTick, poseStack, buffers, light);
-        }
+        this.creature(blaze, job, power, ascent, mount, way, fire, age, spin, partialTick, poseStack, buffers, light);
         if (fire > 0) this.eyes(soul, fire, age, poseStack, buffers);
         poseStack.popPose();
         // Fire is as bright as if it was lit from above, no matter which way it burns.
@@ -244,6 +295,24 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
         flames(soul, mount, up, fire, age, poseStack, buffers);
         // The sleeve is as wide as the first of them.
         if (fire > 0) jets(soul, mount, up, fire, ascent == null ? 1 : 1 + 0.07F * Ease.smooth(ascent.ticks(partialTick), Ascent.CAGE, Ascent.SLEEVE), age, poseStack, buffers);
+    }
+
+    /** Whoever is in there, wherever they are right now. After that, whatever comes next is upside down like they are. */
+    private void creature(Blaze blaze, @Nullable PylonJob job, @Nullable PylonJob power, @Nullable Ascent ascent, Mount mount, Way way, float fire, float age, float spin, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light) {
+        PylonActs.Scene scene = new PylonActs.Scene(this.pose, mount, age, partialTick, fire, spin);
+        if (job != null) PylonActs.pose(job, scene);
+        if (ascent != null && ascent.isAway()) {
+            if (way != Way.HOOD && power instanceof PrismPower one && one.staysHome()) PrismTethers.climb(this.pose, ascent, spin, age, partialTick);
+            else PrismActs.climb(this.pose, ascent, spin, age, partialTick);
+            if (power != null) PrismActs.pose(power, scene);
+        }
+        way.squeeze(this.pose);
+        poseStack.scale(-1, -1, 1);
+        this.blaze(blaze, this.pose, age, partialTick, poseStack, buffers, light);
+        if (power instanceof ZincBeam beam && ascent != null && ascent.isAway() && beam.more(partialTick) > 0) {
+            PrismTethers.more(beam, scene, this.more);
+            this.blaze(blaze, this.more, age, partialTick, poseStack, buffers, light);
+        }
     }
 
     /** How far the cage gets out of the way of the lower edge of a prism while its halves swing past that, in pixels. */
@@ -457,7 +526,7 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
             float partialTick = minecraft.getTimer().getGameTimeDeltaPartialTick(true), open = soul == null ? 1 : 0;
             LocalPlayer player = minecraft.player;
             if (soul != null && context.firstPerson() && player != null) for (InteractionHand hand : InteractionHand.values()) if (player.getItemInHand(hand) == stack) open = clap(SINCE[hand.ordinal()] + partialTick);
-            current.draw(soul, null, null, null, Mount.USUAL, open, false, 0, 0, 0, Pylon.FIT, age(partialTick), age(partialTick) * Pylon.SPIN, partialTick, poseStack, buffers, light, overlay);
+            current.draw(soul, null, null, null, Mount.USUAL, open, false, Way.FREE, 0, 0, 0, Pylon.FIT, age(partialTick), age(partialTick) * Pylon.SPIN, partialTick, poseStack, buffers, light, overlay);
         }
     }
 }

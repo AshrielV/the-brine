@@ -7,6 +7,7 @@ import io.github.ashrielv.thebrine.deck.Foolglass;
 import io.github.ashrielv.thebrine.prism.BlazePrism;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -117,6 +118,7 @@ public class TetherLink extends DirectionalBlock implements IBE<LinkEntity>, IWr
 
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
+        if (!moving && !next.is(this) && level instanceof ServerLevel server && level.getBlockEntity(pos) instanceof LinkEntity link) link.part(server);
         IBE.onRemove(state, level, pos, next);
         if (strength(state) != 0 && strength(next) == 0) this.tell(level, pos);
     }

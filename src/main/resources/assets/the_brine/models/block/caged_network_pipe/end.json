@@ -1,0 +1,247 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "the_brine:block/blaze_prism_dust",
+    "all": "the_brine:block/caged_network_pipe"
+  },
+  "elements": [
+    {
+      "from": [
+        6,
+        10,
+        6
+      ],
+      "to": [
+        10,
+        12,
+        10
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4.5,
+            0.0,
+            5.5,
+            0.5
+          ],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [
+            4.5,
+            0.0,
+            5.5,
+            0.5
+          ],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [
+            4.5,
+            0.0,
+            5.5,
+            0.5
+          ],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [
+            4.5,
+            0.0,
+            5.5,
+            0.5
+          ],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        12,
+        5
+      ],
+      "to": [
+        11,
+        13,
+        11
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            3.25,
+            4.75,
+            4.75,
+            6.25
+          ],
+          "texture": "#all"
+        },
+        "north": {
+          "uv": [
+            0.0,
+            2.5,
+            1.5,
+            2.75
+          ],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [
+            0.0,
+            2.5,
+            1.5,
+            2.75
+          ],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [
+            0.0,
+            2.5,
+            1.5,
+            2.75
+          ],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [
+            0.0,
+            2.5,
+            1.5,
+            2.75
+          ],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        13,
+        4
+      ],
+      "to": [
+        12,
+        14,
+        12
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            3.25,
+            4.75,
+            5.25,
+            6.75
+          ],
+          "texture": "#all"
+        },
+        "north": {
+          "uv": [
+            2.0,
+            2.5,
+            4.0,
+            2.75
+          ],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [
+            2.0,
+            2.5,
+            4.0,
+            2.75
+          ],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [
+            2.0,
+            2.5,
+            4.0,
+            2.75
+          ],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [
+            2.0,
+            2.5,
+            4.0,
+            2.75
+          ],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        14,
+        3
+      ],
+      "to": [
+        13,
+        16,
+        13
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            0.0,
+            4.5,
+            2.5,
+            7.0
+          ],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [
+            3.0,
+            4.5,
+            5.5,
+            7.0
+          ],
+          "texture": "#all"
+        },
+        "north": {
+          "uv": [
+            0.0,
+            3.5,
+            2.5,
+            4.0
+          ],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [
+            0.0,
+            3.5,
+            2.5,
+            4.0
+          ],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [
+            0.0,
+            3.5,
+            2.5,
+            4.0
+          ],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [
+            0.0,
+            3.5,
+            2.5,
+            4.0
+          ],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}

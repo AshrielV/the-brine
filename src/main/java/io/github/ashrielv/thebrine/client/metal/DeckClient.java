@@ -5,7 +5,9 @@ import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.deck.Undertow;
+import io.github.ashrielv.thebrine.hood.HoodEntity;
 import io.github.ashrielv.thebrine.pet.Mount;
+import io.github.ashrielv.thebrine.pet.Pylon;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
@@ -16,6 +18,7 @@ import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.FastColor;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -23,6 +26,7 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RenderBlockScreenEffectEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
@@ -47,6 +51,11 @@ public final class DeckClient {
             if (event.getPlayer().getVehicle() instanceof Undertow) event.setCanceled(true);
         });
         if (SubLevels.isLoaded()) modBus.addListener((RegisterGuiLayersEvent event) -> event.registerAboveAll(TheBrine.id("bubble_name"), EnchantedBubbleRenderer::name));
+        modBus.addListener(CasedModel::replace);
+        modBus.addListener(HoodRenderer::registerModels);
+        // What smolders in a hood is that of its blaze.
+        modBus.addListener((RegisterColorHandlersEvent.Block event) -> event.register((state, level, pos, tint) ->
+                level != null && pos != null && level.getBlockEntity(pos) instanceof HoodEntity hood && hood.pylon() instanceof Pylon pylon && pylon.soul() != null ? FastColor.ARGB32.opaque(pylon.soul().flame()) : -1, Content.BLAZE_HOOD.get()));
         modBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> {
             event.registerBlockEntityRenderer(Content.FOOLGLASS_ENTITY.get(), context -> new GlassRenderer(context.getModelSet()));
             event.registerBlockEntityRenderer(Content.BUBBLE_PYLON_ENTITY.get(), context -> new BubblePylonRenderer());
@@ -55,6 +64,7 @@ public final class DeckClient {
                 event.registerBlockEntityRenderer(Content.ENCHANTED_BUBBLE_ENTITY.get(), context -> new EnchantedBubbleRenderer());
             }
             event.registerEntityRenderer(Content.UNDERTOW.get(), NoopRenderer::new);
+            event.registerBlockEntityRenderer(Content.HOOD_ENTITY.get(), context -> new HoodRenderer());
             event.registerBlockEntityRenderer(Content.HELM_ENTITY.get(), context -> new HelmRenderer(context.getModelSet()));
         });
         modBus.addListener((RegisterClientExtensionsEvent event) -> {

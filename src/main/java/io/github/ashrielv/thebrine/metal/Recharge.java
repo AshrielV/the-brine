@@ -21,9 +21,11 @@ public final class Recharge {
         this.left = Math.max(this.left - ticks, 0);
     }
 
-    /** Every tick. Returns whether that was the last one. */
-    boolean tick() {
-        return this.left > 0 && --this.left == 0;
+    /** Every tick, or several of them at once. Returns whether that was the last one. */
+    boolean tick(int pace) {
+        if (this.left <= 0) return false;
+        this.left = Math.max(this.left - pace, 0);
+        return this.left == 0;
     }
 
     /** Returns whether that is anything new. */

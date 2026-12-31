@@ -3,6 +3,7 @@ package io.github.ashrielv.thebrine.metal;
 import io.github.ashrielv.thebrine.Config;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.compat.Gyro;
+import io.github.ashrielv.thebrine.compat.RedstoneInput;
 import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.mixin.LivingEntityAccessor;
 import io.github.ashrielv.thebrine.pet.Pylon;
@@ -47,6 +48,10 @@ public final class LeadTurret extends Turret {
     private final Fade steady = new Fade(0.04F, 0);
     // Only on servers.
     private int unseen = LINGER, rest, waiting;
+
+    /** The signal that decides how strong the gyroscope is, only on servers. */
+    private int felt;
+    private final RedstoneInput input = new RedstoneInput(() -> this.felt);
 
     public LeadTurret(Pylon pylon) {
         super(pylon);
@@ -94,6 +99,8 @@ public final class LeadTurret extends Turret {
                     toward = side;
                 }
             }
+            this.felt = power;
+            power = this.input.get();
             int turns = Gyro.steady(level, this.pos(), this.mount(), toward, this.way, (fueled ? Config.PYLON_GYROSCOPE_FUELED : Config.PYLON_GYROSCOPE).get() * power / 15);
             if (toward != null) way = turns == 0 ? this.way : turns;
         }
@@ -101,6 +108,11 @@ public final class LeadTurret extends Turret {
         this.toward = toward;
         this.way = way;
         this.spread();
+    }
+
+    /** How strongly it turns or holds its ship. Which way it does that is still up to the sides that the signals come from. */
+    public RedstoneInput input() {
+        return this.input;
     }
 
     private int signal(ServerLevel level, Direction side) {

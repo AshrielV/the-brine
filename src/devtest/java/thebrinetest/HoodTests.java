@@ -1,0 +1,305 @@
+package thebrinetest;
+
+import com.simibubi.create.AllBlocks;
+import com.simibubi.create.AllItems;
+import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.TheBrine;
+import io.github.ashrielv.thebrine.api.Prism;
+import io.github.ashrielv.thebrine.api.Tunable;
+import io.github.ashrielv.thebrine.compat.create.WorkingPylon;
+import io.github.ashrielv.thebrine.compat.tether.TetherParts;
+import io.github.ashrielv.thebrine.hood.BlazeHood;
+import io.github.ashrielv.thebrine.hood.CagedPipe;
+import io.github.ashrielv.thebrine.hood.HoodEntity;
+import io.github.ashrielv.thebrine.hood.PipeEnd;
+import io.github.ashrielv.thebrine.metal.Metal;
+import io.github.ashrielv.thebrine.pet.Pylon;
+import io.github.ashrielv.thebrine.prism.BlazePrism;
+import io.github.ashrielv.thebrine.prism.PrismEntity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static thebrinetest.Sea.YARD;
+
+/** Blazes that go to their prism through caged pipes, casings, and the numbers that redstone sets, with Create and Sable. */
+@GameTestHolder("the_brine_prism")
+@PrefixGameTestTemplate(false)
+public final class HoodTests {
+    private HoodTests() {
+    }
+
+    @GameTest(template = "pad", timeoutTicks = 1000)
+    public static void hoodsShareAPrism(GameTestHelper helper) {
+        Inside.shared(helper);
+    }
+
+    @GameTest(template = "pad", timeoutTicks = 600)
+    public static void hoodsAgreeOnSettings(GameTestHelper helper) {
+        Inside.settings(helper);
+    }
+
+    @GameTest(template = "pad", timeoutTicks = 200)
+    public static void casingsGoAroundPrisms(GameTestHelper helper) {
+        Inside.cased(helper);
+    }
+
+    @GameTest(template = "pad", timeoutTicks = 400)
+    public static void redstoneTunesValues(GameTestHelper helper) {
+        Inside.tunes(helper);
+    }
+
+    @GameTest(template = "pad", timeoutTicks = 700)
+    public static void otherModsFirePrisms(GameTestHelper helper) {
+        Inside.fires(helper);
+    }
+
+    static final class Inside {
+        /** Puts one of these on top of a pylon. Returns what it knows. */
+        static HoodEntity hood(Sea sea, ServerPlayer player, BlockPos pylon, ItemStack stack) {
+            PylonTests.useOn(player, stack, pylon, Direction.NORTH);
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            return BlazeHood.at(sea.level, pylon, sea.level.getBlockState(pylon));
+        }
+
+        /** A new one that knows the network of this one. */
+        static ItemStack tuned(ServerPlayer player, HoodEntity hood) {
+            PylonTests.useOn(player, new ItemStack(Content.BLAZE_HOOD_ITEM.get()), hood.getBlockPos(), Direction.NORTH);
+            ItemStack stack = player.getMainHandItem();
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            return stack;
+        }
+
+        static void pipe(Sea sea, ServerPlayer player, BlockPos from, BlockPos to) {
+            for (BlockPos pos : BlockPos.betweenClosed(from, to)) {
+                BlockPos at = pos.immutable();
+                sea.level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
+                sea.level.setBlockAndUpdate(at, Content.CAGED_PIPE.get().getStateForPlacement(new net.minecraft.world.item.context.BlockPlaceContext(player, InteractionHand.MAIN_HAND, new ItemStack(Content.CAGED_PIPE_ITEM.get()), new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), Direction.UP, at, false))));
+            }
+        }
+
+        static void link(Sea sea, ServerPlayer player, BlockPos prism, HoodEntity hood) {
+            PylonTests.useOn(player, new ItemStack(TetherParts.TETHER_LINK_ITEM.get()), prism, Direction.NORTH);
+            sea.helper.assertTrue(player.getMainHandItem().has(TetherParts.PRISM.get()), "is not tuned to the prism");
+            PylonTests.useOn(player, player.getMainHandItem(), hood.getBlockPos(), Direction.SOUTH);
+            sea.helper.assertTrue(player.getMainHandItem().isEmpty() && sea.level.getBlockState(hood.getBlockPos().south()).is(TetherParts.TETHER_LINK.get()), "no link on the hood");
+        }
+
+        static BlockPos prism(Sea sea, BlockPos pos, Direction way) {
+            sea.level.setBlockAndUpdate(pos, Content.BLAZE_PRISM.get().defaultBlockState().setValue(BlazePrism.FACING, way));
+            sea.level.setBlockAndUpdate(pos.relative(way), Content.BLAZE_PRISM.get().defaultBlockState().setValue(BlazePrism.FACING, way).setValue(BlazePrism.PART, BlazePrism.Part.BURNER));
+            sea.level.setBlockAndUpdate(pos, sea.level.getBlockState(pos));
+            sea.helper.assertTrue(sea.level.getBlockEntity(pos) instanceof PrismEntity, "no prism there");
+            return pos;
+        }
+
+        static void shared(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 57, 20);
+            ServerPlayer player = sea.player(-4, YARD, 8);
+            BlockPos one = CreateTests.Inside.at(sea, -10, 0), two = CreateTests.Inside.at(sea, -6, 0), other = CreateTests.Inside.at(sea, -2, 0), end = CreateTests.Inside.at(sea, 2, 0).above(2);
+            for (BlockPos pos : new BlockPos[]{one, two}) PylonTests.place(player, CreateTests.Inside.packed(sea, player, Metal.SILVER), pos.below());
+            PylonTests.place(player, CreateTests.Inside.packed(sea, player, Metal.LEAD), other.below());
+            HoodEntity first = hood(sea, player, one, new ItemStack(Content.BLAZE_HOOD_ITEM.get()));
+            helper.assertTrue(first != null && first.network() != null && first.status() == HoodEntity.Status.NO_OUTPUT, "no new network: " + first);
+            // Only one kind of blaze fits in.
+            helper.assertTrue(hood(sea, player, other, tuned(player, first)) == null, "lead goes into a network of silver");
+            HoodEntity second = hood(sea, player, two, tuned(player, first)), third = hood(sea, player, other, new ItemStack(Content.BLAZE_HOOD_ITEM.get()));
+            helper.assertTrue(second.network().equals(first.network()) && !third.network().equals(first.network()), "wrong networks");
+            prism(sea, end, Direction.EAST);
+            pipe(sea, player, one.above(2), end.west());
+            helper.assertTrue(sea.level.getBlockState(two.above(2)).getValue(CagedPipe.SIDES.get(Direction.DOWN)) == PipeEnd.END && sea.level.getBlockState(two.above(2)).getValue(CagedPipe.SIDES.get(Direction.EAST)) == PipeEnd.PIPE
+                    && sea.level.getBlockState(two.above(2)).getValue(CagedPipe.SIDES.get(Direction.UP)) == PipeEnd.NONE && sea.level.getBlockState(end.west()).getValue(CagedPipe.SIDES.get(Direction.EAST)) == PipeEnd.END, "bends the wrong way: " + sea.level.getBlockState(two.above(2)));
+            PrismEntity prism = (PrismEntity) sea.level.getBlockEntity(end);
+            Husk target = PrismTests.Inside.target(sea, 14.5, 0.5, 1000);
+            target.setNoGravity(true);
+            target.setPos(target.getX(), end.getY() - 0.8 , target.getZ());
+            BlockPos trigger = end.east().below();
+            for (BlockPos pos : new BlockPos[]{one, two, other}) PrismTests.Inside.wake(sea, pos, true);
+            Plan plan = new Plan();
+            List<Integer> hits = new ArrayList<>();
+            plan.then(60, () -> {
+                helper.assertTrue(first.status() == HoodEntity.Status.UNLINKED && second.size() == 2 && !PrismTests.Inside.pylon(sea, one).ascent().isAway() && prism.pylon() == null, "goes somewhere without a link: " + first.status() + " " + second.size());
+                link(sea, player, end, second);
+            });
+            plan.then(150, () -> {
+                Pylon guest = prism.pylon();
+                DevTest.LOG.info("HOOD: {} {} {}, guest {} helpers {} up {}", first.status(), second.status(), third.status(), guest, guest == null ? 0 : guest.helpers(), guest == null ? 0 : guest.ascent().ticks());
+                helper.assertTrue(first.status() == HoodEntity.Status.LINKED && second.status() == HoodEntity.Status.LINKED && third.status() == HoodEntity.Status.UNLINKED, "wrong: " + first.status() + " " + third.status());
+                helper.assertTrue(guest != null && guest.isGuest() && guest.ascent().isThere() && guest.helpers() == 2 && guest.soul().metal() == Metal.SILVER, "nobody comes");
+                helper.assertTrue(!PrismTests.Inside.pylon(sea, other).ascent().isAway(), "the lead blaze goes as well");
+                sea.level.setBlockAndUpdate(trigger, Blocks.REDSTONE_BLOCK.defaultBlockState());
+            });
+            float[] last = {1000};
+            plan.then(180, () -> {
+                DevTest.LOG.info("HOOD hits at {}", hits);
+                helper.assertTrue(hits.size() >= 3 && Math.abs(hits.get(2) - hits.get(1) - 40) <= 1, "not twice as fast: " + hits);
+                // One of them leaves.
+                PrismTests.Inside.wake(sea, one, false);
+            });
+            plan.then(80, () -> {
+                helper.assertTrue(prism.pylon().helpers() == 1 && prism.pylon().ascent().isThere() && !PrismTests.Inside.pylon(sea, one).ascent().isAway(), "still two of them");
+                sea.level.destroyBlock(two.above(2).east(), false);
+            });
+            plan.then(120, () -> {
+                helper.assertTrue(second.status() == HoodEntity.Status.NO_OUTPUT && prism.pylon() == null && !PrismTests.Inside.pylon(sea, two).ascent().isAway(), "still there with a broken pipe: " + second.status());
+                // Without its blaze a pylon is out of the network.
+                sea.level.destroyBlock(one, false);
+            });
+            plan.then(20, () -> helper.assertTrue(first.network() == null && first.status() == HoodEntity.Status.NO_PYLON && second.size() == 1, "still in the network: " + first.status() + " " + second.size()));
+            sea.run(900, tick -> {
+                if (target.getHealth() < last[0]) hits.add(tick);
+                last[0] = target.getHealth();
+                return plan.run(tick);
+            });
+        }
+
+        static void settings(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 58, 12);
+            ServerPlayer player = sea.player(0, YARD, 8);
+            BlockPos one = CreateTests.Inside.at(sea, -6, 0), two = CreateTests.Inside.at(sea, -3, 0), wrong = CreateTests.Inside.at(sea, -3, 4).above(2), right = CreateTests.Inside.at(sea, 2, 0).above(2);
+            for (BlockPos pos : new BlockPos[]{one, two}) PylonTests.place(player, CreateTests.Inside.packed(sea, player, Metal.NICKEL), pos.below());
+            WorkingPylon a = (WorkingPylon) sea.level.getBlockEntity(one), b = (WorkingPylon) sea.level.getBlockEntity(two);
+            HoodEntity first = hood(sea, player, one, new ItemStack(Content.BLAZE_HOOD_ITEM.get())), second = hood(sea, player, two, tuned(player, first));
+            prism(sea, right, Direction.EAST);
+            prism(sea, wrong, Direction.SOUTH);
+            pipe(sea, player, two.above(2), right.west());
+            pipe(sea, player, one.above(2), one.above(2).south(4));
+            pipe(sea, player, one.above(2).south(4).above(), one.above(2).south(4).above());
+            Plan plan = new Plan();
+            plan.then(20, () -> {
+                a.setPrismSetting(5);
+                link(sea, player, right, second);
+            });
+            plan.then(10, () -> {
+                helper.assertTrue(b.prismSetting() == 5, "the other one says " + b.prismSetting());
+                helper.assertTrue(second.status() == HoodEntity.Status.LINKED && first.status() == HoodEntity.Status.NO_OUTPUT, second.status() + " " + first.status());
+                b.setPrismSetting(3);
+                // This leads to a prism, but not to theirs.
+                sea.level.setBlockAndUpdate(one.above(2).south(4).above(), Blocks.AIR.defaultBlockState());
+                pipe(sea, player, one.above(2).south(4).east(), wrong.north().south());
+                prism(sea, wrong.south(), Direction.SOUTH);
+            });
+            plan.then(50, () -> {
+                DevTest.LOG.info("HOOD settings {} {}, {} {}", a.prismSetting(), b.prismSetting(), first.status(), second.status());
+                helper.assertTrue(a.prismSetting() == 3 && first.status() == HoodEntity.Status.UNREACHABLE, "says " + a.prismSetting() + " " + first.status());
+                // Without the link there is no prism for any of them.
+                sea.level.destroyBlock(second.getBlockPos().south(), false);
+            });
+            plan.then(50, () -> helper.assertTrue(second.status() == HoodEntity.Status.UNLINKED, "still linked"));
+            sea.run(400, plan::run);
+        }
+
+        static void cased(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 59, 12);
+            ServerPlayer player = sea.player(0, YARD, 8);
+            BlockPos pos = PrismTests.Inside.standing(sea, player, Metal.IRON, 0, 0), chamber = pos.above(), burner = pos.above(2);
+            PrismEntity prism = (PrismEntity) sea.level.getBlockEntity(chamber);
+            ItemStack iron = AllBlocks.INDUSTRIAL_IRON_BLOCK.asStack(), sheet = AllItems.BRASS_SHEET.asStack(), glass = new ItemStack(net.minecraft.world.item.Items.TINTED_GLASS);
+            var grid = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, List.of(iron, glass, iron, sheet, new ItemStack(net.minecraft.world.item.Items.SOUL_SAND), sheet, iron, AllItems.PROPELLER.asStack(), iron));
+            var found = sea.level.getRecipeManager().getRecipesFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid, sea.level);
+            helper.assertTrue(found.size() == 1 && found.getFirst().value().assemble(grid, sea.level.registryAccess()).is(Content.BLAZE_HOOD_ITEM.get()), "recipes: " + found);
+            PylonTests.useOn(player, AllBlocks.ANDESITE_CASING.asStack(3), burner, Direction.NORTH);
+            helper.assertTrue(prism.casing() == AllBlocks.ANDESITE_CASING.get() && sea.level.getBlockState(chamber).getValue(BlazePrism.CASED) && sea.level.getBlockState(burner).getValue(BlazePrism.CASED) && player.getMainHandItem().getCount() == 3, "no casing: " + sea.level.getBlockState(burner));
+            helper.assertTrue(sea.level.getBlockState(burner).getShape(sea.level, burner) == Shapes.block(), "is no whole block");
+            PylonTests.useOn(player, AllBlocks.BRASS_CASING.asStack(), chamber, Direction.NORTH);
+            helper.assertTrue(prism.casing() == AllBlocks.BRASS_CASING.get() && prism.getUpdateTag(sea.level.registryAccess()).getString("Casing").equals("create:brass_casing"), "still the old one");
+            PylonTests.useOn(player, new ItemStack(AllItems.WRENCH.get()), burner, Direction.NORTH);
+            helper.assertTrue(prism.casing() == null && !sea.level.getBlockState(burner).getValue(BlazePrism.CASED) && !sea.level.getBlockState(chamber).getValue(BlazePrism.CASED), "the wrench does not take it off");
+            helper.succeed();
+        }
+
+        static void fires(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 61, 14);
+            ServerPlayer player = sea.player(0, YARD, 12);
+            BlockPos iron = PrismTests.Inside.standing(sea, player, Metal.IRON, -6, 0), silver = PrismTests.Inside.standing(sea, player, Metal.SILVER, 0, 0), nickel = PrismTests.Inside.standing(sea, player, Metal.NICKEL, 6, 0), uranium = PrismTests.Inside.standing(sea, player, Metal.URANIUM, 0, -8), copper = PrismTests.Inside.hanging(sea, player, Metal.COPPER, -10, 6);
+            Prism[] all = new Prism[5];
+            BlockPos[] places = {iron, silver, nickel, uranium, copper};
+            for (int i = 0; i < 5; i++) {
+                PrismTests.Inside.wake(sea, places[i], true);
+                all[i] = Prism.at(sea.level, places[i].relative(io.github.ashrielv.thebrine.pet.Mount.of(sea.level.getBlockState(places[i])).top(), 2));
+                helper.assertTrue(all[i] == PrismTests.Inside.chamber(sea, places[i]) && !all[i].isReady(), "no prism, or already ready: " + i);
+            }
+            // Some water in front of the copper one, in a trough.
+            BlockPos water = copper.east(6);
+            for (Direction side : Direction.values()) if (side != Direction.WEST) sea.level.setBlockAndUpdate(water.relative(side), Blocks.GLASS.defaultBlockState());
+            sea.level.setBlockAndUpdate(water, Blocks.WATER.defaultBlockState());
+            sea.level.setBlockAndUpdate(water.west(), Blocks.AIR.defaultBlockState());
+            all[0].setHeldBack(true);
+            java.util.function.IntSupplier charge = () -> {
+                net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+                PrismTests.Inside.pylon(sea, iron).power().save(tag, sea.level.registryAccess());
+                return tag.getInt("Charge");
+            };
+            Plan plan = new Plan();
+            plan.then(PrismTests.Inside.UP + 85, () -> {
+                PrismTests.Inside.fuel(sea, iron, "iron");
+                helper.assertTrue(all[0].isReady() && all[1].isReady() && all[1].isFullyCharged() && !all[3].isFullyCharged(), "ready: " + all[0].isReady() + all[1].isReady() + all[3].isFullyCharged());
+                helper.assertTrue(all[1].fire(15) && all[2].fire(7, Direction.NORTH, Direction.UP) && all[4].fire(15), "nobody there");
+            });
+            plan.then(5, () -> {
+                helper.assertTrue(!all[1].isReady() && all[1].reloading() > 60, "does not reload: " + all[1].reloading());
+                helper.assertTrue(all[2].strength() == 7 && all[2].sides().equals(java.util.Set.of(Direction.NORTH)), "wrong side: " + all[2].strength() + " " + all[2].sides());
+                all[1].fire(0);
+                all[2].release();
+            });
+            plan.then(60, () -> {
+                DevTest.LOG.info("PRISM api: charge {}, copper {} of {}, silver again in {}", charge.getAsInt(), all[4].fetched(), all[4].fetchedCapacity(), all[1].reloading());
+                helper.assertTrue(all[2].strength() == 0 && all[2].sides().isEmpty(), "still on");
+                helper.assertTrue(charge.getAsInt() == 0, "builds up " + charge.getAsInt());
+                all[0].setHeldBack(false);
+            });
+            plan.then(60, () -> {
+                DevTest.LOG.info("PRISM api: charge {}, copper {}", charge.getAsInt(), all[4].fetched());
+                helper.assertTrue(charge.getAsInt() > 30 && all[1].isReady() && all[1].strength() == 0, "charge " + charge.getAsInt() + ", silver in " + all[1].reloading());
+                helper.assertTrue(all[4].fetched().is(net.minecraft.world.level.material.Fluids.WATER) && all[4].fetched().getAmount() == 1000, "has fetched " + all[4].fetched());
+            });
+            plan.then(60, () -> helper.assertTrue(all[3].isReady() && all[3].isFullyCharged(), "uranium does not get ready"));
+            sea.run(500, plan::run);
+        }
+
+        static void tunes(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 60, 12);
+            ServerPlayer player = sea.player(0, YARD, 8);
+            BlockPos glass = CreateTests.Inside.at(sea, -4, 0), pos = PrismTests.Inside.standing(sea, player, Metal.ZINC, 2, 0);
+            sea.level.setBlockAndUpdate(glass, Content.FOOLGLASS.get().defaultBlockState());
+            Tunable arc = Tunable.at(sea.level, glass, TheBrine.id("foolglass_arc"));
+            arc.set(15);
+            helper.assertTrue(arc.signal() == 0 && arc.value() == 0 && arc.setting() == 15 && arc.canSet() && arc.most() == 80, "without a signal: " + arc.value());
+            for (int signal = 1; signal <= 15; signal++) {
+                arc.force(signal);
+                helper.assertTrue(arc.value() == signal && arc.isForced(), signal + " makes " + arc.value());
+            }
+            arc.release();
+            io.github.ashrielv.thebrine.api.ArcGlass jar = io.github.ashrielv.thebrine.api.ArcGlass.at(sea.level, glass);
+            jar.setArc(42.5);
+            helper.assertTrue(jar.arc() == 42.5, "is " + jar.arc());
+            jar.releaseArc();
+            helper.assertTrue(jar.arc() == 0, "still " + jar.arc());
+            sea.level.setBlockAndUpdate(glass.below(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+            helper.assertTrue(arc.value() == 15, "with a real one: " + arc.value());
+            sea.run(200, tick -> {
+                if (tick < 20) return false;
+                Tunable distance = Tunable.at(sea.level, pos, TheBrine.id("prism_distance"));
+                distance.set(10);
+                distance.force(6);
+                helper.assertTrue(distance.setting() == 10 && distance.value() == 4, "distance " + distance.value());
+                distance.force(15);
+                helper.assertTrue(distance.value() == 10 && Tunable.at(sea.level, pos, TheBrine.id("pylon_signal")).signal() == 15, "distance " + distance.value());
+                helper.assertTrue(Tunable.at(sea.level, pos.above()).size() == 1 && Tunable.at(sea.level, pos.below()).isEmpty(), "others: " + Tunable.at(sea.level, pos.above()));
+                return true;
+            });
+        }
+    }
+}

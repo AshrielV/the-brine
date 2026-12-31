@@ -4,7 +4,10 @@ import com.mojang.serialization.Codec;
 import com.simibubi.create.api.contraption.BlockMovementChecks;
 import io.github.ashrielv.thebrine.TheBrine;
 import io.github.ashrielv.thebrine.deck.FlickerItem;
+import io.github.ashrielv.thebrine.hood.Pipes;
+import io.github.ashrielv.thebrine.pet.Mount;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
@@ -15,6 +18,7 @@ import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
@@ -55,6 +59,8 @@ public final class TetherParts {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<UUID>> TUNED = COMPONENTS.registerComponentType("tether", builder -> builder.persistent(Codec.withAlternative(UUIDUtil.CODEC, UUIDUtil.STRING_CODEC)).networkSynchronized(UUIDUtil.STREAM_CODEC));
     /** The same for a helm: such a link belongs onto the side of a tether. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<UUID>> HELM = COMPONENTS.registerComponentType("helm", builder -> builder.persistent(Codec.withAlternative(UUIDUtil.CODEC, UUIDUtil.STRING_CODEC)).networkSynchronized(UUIDUtil.STREAM_CODEC));
+    /** The same for a prism, before the link goes onto a hood. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<UUID>> PRISM = COMPONENTS.registerComponentType("prism", builder -> builder.persistent(Codec.withAlternative(UUIDUtil.CODEC, UUIDUtil.STRING_CODEC)).networkSynchronized(UUIDUtil.STREAM_CODEC));
 
     private TetherParts() {
     }
@@ -91,6 +97,27 @@ public final class TetherParts {
         tab.accept(BLAZE_TETHER_ITEM);
         tab.accept(BLAZE_SEEKER_ITEM);
         tab.accept(TETHER_LINK_ITEM);
+    }
+
+    // For caged pipes, see Pipes
+
+    public static boolean isEnd(BlockState state, Direction way) {
+        return state.getBlock() instanceof BlazeTether && state.getValue(BlazeTether.TOP).getAxis() == way.getAxis();
+    }
+
+    @Nullable
+    public static Pipes.Step down(ServerLevel level, BlockPos pos, Direction side) {
+        HolderEntity tether = HolderEntity.under(level, pos);
+        return tether == null || tether.mount().base() != side ? null : new Pipes.Step(tether.getBlockPos().relative(side), side);
+    }
+
+    @Nullable
+    public static Pipes.Step through(ServerLevel level, Pipes.Step step) {
+        if (!(level.getBlockEntity(step.pos()) instanceof HolderEntity tether)) return null;
+        Mount mount = tether.mount();
+        if (step.way() == mount.base()) return tether.isHolding() ? null : new Pipes.Step(step.pos().relative(step.way()), step.way());
+        BlockPos above = step.way() == mount.top() ? tether.next(level) : null;
+        return above == null ? null : new Pipes.Step(above, step.way());
     }
 
     /** Where the tether is that holds this sub-level, or null if it is free. */

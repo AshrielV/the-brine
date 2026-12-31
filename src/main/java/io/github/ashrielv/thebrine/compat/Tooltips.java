@@ -1,11 +1,13 @@
 package io.github.ashrielv.thebrine.compat;
 
 import io.github.ashrielv.thebrine.TheBrine;
+import io.github.ashrielv.thebrine.hood.BlazeHood;
 import io.github.ashrielv.thebrine.metal.EmberCaster;
 import io.github.ashrielv.thebrine.metal.Mason;
 import io.github.ashrielv.thebrine.pet.BlazePylon;
 import io.github.ashrielv.thebrine.pet.Pylon;
 import io.github.ashrielv.thebrine.prism.BlazePrism;
+import io.github.ashrielv.thebrine.prism.PrismEntity;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -41,8 +43,8 @@ public final class Tooltips implements IWailaPlugin {
             if (pylon.soul() == null) tooltip.add(Component.translatable("the_brine.pylon.empty").withStyle(ChatFormatting.GRAY));
             else {
                 tooltip.add(pylon.soul().name(accessor.getLevel().registryAccess()).copy().withColor(FastColor.ARGB32.opaque(pylon.soul().flame()) & 0xFFFFFF));
-                // Its usual job has to wait as long as there is a prism on top.
-                if (BlazePrism.on(accessor.getLevel(), accessor.getPosition(), accessor.getBlockState()) != null) return;
+                // Its usual job has to wait as long as there is a prism or a hood on top.
+                if (BlazePrism.on(accessor.getLevel(), accessor.getPosition(), accessor.getBlockState()) != null || BlazeHood.on(accessor.getLevel(), accessor.getPosition(), accessor.getBlockState()) != null) return;
                 if (pylon.job() instanceof Mason mason) tooltip.add(mason.message().copy().withStyle(mason.needsHelp() ? ChatFormatting.GOLD : ChatFormatting.GRAY));
                 else if (pylon.job() != null && pylon.job().caption() != null) tooltip.add(pylon.job().caption().copy().withStyle(ChatFormatting.GRAY));
             }
@@ -69,8 +71,8 @@ public final class Tooltips implements IWailaPlugin {
             BlockPos pos = accessor.getPosition();
             BlockState state = accessor.getBlockState();
             if (!(state.getBlock() instanceof BlazePrism)) return Pylon.at(accessor.getLevel(), pos);
-            BlockPos below = BlazePrism.below(pos, state);
-            return BlazePrism.on(accessor.getLevel(), below, accessor.getLevel().getBlockState(below)) == null ? null : Pylon.at(accessor.getLevel(), below);
+            PrismEntity prism = PrismEntity.at(accessor.getLevel(), pos);
+            return prism == null ? null : prism.pylon();
         }
 
         @Override

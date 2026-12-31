@@ -5,18 +5,18 @@ import io.github.ashrielv.thebrine.entity.Brine;
 import io.github.ashrielv.thebrine.entity.Flicker;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.BlockPos;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -404,6 +404,35 @@ public final class Shots {
         String full = "the_brine:blaze_tether[occupied=true,axis=%s]{Soul:{id:\"the_brine:flicker\"},Id:[I;1,2,3,%d]}", link = "the_brine:tether_link[facing=%s]{Tether:[I;1,2,3,%d]}";
         java.util.function.Consumer<ServerLevel> nothing = level -> {
         };
+        if (has.test("hood_looks")) {
+            clean.run();
+            String stand = "the_brine:blaze_pylon[face=floor,facing=north,occupied=true]{Soul:{id:\"the_brine:%s_blaze\"}}", prism = "the_brine:blaze_prism[facing=%s,part=%s,axis=x]", pipe = "the_brine:caged_network_pipe";
+            // A pylon with a hood at rest, one that works, and a prism that the pipe leads to. Next to that, some casings.
+            this.add(null, 30, "tp @s 1.5 65.8 -4.2 0 18", "setblock -2 63 0 " + stand.formatted("iron"), "setblock -2 64 0 the_brine:blaze_hood[face=floor,facing=north]", "setblock 0 62 0 redstone_block", "setblock 0 63 0 " + stand.formatted("silver"), "setblock 0 64 0 the_brine:blaze_hood[face=floor,facing=north]",
+                    "setblock 0 65 0 " + pipe, "setblock 1 65 0 " + pipe, "setblock 2 65 0 " + pipe, "setblock 2 66 0 " + pipe, "setblock 1 65 1 " + pipe, "setblock 1 64 1 " + pipe, "setblock 1 63 1 " + pipe,
+                    "setblock 3 65 0 " + prism.formatted("east", "chamber"), "setblock 4 65 0 " + prism.formatted("east", "burner"));
+            this.add(null, 5, level -> Decks.join(level, new net.minecraft.core.BlockPos(0, 64, 0), new net.minecraft.core.BlockPos(3, 65, 0)));
+            this.series("hood_looks", 14, 6, nothing);
+            this.add("hood_near", 4, "tp @s -1.2 63.6 -2.0 -32 10");
+            this.add("hood_night", 20, "time set 18000");
+            this.add("hood_back", 20, "time set 5000", "tp @s 1.9 65.2 2.4 150 32");
+            this.add("hood_rest", 4, "time set 5000", "tp @s -2.4 65.3 -1.9 12 35");
+            this.add("hood_side", 4, "tp @s 0.5 62.9 -2.2 0 0");
+            this.add("hood_pipe", 4, "tp @s 1.2 66.5 -2.2 -10 28");
+            this.add("hood_end", 4, "tp @s 0.9 65.3 -4.6 0 14");
+            for (String one : new String[]{"andesite", "brass", "copper", "railway"}) {
+                int x = java.util.List.of("andesite", "brass", "copper", "railway").indexOf(one) * 2 - 3;
+                if (x == -3) this.add(null, 4, "fill -8 63 -8 8 70 8 air", "setblock 0 62 0 smooth_stone");
+                this.add(null, 10, "setblock " + x + " 63 0 " + prism.formatted("up", "chamber"), "setblock " + x + " 64 0 " + prism.formatted("up", "burner"));
+                this.add(null, 5, level -> io.github.ashrielv.thebrine.prism.BlazePrism.encase(level, new net.minecraft.core.BlockPos(x, 63, 0), net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", one + "_casing"))));
+            }
+            this.add("cased_all", 15, "tp @s 0.5 65.2 -4.4 0 24");
+            this.add("cased_ports", 6, "tp @s -4.6 63.4 -1.9 -45 10");
+            this.add("cased_side", 6, "tp @s 0.5 64.2 -4 0 14", "fill -8 63 -8 8 70 8 air", "setblock 0 63 0 " + prism.formatted("north", "chamber").replace("63", "63"), "setblock 0 63 -1 " + prism.formatted("north", "burner"));
+            this.add(null, 5, level -> io.github.ashrielv.thebrine.prism.BlazePrism.encase(level, new net.minecraft.core.BlockPos(0, 63, 0), net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("create:brass_casing"))));
+            this.add("cased_level", 10, "tp @s -1.8 64.4 -3.4 -40 20");
+            this.add("cased_joined", 10, "setblock 0 64 0 create:brass_casing", "setblock 0 64 -1 create:brass_casing", "setblock 0 63 1 create:brass_casing", "setblock 0 64 1 create:brass_casing", "tp @s -3 64.4 -2.4 -60 14");
+        }
         if (has.test("deck_glass")) {
             clean.run();
             String glass = "the_brine:sparkling_foolglass[facing=%s,lit=true]{Soul:{id:\"the_brine:sparkling\"}}", helm = "the_brine:flickering_helm[facing=%s,lit=true]{Soul:{id:\"the_brine:flicker\"}}";
@@ -4004,7 +4033,7 @@ String shown = "summon item_display %s 64.6 0.5 {item:{id:\"the_brine:%s\",count
 
     /** The scenes that Create shows if one ponders. Only this knows its classes. */
     private static final class Ponder {
-        static final java.util.List<String> SCENES = java.util.List.of("pylon0", "pylon1", "pylon2", "prism0", "prism1", "tether0", "tether1", "link0", "seeker0", "seeker1", "rod0", "rod1", "rod2", "glass0", "helm0");
+        static final java.util.List<String> SCENES = java.util.List.of("pylon0", "pylon1", "pylon2", "prism0", "prism1", "tether0", "tether1", "link0", "seeker0", "seeker1", "rod0", "rod1", "rod2", "glass0", "helm0", "hood0", "hood1");
 
         /** Whatever they say, for the language file. */
         static void texts() {
@@ -4021,6 +4050,7 @@ String shown = "summon item_display %s 64.6 0.5 {item:{id:\"the_brine:%s\",count
                 case "link" -> new net.minecraft.world.item.ItemStack(io.github.ashrielv.thebrine.compat.tether.TetherParts.TETHER_LINK_ITEM.get());
                 case "seeker" -> new net.minecraft.world.item.ItemStack(io.github.ashrielv.thebrine.compat.tether.TetherParts.BLAZE_SEEKER_ITEM.get());
                 case "glass" -> new net.minecraft.world.item.ItemStack(io.github.ashrielv.thebrine.Content.FOOLGLASS_ITEM.get());
+                case "hood" -> new net.minecraft.world.item.ItemStack(io.github.ashrielv.thebrine.Content.BLAZE_HOOD_ITEM.get());
                 case "helm" -> new net.minecraft.world.item.ItemStack(io.github.ashrielv.thebrine.Content.FLICKERING_HELM_ITEM.get());
                 default -> new net.minecraft.world.item.ItemStack(io.github.ashrielv.thebrine.Content.FLICKERING_ROD.get());
             };

@@ -201,6 +201,53 @@ dump('models/block/blaze_prism_chamber.json', dict(base, elements=chamber))
 dump('models/block/blaze_prism_chamber_turned.json', dict(base, elements=turned))
 dump('models/block/blaze_prism_burner.json', dict(base, elements=burner))
 
+# In a casing: a whole block, with the mouths of the pipes where they were, and nothing but a dark hole where the nozzle is. What is on it is up to the casing, see CasedModel.
+casing = Image.new('RGBA', (16, 16))
+for y in range(16):
+    for x in range(16): casing.putpixel((x, y), STEEL[4 if x == 0 or y == 0 else 1 if x == 15 or y == 15 else rnd.choice((2, 2, 3))] + (255,))
+casing.save(B + 'prism_casing.png', optimize=True)
+def cased(a, b, d, uv, cull=False):
+    face = {"uv": uv, "texture": "#casing"}
+    if cull: face["cullface"] = d
+    return {"from": a, "to": b, "faces": {d: face}}
+def frame(d, low, high, outer):
+    """One side of the block with a square hole in it, from the first to the last pixel."""
+    out = []
+    for x1, y1, x2, y2 in ((0, 0, 16, low), (0, high, 16, 16), (0, low, low, high), (high, low, 16, high)):
+        if d in ('west', 'east'): a, b = [outer, 16 - y2, x1], [outer, 16 - y1, x2]
+        elif d in ('north', 'south'): a, b = [x1, 16 - y2, outer], [x2, 16 - y1, outer]
+        else: a, b = [x1, outer, y1], [x2, outer, y2]
+        uv = [16 - x2, y1, 16 - x1, y2] if d in ('north', 'east') else [x1, 16 - y2, x2, 16 - y1] if d == 'down' else [x1, y1, x2, y2]
+        out.append(cased(a, b, d, uv, True))
+    return out
+DARK = u(37, 11, 39, 13)
+def mouth(d):
+    """The frame of a pipe, level with the casing, and what is in there one pixel further in."""
+    far = {'west': 0, 'north': 0, 'east': 16, 'south': 16}[d]; step = 1 if far == 0 else -1; flat = d in ('west', 'east'); out = []
+    def part(x1, y1, x2, y2, deep, uv):
+        at = far + step * deep; out.append(box([at, y1, x1] if flat else [x1, y1, at], [at, y2, x2] if flat else [x2, y2, at], **{d: uv}))
+    # The texture has its upper left corner at 3, 29.
+    def cut(x1, y1, x2, y2):
+        left = 16 - x2 if d in ('north', 'east') else x1
+        return u(3 + left - 5, 29 + (11 - y2), 3 + left - 5 + x2 - x1, 29 + (11 - y1))
+    for r in ((5, 10, 11, 11), (5, 5, 11, 6), (5, 6, 6, 10), (10, 6, 11, 10)): part(*r, 0, cut(*r))
+    part(6, 6, 10, 10, 1, DARK)
+    a, b = sorted((far, far + step))
+    for y, side in ((6, 'up'), (10, 'down')): out.append(box([a, y, 6] if flat else [6, y, a], [b, y, 10] if flat else [10, y, b], **{side: DARK}))
+    for x, side in ((6, 'south' if flat else 'east'), (10, 'north' if flat else 'west')): out.append(box([a, 6, x] if flat else [x, 6, a], [b, 10, x] if flat else [x, 10, b], **{side: DARK}))
+    return out
+def pit(d, low, high, deep):
+    """Dark all the way in, at the upper or at the lower end."""
+    y1, y2 = (16 - deep, 16) if d == 'up' else (0, deep); floor = y1 if d == 'up' else y2
+    return [box([low, floor, low], [high, floor, high], **{d: DARK}), box([low, y1, low], [high, y2, low], south=DARK), box([low, y1, high], [high, y2, high], north=DARK), box([low, y1, low], [low, y2, high], east=DARK), box([high, y1, low], [high, y2, high], west=DARK)]
+FULL = [0, 0, 16, 16]
+def whole(d): return cased(*{'north': ([0, 0, 0], [16, 16, 0]), 'south': ([0, 0, 16], [16, 16, 16]), 'west': ([0, 0, 0], [0, 16, 16]), 'east': ([16, 0, 0], [16, 16, 16])}[d], d, FULL, True)
+def case(ports): return [e for d in SIDES for e in (frame(d, 5, 11, {'west': 0, 'north': 0, 'east': 16, 'south': 16}[d]) + mouth(d) if d in ports else [whole(d)])] + frame('down', 2, 14, 0) + pit('down', 2, 14, 2)
+shell = {"parent": "minecraft:block/block", "render_type": "minecraft:cutout", "textures": {"particle": "the_brine:block/prism_casing", "prism": "the_brine:block/blaze_prism", "casing": "the_brine:block/prism_casing"}}
+dump('models/block/cased_prism_chamber.json', dict(shell, elements=case(('west', 'east'))))
+dump('models/block/cased_prism_chamber_turned.json', dict(shell, elements=case(('north', 'south'))))
+dump('models/block/cased_prism_burner.json', dict(shell, elements=[whole(d) for d in SIDES] + frame('up', 4, 12, 16) + pit('up', 4, 12, 6)))
+
 # Blockstates: which way the nozzle points, along which axis the ports are, and which half it is. Those of a prism on its side are level in any case.
 variants = {}
 for facing, x, y in (('up', 0, 0), ('down', 180, 0), ('north', 90, 0), ('east', 90, 90), ('south', 90, 180), ('west', 90, 270)):
@@ -210,7 +257,8 @@ for facing, x, y in (('up', 0, 0), ('down', 180, 0), ('north', 90, 0), ('east', 
                 v = {"model": "the_brine:block/blaze_prism_" + ('chamber_turned' if part == 'chamber' and axis == 'z' and not y and x != 90 else part)}
                 if x: v["x"] = x
                 if y: v["y"] = y
-                variants[f"axis={axis},facing={facing},lit={lit},part={part}"] = v
+                variants[f"axis={axis},cased=false,facing={facing},lit={lit},part={part}"] = v
+                variants[f"axis={axis},cased=true,facing={facing},lit={lit},part={part}"] = dict(v, model=v["model"].replace('blaze_prism', 'cased_prism'))
 dump('blockstates/blaze_prism.json', {"variants": variants})
 
 # In somebody's hand: both halves, half as large, and the crystal, which is an ordinary part of it there.

@@ -2,7 +2,9 @@ package io.github.ashrielv.thebrine.compat.tether;
 
 import io.github.ashrielv.thebrine.deck.Foolglass;
 import io.github.ashrielv.thebrine.deck.HelmEntity;
+import io.github.ashrielv.thebrine.hood.BlazeHood;
 import io.github.ashrielv.thebrine.prism.BlazePrism;
+import io.github.ashrielv.thebrine.prism.PrismEntity;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -39,7 +41,13 @@ public class LinkItem extends BlockItem {
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos();
         Player player = context.getPlayer();
-        if (level.getBlockState(pos).getBlock() instanceof BlazePrism) return super.useOn(beside(context, level.getBlockState(pos)));
+        if (level.getBlockState(pos).getBlock() instanceof BlazePrism) {
+            // One that knows nothing yet can learn which prism it is, for the network of a hood.
+            boolean blank = !context.getItemInHand().has(TetherParts.TUNED.get()) && !context.getItemInHand().has(TetherParts.HELM.get());
+            if (blank && (player == null || !player.isSecondaryUseActive()) && PrismEntity.at(level, pos) instanceof PrismEntity prism) return tune(level, pos, player, context.getItemInHand(), TetherParts.PRISM.get(), prism.id(), "the_brine.link.now_tuned_prism");
+            return super.useOn(beside(context, level.getBlockState(pos)));
+        }
+        if (level.getBlockState(pos).getBlock() instanceof BlazeHood) return super.useOn(beside(context, BlazeHood.top(level.getBlockState(pos)).getAxis()));
         if (level.getBlockState(pos).getBlock() instanceof Foolglass) return super.useOn(beside(context, level.getBlockState(pos).getValue(Foolglass.FACING).getAxis()));
         ItemStack stack = context.getItemInHand();
         if (level.getBlockEntity(pos) instanceof HelmEntity helm && (player == null || !player.isSecondaryUseActive())) return tune(level, pos, player, stack, TetherParts.HELM.get(), helm.id(), "the_brine.link.now_tuned_helm");
@@ -58,6 +66,7 @@ public class LinkItem extends BlockItem {
         if (level.isClientSide) return InteractionResult.SUCCESS;
         stack.remove(TetherParts.TUNED.get());
         stack.remove(TetherParts.HELM.get());
+        stack.remove(TetherParts.PRISM.get());
         stack.set(what, id);
         level.playSound(null, pos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 0.7F, 1.2F);
         if (player != null) player.displayClientMessage(Component.translatable(message).withStyle(ChatFormatting.GREEN), true);
@@ -79,11 +88,11 @@ public class LinkItem extends BlockItem {
     /** It shimmers as long as it knows one. */
     @Override
     public boolean isFoil(ItemStack stack) {
-        return super.isFoil(stack) || stack.has(TetherParts.TUNED.get()) || stack.has(TetherParts.HELM.get());
+        return super.isFoil(stack) || stack.has(TetherParts.TUNED.get()) || stack.has(TetherParts.HELM.get()) || stack.has(TetherParts.PRISM.get());
     }
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.translatable(stack.has(TetherParts.HELM.get()) ? "the_brine.link.is_tuned_helm" : stack.has(TetherParts.TUNED.get()) ? "the_brine.link.is_tuned" : "the_brine.link.not_tuned").withStyle(ChatFormatting.DARK_GRAY));
+        lines.add(Component.translatable(stack.has(TetherParts.PRISM.get()) ? "the_brine.link.is_tuned_prism" : stack.has(TetherParts.HELM.get()) ? "the_brine.link.is_tuned_helm" : stack.has(TetherParts.TUNED.get()) ? "the_brine.link.is_tuned" : "the_brine.link.not_tuned").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

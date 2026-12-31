@@ -2,6 +2,7 @@ package io.github.ashrielv.thebrine.compat.tether;
 
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import io.github.ashrielv.thebrine.api.Turret;
 import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.compat.tether.Swivel.Pose;
 import io.github.ashrielv.thebrine.deck.HelmEntity;
@@ -29,7 +30,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /** What a tether does: it holds a turret, finds something for the prism on that, turns it there, and sets it off. */
-public class TetherEntity extends HolderEntity {
+public class TetherEntity extends HolderEntity implements Turret {
     /** So long the signal of a click lasts at least, in ticks. */
     private static final int CLICK = 2;
     private static final String CONTROL = "Control", FIRE = "Fire", PILOT = "Pilot", OFFERED = "Offered";
@@ -52,6 +53,10 @@ public class TetherEntity extends HolderEntity {
     /** What they look at. */
     @Nullable
     private Vec3 gaze;
+    /** Where another mod wants it to point, and whether it should fire there. */
+    @Nullable
+    private Vec3 order;
+    private boolean orderedFire;
     /** What clients know as well: whether it is up to somebody to aim with it right now. */
     private boolean offered, offers;
     /** The one that a link at one of its sides belongs to, or null. */
@@ -145,6 +150,14 @@ public class TetherEntity extends HolderEntity {
             return Mood.LOCKED;
         }
         this.look(level, ship);
+        if (this.order != null) {
+            this.hunt.clear();
+            this.dismiss();
+            this.gaze = this.order;
+            this.point(sight, sides, this.order);
+            this.fires = this.orderedFire;
+            return Mood.STEERED;
+        }
         if (this.isSteered(link)) {
             this.hunt.clear();
             this.offers = true;
@@ -275,7 +288,7 @@ public class TetherEntity extends HolderEntity {
         if (quarry == null || this.clearance == null) return false;
         // Otherwise it would not hurt whoever has put it there, even with their own head in the link.
         if (power != null) power.mark(level, link.sieve().marked(level));
-        Pose pose = this.hunt.tick(level, new Hunt.Look(sight, ship, tower(level, ship), sides, link.purpose(), quarry, link.sieve(), power, barrel.owner(), this.clearance, this.pose, this.taken(level)));
+        Pose pose = this.hunt.tick(level, new Hunt.Look(sight, ship, tower(level, ship), sides, link.purpose(), quarry, link.sieve(), power, barrel.owner(), this.clearance, this.pose, this.taken(level), link.bans()));
         this.goal = pose;
         Prey prey = this.hunt.prey();
         this.aimed = pose != null && prey != null && this.isAimed(sight, ship, prey, pose, prey.at(level).distanceTo(sight.pivot()));
@@ -341,7 +354,7 @@ public class TetherEntity extends HolderEntity {
 
     /** Tells whoever wants to fire why nothing comes out. */
     private void explain(ServerLevel level, ServerPlayer player, Pylon pylon, PrismPower power) {
-        String why = !level.hasNeighborSignal(pylon.pos()) ? "asleep" : pylon.ascent().isAway() && !pylon.ascent().isThere() ? "rising" : power.isLoading() ? "loading" : null;
+        String why = (pylon.isGuest() ? !pylon.ascent().isAway() : !level.hasNeighborSignal(pylon.pos())) ? "asleep" : pylon.ascent().isAway() && !pylon.ascent().isThere() ? "rising" : power.isLoading() ? "loading" : null;
         if (why != null) player.displayClientMessage(Component.translatable("the_brine.tether." + why).withStyle(ChatFormatting.GOLD), true);
     }
 
@@ -365,13 +378,44 @@ public class TetherEntity extends HolderEntity {
         if (this.pulse > 0) this.pulse--;
         Chase.crew(player, ship);
         this.gaze = Gaze.of(level, player, one -> one == ship || this.helm != null && holder(level, one.getUniqueId()) instanceof TetherEntity other && other.helm == this.helm, VIEW);
-        Vec3 real = this.gaze, way = sight.wayTo(real, this.pose);
-        if (way.lengthSqr() < 1.0E-4) return fire;
+        this.point(sight, sides, this.gaze);
+        return fire;
+    }
+
+    /** As far towards this real place as it may turn. */
+    private void point(Nozzle sight, int sides, Vec3 real) {
+        Vec3 way = sight.wayTo(real, this.pose);
+        if (way.lengthSqr() < 1.0E-4) return;
         Pose pose = sight.pose(real, this.pose);
         // Further than it may, it follows along the edge.
         if (pose == null || !FieldOfFire.contains(sides, sight.aim(pose))) pose = this.swivel.towards(sight.clamp(sides, pose == null ? way : sight.aim(pose)), this.pose);
         this.goal = pose;
-        return fire;
+    }
+
+    // For other mods
+
+    @Override
+    @Nullable
+    public Vec3 aim() {
+        return this.level instanceof ServerLevel server ? this.bearing(server) : null;
+    }
+
+    @Override
+    public void aimAt(Vec3 place, boolean fire) {
+        this.order = place;
+        this.orderedFire = fire;
+    }
+
+    @Override
+    public void aimFreely() {
+        this.order = null;
+        this.orderedFire = false;
+    }
+
+    @Override
+    @Nullable
+    public Vec3 aimedAt() {
+        return this.order;
     }
 
     @Nullable

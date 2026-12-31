@@ -40,7 +40,7 @@ public final class LeadForge extends PrismPower {
     /** The large one also takes a while until it is off. */
     @Override
     public double flight(double distance) {
-        return this.pylon().isFueled() ? distance / LeadPin.SPEED : distance / LeadBolt.SPEED + (this.ticks < 0 ? 0 : Math.max(SHOT - this.ticks, 0));
+        return this.pylon().isFueled() ? distance / LeadPin.SPEED : distance / LeadBolt.SPEED + (this.ticks < 0 ? 0 : this.soon(Math.max(SHOT - this.ticks, 0)));
     }
 
     /** The small ones only stick to whatever they hit. */
@@ -56,12 +56,12 @@ public final class LeadForge extends PrismPower {
 
     @Override
     public int left() {
-        return this.ticks >= 0 && this.ticks < SHOT ? RELOAD - this.ticks : this.rest;
+        return this.soon(this.ticks >= 0 && this.ticks < SHOT ? RELOAD - this.ticks : this.rest);
     }
 
     @Override
     public int whole() {
-        return this.pylon().isFueled() ? 0 : RELOAD;
+        return this.pylon().isFueled() ? 0 : this.soon(RELOAD);
     }
 
     @Override
@@ -69,7 +69,7 @@ public final class LeadForge extends PrismPower {
         Vec3 mouth = this.ahead(level, 0.3);
         LeadBlaze self = this.self(level, LeadBlaze.class, mouth);
         if (self == null) return false;
-        if (this.rest > 0) this.rest--;
+        this.rest = Math.max(this.rest - this.pace(), 0);
         if (this.ticks >= 0) this.weld(level, self);
         else if (fueled) this.pin(level, self, mouth);
         else if (this.isSignaled() && this.rest <= 0) {
@@ -82,9 +82,10 @@ public final class LeadForge extends PrismPower {
     }
 
     private void weld(ServerLevel level, LeadBlaze self) {
-        this.ticks++;
+        int before = this.ticks;
+        this.ticks += this.pace();
         Vec3 at = this.ahead(level, ANVIL.y - MUZZLE.y);
-        if (this.ticks == SHOT) {
+        if (before < SHOT && this.ticks >= SHOT) {
             level.addFreshEntity(new LeadBolt(self, at, this.aim(level)));
             play(level, at, Content.LEAD_HURL.get(), 1.8F, 0.6F);
             play(level, at, SoundEvents.FIRECHARGE_USE, 1.2F, 0.5F);
@@ -140,7 +141,7 @@ public final class LeadForge extends PrismPower {
         super.watch(fueled);
         if (this.sinceShot < 100) this.sinceShot++;
         if (this.ticks < 0) return;
-        this.ticks++;
+        this.ticks += this.pace();
         Level level = this.pylonLevel();
         if (level == null || this.ticks <= GATHERED || this.ticks >= WELDED) return;
         RandomSource random = level.random;

@@ -229,7 +229,7 @@ public class SeekerEntity extends HolderEntity {
         if (quarry == null || this.clearance == null) return Mood.SEARCHING;
         Barrel barrel = head.barrel(level);
         UUID owner = barrel == null || barrel.owner() == null ? this.owner : barrel.owner();
-        this.goal = this.hunt.tick(level, new Hunt.Look(sight, ship, tower(level, ship), sides, link.purpose(), quarry, link.sieve(), power, owner, this.clearance, this.pose, this.taken(level)));
+        this.goal = this.hunt.tick(level, new Hunt.Look(sight, ship, tower(level, ship), sides, link.purpose(), quarry, link.sieve(), power, owner, this.clearance, this.pose, this.taken(level), link.bans()));
         long now = level.getGameTime();
         Prey prey = this.hunt.prey();
         if (this.isStraight() && prey != null && now >= this.kept && this.lean(sight.wish(leans, prey.at(level), this.pose))) {

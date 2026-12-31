@@ -1,0 +1,31 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:item_exists",
+      "item": "create:industrial_iron_block"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "group": "caged_network_pipe",
+  "pattern": [
+    "isi",
+    "b b",
+    "isi"
+  ],
+  "key": {
+    "i": {
+      "item": "create:industrial_iron_block"
+    },
+    "b": {
+      "tag": "c:plates/brass"
+    },
+    "s": {
+      "item": "minecraft:tinted_glass"
+    }
+  },
+  "result": {
+    "id": "the_brine:caged_network_pipe",
+    "count": 10
+  }
+}

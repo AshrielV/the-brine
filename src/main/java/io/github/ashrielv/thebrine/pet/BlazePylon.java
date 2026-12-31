@@ -5,6 +5,7 @@ import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.compat.CreateMod;
 import io.github.ashrielv.thebrine.deck.CageBlock;
 import io.github.ashrielv.thebrine.deck.Captive;
+import io.github.ashrielv.thebrine.hood.BlazeHood;
 import io.github.ashrielv.thebrine.prism.BlazePrism;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -104,9 +105,9 @@ public class BlazePylon extends BaseEntityBlock {
         return Arrays.stream(parts).map(part -> Shapes.create(mount.box(part.bounds()))).reduce(Shapes.empty(), Shapes::or);
     }
 
-    /** Whether there is something at the top of its cage, so that it cannot open. A prism has room for that. */
+    /** Whether there is something at the top of its cage, so that it cannot open. A prism has room for that, and a hood takes the blaze through the bars. */
     public static boolean isCovered(BlockGetter level, BlockPos pos, BlockState state) {
-        return !level.getBlockState(pos.relative(Mount.of(state).top())).isAir() && BlazePrism.on(level, pos, state) == null;
+        return !level.getBlockState(pos.relative(Mount.of(state).top())).isAir() && BlazePrism.on(level, pos, state) == null && BlazeHood.on(level, pos, state) == null;
     }
 
     /** Turned in any way, also onto its side. */

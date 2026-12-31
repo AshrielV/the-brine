@@ -11,6 +11,7 @@ import io.github.ashrielv.thebrine.entity.Allegiance;
 import io.github.ashrielv.thebrine.entity.BlazeCooling;
 import io.github.ashrielv.thebrine.entity.Brine;
 import io.github.ashrielv.thebrine.entity.Flicker;
+import io.github.ashrielv.thebrine.hood.BlazeHood;
 import io.github.ashrielv.thebrine.kindle.Kindle;
 import io.github.ashrielv.thebrine.kindle.Scorchling;
 import io.github.ashrielv.thebrine.kindle.Sparkling;
@@ -106,6 +107,8 @@ public final class TheBrine {
                 event.accept(Content.OXIDIZED_PILE_ITEM.get());
                 event.accept(Content.BLAZE_PYLON_ITEM.get());
                 event.accept(Content.BLAZE_PRISM_ITEM.get());
+                event.accept(Content.BLAZE_HOOD_ITEM.get());
+                event.accept(Content.CAGED_PIPE_ITEM.get());
                 event.accept(Content.FOOLGLASS_ITEM.get());
                 event.accept(Content.FLICKERING_HELM_ITEM.get());
                 event.accept(Content.BUBBLE_PYLON_ITEM.get());
@@ -153,6 +156,7 @@ public final class TheBrine {
         Breakage.listen(NeoForge.EVENT_BUS);
         BlazePylon.listen(NeoForge.EVENT_BUS);
         BlazePrism.listen(NeoForge.EVENT_BUS);
+        BlazeHood.listen(NeoForge.EVENT_BUS);
         BubblePylon.listen(NeoForge.EVENT_BUS);
         if (SubLevels.isLoaded()) {
             EnchantedBubble.listen(NeoForge.EVENT_BUS);

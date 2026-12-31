@@ -443,6 +443,40 @@ It also knows the recipes of these mods, with molten invar as well:
 
 Goggles tell you what is missing. Nothing comes out of the glass again until you break it. If it holds something that a new recipe does not need, it waits until you change that back.
 
+Right-click a prism with a casing of Create to encase it, or with any other block in the tag `create:casing`. The casing is not used up. It connects to its other half and to the casings around it like any other. Its ports stay open, and its end is only a dark hole. A wrench takes the casing off.
+
+The distances of mithril, nickel and zinc prisms are for a signal of 15 into the pylon. A weaker one makes them shorter in proportion.
+
+### Blaze Hood and Caged Network Pipes
+
+![A silver blaze that has gone from its pylon through a hood and pipes into a prism, next to a hood that is only a block, and prisms in four kinds of casings](docs/blaze_hood.png)
+
+With these, a prism can be anywhere, and several pylons can share one. A hood goes on top of a pylon, a pipe goes on top of the hood, and its other end leads into the back of a prism. Pipes connect like those for fluids, of any length, and may split up and join. They also go through [Blaze Tethers](#blaze-tether) and [Blaze Seekers](#blaze-seeker) from the bottom to the top, so all the pylons of a turret can hide below it.
+
+1. Put a hood on a pylon with a blaze. That starts a network.
+2. Right-click this hood with other hoods and put them on other pylons with the same kind of blaze. They join the network, and all of them share the settings for the prism.
+3. Right-click a prism with a new Tether Link, and place that on any hood of the network. Without Sable there are no Tether Links: right-click the prism with a hood of the network instead.
+
+Embers smolder behind the grate of a hood as long as it has a way to its prism. If it stays dark, goggles say what is missing. With a signal at its pylon the hood unfolds over the open cage, and the blaze shows up in the prism as if that was right on top of it. Two pylons at work make a prism charge and reload twice as fast, three of them three times as fast, and so on. Powers that never wait for anything gain nothing from that. Each pylon burns its own fuel, and one of them with fuel is enough for the stronger power. A pylon that loses its blaze, or gets one of another kind, leaves the network.
+
+Ten pipes:
+
+| | | |
+|:-:|:-:|:-:|
+| Block of Industrial Iron | Tinted Glass | Block of Industrial Iron |
+| Brass Sheet | | Brass Sheet |
+| Block of Industrial Iron | Tinted Glass | Block of Industrial Iron |
+
+And a hood:
+
+| | | |
+|:-:|:-:|:-:|
+| Block of Industrial Iron | Tinted Glass | Block of Industrial Iron |
+| Brass Sheet | Soul Sand | Brass Sheet |
+| Block of Industrial Iron | Propeller | Block of Industrial Iron |
+
+Without Create, iron and gold ingots take the place of the industrial iron and the brass, and a furnace that of the propeller.
+
 ### Blaze Tether
 
 With [Create](https://www.curseforge.com/minecraft/mc-mods/create) and [Sable](https://www.curseforge.com/minecraft/mc-mods/sable) installed, a tether turns a prism into a turret. Without both of them there is no such block.
@@ -551,7 +585,7 @@ A jar with a dark cap and four flickering rods around it. Right-click a [sparkli
 
 On a turret it takes the place of a powered prism. It needs no pylon and no signal: the Blaze Tether points its cap at the target. Put a Tether Link on it as on a prism. That gives its signal as soon as the glass points at the target, so it can set off any other weapon next to it.
 
-The panel around its base sets an arc of up to 80 degrees. The tether then aims so far above its target, for weapons whose shots drop. "Above" always means away from gravity, no matter how the ship lies.
+The panel around its base sets an arc of up to 80 degrees. The tether then aims so far above its target, for weapons whose shots drop. How much of that it uses depends on the redstone signal into the bottom of the glass: nothing without one, and all of it at 15. Set to 15 degrees, every step of the signal is one degree. If the glass sits right on top of a tether, a signal into the bottom of that does the same. "Above" always means away from gravity, no matter how the ship lies.
 
 Without Sable or Create it is a lamp.
 
@@ -1051,6 +1085,34 @@ With a data pack you can change these tags:
 - `#the_brine:survives_meltdowns` (blocks): what a meltdown does not destroy, such as obsidian, and everything in `#alexscaves:nuke_proof`. Alex's Caves only goes by its own tag.
 
 To change what they drop, override the files in `data/the_brine/loot_table/entities`.
+
+## For other mods
+
+Everything that a redstone signal tunes in these blocks implements `io.github.ashrielv.thebrine.api.Tunable`:
+
+```java
+Tunable arc = Tunable.at(level, pos, ResourceLocation.parse("the_brine:foolglass_arc"));
+if (arc != null) {
+    arc.set(40);      // as at the panel
+    arc.force(7);     // as if the redstone signal was 7, until release()
+    double now = arc.value();
+}
+```
+
+`Tunable.at(level, pos)` lists all that a block has: the arc of a foolglass, the four side arcs of a tether, the strength and the distance of a prism, the wall of a constantan prism, the wind of aluminum, the gyroscope of lead, the bubble of a Bubble Core, and the plain signals into pylons and prisms.
+
+There are a few more interfaces in the same package, each with a static `at(level, pos)`:
+
+| Block | Interface | Set or read |
+|---|---|---|
+| Tether Link | `TargetLink` | which ships to spare, or the only one to go after, the kind of target, the filter, and whether the tether fires or only aims |
+| Blaze Tether and Blaze Seeker | `ShipHolder` | take hold, let go, and which ship it holds |
+| Blaze Tether | `Turret` | where it points, and a place to point at instead of its own targets |
+| Blaze Pylon | `Tunable`, `the_brine:pylon_signal` | the strength of its signal |
+| Blaze Prism | `Prism` | the signal on, off and how strong, from which side for nickel, and whether it is ready or fully charged, for example with silver or uranium |
+| Iron prism | `Prism.setHeldBack` | wait without building up a blow |
+| Copper prism | `Prism.fire`, `Prism.fetched` | fetch or not, and which fluid it holds and how much |
+| Sparkling Foolglass | `ArcGlass` | its arc in degrees, no matter what the panel and redstone say |
 
 ## Building
 

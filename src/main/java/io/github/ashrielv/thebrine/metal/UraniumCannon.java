@@ -4,7 +4,6 @@ import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.pet.Bond;
 import io.github.ashrielv.thebrine.pet.Pylon;
-import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
@@ -42,6 +41,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
+import javax.annotation.Nullable;
 
 /** Gathers strength for as long as there is no signal, and puts all of that into a single beam once there is one. If it is fueled, that is worth twice as much, and tears a hole into the ground. A signal that stays only makes it radiate. */
 public final class UraniumCannon extends PrismPower {
@@ -121,6 +121,11 @@ public final class UraniumCannon extends PrismPower {
         return this.charge >= FULL;
     }
 
+    @Override
+    public boolean canFire() {
+        return this.charge >= LEAST;
+    }
+
     /** Only one that is fueled explodes. */
     @Override
     public boolean digs(ServerLevel level) {
@@ -157,7 +162,9 @@ public final class UraniumCannon extends PrismPower {
             this.spread();
         }
         if (this.charge >= FULL) return true;
-        if (this.charge++ % 40 == 0 || this.charge == FULL) this.spread();
+        int before = this.charge;
+        this.charge = Math.min(before + this.pace(), FULL);
+        if (before == 0 || before / 40 != this.charge / 40) this.spread();
         return true;
     }
 
@@ -321,7 +328,7 @@ public final class UraniumCannon extends PrismPower {
         super.watch(fueled);
         if (this.sinceShot < 100) this.sinceShot++;
         boolean leaks = this.ticks >= 0;
-        if (this.charge > 0 && this.charge < FULL && !leaks) this.charge++;
+        if (this.charge > 0 && this.charge < FULL && !leaks) this.charge = Math.min(this.charge + this.pace(), FULL);
         this.glow.tick(this.charge / (float) FULL);
         this.leak.tick(leaks ? 1 : 0);
         Level level = this.pylonLevel();

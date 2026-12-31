@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine;
 
 import com.mojang.serialization.Codec;
+import io.github.ashrielv.thebrine.compat.CreateMod;
 import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.compat.create.SeenPrism;
 import io.github.ashrielv.thebrine.deck.BubbleCore;
@@ -25,6 +26,10 @@ import io.github.ashrielv.thebrine.entity.FlameWave;
 import io.github.ashrielv.thebrine.entity.Flicker;
 import io.github.ashrielv.thebrine.entity.WaterBolt;
 import io.github.ashrielv.thebrine.entity.Wave;
+import io.github.ashrielv.thebrine.hood.BlazeHood;
+import io.github.ashrielv.thebrine.hood.CagedPipe;
+import io.github.ashrielv.thebrine.hood.HoodEntity;
+import io.github.ashrielv.thebrine.hood.HoodItem;
 import io.github.ashrielv.thebrine.kindle.Kindle;
 import io.github.ashrielv.thebrine.kindle.Scorchling;
 import io.github.ashrielv.thebrine.kindle.Sparkling;
@@ -126,6 +131,7 @@ import io.github.ashrielv.thebrine.prism.PrismEntity;
 import io.github.ashrielv.thebrine.prism.PrismItem;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.Holder;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
@@ -364,7 +370,20 @@ public final class Content {
             .pushReaction(PushReaction.BLOCK).lightLevel(state -> state.getValue(BlazePrism.LIT) ? BlazePrism.LIGHT : 0));
     public static final DeferredItem<PrismItem> BLAZE_PRISM_ITEM = ITEMS.register("blaze_prism", () -> new PrismItem(BLAZE_PRISM.get(), new Item.Properties()));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PrismEntity>> PRISM_ENTITY = BLOCK_ENTITIES.register("blaze_prism", () ->
-            BlockEntityType.Builder.of(PrismEntity::new, BLAZE_PRISM.get()).build(null));
+            BlockEntityType.Builder.of((pos, state) -> CreateMod.isLoaded() ? (PrismEntity) CreateMod.newChamber(pos, state) : new PrismEntity(pos, state), BLAZE_PRISM.get()).build(null));
+    /** On top of a pylon, it lets the blaze into a caged pipe instead, and that leads to a prism somewhere else. */
+    public static final DeferredBlock<BlazeHood> BLAZE_HOOD = BLOCKS.registerBlock("blaze_hood", BlazeHood::new, BlockBehaviour.Properties.of()
+            .mapColor(MapColor.METAL).strength(3, 12).sound(SoundType.NETHERITE_BLOCK).noOcclusion().isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false)
+            .lightLevel(state -> state.getValue(BlazeHood.LIT) ? BlazeHood.LIGHT : 0));
+    public static final DeferredItem<HoodItem> BLAZE_HOOD_ITEM = ITEMS.register("blaze_hood", () -> new HoodItem(BLAZE_HOOD.get(), new Item.Properties()));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<HoodEntity>> HOOD_ENTITY = BLOCK_ENTITIES.register("blaze_hood", () ->
+            BlockEntityType.Builder.of((pos, state) -> CreateMod.isLoaded() ? (HoodEntity) CreateMod.newHood(pos, state) : new HoodEntity(pos, state), BLAZE_HOOD.get()).build(null));
+    public static final DeferredBlock<CagedPipe> CAGED_PIPE = BLOCKS.registerBlock("caged_network_pipe", CagedPipe::new, BlockBehaviour.Properties.of()
+            .mapColor(MapColor.METAL).strength(2, 6).sound(SoundType.COPPER).noOcclusion().isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false));
+    public static final DeferredItem<BlockItem> CAGED_PIPE_ITEM = ITEMS.registerSimpleBlockItem(CAGED_PIPE);
+    /** On the item of a hood: the network that it is going to be a part of. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<UUID>> HOOD_NETWORK = COMPONENTS.registerComponentType("hood_network", builder ->
+            builder.persistent(UUIDUtil.CODEC).networkSynchronized(UUIDUtil.STREAM_CODEC));
     /** A lamp with a sparkling in it, which a blaze tether takes for a prism. */
     public static final DeferredBlock<Foolglass> FOOLGLASS = BLOCKS.registerBlock("sparkling_foolglass", Foolglass::new, BlockBehaviour.Properties.of()
             .mapColor(MapColor.METAL).strength(1.5F, 6).sound(SoundType.GLASS).noOcclusion().isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false)

@@ -82,8 +82,9 @@ final class Hunt {
      * @param owner whose side it is on
      * @param now   how it is turned at the moment
      * @param taken what others on the same ship are after
+     * @param bans  which ships it leaves alone
      */
-    record Look(Sight sight, ServerSubLevel ship, Set<SubLevel> tower, int sides, Purpose purpose, Quarry quarry, Sieve sieve, @Nullable PrismPower power, @Nullable UUID owner, Clearance clearance, Pose now, List<Prey> taken) {
+    record Look(Sight sight, ServerSubLevel ship, Set<SubLevel> tower, int sides, Purpose purpose, Quarry quarry, Sieve sieve, @Nullable PrismPower power, @Nullable UUID owner, Clearance clearance, Pose now, List<Prey> taken, Bans bans) {
     }
 
     private record Key(Purpose purpose, Quarry quarry, Sieve sieve, int sides) {
@@ -237,7 +238,7 @@ final class Hunt {
         if (prey.isGone(level)) return false;
         return switch (prey) {
             case Prey.Somebody somebody -> this.isAfter(level, look, somebody.one());
-            case Prey.Place place -> !isOwn(level, look, place.spot().block()) && (!(look.power instanceof EmberBeam) || EmberLinks.hasRoom(level, place.spot().block(), 1) || cuts(level, look) && !EmberLinks.isReceiver(level, place.spot().block()));
+            case Prey.Place place -> !isOwn(level, look, place.spot().block()) && !look.bans.spares(Sable.HELPER.getContaining(level, place.spot().block())) && (!(look.power instanceof EmberBeam) || EmberLinks.hasRoom(level, place.spot().block(), 1) || cuts(level, look) && !EmberLinks.isReceiver(level, place.spot().block()));
         };
     }
 
@@ -325,7 +326,7 @@ final class Hunt {
             SubLevel ship = Sable.HELPER.getContaining(level, BlockPos.containing(way[0]));
             // The turret itself will have turned until then.
             if (ship != null && look.tower.contains(ship)) continue;
-            boolean own = ship != null && fleet.contains(ship);
+            boolean own = ship != null && (fleet.contains(ship) || look.bans.spared().contains(ship.getUniqueId()));
             Boolean shut = BlockGetter.traverseBlocks(way[0], way[1], level, (one, pos) -> {
                 BlockState state = level.getBlockState(pos);
                 if (state.isAir() || pos.equals(goal) || !own && look.power.breaks(level, pos, state)) return null;
@@ -479,7 +480,7 @@ final class Hunt {
         Vec3 from = look.sight.pivot();
         double range = look.purpose.range() + look.sight.length();
         for (ServerSubLevel ship : container.getAllSubLevels()) {
-            if (ship.isRemoved() || look.tower.contains(ship) || !own && fleet.contains(ship) || away(ship.boundingBox(), from) > range) continue;
+            if (ship.isRemoved() || look.tower.contains(ship) || look.bans.spares(ship) || !own && fleet.contains(ship) || away(ship.boundingBox(), from) > range) continue;
             BoundingBox3ic plot = ship.getPlot().getBoundingBox();
             BoundingBox box = new BoundingBox(plot.minX(), plot.minY(), plot.minZ(), plot.maxX(), plot.maxY(), plot.maxZ());
             Vec3 inside = ship.logicalPose().transformPositionInverse(from);

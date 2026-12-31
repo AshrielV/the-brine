@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.0
+
+- **Blaze Hoods and Caged Network Pipes.** A prism no longer has to sit on its pylon. Put a hood on a pylon and lead a pipe from there to the prism, also through Blaze Tethers and Blaze Seekers. Link the prism to the hood with a Tether Link. Several pylons with the same kind of blaze can share a prism, which then charges and reloads that many times as fast.
+- **Cased prisms.** Right-click a prism with a casing of Create, or any other block in its tag `create:casing`, and it is encased. It connects to its other half and to the casings around it. The ports stay open. A wrench takes the casing off.
+- A redstone signal into the bottom of a Sparkling Foolglass scales its arc: none without a signal, and all that is set on its panel at 15. **Foolglasses without a signal now aim straight at the target.** A signal into the bottom of the Blaze Tether below it counts as well.
+- The distances of mithril, nickel and zinc prisms scale with the signal into their pylon in the same way.
+- For other mods: everything that redstone tunes can be read, set and driven through `io.github.ashrielv.thebrine.api.Tunable`. The interfaces next to that do the same for the targets of Tether Links, for what tethers and seekers hold and aim at, and for firing prisms, see the README.
+
 ## 1.7.4
 
 Nickel blazes with the guns of Iron's Arms 'n Artifice:

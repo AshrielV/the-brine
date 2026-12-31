@@ -2,7 +2,9 @@ package io.github.ashrielv.thebrine.compat;
 
 import io.github.ashrielv.thebrine.compat.tether.GlassEntity;
 import io.github.ashrielv.thebrine.compat.tether.TetherParts;
+import io.github.ashrielv.thebrine.hood.Pipes;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -36,6 +38,30 @@ public final class Tethers {
     @Nullable
     public static BlockPos holder(ServerLevel level, UUID ship) {
         return LOADED ? TetherParts.holder(level, ship) : null;
+    }
+
+    // For caged pipes
+
+    /** Whether a pipe that goes this way ends at one of the two ends of a tether or a seeker there. */
+    public static boolean isEnd(BlockState state, Direction way) {
+        return LOADED && TetherParts.isEnd(state, way);
+    }
+
+    /** Whether this block is the one that a tether holds, and that tether is on this side of it. */
+    public static boolean isAbove(ServerLevel level, BlockPos pos, Direction side) {
+        return LOADED && TetherParts.down(level, pos, side) != null;
+    }
+
+    /** From such a block down through its tether, or null if there is none on that side. */
+    @Nullable
+    public static Pipes.Step down(ServerLevel level, BlockPos pos, Direction side) {
+        return LOADED ? TetherParts.down(level, pos, side) : null;
+    }
+
+    /** Into a tether, and out of it at the other end, or null if there is none. */
+    @Nullable
+    public static Pipes.Step through(ServerLevel level, Pipes.Step step) {
+        return LOADED ? TetherParts.through(level, step) : null;
     }
 
     /** A foolglass that a tether can aim with. Only if there are any. */

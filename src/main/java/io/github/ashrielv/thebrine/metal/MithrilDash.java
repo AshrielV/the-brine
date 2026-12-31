@@ -55,12 +55,12 @@ public final class MithrilDash extends PrismPower {
 
     @Override
     public int left() {
-        return this.rest.left();
+        return this.soon(this.rest.left());
     }
 
     @Override
     public int whole() {
-        return this.rest.whole();
+        return this.soon(this.rest.whole());
     }
 
     @Override
@@ -68,7 +68,7 @@ public final class MithrilDash extends PrismPower {
         Vec3 mouth = this.ahead(level, 0.2);
         MithrilBlaze self = this.self(level, MithrilBlaze.class, mouth);
         if (self == null) return false;
-        if (this.rest.tick()) {
+        if (this.rest.tick(this.pace())) {
             play(level, mouth, Content.MITHRIL_CLEANSE.get(), 0.7F, 1.4F);
             this.spread();
         }
@@ -96,7 +96,7 @@ public final class MithrilDash extends PrismPower {
     /** It also recovers down in its cage. */
     @Override
     public boolean pause(ServerLevel level, boolean free) {
-        this.rest.tick();
+        this.rest.tick(this.pace());
         return super.pause(level, free);
     }
 
@@ -148,7 +148,7 @@ public final class MithrilDash extends PrismPower {
         if (this.sinceDash < 100) this.sinceDash++;
         this.fueled.tick(fueled ? 1 : 0);
         if (this.sinceReady < 100) this.sinceReady++;
-        if (this.rest.tick()) this.sinceReady = 0;
+        if (this.rest.tick(this.pace())) this.sinceReady = 0;
     }
 
     @Override

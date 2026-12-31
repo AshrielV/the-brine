@@ -36,12 +36,12 @@ public final class TinCry extends PrismPower {
 
     @Override
     public int left() {
-        return this.rest;
+        return this.soon(this.rest);
     }
 
     @Override
     public int whole() {
-        return PERIOD;
+        return this.soon(PERIOD);
     }
 
     @Override
@@ -49,7 +49,7 @@ public final class TinCry extends PrismPower {
         Vec3 mouth = this.ahead(level, 0);
         TinBlaze self = this.self(level, TinBlaze.class, mouth);
         if (self == null) return false;
-        if (this.rest > 0) this.rest--;
+        this.rest = Math.max(this.rest - this.pace(), 0);
         if (this.ticks < 0 && this.isSignaled() && this.rest <= 0) {
             this.ticks = 0;
             this.rest = PERIOD;

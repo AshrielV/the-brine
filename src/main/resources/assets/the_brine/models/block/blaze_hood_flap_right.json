@@ -1,0 +1,81 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "the_brine:block/blaze_prism_dust",
+    "all": "the_brine:block/blaze_hood",
+    "embers": "the_brine:block/blaze_hood_embers",
+    "ash": "the_brine:block/blaze_hood_ash"
+  },
+  "elements": [
+    {
+      "from": [
+        15.02,
+        3.02,
+        0.02
+      ],
+      "to": [
+        15.98,
+        11.98,
+        15.98
+      ],
+      "faces": {
+        "west": {
+          "uv": [
+            4.25,
+            4.25,
+            8.25,
+            6.5
+          ],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [
+            0.0,
+            4.25,
+            4.0,
+            6.5
+          ],
+          "texture": "#all"
+        },
+        "north": {
+          "uv": [
+            0.0,
+            1.0,
+            0.25,
+            3.25
+          ],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [
+            8.0,
+            1.0,
+            8.25,
+            3.25
+          ],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [
+            8.5,
+            4.5,
+            12.5,
+            4.75
+          ],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [
+            8.5,
+            4.75,
+            12.5,
+            5.0
+          ],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}

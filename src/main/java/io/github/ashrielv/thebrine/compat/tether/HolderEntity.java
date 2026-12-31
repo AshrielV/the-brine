@@ -10,8 +10,14 @@ import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import io.github.ashrielv.thebrine.Config;
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.TheBrine;
+import io.github.ashrielv.thebrine.api.ShipHolder;
+import io.github.ashrielv.thebrine.api.Tunable;
+import io.github.ashrielv.thebrine.compat.Dial;
+import io.github.ashrielv.thebrine.compat.RedstoneInput;
 import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.compat.tether.Swivel.Pose;
+import io.github.ashrielv.thebrine.hood.CagedPipe;
 import io.github.ashrielv.thebrine.metal.PrismPower;
 import io.github.ashrielv.thebrine.pet.Mount;
 import io.github.ashrielv.thebrine.pet.Pylon;
@@ -50,6 +56,7 @@ import org.joml.Quaterniond;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -62,7 +69,7 @@ import java.util.UUID;
 import java.util.WeakHashMap;
 
 /** What a tether and a seeker have in common: a Flicker in a cage that holds a sub-level and turns it, and lets fluids through. */
-public abstract class HolderEntity extends KineticBlockEntity implements BlockEntitySubLevelActor, IDisplayAssemblyExceptions {
+public abstract class HolderEntity extends KineticBlockEntity implements BlockEntitySubLevelActor, IDisplayAssemblyExceptions, Tunable.Holder, ShipHolder {
     private static final String SOUL = "Soul", ID = "Id", RIG = "Rig", LINK = "Link", YAW = "Yaw", PITCH = "Pitch", REST = "Rest", MOOD = "Mood", PREY = "Prey", FLOW = "Flow", RISING = "Rising", WEIGHT = "Weight", HELD = "Held", BURSTS = "Bursts";
     /** What it takes to turn nothing at all, for each rpm. */
     private static final float IMPACT = 4;
@@ -76,6 +83,9 @@ public abstract class HolderEntity extends KineticBlockEntity implements BlockEn
     private static final double PER_RPM = 1 / 24.0, SLOWEST = 0.5, FASTEST = 8;
     private static final Map<Level, Map<UUID, HolderEntity>> ALL = new WeakHashMap<>();
 
+    /** How wide each of its arcs can be, in degrees. */
+    private static final int WIDEST = 90;
+
     /** What it is up to, for those who look at it through goggles. */
     enum Mood implements StringRepresentable {
         EMPTY, BARE, RIGID, LOOSE, STILL, HOMING, FREE, STEERED, SEARCHING, BLOCKED, TURNING, AIMED, JAMMED, LOCKED, SPOILT;
@@ -86,6 +96,8 @@ public abstract class HolderEntity extends KineticBlockEntity implements BlockEn
         }
     }
 
+    /** The signals at its four sides. */
+    private final RedstoneInput[] inputs = Direction.Plane.HORIZONTAL.stream().sorted(Comparator.comparingInt(Direction::get2DDataValue)).map(side -> new RedstoneInput(() -> this.signal(side))).toArray(RedstoneInput[]::new);
     @Nullable
     private Soul soul;
     private UUID id = UUID.randomUUID();
@@ -330,7 +342,10 @@ public abstract class HolderEntity extends KineticBlockEntity implements BlockEn
         if (!this.rig.check(level, this.worldPosition)) return;
         ServerSubLevel ship = this.rig.ship(level);
         if (ship == null) return;
-        if ((level.getGameTime() + this.worldPosition.hashCode()) % PACE == 0) Plumbing.open(level, this.rig.first(), this.mount().base());
+        if ((level.getGameTime() + this.worldPosition.hashCode()) % PACE == 0) {
+            Plumbing.open(level, this.rig.first(), this.mount().base());
+            CagedPipe.look(level, this.rig.first());
+        }
         this.weigh(level, ship);
         int sides = this.sides(level);
         double speed = Math.abs(this.getSpeed());
@@ -369,6 +384,24 @@ public abstract class HolderEntity extends KineticBlockEntity implements BlockEn
         this.clicked = !this.level.isClientSide;
         this.back = back;
         return true;
+    }
+
+    // For other mods
+
+    @Override
+    public boolean takeHold() {
+        return this.level instanceof ServerLevel && this.click(false);
+    }
+
+    @Override
+    public boolean letGo() {
+        return this.level instanceof ServerLevel && this.click(true);
+    }
+
+    @Override
+    @Nullable
+    public UUID heldShip() {
+        return this.rig.ship();
     }
 
     /** The Flicker needs a deep breath for that, and fire comes out of the cage. */
@@ -429,12 +462,27 @@ public abstract class HolderEntity extends KineticBlockEntity implements BlockEn
     /** All of its four sides from which something powers the block itself, and not only whatever is next to it, and how much. Dust does not count, and neither does anything above or below it. */
     int signals(ServerLevel level) {
         int sides = 0;
-        for (Direction side : Direction.Plane.HORIZONTAL) {
-            Direction real = this.mount().way(side);
-            BlockPos near = this.worldPosition.relative(real);
-            if (!(level.getBlockState(near).getBlock() instanceof RedStoneWireBlock)) sides |= FieldOfFire.bits(side, level.getDirectSignal(near, real));
-        }
+        for (Direction side : Direction.Plane.HORIZONTAL) sides |= FieldOfFire.bits(side, this.inputs[side.get2DDataValue()].get());
         return sides;
+    }
+
+    /** What comes in at one of them, as long as nobody else says what that is. */
+    private int signal(Direction side) {
+        if (this.level == null) return 0;
+        Direction real = this.mount().way(side);
+        BlockPos near = this.worldPosition.relative(real);
+        return this.level.getBlockState(near).getBlock() instanceof RedStoneWireBlock ? 0 : this.level.getDirectSignal(near, real);
+    }
+
+    /** How wide it opens at each of its four sides, in degrees, by the names that these have while it stands upright. */
+    @Override
+    public List<Tunable> tunables() {
+        List<Tunable> all = new ArrayList<>();
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            RedstoneInput input = this.inputs[side.get2DDataValue()];
+            all.add(new Dial(TheBrine.id("tether_arc_" + side.getSerializedName()), 0, WIDEST, () -> WIDEST, null, input, () -> WIDEST * input.get() / (double) Tunable.STRONGEST, "\u00B0"));
+        }
+        return all;
     }
 
     private void setActive(ServerLevel level, boolean active) {
@@ -611,12 +659,26 @@ public abstract class HolderEntity extends KineticBlockEntity implements BlockEn
         return side == this.mount().base() ? this.up : side == this.mount().top() ? this.down : null;
     }
 
-    /** Whatever is right above it, no matter whether that is still a part of the same place. */
+    /** Where the block right above it is, no matter whether that is still a part of the same place, or null if that is not loaded. */
+    @Nullable
+    BlockPos next(ServerLevel level) {
+        BlockPos above = this.rig.holds() ? this.rig.first() : BlazeTether.above(level, this.worldPosition);
+        return this.rig.holds() && this.rig.ship(level) == null || !level.isLoaded(above) ? null : above;
+    }
+
+    /** The one that this block has been right above before it has become a part of a sub-level, or null. */
+    @Nullable
+    static HolderEntity under(ServerLevel level, BlockPos pos) {
+        for (HolderEntity tether : ALL.getOrDefault(level, Map.of()).values()) if (!tether.isRemoved() && tether.level == level && tether.rig.holds() && tether.rig.first().equals(pos)) return tether;
+        return null;
+    }
+
+    /** What is right above it. */
     @Nullable
     private IFluidHandler above() {
         if (!(this.level instanceof ServerLevel server)) return null;
-        BlockPos above = this.rig.holds() ? this.rig.first() : BlazeTether.above(server, this.worldPosition);
-        if (this.rig.holds() && this.rig.ship(server) == null || !server.isLoaded(above)) return null;
+        BlockPos above = this.next(server);
+        if (above == null) return null;
         return Plumbing.at(server, above, this.mount().base());
     }
 
