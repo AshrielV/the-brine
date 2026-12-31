@@ -2,6 +2,7 @@ package io.github.ashrielv.thebrine.client.metal;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import io.github.ashrielv.thebrine.compat.Gunplay;
 import io.github.ashrielv.thebrine.metal.Arms;
 import io.github.ashrielv.thebrine.metal.Move;
 import io.github.ashrielv.thebrine.metal.NickelBlaze;
@@ -24,7 +25,7 @@ import org.joml.Vector3f;
 /** Draws what a nickel blaze has got hold of, and the tether with which it does. */
 public class ScrapRenderer extends EntityRenderer<Scrap> {
     /** How large blocks and things are drawn. A block is as large as it is until it is out of the ground. */
-    private static final float BLOCK = 0.82F, THING = 0.8F;
+    private static final float BLOCK = 0.82F, THING = 0.8F, AMMO = 0.52F;
     static final float WEAPON = 1.05F;
     /** Where the point of a weapon is in its picture, once the game has turned that around. */
     static final Vector3f POINT = new Vector3f(-1, 1, 0).normalize();
@@ -57,6 +58,7 @@ public class ScrapRenderer extends EntityRenderer<Scrap> {
             Light.glow(poseStack, buffers, middle, 1.9F, Arms.PULL, strength);
         }
         if (state == Scrap.State.TEARING) return;
+        if (entity.isGun()) this.rounds(entity, middle, partialTick, poseStack, buffers, light);
         poseStack.pushPose();
         poseStack.translate(middle.x, middle.y, middle.z);
         poseStack.mulPose(new Quaternionf().rotationXYZ(shake.y * 0.11F, shake.z * 0.11F, shake.x * 0.11F));
@@ -75,10 +77,17 @@ public class ScrapRenderer extends EntityRenderer<Scrap> {
                 from = NickelMotions.hand(master, entity.slot(), partialTick);
                 strength = entity.state() == Scrap.State.TEARING ? 0.5F + 0.5F * Ease.part(since, 0, 4) : 1;
             }
-            case ORBITING -> {
+            case ORBITING, STOWED -> {
+                if (entity.isWielded()) {
+                    // This one it has to hold, and each shot pulls at that.
+                    from = NickelMotions.hand(master, entity.slot(), partialTick);
+                    strength = Math.max(0.35F, 0.8F * Ease.part(since, 0, 5));
+                    pull = 1 - Ease.smooth(entity.sinceShot(partialTick), 0, 7);
+                    break;
+                }
                 // Only for a moment. After that it stays there by itself, so to speak.
                 from = NickelMotions.hand(master, entity.slot(), partialTick);
-                strength = 1 - Ease.part(since, 0, 10);
+                strength = since > age - 1 ? 0 : 1 - Ease.part(since, 0, 10);
             }
             case RAISED -> {
                 from = master.getPosition(partialTick).add(0, master.getBbHeight() + 0.02, 0);
@@ -112,7 +121,7 @@ public class ScrapRenderer extends EntityRenderer<Scrap> {
 
     private void thing(Scrap entity, Scrap.State state, Vec3 heading, float age, float since, PoseStack poseStack, MultiBufferSource buffers, int light) {
         boolean weapon = Scrap.isWeapon(entity.item());
-        float grown = state == Scrap.State.PULLED ? Mth.lerp(Ease.smooth(since, 0, 10), 0.5F, 1) : 1, size = (weapon ? WEAPON : THING) * grown;
+        float grown = state == Scrap.State.PULLED ? Mth.lerp(Ease.smooth(since, 0, 10), 0.5F, 1) : 1, size = (weapon ? WEAPON : entity.isAmmo() ? AMMO : THING) * grown;
         if (weapon && state != Scrap.State.LEAVING) {
             Quaternionf turn = new Quaternionf().rotationTo(POINT, heading.toVector3f());
             // Around its own axis: quickly in the air, and otherwise it only sways.
@@ -124,7 +133,38 @@ public class ScrapRenderer extends EntityRenderer<Scrap> {
             poseStack.mulPose(Axis.ZP.rotation(Mth.sin(age * 0.11F) * 0.3F));
         }
         poseStack.scale(size, size, size);
+        // The more of them there are, the larger the heap, as on the ground.
+        int count = entity.item().getCount(), heap = !entity.isAmmo() ? 1 : count > 48 ? 5 : count > 32 ? 4 : count > 16 ? 3 : count > 1 ? 2 : 1;
+        for (int i = 1; i < heap; i++) {
+            poseStack.pushPose();
+            poseStack.translate(Mth.sin(i * 2.4F) * 0.2F, Mth.cos(i * 3.1F) * 0.16F, Mth.cos(i * 2.4F) * 0.2F);
+            poseStack.mulPose(Axis.YP.rotation(i * 1.3F));
+            this.items.renderStatic(entity.item(), ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, poseStack, buffers, entity.level(), entity.getId() + i);
+            poseStack.popPose();
+        }
         this.items.renderStatic(entity.item(), ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, poseStack, buffers, entity.level(), entity.getId());
+    }
+
+    /** One round after the other goes from the heap into the gun while that is being loaded. */
+    private void rounds(Scrap entity, Vec3 middle, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light) {
+        Scrap from = entity.loadsFrom();
+        float since = entity.sinceLoading(partialTick), last = Gunplay.reloadTicks(entity.item()) * 0.85F, fly = Math.min(9, last);
+        int count = Math.min(entity.loads(), 6);
+        if (from == null || from.item().isEmpty() || since > last) return;
+        Vec3 start = from.getPosition(partialTick).add(from.middle()).subtract(entity.getPosition(partialTick));
+        for (int i = 0; i < count; i++) {
+            float t = (since - (count == 1 ? 0 : (last - fly) * i / (count - 1))) / fly;
+            if (t <= 0 || t >= 1) continue;
+            float eased = Ease.smooth(t, 0, 1), size = 0.42F * (1 - 0.5F * Ease.part(t, 0.8F, 1));
+            Vec3 at = start.lerp(middle, eased).add(0, Mth.sin(Mth.PI * eased) * 0.35, 0);
+            Light.glow(poseStack, buffers, at, 0.4F, Arms.PULL, 0.5F);
+            poseStack.pushPose();
+            poseStack.translate(at.x, at.y, at.z);
+            poseStack.mulPose(Axis.YP.rotation(since * 0.5F + i));
+            poseStack.scale(size, size, size);
+            this.items.renderStatic(from.item(), ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, poseStack, buffers, entity.level(), entity.getId() + i);
+            poseStack.popPose();
+        }
     }
 
     /** The way a player would hold it, as it only moves its parts then. The barrel comes first, and each shot throws it back. */

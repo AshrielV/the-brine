@@ -9,6 +9,7 @@ import io.github.ashrielv.thebrine.metal.CopperBlaze;
 import io.github.ashrielv.thebrine.metal.Glint;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.MetalBlaze;
+import io.github.ashrielv.thebrine.metal.NickelBlaze;
 import io.github.ashrielv.thebrine.pet.Bond.Order;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
@@ -100,6 +101,7 @@ public final class Taming {
         if (mob instanceof BoneBlaze) return false;
         boolean owned = bond != null && bond.owner().equals(player.getUUID());
         boolean doused = mob instanceof Flicker flicker && flicker.isDoused();
+        if (owned && mob instanceof NickelBlaze nickel && nickel.load(player, stack)) return true;
         if (owned && nourish(player, mob, stack, hand)) return true;
         if (owned && mob instanceof Blaze blaze && Outfit.interact(player, blaze, hand, stack)) return true;
         // Water turns a blaze into a Flicker. The owner of one that would drink it has to sneak for that.

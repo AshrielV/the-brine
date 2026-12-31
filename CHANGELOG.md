@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.7.4
+
+Nickel blazes with the guns of Iron's Arms 'n Artifice:
+
+- They hold up to three guns, one on each tether, and neither grab nor throw things meanwhile.
+- They need bullets now. Click on your blaze with a stack of them and it circles the blaze, which loads its guns out of that. It also sweeps up bullets from the ground, and lets one of its three guns circle it for as long as it needs the tether.
+- With all guns empty and no bullets left they fight as usual.
+- The arquebus, the blackpowder revolver and the six shooter need a cowboy hat, the flintlock, the musket and the blunderbuss a tricorne. The clockwork rifle goes with both.
+- The item tag `the_brine:gunslinger_hats` has been replaced by `cowboy_hats`, `tricornes`, `cowboy_guns` and `tricorne_guns`.
+
 ## 1.7.3
 
 - With [Iron's Arms 'n Artifice](https://modrinth.com/mod/irons-artifice), a nickel blaze that wears a cowboy hat or a tricorne pulls in the guns that lie around, up to seven. They spread out in a fan behind its head, aim at whomever it fights, and fire without ever running out of ammunition. It drops them when it dies or loses the hat.

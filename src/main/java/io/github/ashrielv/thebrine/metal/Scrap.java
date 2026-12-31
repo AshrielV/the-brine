@@ -69,7 +69,9 @@ import java.util.UUID;
 public class Scrap extends Projectile {
     public enum State {
         /** Still in the ground, with the blaze pulling at it. */
-        TEARING, PULLED, ORBITING, RAISED, THROWN, LEAVING
+        TEARING, PULLED, ORBITING, RAISED, THROWN, LEAVING,
+        /** Only for guns: it circles the blaze without a tether. In its place in the fan a gun counts as orbiting. */
+        STOWED
     }
 
     private static final EntityDataAccessor<Byte> STATE = SynchedEntityData.defineId(Scrap.class, EntityDataSerializers.BYTE);
@@ -112,7 +114,10 @@ public class Scrap extends Projectile {
     @Nullable
     private Vec3 sent;
     private Vec3 aimO = new Vec3(0, 1, 0), aim = this.aimO;
-    private int kicked = -100;
+    private int kicked = -100, loadedAt = -1000, loads;
+    /** Where the rounds come from that go into this gun. */
+    @Nullable
+    private Scrap loadsFrom;
     private int stateSince;
 
     public Scrap(EntityType<? extends Scrap> type, Level level) {
@@ -278,6 +283,56 @@ public class Scrap extends Projectile {
         return Gunplay.isGun(this.item());
     }
 
+    public boolean isAmmo() {
+        return Gunplay.isAmmo(this.item());
+    }
+
+    /** Whether it hangs on a tether all the time, and not only on its way to the blaze. */
+    public boolean isWielded() {
+        return this.state() == State.ORBITING && this.isGun();
+    }
+
+    /** Somebody has handed it over, so nothing has to pull at it. */
+    void settle() {
+        this.setState(State.ORBITING);
+    }
+
+    /** Lets it off its tether, or takes it back. */
+    void stow(boolean stowed) {
+        if (this.state() == (stowed ? State.ORBITING : State.STOWED)) this.setState(stowed ? State.STOWED : State.ORBITING);
+    }
+
+    /** Whether it is being loaded. */
+    boolean isLoading() {
+        return this.trigger.isLoading();
+    }
+
+    /** As much of this as fits goes over to another one. */
+    void mergeInto(Scrap other) {
+        ItemStack mine = this.item(), theirs = other.item();
+        if (other == this || !ItemStack.isSameItemSameComponents(mine, theirs)) return;
+        int count = Math.min(mine.getCount(), theirs.getMaxStackSize() - theirs.getCount());
+        if (count <= 0) return;
+        other.setItem(theirs.copyWithCount(theirs.getCount() + count));
+        this.use(count);
+    }
+
+    /** That many of them are gone. */
+    void use(int count) {
+        if (count >= this.item().getCount()) this.discard();
+        else this.setItem(this.item().copyWithCount(this.item().getCount() - count));
+    }
+
+    /** What a gun does off its tether: at most it gets loaded. */
+    void idle(ServerLevel level, NickelBlaze shooter) {
+        this.pull(level, shooter, this.center(), this.heading(), false);
+    }
+
+    private void pull(ServerLevel level, NickelBlaze shooter, Vec3 muzzle, Vec3 way, boolean ready) {
+        Gunplay.Act act = this.trigger.tick(level, shooter, this, this.item(), this::setItem, shooter, muzzle, way, ready, shooter.getTarget() == null);
+        if (act != Gunplay.Act.NOTHING) level.broadcastEntityEvent(this, act == Gunplay.Act.SHOT ? SHOT : RELOAD);
+    }
+
     /** Turns to where it should point, and shoots once it does. */
     void aim(ServerLevel level, NickelBlaze shooter, Vec3 way, boolean pull) {
         Vec3 now = this.heading().lerp(way, 0.35);
@@ -288,8 +343,7 @@ public class Scrap extends Projectile {
         boolean ready = pull && this.heading().dot(way) > 0.996 && shooter.getTarget() != null && Combat.isClear(this, this.center(), muzzle);
         Vec3 to = ready ? Combat.center(shooter.getTarget()).subtract(muzzle) : way;
         ready &= to.lengthSqr() > 0.5 && Combat.isClear(this, muzzle, muzzle.add(to));
-        Gunplay.Act act = this.trigger.tick(level, shooter, this, this.item(), muzzle, to.normalize(), ready);
-        if (act != Gunplay.Act.NOTHING) level.broadcastEntityEvent(this, act == Gunplay.Act.SHOT ? SHOT : RELOAD);
+        this.pull(level, shooter, muzzle, to.normalize(), ready);
     }
 
     @Override
@@ -297,8 +351,32 @@ public class Scrap extends Projectile {
         if (event != SHOT && event != RELOAD) super.handleEntityEvent(event);
         else {
             if (event == SHOT) this.kicked = this.tickCount;
+            else this.beginLoading();
             Gunplay.play(this.item(), event == RELOAD);
         }
+    }
+
+    private void beginLoading() {
+        this.loadedAt = this.tickCount;
+        this.loadsFrom = this.level().getEntitiesOfClass(Scrap.class, this.getBoundingBox().inflate(6), one -> one.isAmmo() && one.entityData.get(MASTER).equals(this.entityData.get(MASTER)))
+                .stream().min(Comparator.comparingInt(Entity::getId)).orElse(null);
+        this.loads = this.loadsFrom == null ? 0 : Math.min(Gunplay.missing(this.item()), this.loadsFrom.item().getCount());
+    }
+
+    /** On clients: where the rounds come from while it is being loaded, or null. */
+    @Nullable
+    public Scrap loadsFrom() {
+        return this.loadsFrom;
+    }
+
+    /** On clients: how many rounds it gets. */
+    public int loads() {
+        return this.loads;
+    }
+
+    /** On clients: ticks since it has begun to load. */
+    public float sinceLoading(float partialTick) {
+        return this.tickCount - this.loadedAt + partialTick;
     }
 
     /** On clients: which way a gun points. */
@@ -368,7 +446,7 @@ public class Scrap extends Projectile {
                 this.steer(0.95, 0.16);
                 if (this.stage > TIRED || this.center().distanceToSqr(this.goal) < 1) this.setState(State.ORBITING);
             }
-            case ORBITING -> {
+            case ORBITING, STOWED -> {
                 // Its blaze has gone through a portal, so to speak.
                 if (this.center().distanceToSqr(this.goal) > LOST * LOST) this.center(this.goal);
                 this.steer(0.8, 0.4);
@@ -607,7 +685,7 @@ public class Scrap extends Projectile {
         this.aim = this.heading();
         if (this.sent != null) this.setPos(this.sent);
         NickelBlaze master = this.master();
-        if (master != null && this.isComing()) master.reachFor(this);
+        if (master != null && (this.isComing() || this.isWielded())) master.reachFor(this);
         Vec3 moved = this.position().subtract(this.xo, this.yo, this.zo);
         if (this.isThrown()) for (int i = 0; i < 4; i++) {
             Vec3 at = this.center().subtract(moved.scale(this.random.nextDouble()));

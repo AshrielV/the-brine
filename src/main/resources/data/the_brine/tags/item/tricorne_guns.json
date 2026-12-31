@@ -1,0 +1,20 @@
+{
+  "values": [
+    {
+      "id": "irons_artifice:flintlock",
+      "required": false
+    },
+    {
+      "id": "irons_artifice:musket",
+      "required": false
+    },
+    {
+      "id": "irons_artifice:blunderbuss",
+      "required": false
+    },
+    {
+      "id": "irons_artifice:clockwork_rifle",
+      "required": false
+    }
+  ]
+}

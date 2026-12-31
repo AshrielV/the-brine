@@ -1,10 +1,6 @@
 {
   "values": [
     {
-      "id": "irons_artifice:cowboy_hat",
-      "required": false
-    },
-    {
       "id": "irons_artifice:tricorne",
       "required": false
     }

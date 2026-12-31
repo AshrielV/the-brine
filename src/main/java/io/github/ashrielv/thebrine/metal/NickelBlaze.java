@@ -17,6 +17,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -32,15 +33,15 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.Supplier;
-import java.util.stream.Stream;
 
 /**
  * Pulls everything magnetic to itself that lies around, and whole blocks out of the ground if it has to. All of that circles it, until it puts
  * one thing after the other above its head and shoots it at somebody. It keeps on collecting all the while. As long as there is nothing at all,
  * it fights like the Flicker, but with three arms. Forgelings are magnetic as well: it lifts them like the one that has made them does.
- * With the hat for it, it also holds on to guns, see {@link Gunplay}: they spread out behind its head, and fire at whomever it fights.
+ * With the hat for it, it holds guns instead, see {@link Gunplay}: one on each of its tethers, spread out behind its head. Their ammunition circles it.
+ * A tether that has to sweep up more of that lets go of its gun for as long as it takes, and with nothing left to shoot it goes back to throwing.
  */
-public class NickelBlaze extends MetalBlaze implements NickelMob, Lifter {
+public class NickelBlaze extends MetalBlaze implements NickelMob, Lifter, Gunplay.Supply {
     /** The phases of a throw: one thing goes above its head, a ring runs up its body, and it is off. */
     public static final int LIFT = 0, RING = 1, THROWN = 2;
     /** Ticks for that thing to get there, for the ring to get up, and for the rods to settle afterwards. */
@@ -66,13 +67,21 @@ public class NickelBlaze extends MetalBlaze implements NickelMob, Lifter {
     private final Arms arms = new Arms(this, OUT, this::rest, this::jolt, 0, 2, 8);
     /** How many of its arms may move the walls of a constantan blaze. The last one is always there for something else. */
     private static final int HELPS = 2;
-    /** How many guns there are in the fan, how far they are from the middle of that, and how far apart they are at most, in radians. */
-    public static final int FAN = 7;
-    private static final double FAN_RADIUS = 1.5, FAN_STEP = 0.46, FAN_WIDTH = 2.7, FAN_BACK = 0.65, FAN_HEIGHT = 1.35;
+    /** How many guns it has tethers for, how far those are from the middle of the fan, and how far apart they are, in radians. */
+    public static final int FAN = 3;
+    private static final double FAN_RADIUS = 1.65, FAN_STEP = 0.85, FAN_BACK = 0.65, FAN_HEIGHT = 1.35;
+    /** How many stacks of ammunition circle it at most, and ticks from when a gun is let go until its tether is free. */
+    public static final int STACKS = 6;
+    private static final int LET_GO = 7;
     /** How far they shoot, and ticks from when it sees somebody until the first one does, and from each of them to the next one. */
     private static final double GUN_RANGE = 32;
     private static final int AIM = 14, STAGGER = 3;
-    private final List<Scrap> guns = new ArrayList<>();
+    private final List<Scrap> guns = new ArrayList<>(), ammo = new ArrayList<>();
+    /** What a tether is sweeping up right now, and the gun that it had to let go of for that. */
+    @Nullable
+    private Scrap swept, spare;
+    private int spareSince;
+    private boolean wields;
     private final List<Scrap> held = new ArrayList<>();
     private final Gleam gleam = new Gleam(this);
     @Nullable
@@ -111,15 +120,15 @@ public class NickelBlaze extends MetalBlaze implements NickelMob, Lifter {
         this.seen = sees && distance < GUN_RANGE;
         this.arms.consider(target, distance, sees);
         if (this.level() instanceof ServerLevel level) {
-            this.gather(level, false);
-            if (this.tickCount % 9 == 0) this.liftForgeling(level);
+            if (!this.wields) this.gather(level, false);
+            if (!this.wields && this.tickCount % 9 == 0) this.liftForgeling(level);
         }
-        this.empty = this.held.isEmpty() && this.guns.isEmpty() ? this.empty + 1 : 0;
+        this.empty = this.held.isEmpty() && !this.wields ? this.empty + 1 : 0;
         if (this.arms.isResetting()) {
             this.getNavigation().stop();
             return;
         }
-        if (this.isReady() && sees) {
+        if (this.isReady() && sees && !this.wields) {
             Scrap next = this.held.stream().filter(scrap -> scrap.state() == Scrap.State.ORBITING).max(Comparator.comparingDouble(Scrap::force)).orElse(null);
             if (next != null && distance < RANGE) {
                 this.raised = next;
@@ -135,7 +144,7 @@ public class NickelBlaze extends MetalBlaze implements NickelMob, Lifter {
     }
 
     private boolean hasSomething() {
-        return Stream.concat(this.held.stream(), this.guns.stream()).anyMatch(scrap -> scrap.state() == Scrap.State.ORBITING);
+        return this.held.stream().anyMatch(scrap -> scrap.state() == Scrap.State.ORBITING);
     }
 
     @Override
@@ -245,7 +254,15 @@ public class NickelBlaze extends MetalBlaze implements NickelMob, Lifter {
 
     /** Whether it has the right hat on. */
     public boolean isGunslinger() {
-        return Gunplay.LOADED && this.getItemBySlot(EquipmentSlot.HEAD).is(Content.GUNSLINGER_HATS);
+        ItemStack hat = this.getItemBySlot(EquipmentSlot.HEAD);
+        return Gunplay.LOADED && (hat.is(Content.COWBOY_HATS) || hat.is(Content.TRICORNES));
+    }
+
+    /** Whether this is a gun, and one that goes with its hat. */
+    public boolean canWield(ItemStack gun) {
+        if (!Gunplay.isGun(gun)) return false;
+        ItemStack hat = this.getItemBySlot(EquipmentSlot.HEAD);
+        return hat.is(Content.COWBOY_HATS) && gun.is(Content.COWBOY_GUNS) || hat.is(Content.TRICORNES) && (gun.is(Content.TRICORNE_GUNS) || !gun.is(Content.COWBOY_GUNS));
     }
 
     /** Whether nothing that it shoots hits this one. */
@@ -255,23 +272,34 @@ public class NickelBlaze extends MetalBlaze implements NickelMob, Lifter {
 
     private void sling(ServerLevel level) {
         this.guns.removeIf(Entity::isRemoved);
+        this.ammo.removeIf(Entity::isRemoved);
         if (!this.isGunslinger()) {
-            this.guns.forEach(Scrap::release);
-            this.guns.clear();
+            this.disarm();
             return;
         }
-        if (this.guns.size() < FAN && this.tickCount % 8 == 0 && EventHooks.canEntityGrief(level, this)) this.pickGun(level);
+        // Somebody has given it the other hat.
+        for (Scrap gun : List.copyOf(this.guns)) if (!this.canWield(gun.item())) {
+            gun.release();
+            this.guns.remove(gun);
+        }
+        if (this.guns.size() < FAN && this.swept == null && this.tickCount % 8 == 0 && EventHooks.canEntityGrief(level, this)) this.pickGun(level);
+        this.sweep(level);
+        this.wield(level);
+        if (this.guns.isEmpty()) return;
         LivingEntity target = this.tickCount - this.fought < 3 ? this.getTarget() : null;
         this.aimed = target != null && this.seen ? this.aimed + 1 : Math.max(0, this.aimed - 1);
-        if (this.guns.isEmpty()) return;
         float wanted = target != null ? (float) Math.toDegrees(Math.atan2(this.getX() - target.getX(), target.getZ() - this.getZ())) : this.yBodyRot;
         this.fan = Mth.rotLerp(0.25F, this.fan, wanted);
         Vec3 ahead = Vec3.directionFromRotation(0, this.fan), right = new Vec3(-ahead.z, 0, ahead.x);
         Vec3 middle = this.position().add(0, FAN_HEIGHT, 0).subtract(ahead.scale(FAN_BACK));
-        double step = Math.min(FAN_STEP, FAN_WIDTH / Math.max(1, this.guns.size() - 1));
         for (int i = 0; i < this.guns.size(); i++) {
             Scrap gun = this.guns.get(i);
-            double angle = (i - (this.guns.size() - 1) / 2.0) * step, sway = Math.sin(this.tickCount * 0.08 + i * 1.7) * 0.05;
+            gun.stow(!this.wields || gun == this.spare);
+            if (gun.state() == Scrap.State.STOWED) {
+                gun.idle(level, this);
+                continue;
+            }
+            double angle = (i - (this.guns.size() - 1) / 2.0) * FAN_STEP, sway = Math.sin(this.tickCount * 0.08 + i * 1.7) * 0.05;
             Vec3 out = right.scale(Math.sin(angle)).add(0, Math.cos(angle), 0);
             gun.hover(middle.add(out.scale(FAN_RADIUS + sway)));
             // While there is nobody to aim at they are spread out like the tail of a peacock.
@@ -279,9 +307,106 @@ public class NickelBlaze extends MetalBlaze implements NickelMob, Lifter {
         }
     }
 
+    /** All of its tethers are busy as long as there is anything to shoot with. Everything else has to go then. */
+    private void wield(ServerLevel level) {
+        this.wields = !this.guns.isEmpty() && (this.rounds() > 0 || this.guns.stream().anyMatch(gun -> Gunplay.isLoaded(gun.item())));
+        if (!this.wields) return;
+        // It has begun to sweep while it had nothing to shoot with, so that tether is still busy.
+        if (this.swept != null && this.spare == null && this.guns.size() >= FAN) this.spare = this.guns.stream().filter(gun -> gun.slot() == this.swept.slot()).findAny().orElse(this.guns.get(0));
+        this.standDown();
+        if (this.held.stream().anyMatch(scrap -> !ForgedArms.isOne(scrap.item())) || this.escort > 0) {
+            this.letGo(level);
+            this.escort = 0;
+        }
+    }
+
+    /** Guns and ammunition fall to the ground. */
+    private void disarm() {
+        this.guns.forEach(Scrap::release);
+        this.guns.clear();
+        this.ammo.forEach(Scrap::release);
+        this.ammo.clear();
+        this.swept = this.spare = null;
+        this.wields = false;
+    }
+
+    // Ammunition
+
+    @Override
+    public int rounds() {
+        return this.ammo.stream().filter(scrap -> !scrap.isRemoved() && scrap.state() == Scrap.State.ORBITING).mapToInt(scrap -> scrap.item().getCount()).sum();
+    }
+
+    @Override
+    public void spend(int rounds) {
+        for (Scrap scrap : this.ammo) {
+            if (rounds <= 0) return;
+            if (scrap.isRemoved() || scrap.state() != Scrap.State.ORBITING) continue;
+            int count = Math.min(rounds, scrap.item().getCount());
+            scrap.use(count);
+            rounds -= count;
+        }
+    }
+
+    /** Somebody hands it a whole stack. Runs on both sides. Returns whether it has any use for that. */
+    public boolean load(Player player, ItemStack stack) {
+        if (!this.isGunslinger() || !Gunplay.isAmmo(stack)) return false;
+        if (!(this.level() instanceof ServerLevel level) || this.ammo.size() >= STACKS) return true;
+        this.addAmmo(level, stack.consumeAndReturn(stack.getCount(), player), player.getEyePosition().add(player.getLookAngle().scale(0.6)).subtract(0, 0.3, 0), 0).settle();
+        return true;
+    }
+
+    private Scrap addAmmo(ServerLevel level, ItemStack stack, Vec3 at, int slot) {
+        Scrap scrap = Scrap.item(this, slot, stack, at);
+        this.ammo.add(scrap);
+        level.addFreshEntity(scrap);
+        this.playSound(Content.NICKEL_GRAB.get(), 0.8F, 1.1F + this.random.nextFloat() * 0.2F);
+        return scrap;
+    }
+
+    private boolean isBusy(int slot) {
+        return this.guns.stream().anyMatch(gun -> gun.slot() == slot && gun.state() != Scrap.State.STOWED);
+    }
+
+    /** Takes the bullets that lie around, one stack after the other. With a gun on every tether it has to let go of one of those first. */
+    private void sweep(ServerLevel level) {
+        for (int i = this.ammo.size() - 1; i > 0; i--) {
+            Scrap last = this.ammo.get(i);
+            for (int j = 0; j < i && !last.isRemoved() && last.state() == Scrap.State.ORBITING; j++) if (this.ammo.get(j).state() == Scrap.State.ORBITING) last.mergeInto(this.ammo.get(j));
+        }
+        this.ammo.removeIf(Entity::isRemoved);
+        if (this.swept != null && (this.swept.isRemoved() || !this.swept.isComing())) this.swept = null;
+        if (this.spare != null && !this.guns.contains(this.spare)) this.spare = null;
+        if (this.swept != null || this.tickCount % 4 != 0) return;
+        Vec3 middle = Combat.center(this);
+        ItemEntity next = this.ammo.size() >= STACKS || !EventHooks.canEntityGrief(level, this) ? null
+                : level.getEntitiesOfClass(ItemEntity.class, this.getBoundingBox().inflate(THINGS), item -> item.isAlive() && !item.hasPickUpDelay() && Gunplay.isAmmo(item.getItem()) && Combat.isClear(this, middle, Combat.center(item)))
+                .stream().min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+        if (next == null) {
+            this.spare = null;
+            return;
+        }
+        if (this.wields && this.guns.size() >= FAN) {
+            if (this.spare == null) {
+                // Rather one that cannot shoot anyway.
+                this.spare = this.guns.stream().filter(Scrap::isWielded).min(Comparator.comparingInt(gun -> gun.isLoading() ? 0 : Gunplay.isLoaded(gun.item()) ? 2 : 1)).orElse(null);
+                this.spareSince = this.tickCount;
+                return;
+            }
+            if (this.tickCount - this.spareSince < LET_GO) return;
+        }
+        ItemStack stack = next.getItem().copy();
+        Vec3 at = Combat.center(next);
+        next.discard();
+        // On the tether that has nothing else to do.
+        int slot = 0;
+        while (slot < FAN - 1 && this.isBusy(slot)) slot++;
+        this.swept = this.addAmmo(level, stack, at, slot);
+    }
+
     private void pickGun(ServerLevel level) {
         Vec3 middle = Combat.center(this);
-        ItemEntity next = level.getEntitiesOfClass(ItemEntity.class, this.getBoundingBox().inflate(THINGS), item -> item.isAlive() && !item.hasPickUpDelay() && Gunplay.isGun(item.getItem()) && Combat.isClear(this, middle, Combat.center(item)))
+        ItemEntity next = level.getEntitiesOfClass(ItemEntity.class, this.getBoundingBox().inflate(THINGS), item -> item.isAlive() && !item.hasPickUpDelay() && this.canWield(item.getItem()) && Combat.isClear(this, middle, Combat.center(item)))
                 .stream().min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
         if (next == null) return;
         ItemStack left = next.getItem().copy(), gun = left.split(1);
@@ -289,7 +414,12 @@ public class NickelBlaze extends MetalBlaze implements NickelMob, Lifter {
         if (left.isEmpty()) next.discard();
         else next.setItem(left);
         Gunplay.name(gun, level);
-        Scrap scrap = Scrap.item(this, this.guns.size() % CARRY, gun, at);
+        int slot = 0;
+        for (int i = 0; i < this.guns.size(); i++) if (this.guns.get(i).slot() == slot) {
+            slot++;
+            i = -1;
+        }
+        Scrap scrap = Scrap.item(this, slot, gun, at);
         this.guns.add(scrap);
         level.addFreshEntity(scrap);
         this.playSound(Content.NICKEL_GRAB.get(), 0.8F, 0.9F + this.random.nextFloat() * 0.25F);
@@ -348,7 +478,7 @@ public class NickelBlaze extends MetalBlaze implements NickelMob, Lifter {
 
     /** Whether an invar blaze could make it happy. */
     boolean wantsArms() {
-        return this.getTarget() == null && this.held.size() < CARRY && this.held.stream().filter(scrap -> ForgedArms.isOne(scrap.item())).count() < ARMS;
+        return this.getTarget() == null && !this.wields && this.held.size() < CARRY && this.held.stream().filter(scrap -> ForgedArms.isOne(scrap.item())).count() < ARMS;
     }
 
     /** Takes a weapon that was made for it. */
@@ -389,8 +519,9 @@ public class NickelBlaze extends MetalBlaze implements NickelMob, Lifter {
 
     /** Whether this one is in its grip. After a break it gets hold of those again that it had. */
     boolean takes(Scrap scrap) {
-        if (this.held.contains(scrap) || this.guns.contains(scrap)) return true;
-        if (scrap.isGun()) return this.isGunslinger() && this.guns.size() < FAN && this.tickCount <= 200 && this.guns.add(scrap);
+        if (this.held.contains(scrap) || this.guns.contains(scrap) || this.ammo.contains(scrap)) return true;
+        if (scrap.isAmmo()) return this.isGunslinger() && this.ammo.size() < STACKS && this.tickCount <= 200 && this.ammo.add(scrap);
+        if (scrap.isGun()) return this.canWield(scrap.item()) && this.guns.size() < FAN && this.tickCount <= 200 && this.guns.add(scrap);
         if (scrap.state() == Scrap.State.LEAVING || this.held.size() >= CARRY || this.tickCount > 200) return scrap.state() == Scrap.State.LEAVING;
         return this.held.add(scrap);
     }
@@ -398,7 +529,7 @@ public class NickelBlaze extends MetalBlaze implements NickelMob, Lifter {
     @Override
     protected void serverTick(ServerLevel level) {
         this.arms.tick();
-        this.arms.help(level, HELPS);
+        this.arms.help(level, this.wields ? 0 : HELPS);
         this.held.removeIf(Entity::isRemoved);
         this.sling(level);
         if (!this.getActiveEffects().isEmpty()) {
@@ -408,20 +539,18 @@ public class NickelBlaze extends MetalBlaze implements NickelMob, Lifter {
         }
         this.peace = this.getTarget() != null ? 0 : this.peace + 1;
         // Before it calms down it picks up the weapons that were made for it, and it does not let go of those.
-        if (this.peace > 0 && this.peace < PEACE) this.gather(level, true);
-        if (this.peace == PEACE) {
-            this.lower();
-            this.held.stream().filter(scrap -> !ForgedArms.isOne(scrap.item())).forEach(Scrap::leave);
-            this.held.removeIf(scrap -> !ForgedArms.isOne(scrap.item()));
-            this.lifted(level).forEach(Forgeling::letGo);
-        }
-        this.ring += Mth.clamp((this.held.isEmpty() ? INNER : OUTER) - this.ring, -0.05, 0.05);
-        if (this.held.isEmpty()) return;
+        if (this.peace > 0 && this.peace < PEACE && !this.wields) this.gather(level, true);
+        if (this.peace == PEACE) this.letGo(level);
+        List<Scrap> circling = new ArrayList<>(this.held);
+        circling.addAll(this.ammo);
+        for (Scrap gun : this.guns) if (gun.state() == Scrap.State.STOWED) circling.add(gun);
+        this.ring += Mth.clamp((circling.isEmpty() ? INNER : OUTER) - this.ring, -0.05, 0.05);
+        if (circling.isEmpty()) return;
         this.turned += 0.11;
         Vec3 middle = this.position().add(0, 1, 0);
         int count = 0, place = 0;
-        for (Scrap scrap : this.held) if (scrap != this.raised) count++;
-        for (Scrap scrap : this.held) {
+        for (Scrap scrap : circling) if (scrap != this.raised) count++;
+        for (Scrap scrap : circling) {
             if (scrap == this.raised) continue;
             double around = this.turned + place * Math.PI * 2 / count;
             // A little slanted, so that they do not all go around in a line.
@@ -431,11 +560,18 @@ public class NickelBlaze extends MetalBlaze implements NickelMob, Lifter {
         }
     }
 
+    /** Of everything but the weapons that were made for it. */
+    private void letGo(ServerLevel level) {
+        this.lower();
+        this.held.stream().filter(scrap -> !ForgedArms.isOne(scrap.item())).forEach(Scrap::leave);
+        this.held.removeIf(scrap -> !ForgedArms.isOne(scrap.item()));
+        this.lifted(level).forEach(Forgeling::letGo);
+    }
+
     @Override
     public void remove(RemovalReason reason) {
         if (reason.shouldDestroy() && !this.level().isClientSide) {
-            this.guns.forEach(Scrap::release);
-            this.guns.clear();
+            this.disarm();
             this.held.forEach(Scrap::release);
             this.held.clear();
         }

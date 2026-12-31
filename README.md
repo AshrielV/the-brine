@@ -840,15 +840,17 @@ Bosses, wardens, elder guardians, shulkers, and mobs that are too big for the ca
 
 **Nothing gets lost.** Things that are not blocks fall to the ground where they hit, so you can take the sword that was thrown at you, but the blaze may want it back. After the fight it puts blocks that it has not thrown back into their places. It leaves blocks alone that have something in them. With the game rule `mobGriefing` off it only has its arms.
 
-**Give it a hat and it becomes a gunslinger.** This needs [Iron's Arms 'n Artifice](https://modrinth.com/mod/irons-artifice). A nickel blaze with a cowboy hat or a tricorne on also pulls in the guns of that mod that lie around within 14 blocks, up to seven of them.
+**Give it a hat and it becomes a gunslinger.** This needs [Iron's Arms 'n Artifice](https://modrinth.com/mod/irons-artifice). A nickel blaze with one of the hats of that mod on pulls in guns that lie around within 14 blocks, and holds one on each of its three tethers, in a fan behind its head.
 
-![A nickel blaze with a cowboy hat and seven guns in a fan behind its head, the same one aiming all of them, and one with a tricorne that fires](docs/gunslinger.png)
+![A nickel blaze with a cowboy hat and three guns on its tethers, one that lets go of a gun to sweep up bullets, and one with a tricorne that fires](docs/gunslinger.png)
 
-- They spread out in a fan behind and above its head. As soon as it sees somebody to fight within 32 blocks, all of them turn to that one and fire.
-- It never runs out of ammunition, and uses up none of what is in the guns. Each gun still keeps its own pace, and has to reload when its magazine is empty. Whatever is built into a gun works, too.
-- The bullets pass its friends by. It goes on throwing things and striking with its arms meanwhile.
-- It keeps the guns after a fight. Take the hat off with shears and it drops them all, and so it does when it dies.
-- With the game rule `mobGriefing` off it does not take any. The item tag `the_brine:gunslinger_hats` says which hats count.
+- **Each hat has its guns.** With a cowboy hat it wields the arquebus, the blackpowder revolver and the six shooter, with a tricorne the flintlock, the musket and the blunderbuss. The clockwork rifle goes with both. If you swap the hats, it drops the guns that do not go with the new one.
+- **It needs bullets.** Click on your own blaze with a stack of them, and the whole stack circles it. It loads its guns out of that. It can have six stacks.
+- **Or throw them on the ground nearby.** It sweeps them up with a tether. If there is a gun on each of them, it lets go of one, which circles it until the tether is free again.
+- **With guns on its tethers it cannot do anything else with them:** it neither grabs nor throws things. Once all guns are empty and there are no bullets left, the guns only circle it, and it fights as usual until it gets more.
+- It shoots at whomever it fights within 32 blocks, and the bullets pass its friends by. Whatever is built into a gun works, too.
+- It drops its guns and bullets when it dies or loses the hat. With the game rule `mobGriefing` off it does not take anything from the ground.
+- The item tags `the_brine:cowboy_hats`, `tricornes`, `cowboy_guns` and `tricorne_guns` say what goes with what.
 
 **Effects do nothing to either of them,** no matter whether they are good or bad. A shine runs over their body then, with a bright ping, but only once every 4 seconds.
 
