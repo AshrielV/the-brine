@@ -80,6 +80,11 @@ public final class EtcherTests {
         Inside.slots(helper);
     }
 
+    @GameTest(template = "pad", timeoutTicks = 1500)
+    public static void invarTakesFromBelts(GameTestHelper helper) {
+        Inside.belts(helper);
+    }
+
     @GameTest(template = "pad", timeoutTicks = 900)
     public static void invarKnowsAllFillings(GameTestHelper helper) {
         Inside.spouts(helper);
@@ -576,6 +581,61 @@ public final class EtcherTests {
                 helper.assertTrue(wrong.isEmpty() && known.getOrDefault("create", 0) >= 10, "does not know %s of them: %s".formatted(wrong.size(), wrong));
             });
             sea.run(890, plan::run);
+        }
+
+        /** More of everything than there is room for, through brass funnels. One is where the belt ends, and keeps whatever does not fit in at the front of it. The other one is beside a belt that goes on to a chest. */
+        static void belts(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 55, 28);
+            ServerPlayer player = sea.player(-20, YARD, 0);
+            ItemStack[] kinds = {new ItemStack(Items.IRON_NUGGET), item("create:large_cogwheel"), item("create:cogwheel"), item("create:golden_sheet")};
+            BlockPos[] pylons = new BlockPos[2], starts = new BlockPos[2], motors = new BlockPos[2];
+            Direction[] ways = {Direction.SOUTH, Direction.EAST};
+            List<java.util.Deque<ItemStack>> loads = new ArrayList<>();
+            BlockPos rest = null;
+            for (int i = 0; i < 2; i++) {
+                pylons[i] = PrismTests.Inside.hanging(sea, player, Metal.INVAR, -8, 5, i * 20 - 10);
+                choose(sea, pylons[i], item("create:precision_mechanism"), "create:sequenced_assembly/precision_mechanism");
+                BlockPos port = chamber(sea, pylons[i]).getBlockPos().north(), end = i == 0 ? port.below() : port.below().east(4);
+                starts[i] = i == 0 ? end.north(5) : port.below().west(3);
+                Direction.Axis axis = ways[i].getClockWise().getAxis();
+                for (BlockPos pos : List.of(starts[i], end)) sea.level.setBlockAndUpdate(pos, AllBlocks.SHAFT.getDefaultState().setValue(BlockStateProperties.AXIS, axis));
+                BeltConnectorItem.createBelts(sea.level, starts[i], end);
+                Direction side = Direction.get(Direction.AxisDirection.POSITIVE, axis);
+                motors[i] = starts[i].relative(side, -1);
+                sea.level.setBlockAndUpdate(motors[i], AllBlocks.CREATIVE_MOTOR.getDefaultState().setValue(BlockStateProperties.FACING, side));
+                sea.level.setBlockAndUpdate(port, AllBlocks.BRASS_BELT_FUNNEL.getDefaultState().setValue(com.simibubi.create.content.logistics.funnel.BeltFunnelBlock.HORIZONTAL_FACING, Direction.NORTH));
+                if (i == 1) {
+                    rest = end.above().east();
+                    sea.level.setBlockAndUpdate(rest, Blocks.CHEST.defaultBlockState());
+                    sea.level.setBlockAndUpdate(end.above(), AllBlocks.BRASS_BELT_FUNNEL.getDefaultState().setValue(com.simibubi.create.content.logistics.funnel.BeltFunnelBlock.HORIZONTAL_FACING, Direction.WEST));
+                }
+                java.util.Deque<ItemStack> load = new java.util.ArrayDeque<>();
+                for (int j = 0; j < 14; j++) load.add(kinds[j % 2].copyWithCount(64));
+                for (int j = 0; j < 9; j++) load.add(kinds[j < 7 ? 2 : 3].copyWithCount(64));
+                loads.add(load);
+            }
+            BlockPos chest = rest;
+            int[][] in = new int[2][4];
+            sea.run(1450, tick -> {
+                if (tick == 5 || tick == 15) for (int i = 0; i < 2; i++) {
+                    var belt = com.simibubi.create.content.kinetics.belt.BeltHelper.getControllerBE(sea.level, starts[i]);
+                    helper.assertTrue(belt != null && (tick == 5 || belt.getSpeed() != 0 && belt.getMovementFacing() == ways[i]), "the belt does not run the right way");
+                    sea.level.getBlockEntity(motors[i], com.simibubi.create.AllBlockEntityTypes.MOTOR.get()).orElseThrow().getBehaviour(com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour.TYPE).setValue(tick == 15 || belt.getMovementFacing() == ways[i] ? (int) Math.signum(belt.getSpeed()) * 128 : (int) Math.signum(belt.getSpeed()) * -16);
+                }
+                if (tick < 20) return false;
+                for (int i = 0; i < 2; i++) {
+                    var start = com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour.get(sea.level, starts[i], com.simibubi.create.content.kinetics.belt.behaviour.DirectBeltInputBehaviour.TYPE);
+                    if (!loads.get(i).isEmpty() && start.handleInsertion(loads.get(i).peek().copy(), ways[i], false).isEmpty()) loads.get(i).poll();
+                    for (int j = 0; j < 4; j++) in[i][j] = inside(sea, pylons[i], kinds[j]);
+                }
+                if (tick % 200 == 0) DevTest.LOG.info("PRISM etcher on belts after {}: at the end of one {}, beside one {}, still to come {} and {}", tick, in[0], in[1], loads.get(0).size(), loads.get(1).size());
+                if (tick < 1200) return false;
+                helper.assertTrue(java.util.Arrays.equals(in[1], new int[]{320, 320, 320, 64}), "beside a belt it only gets " + java.util.Arrays.toString(in[1]));
+                helper.assertTrue(made(sea, chest, kinds[0]) == 128 && made(sea, chest, kinds[3]) == 64, "the rest does not move on");
+                // This is up to the funnel, and good to know.
+                helper.assertTrue(java.util.Arrays.equals(in[0], new int[]{320, 320, 0, 0}), "at the end of a belt it gets " + java.util.Arrays.toString(in[0]));
+                return true;
+            });
         }
 
         /** How large each slot is, with how many of what in it. */
