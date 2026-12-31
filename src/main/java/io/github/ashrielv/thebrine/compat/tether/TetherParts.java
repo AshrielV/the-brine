@@ -82,7 +82,9 @@ public final class TetherParts {
             event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, TETHER_ENTITY.get(), (tether, side) -> tether.passage(side));
             event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, SEEKER_ENTITY.get(), (seeker, side) -> seeker.passage(side));
         });
-        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("1").optional().playToServer(Trigger.TYPE, Trigger.STREAM_CODEC, (trigger, context) -> trigger.handle(context.player())));
+        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("1").optional().playToServer(Trigger.TYPE, Trigger.STREAM_CODEC, (trigger, context) -> trigger.handle(context.player()))
+                .playToServer(Follow.TYPE, Follow.STREAM_CODEC, (follow, context) -> follow.handle(context.player())).playToClient(Flight.TYPE, Flight.STREAM_CODEC, (flight, context) -> Flight.listener.accept(flight)));
+        Chase.listen(bus);
     }
 
     public static void addItems(Consumer<ItemLike> tab) {

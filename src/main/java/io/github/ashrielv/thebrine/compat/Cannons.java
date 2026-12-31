@@ -3,10 +3,10 @@ package io.github.ashrielv.thebrine.compat;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.ModList;
+import org.jetbrains.annotations.Nullable;
 import rbasamoyai.createbigcannons.index.CBCMunitionPropertiesHandlers;
 import rbasamoyai.createbigcannons.munitions.AbstractCannonProjectile;
 import rbasamoyai.createbigcannons.munitions.fragment_burst.CBCProjectileBurst;
-import org.jetbrains.annotations.Nullable;
 import rbasamoyai.ritchiesprojectilelib.projectile_burst.ProjectileBurst;
 
 /** The shells of Create Big Cannons. They do not hit others in the way that everything else does. */
@@ -54,8 +54,26 @@ public final class Cannons {
         return LOADED && Shells.turn(shot, at, mirror);
     }
 
+    /** Where that piece of grapeshot and the like is that is closest to here, or just here if there is none left. Null if this is something else. */
+    @Nullable
+    public static Vec3 piece(Projectile shot, Vec3 near) {
+        return LOADED ? Shells.piece(shot, near) : null;
+    }
+
     /** Only ever loaded together with the mod. */
     private static final class Shells {
+        @Nullable
+        static Vec3 piece(Projectile shot, Vec3 near) {
+            if (!(shot instanceof ProjectileBurst burst)) return null;
+            Vec3 best = null;
+            for (ProjectileBurst.SubProjectile piece : burst.getSubProjectiles()) {
+                double[] place = piece.displacement();
+                Vec3 at = shot.position().add(place[0], place[1], place[2]);
+                if (best == null || at.distanceToSqr(near) < best.distanceToSqr(near)) best = at;
+            }
+            return best == null ? near : best;
+        }
+
         static float damage(Projectile shot) {
             return shot instanceof AbstractCannonProjectile shell ? shell.getDamageProperties().entityDamage() : -1;
         }

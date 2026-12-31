@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.1
+
+- While you aim Blaze Tethers yourself, at the tether or with a Flickering Helm, middle-click within a second after a shot, and your camera goes along with it. The mouse goes around the shot meanwhile, and your own view stays as it was. The camera stays for a moment at the first block that is hit, then you are back. Any key or click ends it at once, and so does a shot that gets out of your render distance. Beams have nothing to follow.
+
 ## 1.7.0
 
 - New: the Sparkling Foolglass, a jar with a sparkling in it. On a Blaze Tether it takes the place of a powered prism, so a tether can aim with any other weapon. The link on it gives its signal as soon as the glass points at a target. The panel around its base sets an arc: so many degrees above the target, up to 80, for weapons whose shots drop. Without Sable or Create it is a bright lamp.

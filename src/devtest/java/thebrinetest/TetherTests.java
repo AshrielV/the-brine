@@ -13,11 +13,12 @@ import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.compat.create.ArmPlacement;
 import io.github.ashrielv.thebrine.compat.tether.AttackMode;
 import io.github.ashrielv.thebrine.compat.tether.BlazeTether;
+import io.github.ashrielv.thebrine.compat.tether.Chase;
 import io.github.ashrielv.thebrine.compat.tether.ControlMode;
 import io.github.ashrielv.thebrine.compat.tether.FieldOfFire;
 import io.github.ashrielv.thebrine.compat.tether.FireMode;
+import io.github.ashrielv.thebrine.compat.tether.Follow;
 import io.github.ashrielv.thebrine.compat.tether.LinkEntity;
-import io.github.ashrielv.thebrine.compat.tether.ReachMode;
 import io.github.ashrielv.thebrine.compat.tether.TetherEntity;
 import io.github.ashrielv.thebrine.compat.tether.TetherLink;
 import io.github.ashrielv.thebrine.compat.tether.TetherParts;
@@ -25,7 +26,6 @@ import io.github.ashrielv.thebrine.compat.tether.Trigger;
 import io.github.ashrielv.thebrine.metal.Cupbearers;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.Pipework;
-import io.github.ashrielv.thebrine.metal.SilverSpear;
 import io.github.ashrielv.thebrine.metal.ZincBeam;
 import io.github.ashrielv.thebrine.pet.Mount;
 import io.github.ashrielv.thebrine.pet.Pylon;
@@ -49,7 +49,6 @@ import net.minecraft.world.entity.monster.Blaze;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -189,6 +188,16 @@ public final class TetherTests {
 
     /** Only if somebody clicks it with an empty hand it takes something, and the next click puts that back, no matter how it is turned. */
     @GameTest(template = "pad", timeoutTicks = 700, batch = "small")
+    public static void shotsAreFollowed(GameTestHelper helper) {
+        Inside.follows(helper);
+    }
+
+    @GameTest(template = "pad", timeoutTicks = 700)
+    public static void beamsAreNotFollowed(GameTestHelper helper) {
+        Inside.beam(helper);
+    }
+
+    @GameTest(template = "pad", timeoutTicks = 500)
     public static void assemblesByHand(GameTestHelper helper) {
         Inside.byHand(helper);
     }
@@ -842,6 +851,102 @@ public final class TetherTests {
                 }
             });
             sea.run(200, plan::run);
+        }
+
+        static void follows(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 62, 34);
+            ServerPlayer player = sea.player(-2.5, YARD, 2.5);
+            Turret turret = turret(sea, player, CreateTests.Inside.at(sea, 0, 0), null, 128);
+            for (int y = 0; y < 9; y++) for (int z = -4; z < 5; z++) sea.level.setBlockAndUpdate(CreateTests.Inside.at(sea, 20, z).above(y), Blocks.OBSIDIAN.defaultBlockState());
+            turret.tether().choose(ControlMode.MANUAL, FireMode.NONE);
+            turret.lever(Direction.EAST, true);
+            Vec3 wall = sea.origin.add(20, YARD + 3, 0.5);
+            Chase.Shot[] shot = new Chase.Shot[4];
+            Plan plan = new Plan();
+            plan.then(30, turret::find);
+            plan.then(PrismTests.Inside.UP + 90, () -> click(player, turret.tether));
+            plan.then(60, () -> {
+                turret.is("steered");
+                helper.assertTrue(Chase.last(player) == null, "has fired already");
+                new Follow(true).handle(player);
+                new Trigger(turret.tether, true).handle(player);
+                new Trigger(turret.tether, false).handle(player);
+            });
+            plan.then(6, () -> {
+                shot[0] = Chase.last(player);
+                helper.assertTrue(shot[0] != null && !shot[0].hasLanded() && !Chase.isWatched(shot[0].entity()), "has not fired anything");
+                new Follow(true).handle(player);
+                helper.assertTrue(Chase.isWatched(shot[0].entity()), "nobody follows it");
+            });
+            plan.then(60, () -> {
+                DevTest.LOG.info("CHASE {} ends at {}, the wall is at {}", shot[0].entity(), shot[0].at().subtract(sea.origin), wall.subtract(sea.origin));
+                helper.assertTrue(shot[0].hasLanded() && Math.abs(shot[0].at().x - wall.x) < 0.8, "has not hit the wall: " + shot[0].at().subtract(sea.origin));
+                helper.assertTrue(!Chase.isWatched(shot[0].entity()) && Chase.last(player) == null, "never ends");
+                // A long barrel sticks out of it. Somebody else shoots at it. And two of them at once: the later one counts.
+                fly(sea, "minecraft:arrow", sea.origin.add(12, YARD + 3, 12), new Vec3(-1, 0, -1));
+                helper.assertTrue(Chase.last(player) == null, "that one is not from the turret");
+                fly(sea, "minecraft:arrow", sea.origin.add(8, YARD + 2, 0.5), new Vec3(3, 0, 0));
+                shot[1] = Chase.last(player);
+                helper.assertTrue(shot[1] != null, "does not see the barrel");
+            });
+            plan.then(2, () -> {
+                fly(sea, "createbigcannons:shot", sea.origin.add(8, YARD + 2, 0.5), new Vec3(3, 0, 0));
+                shot[2] = Chase.last(player);
+                helper.assertTrue(shot[2] != shot[1], "takes the older one");
+            });
+            plan.then(20, () -> {
+                for (int i = 1; i < 3; i++) {
+                    DevTest.LOG.info("CHASE {} ends at {}", shot[i].entity(), shot[i].at().subtract(sea.origin));
+                    helper.assertTrue(shot[i].hasLanded() && Math.abs(shot[i].at().x - wall.x) < 0.8, "has not hit the wall: " + shot[i].at().subtract(sea.origin));
+                }
+            });
+            // Out of sight.
+            plan.then(20, () -> {
+                fly(sea, "minecraft:arrow", sea.origin.add(0.5, YARD + 2, 10), new Vec3(0, 0.6, 3));
+                shot[3] = Chase.last(player);
+                new Follow(true).handle(player);
+                helper.assertTrue(Chase.isWatched(shot[3].entity()), "nobody follows the last one");
+            });
+            plan.then(14, () -> {
+                DevTest.LOG.info("CHASE {} is lost at {}", shot[3].entity(), shot[3].at().subtract(sea.origin));
+                helper.assertTrue(!shot[3].hasLanded() && !Chase.isWatched(shot[3].entity()), "somebody still sees that at " + shot[3].at().subtract(sea.origin));
+            });
+            sea.run(600, tick -> {
+                player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, wall);
+                return plan.run(tick);
+            });
+        }
+
+        /** Something flies here, or an arrow if there is no such thing. */
+        private static void fly(Sea sea, String what, Vec3 at, Vec3 speed) {
+            net.minecraft.world.entity.Entity shot = net.minecraft.world.entity.EntityType.byString(what).orElse(net.minecraft.world.entity.EntityType.ARROW).create(sea.level);
+            shot.setPos(at);
+            shot.setDeltaMovement(speed);
+            sea.level.addFreshEntity(shot);
+        }
+
+        static void beam(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 63, 26);
+            ServerPlayer player = sea.player(-2.5, YARD, 2.5);
+            Turret turret = turret(sea, player, CreateTests.Inside.at(sea, 0, 0), Metal.IRON, 128);
+            Mob husk = PrismTests.Inside.still(PrismTests.Inside.target(sea, 14.5, 0.5, 400));
+            turret.tether().choose(ControlMode.MANUAL, FireMode.NONE);
+            turret.lever(Direction.EAST, true);
+            boolean[] fires = new boolean[1];
+            Plan plan = new Plan();
+            plan.then(30, turret::find);
+            plan.then(PrismTests.Inside.UP + 60, () -> click(player, turret.tether));
+            plan.then(60, () -> new Trigger(turret.tether, true).handle(player));
+            plan.then(60, () -> {
+                helper.assertTrue(fires[0], "does not fire");
+                new Trigger(turret.tether, false).handle(player);
+            });
+            sea.run(500, tick -> {
+                player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, husk.getBoundingBox().getCenter());
+                if (turret.ship() != null) fires[0] |= turret.fires();
+                helper.assertTrue(Chase.last(player) == null, "a beam is no shot");
+                return plan.run(tick);
+            });
         }
 
         static void steered(GameTestHelper helper) {

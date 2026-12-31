@@ -363,6 +363,7 @@ public class TetherEntity extends HolderEntity {
             fire = this.helm.fires();
         }
         if (this.pulse > 0) this.pulse--;
+        Chase.crew(player, ship);
         this.gaze = Gaze.of(level, player, one -> one == ship || this.helm != null && holder(level, one.getUniqueId()) instanceof TetherEntity other && other.helm == this.helm, VIEW);
         Vec3 real = this.gaze, way = sight.wayTo(real, this.pose);
         if (way.lengthSqr() < 1.0E-4) return fire;

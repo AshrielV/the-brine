@@ -716,6 +716,46 @@ public final class Shots {
             this.add("tether_filter_egg", 20, up);
             this.add("tether_filter_away", 20, "clear @s", "gamemode spectator", "tp @s -1.4 64.6 -1.6 40 30");
         }
+        if (has.test("tether_chase")) {
+            clean.run();
+            this.add(null, 5, level -> Glue.span(level, new net.minecraft.core.BlockPos(-1, 64, 0), new net.minecraft.core.BlockPos(0, 64, 0)), "gamemode creative", "tp @s 0.5 63 -2.2 0 25", "setblock 1 62 0 create:creative_motor[facing=up]{ScrollValue:64}", "setblock 1 63 0 create:cogwheel[axis=y]", "setblock 0 63 0 " + full.formatted("z", 4).replace("{Soul", "{Control:\"MANUAL\",Soul"), "setblock 0 64 0 redstone_block", turret,
+                    "setblock -2 64 0 the_brine:blaze_prism[part=chamber,facing=west,axis=z]", "setblock -3 64 0 the_brine:blaze_prism[part=burner,facing=west,axis=z]", "setblock -3 65 0 " + link.formatted("up", 4), "setblock -1 63 0 lever[face=wall,facing=west,powered=true]");
+            this.add(null, 125, Glue::click);
+            this.add("tether_chase_before", 5, nothing);
+            this.add(null, 3, down);
+            this.add("tether_chase_taken", 10, up);
+            this.add(null, 5, "fill -26 60 -4 -26 74 5 stone_bricks");
+            this.add("tether_chase_aimed", 60, "tp @s 0.5 63 -2.2 85 -8");
+            this.add(null, 2, level -> mc.execute(() -> mc.options.keyAttack.setDown(true)));
+            this.add(null, 5, level -> mc.execute(() -> mc.options.keyAttack.setDown(false)));
+            this.add(null, 1, level -> mc.execute(() -> net.minecraft.client.KeyMapping.click(mc.options.keyPickItem.getKey())));
+            for (int i = 0; i < 24; i++) {
+                int turn = i;
+                this.add("tether_chase_%02d".formatted(i), 2, level -> mc.execute(() -> {
+                    // The mouse goes around it, and in the end somebody presses a key.
+                    if (turn > 2 && turn < 9) io.github.ashrielv.thebrine.client.metal.ShotCamera.turnsPlayer(60, 10);
+                    DevTest.LOG.info("CHASE {} looks at {} from {}, the player looks {}, {}", turn, io.github.ashrielv.thebrine.client.metal.ShotCamera.isActive() ? io.github.ashrielv.thebrine.client.metal.ShotCamera.at(1) : null, mc.gameRenderer.getMainCamera().getPosition(), mc.player.getYRot(), mc.player.getXRot());
+                }));
+            }
+            // Any key ends it, and that one does not open the menu.
+            for (int key : new int[]{org.lwjgl.glfw.GLFW.GLFW_KEY_W, org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, -1}) {
+                Runnable[] look = {() -> DevTest.LOG.info("CHASE key {}: follows {}, screen {}", key, io.github.ashrielv.thebrine.client.metal.ShotCamera.isActive(), mc.screen)};
+                this.add(null, 60, nothing);
+                this.add(null, 2, level -> mc.execute(() -> mc.options.keyAttack.setDown(true)));
+                this.add(null, 5, level -> mc.execute(() -> mc.options.keyAttack.setDown(false)));
+                this.add(null, 4, level -> mc.execute(() -> net.minecraft.client.KeyMapping.click(mc.options.keyPickItem.getKey())));
+                this.add(null, 1, level -> mc.execute(() -> {
+                    look[0].run();
+                    if (key > 0) mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), key, 0, 1, 0);
+                    else net.neoforged.neoforge.client.ClientHooks.onMouseButtonPre(2, 1, 0);
+                }));
+                this.add(null, 1, level -> mc.execute(() -> {
+                    look[0].run();
+                    if (key > 0) mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), key, 0, 0, 0);
+                }));
+            }
+            this.add(null, 5, "gamemode spectator");
+        }
         if (has.test("tether_steer")) {
             clean.run();
             this.add(null, 5, level -> Glue.span(level, new net.minecraft.core.BlockPos(-1, 64, 0), new net.minecraft.core.BlockPos(0, 64, 0)), "gamemode creative", "tp @s 0.5 63 -2.2 0 25", "setblock 1 62 0 create:creative_motor[facing=up]{ScrollValue:64}", "setblock 1 63 0 create:cogwheel[axis=y]", "setblock 0 63 0 " + full.formatted("z", 4).replace("{Soul", "{Control:\"MANUAL\",Soul"), "setblock 0 64 0 redstone_block", turret,

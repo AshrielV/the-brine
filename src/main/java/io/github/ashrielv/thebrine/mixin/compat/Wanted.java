@@ -39,7 +39,8 @@ public final class Wanted implements IMixinConfigPlugin {
         if (isLoaded("alexscaves")) wanted.addAll(List.of("NuclearExplosionMixin", "CaveExplosionMixin", "TremorzillaMixin", "LuxtructosaurusMixin", "SauropodMixin"));
         if (isLoaded("sable") && client) wanted.addAll(List.of("ShaderCloakMixin", "ShipBlocksCloakMixin", "ShipCloakMixin", "EntityCloakMixin", "BlockEntityCloakMixin", "ParticleCloakMixin"));
         if (isLoaded("sable") && isLoaded("create") && client) wanted.addAll(List.of("FlywheelCloakMixin", "ContraptionCloakMixin"));
-        if (isLoaded("sable") && isLoaded("create")) wanted.addAll(List.of("BlazeTetherMixin", "MovedBlocksMixin"));
+        if (isLoaded("sable") && isLoaded("create")) wanted.addAll(List.of("BlazeTetherMixin", "MovedBlocksMixin", "ShotRangeMixin"));
+        if (isLoaded("sable") && isLoaded("create") && client) wanted.addAll(List.of("ShotCameraMixin", "ShotMouseMixin"));
         if (isLoaded("sable")) wanted.addAll(List.of("BubbleMassMixin", "BubbleKnockMixin"));
         if (isLoaded("sable") && client) wanted.addAll(List.of("ShrinkingMixin", "ShrinkingBlocksMixin"));
         if (isLoaded("sable") && isLoaded("thick_air")) wanted.add("ThickAirMixin");

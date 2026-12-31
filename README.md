@@ -480,7 +480,7 @@ The side with the signal is also where it aims: anywhere within 45 degrees aroun
 
 **Settings.** The two panels at the base of the tether choose who aims, and whether the prism fires by itself:
 
-- **Finds targets itself** or **Aimed by hand**. By hand, click it with an empty hand: the turret points wherever you look, the attack key fires, and sneaking lets go. You have to stay within 8 blocks. Hold the attack key, and a prism that has to load first fires as soon as it is ready.
+- **Finds targets itself** or **Aimed by hand**. By hand, click it with an empty hand: the turret points wherever you look, the attack key fires, and sneaking lets go. You have to stay within 8 blocks. Hold the attack key, and a prism that has to load first fires as soon as it is ready. Middle-click within a second after a shot, and your camera flies along with it: the mouse goes around it, and any key or click brings you back. It also ends a moment after the first block is hit, or when the shot leaves your render distance. This works with everything that throws something, also cannons of other mods, but not with beams.
 - **Sets off its prism** or **Only aims**, if you want to fire with redstone of your own. The attack key always fires. A silver or uranium one gets its signal when it is charged, all others for as long as there is a target.
 
 The link has two slots. The upper one says what to aim at, and the lower one takes something to be more precise:
@@ -564,7 +564,7 @@ A cage for an ordinary Flicker on a slab with brass filigree. It also heats a co
 3. Do the same with as many tethers as you like.
 4. Right-click the helm with an empty hand. Its cage rises into the block above, which has to be free, and all of its tethers aim at the spot that you look at. The rods stand out like the spokes of a ship's wheel and turn with your view.
 
-Attack to fire. Sneak or go more than 8 blocks away to let go. If a Blaze Seeker holds one of the tethers, the seeker turns along, and only its own directions count. It needs no link to the helm.
+Attack to fire, and middle-click right after that to follow the shot. Sneak or go more than 8 blocks away to let go. If a Blaze Seeker holds one of the tethers, the seeker turns along, and only its own directions count. It needs no link to the helm.
 
 Without Sable or Create the cage rises by itself when somebody comes close. A click with an empty hand turns that off and on.
 

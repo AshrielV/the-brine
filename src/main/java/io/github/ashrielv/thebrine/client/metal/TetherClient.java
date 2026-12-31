@@ -51,7 +51,9 @@ public final class TetherClient {
             PylonSummary.describe(TetherParts.TETHER_LINK_ITEM.get(), "the_brine.link.summary");
         }));
         bus.addListener(TetherClient::click);
+        bus.addListener(TetherClient::pick);
         bus.addListener(TetherClient::tick);
+        ShotCamera.listen(bus);
     }
 
     @Nullable
@@ -69,6 +71,15 @@ public final class TetherClient {
         event.setCanceled(true);
         event.setSwingHand(false);
         clicked = true;
+    }
+
+    /** Nor do they pick any blocks. The game itself would only ask about that if there was one within reach. */
+    private static void pick(ClientTickEvent.Pre event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.screen != null || steered() == null) return;
+        boolean picks = false;
+        while (minecraft.options.keyPickItem.consumeClick()) picks = true;
+        if (picks) ShotCamera.ask();
     }
 
     private static void tick(ClientTickEvent.Post event) {
