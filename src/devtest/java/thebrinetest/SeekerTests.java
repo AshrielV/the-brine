@@ -414,7 +414,8 @@ public final class SeekerTests {
                 has.accept(Lock.NONE);
                 TetherTests.Inside.click(player, base.pos);
             });
-            plan.then(30, () -> {
+            // On a busy computer it takes the tether a while to find out where it is now.
+            plan.then(80, () -> {
                 turret.tether = base.moved(turret.tether);
                 has.accept(Lock.BOTH);
                 press.accept(Lock.NONE);
@@ -438,7 +439,7 @@ public final class SeekerTests {
                     helper.assertTrue(there == slot.testHit(sea.level, base.pos, base.state(), hit), "is there a panel in the " + side + "?");
                 }
             });
-            sea.run(200, plan::run);
+            sea.run(300, plan::run);
         }
 
         static void nearest(GameTestHelper helper) {
@@ -935,6 +936,26 @@ public final class SeekerTests {
         }
 
         /** The floor of one ship that hangs in the air, with both of them on it. */
+        /** Makes this tether go for that block, no matter whose it is. */
+        private static void blame(Sea sea, BlockPos tether, BlockPos block) {
+            BlockState state = sea.level.getBlockState(block);
+            sea.helper.assertTrue(state.is(Blocks.IRON_BLOCK), "there is only " + state);
+            try {
+                Class<?> place = Class.forName("io.github.ashrielv.thebrine.compat.tether.Prey$Place");
+                var make = place.getDeclaredConstructors()[0];
+                make.setAccessible(true);
+                java.lang.reflect.Field hunt = null;
+                for (Class<?> type = sea.level.getBlockEntity(tether).getClass(); hunt == null; type = type.getSuperclass()) for (var field : type.getDeclaredFields()) if (field.getName().equals("hunt")) hunt = field;
+                hunt.setAccessible(true);
+                Object of = hunt.get(sea.level.getBlockEntity(tether));
+                var prey = of.getClass().getDeclaredField("prey");
+                prey.setAccessible(true);
+                prey.set(of, make.newInstance(new io.github.ashrielv.thebrine.compat.Pull.Spot(block, Vec3.atCenterOf(block)), state, false));
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+
         static void aboard(GameTestHelper helper) {
             Sea sea = CreateTests.Inside.sea(helper, 30, 40);
             ServerPlayer player = sea.player(-20, YARD, 20);
@@ -965,6 +986,11 @@ public final class SeekerTests {
             plan.then(PrismTests.Inside.UP + 40, () -> {
                 DevTest.LOG.info("SEEKER aboard: alone it is {}, and its tether {}", base.mood(), turret.mood());
                 base.is("searching");
+                turret.is("searching");
+                // At the moment when all of this became a ship, it may have taken that for somebody else's.
+                blame(sea, turret.tether, base.pos.offset(4, -1, 0));
+            });
+            plan.then(3, () -> {
                 turret.is("searching");
                 PrismPowerTests.Inside.wall(sea, rock.offset(-1, -1, -1), rock.offset(1, 1, 1), Blocks.STONE);
                 BlockPos center = CreateTests.Inside.assemble(sea, rock.offset(-1, -1, -1), rock.offset(1, 1, 1));

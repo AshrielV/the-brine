@@ -14,6 +14,7 @@ import io.github.ashrielv.thebrine.pet.Pylon;
 import io.github.ashrielv.thebrine.prism.PrismEntity;
 import io.github.ashrielv.thebrine.prism.PrismPools;
 import io.github.ashrielv.thebrine.prism.PrismStore;
+import io.github.ashrielv.thebrine.prism.Shares;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -78,6 +79,9 @@ final class InvarEtcher extends Etcher {
 
     @Nullable
     private List<Target> targets;
+    /** Where all that they need goes, or null if that may have changed. */
+    @Nullable
+    private List<PrismStore.Shelf> shelves;
     @Nullable
     private RecipeManager recipes;
     private long found;
@@ -103,11 +107,13 @@ final class InvarEtcher extends Etcher {
     @Override
     protected void rethink() {
         this.targets = null;
+        this.shelves = null;
         this.stale = true;
     }
 
     @Override
     protected void reconsider() {
+        this.shelves = null;
         this.stale = true;
     }
 
@@ -117,6 +123,7 @@ final class InvarEtcher extends Etcher {
         // Somebody may have reloaded all of them.
         if (this.targets != null && this.recipes == level.getRecipeManager() && (!level.isClientSide || level.getGameTime() - this.found < FORGET)) return this.targets;
         this.recipes = level.getRecipeManager();
+        this.shelves = null;
         this.found = level.getGameTime();
         List<ItemStack> wanted = new ArrayList<>();
         read(this.filter(), wanted);
@@ -192,10 +199,17 @@ final class InvarEtcher extends Etcher {
     }
 
     @Override
+    public List<PrismStore.Shelf> shelves() {
+        List<Craft> crafts = this.crafts();
+        if (this.shelves == null) this.shelves = crafts.stream().flatMap(craft -> craft.needs.stream()).map(Craft.Need::shelf).toList();
+        return this.shelves;
+    }
+
+    @Override
     public int room(ItemStack stack, PrismStore store) {
         List<Craft.Need> needs = this.crafts().stream().flatMap(craft -> craft.needs.stream()).toList();
         if (needs.stream().noneMatch(need -> need.what().test(stack)) || !strange(needs, store).isEmpty()) return 0;
-        int[] most = needs.stream().mapToInt(need -> need.most(BATCH)).toArray();
+        int[] most = this.shelves().stream().mapToInt(PrismStore.Shelf::most).toArray();
         List<ItemStack> kinds = kinds(store.all());
         int before = share(kinds, needs, most).total();
         add(kinds, stack);

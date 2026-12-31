@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine.prism;
 
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.metal.PrismPower;
 import io.github.ashrielv.thebrine.pet.Mount;
 import io.github.ashrielv.thebrine.pet.Pylon;
 import net.minecraft.core.BlockPos;
@@ -26,6 +27,8 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
+
 /** The chamber of a prism. It only holds what the blaze puts in there, and what that is comes out of the ports on its sides. */
 public class PrismEntity extends BlockEntity implements Clearable {
     private static final String TANK = "Tank", ITEMS = "Items", POOLS = "Pools";
@@ -43,6 +46,8 @@ public class PrismEntity extends BlockEntity implements Clearable {
     private final PrismPools pools = new PrismPools(this);
     private final IFluidHandler ports = new Ports(this.tank, this.pools);
     private boolean news;
+    /** What comparators have heard last, or less than nothing if they have not heard anything yet. */
+    private int reading = -1;
     // Only on clients: how high it looks as if it was filled, from 0 to 1, and with what.
     private float height, heightO;
     private FluidStack shown = FluidStack.EMPTY;
@@ -103,6 +108,8 @@ public class PrismEntity extends BlockEntity implements Clearable {
                 this.news = false;
                 level.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(), Block.UPDATE_CLIENTS);
             }
+            // Comparators take that long themselves.
+            if (now % 2 == 0) this.measure(server);
             // The pylon says so itself, unless it is gone.
             if (now % LOOK == 0 && this.pylon() == null) BlazePrism.light(server, this.worldPosition, false);
             return;
@@ -113,6 +120,20 @@ public class PrismEntity extends BlockEntity implements Clearable {
         this.height += Mth.clamp(full - this.height, -0.05F, 0.05F) * 0.5F;
         if (Math.abs(full - this.height) < 0.002F) this.height = full;
         if (this.height == 0) this.shown = FluidStack.EMPTY;
+    }
+
+    private void measure(ServerLevel level) {
+        Pylon pylon = this.pylon();
+        int reading = pylon != null && pylon.power() instanceof PrismPower power ? power.reading() : 0;
+        if (reading == this.reading) return;
+        this.reading = reading;
+        BlockState state = this.getBlockState();
+        for (BlockPos pos : List.of(this.worldPosition, BlazePrism.other(this.worldPosition, state))) level.updateNeighbourForOutputSignal(pos, state.getBlock());
+    }
+
+    /** For comparators, from 0 to 15. */
+    int reading() {
+        return Math.max(this.reading, 0);
     }
 
     /** On clients: how full it looks. */

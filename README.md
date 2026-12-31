@@ -410,6 +410,8 @@ Armor protects against all of this as usual. The rod of a lead blaze only breaks
 - With signals from all four sides around the nozzle, the anchor stays where it is, and the sub-level does not turn at all.
 - With any other signal the anchor slides freely, and the link only keeps the sub-level from rolling around it.
 
+A comparator next to either block of the prism tells how much the link has to bear. Small loads get most of the steps: 4 is a twentieth of what it can take, 6 a tenth, 9 a quarter, 12 half of it, and 15 all of it. While it pulls something closer or pushes it away, that counts as well. Without an anchor on anything it is 0.
+
 A heavy sub-level sags a little, and swings back when the load is gone. Two prisms that point away from each other carry it like a hammock that does not tip over. When the pull gets close to what a link can take, it flickers and buzzes. Beyond that the sub-level gives way.
 
 #### Laser crafting
@@ -420,7 +422,7 @@ An invar blaze in a prism makes things without a crafting table. Its rods fly to
 
 1. Click the panel of the pylon, and then the slot with whatever it shall make. You keep the item. A list filter of Create works as well, and stands for everything that is on it.
 2. If there are several recipes, choose one. With EMI or JEI, or both, you see them as in there, otherwise by their names.
-3. Put the ingredients into the glass, by hand or through the ports in its sides: with hoppers, funnels, pipes, or a packager. It only takes what the recipe needs, enough for 64 at once. Things that do not stack only get in for a single one.
+3. Put the ingredients into the glass, by hand or through the ports in its sides: with hoppers, funnels, pipes, or a packager. There is a slot for each place in the crafting grid, or for each round of an assembly line, and each of them holds a whole stack. For pistons that makes 3 stacks of planks, 4 of cobblestone, one of iron and one of redstone. Of things that do not stack there is only one in a slot. More than that stays outside. If all of them come through the same hopper or belt, do not send in more of one than there is room for, or it blocks the way for the others.
 4. Every redstone signal makes it use up as much of that as it can. A signal that stays keeps it going.
 
 With molten invar it also does what the machines of Create do: mechanical crafting, mixing, pressing, compacting, deploying, filling, also of buckets, bottles and potions, applying things to blocks, and whole assembly lines, with all of their loops and the same chance to fail. It only needs the ingredients. Fluids come through the ports, or right out of tanks within 3 blocks of the prism, which get a rune while it drinks from them.

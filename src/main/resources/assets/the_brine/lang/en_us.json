@@ -62,7 +62,7 @@
   "the_brine.pylon.summary.nickel.condition1": "With Molten Nickel",
   "the_brine.pylon.summary.nickel.behaviour1": "Reaches _15 blocks_ instead of 5.",
   "the_brine.pylon.summary.nickel.condition2": "In a Blaze Prism",
-  "the_brine.pylon.summary.nickel.behaviour2": "Throws its rods at a wall within _64 blocks_ and holds the ship at a _distance_ from there. With a signal from only _one side_ it slides along a line. _Fueled:_ _128 blocks_, and much stronger.",
+  "the_brine.pylon.summary.nickel.behaviour2": "Throws its rods at a wall within _64 blocks_ and holds the ship at a _distance_ from there. With a signal from only _one side_ it slides along a line. A _comparator_ tells how much the link has to bear. _Fueled:_ _128 blocks_, and much stronger.",
   "the_brine.pylon.summary.copper.summary": "Carries _fluids_ between containers up to _16 blocks_ away. Pick them before placing it.",
   "the_brine.pylon.summary.copper.condition1": "With Molten Copper",
   "the_brine.pylon.summary.copper.behaviour1": "Uses _three inputs_ at once and reaches _32 blocks_.",

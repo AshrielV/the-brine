@@ -293,6 +293,17 @@ public class BlazePrism extends BaseEntityBlock {
         super.onRemove(state, level, pos, next, moving);
     }
 
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
+    }
+
+    /** The same at both halves. */
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+        return level.getBlockEntity(state.getValue(PART) == Part.CHAMBER ? pos : other(pos, state)) instanceof PrismEntity chamber ? chamber.reading() : 0;
+    }
+
     /** Lets the crystal shine, or not. Nobody but those who see it has to know. */
     public static void light(ServerLevel level, BlockPos chamber, boolean lit) {
         BlockState state = level.getBlockState(chamber);

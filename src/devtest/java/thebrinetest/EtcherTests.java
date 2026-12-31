@@ -75,6 +75,16 @@ public final class EtcherTests {
         Inside.fills(helper);
     }
 
+    @GameTest(template = "pad", timeoutTicks = 900)
+    public static void invarHasRoomForAll(GameTestHelper helper) {
+        Inside.slots(helper);
+    }
+
+    @GameTest(template = "pad", timeoutTicks = 900)
+    public static void invarKnowsAllFillings(GameTestHelper helper) {
+        Inside.spouts(helper);
+    }
+
     @GameTest(template = "pad", timeoutTicks = 900, batch = "ships")
     public static void invarCraftsAboard(GameTestHelper helper) {
         Inside.aboard(helper);
@@ -106,12 +116,12 @@ public final class EtcherTests {
             return sea.level.getCapability(Capabilities.ItemHandler.BLOCK, chamber(sea, pylon).getBlockPos(), Direction.NORTH);
         }
 
-        /** How many of these get in there from outside, stack by stack. */
+        /** How many of these get in there from outside, stack by stack, the way funnels do it. */
         static int offer(Sea sea, BlockPos pylon, ItemStack item, int count) {
             IItemHandler port = port(sea, pylon);
             int in = 0;
             while (in < count) {
-                int some = Math.min(count - in, item.getMaxStackSize()), left = port.insertItem(0, item.copyWithCount(some), false).getCount();
+                int some = Math.min(count - in, item.getMaxStackSize()), left = net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(port, item.copyWithCount(some), false).getCount();
                 in += some - left;
                 if (left > 0) break;
             }
@@ -169,7 +179,7 @@ public final class EtcherTests {
                     offer(sea, belt, new ItemStack(Items.RED_SAND), 200), offer(sea, vault, milk, 5), offer(sea, vault, new ItemStack(Items.SUGAR), 200), offer(sea, vault, new ItemStack(Items.EGG), 200), offer(sea, vault, new ItemStack(Items.WHEAT), 300)};
             DevTest.LOG.info("PRISM etcher takes {}", in);
             helper.assertTrue(in[0] == 576 && in[1] == 100 && in[2] == 28 && in[3] == 320 && in[4] == 200 && in[5] == 56, "takes too much or too little: " + java.util.Arrays.toString(in));
-            helper.assertTrue(in[6] == 3 && in[7] == 128 && in[8] == 64 && in[9] == 192, "takes too much or too little for the cake: " + java.util.Arrays.toString(in));
+            helper.assertTrue(in[6] == 3 && in[7] == 128 && in[8] == 16 && in[9] == 192, "takes too much or too little for the cake: " + java.util.Arrays.toString(in));
             helper.assertTrue(offer(sea, chest, new ItemStack(Items.DIAMOND), 1) == 0 && port(sea, chest).extractItem(0, 64, false).isEmpty(), "takes anything, or gives it back");
             for (BlockPos one : List.of(chest, depot, belt, vault)) PrismTests.Inside.wake(sea, one, true);
             Plan plan = new Plan();
@@ -188,7 +198,7 @@ public final class EtcherTests {
                 helper.assertTrue(out[0] == 64 && chamber(sea, chest).store().isEmpty(), "blocks of iron: " + out[0]);
                 helper.assertTrue(out[1] == 64 && wood == 96, "sticks: " + out[1] + " and " + wood + " wood left");
                 helper.assertTrue(tnt == 64 && chamber(sea, belt).store().isEmpty(), "tnt: " + tnt);
-                helper.assertTrue(out[2] == 1 && out[3] == 3 && inside(sea, vault, milk) == 0 && inside(sea, vault, new ItemStack(Items.EGG)) == 63, "cakes: " + out[2] + ", buckets: " + out[3]);
+                helper.assertTrue(out[2] == 1 && out[3] == 3 && inside(sea, vault, milk) == 0 && inside(sea, vault, new ItemStack(Items.EGG)) == 15, "cakes: " + out[2] + ", buckets: " + out[3]);
             });
             // The signal is still there, but the depot is full.
             plan.then(100, () -> {
@@ -488,7 +498,7 @@ public final class EtcherTests {
             }
             int[] in = {offer(sea, cake, base, 100), offer(sea, bucket, empty, 20), offer(sea, potion, glass, 100)};
             DevTest.LOG.info("PRISM etcher takes {} to fill", in);
-            helper.assertTrue(in[0] == 64 && in[1] == 20 && in[2] == 64, "takes too much or too little: " + java.util.Arrays.toString(in));
+            helper.assertTrue(in[0] == 64 && in[1] == 16 && in[2] == 64, "takes too much or too little: " + java.util.Arrays.toString(in));
             for (BlockPos one : pylons) PrismTests.Inside.wake(sea, one, true);
             Plan plan = new Plan();
             plan.then(20, () -> {
@@ -512,10 +522,144 @@ public final class EtcherTests {
                 IItemHandler items = sea.level.getCapability(Capabilities.ItemHandler.BLOCK, boxes[2], null);
                 DevTest.LOG.info("PRISM etcher has filled {}, {} and {} empty ones left", out, inside(sea, bucket, empty), inside(sea, potion, glass));
                 helper.assertTrue(out[0] == 10 && inside(sea, cake, base) == 54, "cakes: " + out[0]);
-                helper.assertTrue(out[1] == 5 && inside(sea, bucket, empty) == 15, "buckets: " + out[1]);
+                helper.assertTrue(out[1] == 5 && inside(sea, bucket, empty) == 11, "buckets: " + out[1]);
                 helper.assertTrue(out[2] == 4 && inside(sea, potion, glass) == 60 && ItemStack.isSameItemSameComponents(items.getStackInSlot(0), swift), "potions: " + out[2]);
             });
             sea.run(890, plan::run);
+        }
+
+        /** Everything that a spout does by a recipe, alone or as a step of an assembly line, whichever mod it is from: it can be chosen, and the chamber takes what it needs. */
+        static void spouts(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 52, 28);
+            BlockPos pylon = PrismTests.Inside.hanging(sea, sea.player(-20, YARD, 0), Metal.INVAR, -12, 0);
+            PrismTests.Inside.wake(sea, pylon, true);
+            Plan plan = new Plan();
+            plan.then(20, () -> PrismTests.Inside.fuel(sea, pylon, "invar"));
+            // It stays down there without ingredients, but the chamber already knows what to take.
+            plan.then(5, () -> {
+                java.util.Map<String, Integer> known = new java.util.TreeMap<>();
+                List<String> wrong = new ArrayList<>();
+                for (var holder : sea.level.getRecipeManager().getRecipes()) {
+                    ItemStack product, item;
+                    List<com.simibubi.create.content.fluids.transfer.FillingRecipe> pours = new ArrayList<>();
+                    int loops = 1;
+                    if (holder.value() instanceof com.simibubi.create.content.fluids.transfer.FillingRecipe filling) {
+                        pours.add(filling);
+                        product = filling.getRollableResults().getFirst().getStack();
+                        item = filling.getIngredients().getFirst().hasNoItems() ? ItemStack.EMPTY : filling.getIngredients().getFirst().getItems()[0];
+                    } else if (holder.value() instanceof com.simibubi.create.content.processing.sequenced.SequencedAssemblyRecipe line) {
+                        for (var step : line.getSequence()) if (step.getRecipe() instanceof com.simibubi.create.content.fluids.transfer.FillingRecipe filling) pours.add(filling);
+                        if (pours.isEmpty()) continue;
+                        loops = line.getLoops();
+                        product = line.getResultItem(sea.level.registryAccess());
+                        item = line.getIngredient().hasNoItems() ? ItemStack.EMPTY : line.getIngredient().getItems()[0];
+                    } else continue;
+                    Etcher etcher = etcher(sea, pylon);
+                    etcher.setFilter(product.copyWithCount(1));
+                    List<ResourceLocation> ways = etcher.options(product).stream().map(Etcher.Option::id).toList();
+                    if (!ways.contains(holder.id())) {
+                        wrong.add(holder.id() + " is not there, only " + ways);
+                        continue;
+                    }
+                    etcher.choose(product, holder.id());
+                    if (etcher.choice(product) == null || !etcher.choice(product).id().equals(holder.id())) wrong.add(holder.id() + " cannot be chosen");
+                    if (item.isEmpty() || !net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(port(sea, pylon), item.copyWithCount(1), true).isEmpty()) wrong.add(holder.id() + " takes no " + item);
+                    IFluidHandler tank = sea.level.getCapability(Capabilities.FluidHandler.BLOCK, chamber(sea, pylon).getBlockPos(), Direction.SOUTH);
+                    for (var pour : pours) {
+                        var fluid = pour.getRequiredFluid();
+                        int amount = fluid.amount() * loops, in = fluid.getFluids().length == 0 ? -1 : tank.fill(fluid.getFluids()[0].copyWithAmount(amount), IFluidHandler.FluidAction.SIMULATE);
+                        if (in != amount) wrong.add("%s takes %s of %s mB of its fluid".formatted(holder.id(), in, amount));
+                    }
+                    known.merge(holder.id().getNamespace() + (loops > 1 || !(holder.value() instanceof com.simibubi.create.content.fluids.transfer.FillingRecipe) ? " lines" : ""), 1, Integer::sum);
+                }
+                DevTest.LOG.info("PRISM etcher knows what spouts do: {}, wrong {}: {}", known, wrong.size(), wrong);
+                helper.assertTrue(wrong.isEmpty() && known.getOrDefault("create", 0) >= 10, "does not know %s of them: %s".formatted(wrong.size(), wrong));
+            });
+            sea.run(890, plan::run);
+        }
+
+        /** How large each slot is, with how many of what in it. */
+        private static List<String> look(IItemHandler port) {
+            List<String> slots = new ArrayList<>();
+            for (int i = 0; i < port.getSlots(); i++) slots.add((port.getStackInSlot(i).isEmpty() ? "" : port.getStackInSlot(i).getItem() + " ") + port.getStackInSlot(i).getCount() + "/" + port.getSlotLimit(i));
+            return slots;
+        }
+
+        /** What all slots together promise to somebody who asks one after the other. */
+        private static int promised(IItemHandler port, ItemStack item) {
+            int sum = 0;
+            ItemStack full = item.copyWithCount(item.getMaxStackSize());
+            for (int i = 0; i < port.getSlots(); i++) sum += full.getCount() - port.insertItem(i, full, true).getCount();
+            return sum;
+        }
+
+        /** The recipe says how many slots there are, a stack for each place in the grid and for each round of an assembly line. Whatever is in there already, there is always a way in for the rest. */
+        static void slots(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 53, 28);
+            ServerPlayer player = sea.player(-20, YARD, 0);
+            List<BlockPos> pylons = new ArrayList<>();
+            for (int z = -18; z <= 18; z += 12) pylons.add(PrismTests.Inside.hanging(sea, player, Metal.INVAR, -12, z));
+            ItemStack cog = item("create:cogwheel"), plate = item("create:golden_sheet"), large = item("create:large_cogwheel"), nugget = new ItemStack(Items.IRON_NUGGET);
+
+            // Somebody got stuck with exactly this: as many nuggets and large cogwheels as it takes, and nothing else.
+            BlockPos line = pylons.get(0);
+            choose(sea, line, item("create:precision_mechanism"), "create:sequenced_assembly/precision_mechanism");
+            IItemHandler port = port(sea, line);
+            helper.assertTrue(port.getSlots() == 16 && look(port).stream().allMatch("0/64"::equals), "slots for a mechanism: " + look(port));
+            CompoundTag saved = chamber(sea, line).saveWithoutMetadata(sea.level.registryAccess());
+            net.minecraft.nbt.ListTag stuck = new net.minecraft.nbt.ListTag();
+            for (ItemStack one : List.of(nugget, large)) for (int i = 0; i < 5; i++) stuck.add(one.copyWithCount(64).save(sea.level.registryAccess()));
+            saved.put("Items", stuck);
+            chamber(sea, line).loadWithComponents(saved, sea.level.registryAccess());
+            DevTest.LOG.info("PRISM etcher slots of the one that got stuck: {}", look(port));
+            helper.assertTrue(port.getSlots() == 16 && promised(port, nugget) == 0 && promised(port, large) == 0 && promised(port, cog) == 320 && promised(port, plate) == 64, "promises the wrong things");
+            // The rest comes out of a chest, through a hopper.
+            BlockPos hopper = chamber(sea, line).getBlockPos().north();
+            sea.level.setBlockAndUpdate(hopper.above(), Blocks.CHEST.defaultBlockState());
+            IItemHandler box = sea.level.getCapability(Capabilities.ItemHandler.BLOCK, hopper.above(), Direction.UP);
+            for (int i = 0; i < 6; i++) box.insertItem(i, (i < 5 ? cog : plate).copyWithCount(64), false);
+            sea.level.setBlockAndUpdate(hopper, Blocks.HOPPER.defaultBlockState().setValue(BlockStateProperties.FACING_HOPPER, Direction.SOUTH));
+
+            // Many kinds of planks, a few of each.
+            BlockPos piston = pylons.get(1);
+            choose(sea, piston, new ItemStack(Items.PISTON), "minecraft:piston");
+            port = port(sea, piston);
+            helper.assertTrue(port.getSlots() == 9 && look(port).stream().allMatch("0/64"::equals), "slots for a piston: " + look(port));
+            int planks = 0;
+            for (net.minecraft.world.item.Item one : List.of(Items.OAK_PLANKS, Items.BIRCH_PLANKS, Items.SPRUCE_PLANKS, Items.JUNGLE_PLANKS, Items.ACACIA_PLANKS)) planks += offer(sea, piston, new ItemStack(one), 10);
+            DevTest.LOG.info("PRISM etcher slots with all kinds of planks: {}", look(port));
+            helper.assertTrue(planks == 50 && promised(port, new ItemStack(Items.OAK_PLANKS)) <= 142, "promises too much: " + promised(port, new ItemStack(Items.OAK_PLANKS)));
+            planks += offer(sea, piston, new ItemStack(Items.CHERRY_PLANKS), 100) + offer(sea, piston, new ItemStack(Items.OAK_PLANKS), 100);
+            int[] in = {planks, offer(sea, piston, new ItemStack(Items.COBBLESTONE), 1000), offer(sea, piston, new ItemStack(Items.IRON_INGOT), 1000), offer(sea, piston, new ItemStack(Items.REDSTONE), 1000)};
+            helper.assertTrue(java.util.Arrays.equals(in, new int[]{192, 256, 64, 64}), "a piston takes " + java.util.Arrays.toString(in));
+
+            // Milk does not stack, and eggs only a little.
+            BlockPos cake = pylons.get(2);
+            choose(sea, cake, new ItemStack(Items.CAKE), "minecraft:cake");
+            port = port(sea, cake);
+            DevTest.LOG.info("PRISM etcher slots for a cake: {}", look(port));
+            in = new int[]{port.getSlots(), offer(sea, cake, new ItemStack(Items.WHEAT), 1000), offer(sea, cake, new ItemStack(Items.MILK_BUCKET), 10), offer(sea, cake, new ItemStack(Items.EGG), 100), offer(sea, cake, new ItemStack(Items.SUGAR), 1000)};
+            helper.assertTrue(java.util.Arrays.equals(in, new int[]{9, 192, 3, 16, 128}), "a cake takes " + java.util.Arrays.toString(in));
+
+            // Any planks will do for pistons, but slabs only take those of birch. So those have to make room for the others.
+            BlockPos both = pylons.get(3);
+            etcher(sea, both).setFilter(list(item("create:filter"), new ItemStack(Items.PISTON), new ItemStack(Items.BIRCH_SLAB)));
+            for (ItemStack target : etcher(sea, both).targets()) etcher(sea, both).choose(target, ResourceLocation.withDefaultNamespace(target.is(Items.PISTON) ? "piston" : "birch_slab"));
+            in = new int[]{port(sea, both).getSlots(), offer(sea, both, new ItemStack(Items.BIRCH_PLANKS), 192), offer(sea, both, new ItemStack(Items.OAK_PLANKS), 1000), offer(sea, both, new ItemStack(Items.BIRCH_PLANKS), 1000)};
+            DevTest.LOG.info("PRISM etcher slots for two: {} {}", in, look(port(sea, both)));
+            helper.assertTrue(java.util.Arrays.equals(in, new int[]{12, 192, 192, 0}), "two of them take " + java.util.Arrays.toString(in));
+
+            sea.run(890, tick -> {
+                if (sea.level.getBlockEntity(hopper) instanceof net.minecraft.world.level.block.entity.HopperBlockEntity one) for (int i = 0; i < 7; i++) {
+                    one.setCooldown(0);
+                    net.minecraft.world.level.block.entity.HopperBlockEntity.pushItemsTick(sea.level, hopper, one.getBlockState(), one);
+                }
+                if (tick < 200) return false;
+                List<String> full = look(port(sea, line));
+                DevTest.LOG.info("PRISM etcher slots after the hopper: {}", full);
+                helper.assertTrue(inside(sea, line, cog) == 320 && inside(sea, line, plate) == 64 && full.size() == 16 && full.stream().allMatch(slot -> slot.endsWith(" 64/64")), "still stuck: " + full);
+                return true;
+            });
         }
 
         static void drinks(GameTestHelper helper) {

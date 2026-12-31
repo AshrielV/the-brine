@@ -11,6 +11,7 @@ import com.simibubi.create.content.processing.recipe.ProcessingRecipe;
 import com.simibubi.create.content.processing.recipe.StandardProcessingRecipe;
 import com.simibubi.create.content.processing.sequenced.SequencedAssemblyRecipe;
 import com.simibubi.create.content.processing.sequenced.SequencedRecipe;
+import io.github.ashrielv.thebrine.prism.PrismStore;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
@@ -61,9 +62,9 @@ final class Craft {
             return this.use == Use.SPENT ? this.count : 1;
         }
 
-        /** How many there may be: enough for a whole batch, but those that do not stack only get there one after the other. */
-        int most(int batch) {
-            return this.use == Use.SPENT && !Arrays.stream(this.what.getItems()).allMatch(item -> item.getMaxStackSize() == 1) ? this.count * batch : this.least();
+        /** The room for them: a slot for each place in the grid and for each round of an assembly line, and in each of these a whole stack. */
+        PrismStore.Shelf shelf() {
+            return new PrismStore.Shelf(this.what, this.least(), this.use == Use.SPENT ? Arrays.stream(this.what.getItems()).mapToInt(ItemStack::getMaxStackSize).reduce(1, Math::max) : 1);
         }
     }
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.9
+
+- The chamber of an invar prism has slots now that follow from the recipe: one for each place in the crafting grid, or for each round of an assembly line, with a whole stack in each. Every ingredient has its own, so nothing takes up the room of something else. Eggs, empty buckets and whatever else only stacks to 16 get in 16 at a time per slot, no longer 64.
+- Those slots tell others how much they hold. The chamber used to say that there is room for a single item in each, so threshold switches could not tell how full it is.
+- Comparators next to a nickel prism tell how much its link has to bear. Small loads get most of the steps: 4 is a twentieth of what it can take, 12 half of it, and 15 all of it.
+- If somebody made a ship out of the deck that a turret stands on, that turret sometimes took it for the ship of somebody else, and kept aiming at it.
+
 ## 1.6.8
 
 - The panel of the Blaze Seeker does what it was meant for: it locks the seeker, the tether, both or none of them to their own axis. One that is locked still turns around that axis, but no longer leans over. If the seeker is free, it leans over with everything on it when the tether cannot reach its target from there. A tether with another axis than the seeker sets it to "Both locked to their axes". Seekers that you have already built start with that, or with "Both pivot freely", once more.

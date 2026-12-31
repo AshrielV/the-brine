@@ -35,7 +35,7 @@ import java.util.stream.Stream;
  * with one from a single side only within the plane through that side and the nozzle, with one from all four sides not at all, and otherwise just as it likes.
  */
 public final class NickelTether extends PrismPower {
-    private static final String ANCHOR = "Anchor", BLOCK = "Block", AT = "At", NORMAL = "Normal", RAILS = "Rails", SIDES = "Sides", OWN = "Own", WISH = "Wish";
+    private static final String ANCHOR = "Anchor", BLOCK = "Block", AT = "At", NORMAL = "Normal", LOADS = "Loads", RAILS = "Rails", SIDES = "Sides", OWN = "Own", WISH = "Wish";
     public static final int RANGE = 64, FUELED_RANGE = 128;
     /** In ticks: how long the rods need to become one, how long that one needs back, and how long it waits if there was nothing to hold on to. */
     public static final int GATHER = 10, BACK = 12;
@@ -49,7 +49,7 @@ public final class NickelTether extends PrismPower {
     /** How far the link may get longer than it can reach before it tears. */
     private static final double SLACK = 8;
     /** From which share of its force on it shows that it cannot take much more, and in how many steps. */
-    private static final double WARNING = 0.75;
+    private static final double WARNING = 0.75, FULL = 0.98;
     private static final int STEPS = 10;
 
     public enum Phase {
@@ -80,6 +80,8 @@ public final class NickelTether extends PrismPower {
     private final Spring[] springs = {new Spring(), new Spring(), new Spring(), new Spring()};
     /** How close it is to giving way, from 0 for not at all to {@link #STEPS}. */
     private int strain;
+    /** The same for comparators, but from the first bit of weight on. */
+    private int reading;
     // Only on clients.
     private final Fade pull = new Fade(0.12F, 0), link = new Fade(0.15F, 0), strained = new Fade(0.1F, 0);
     private double reachO;
@@ -88,16 +90,19 @@ public final class NickelTether extends PrismPower {
     private static final class Spring {
         /** The share of its force that it needs, in either direction, and how far away it has been from where it should be. */
         private double load, gap;
+        /** The same share, no matter whether it gets anywhere with it. */
+        private double weight;
 
         /** Whoever is on their way there may need all of it without any trouble. It is a strain only if that does not get them any closer. */
         void feel(double share, double gap) {
             boolean wins = Math.abs(gap) < Math.abs(this.gap) - 0.01;
             this.gap = gap;
+            this.weight = Mth.lerp(0.2, this.weight, share);
             this.load = Mth.lerp(0.12, this.load, wins ? 0 : share);
         }
 
         void relax() {
-            this.load = this.gap = 0;
+            this.load = this.gap = this.weight = 0;
         }
     }
 
@@ -169,7 +174,7 @@ public final class NickelTether extends PrismPower {
         this.normal = normal;
         this.railed = -1;
         this.force = 0;
-        this.strain = 0;
+        this.strain = this.reading = 0;
         for (Spring spring : this.springs) spring.relax();
     }
 
@@ -314,6 +319,7 @@ public final class NickelTether extends PrismPower {
         for (int i = pushes.size(); i < needs.length; i++) turn += needs[i] * needs[i];
         this.springs[3].feel(Math.sqrt(turn), astray.length());
         this.warn(over);
+        this.measure(over);
         // Clients let it slide themselves, but should not get lost.
         if (this.ticks % 20 == 0) this.spread();
     }
@@ -328,11 +334,25 @@ public final class NickelTether extends PrismPower {
         double load = 0;
         for (Spring spring : this.springs) load = Math.max(load, Math.abs(spring.load));
         // Numbers are not numbers any more if somebody has set the force to 0.
-        int strain = (int) Math.round(STEPS * Math.clamp(Double.isFinite(load) ? Math.max((load - WARNING) / (0.98 - WARNING), over) : over, 0, 1));
+        int strain = (int) Math.round(STEPS * Math.clamp(Double.isFinite(load) ? Math.max((load - WARNING) / (FULL - WARNING), over) : over, 0, 1));
         // It may go back and forth between two of them.
         if (strain == this.strain || Math.abs(strain - this.strain) == 1 && strain != 0 && strain != STEPS) return;
         this.strain = strain;
         this.spread();
+    }
+
+    /** Small loads get most of the steps: 4 for a twentieth of what it can take, 12 for half of it, and only three more from there to the end. */
+    private void measure(double over) {
+        double most = over;
+        for (Spring spring : this.springs) most = Math.max(most, Math.abs(spring.weight) / FULL);
+        double exact = Double.isFinite(most) ? 3 * Math.log(1 + 31 * Math.clamp(most, 0, 1)) / Math.log(2) : 0;
+        // It should not go back and forth between two of them.
+        if (exact >= this.reading + 1 || exact < this.reading - 0.2) this.reading = (int) (exact + 1.0E-6);
+    }
+
+    @Override
+    public int reading() {
+        return this.phase == Phase.HELD ? this.reading : 0;
     }
 
     @Override
@@ -493,6 +513,9 @@ public final class NickelTether extends PrismPower {
         anchor.putLong(BLOCK, this.block.asLong());
         anchor.put(AT, list(this.at));
         anchor.put(NORMAL, list(this.normal));
+        ListTag loads = new ListTag();
+        for (Spring spring : this.springs) loads.add(DoubleTag.valueOf(spring.weight));
+        anchor.put(LOADS, loads);
         ListTag rails = new ListTag();
         for (Vec3 rail : this.rails) rails.add(list(rail));
         anchor.put(RAILS, rails);
@@ -507,6 +530,9 @@ public final class NickelTether extends PrismPower {
         if (!tag.contains(ANCHOR)) return;
         CompoundTag anchor = tag.getCompound(ANCHOR);
         this.stick(BlockPos.of(anchor.getLong(BLOCK)), vector(anchor.getList(AT, Tag.TAG_DOUBLE)), vector(anchor.getList(NORMAL, Tag.TAG_DOUBLE)));
+        ListTag loads = anchor.getList(LOADS, Tag.TAG_DOUBLE);
+        for (int i = 0; i < Math.min(loads.size(), this.springs.length); i++) this.springs[i].weight = loads.getDouble(i);
+        this.measure(0);
         this.rails.clear();
         ListTag rails = anchor.getList(RAILS, Tag.TAG_LIST);
         for (int i = 0; i < rails.size(); i++) this.rails.add(vector(rails.getList(i)));

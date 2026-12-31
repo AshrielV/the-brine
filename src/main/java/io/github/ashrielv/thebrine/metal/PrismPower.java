@@ -131,6 +131,16 @@ public abstract class PrismPower extends CagedBlaze {
         return level.getBlockEntity(this.pos().relative(this.mount().top())) instanceof PrismEntity chamber ? chamber : null;
     }
 
+    /** What comparators next to its prism say, from 0 to 15. */
+    public int reading() {
+        return 0;
+    }
+
+    /** What there is a place for in its chamber. As long as nothing changes, it is always the same list. */
+    public List<PrismStore.Shelf> shelves() {
+        return List.of();
+    }
+
     /** How many more of these it wants to have in its chamber, on both sides. */
     public int room(ItemStack stack, PrismStore store) {
         return 0;

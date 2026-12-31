@@ -54,6 +54,7 @@ public final class Gale extends PrismPower {
     public static final int WIDE = 3;
     /** How much blaze powder fits in. */
     public static final int POWDER = 16;
+    private static final List<PrismStore.Shelf> SHELVES = List.of(new PrismStore.Shelf(stack -> stack.is(Items.BLAZE_POWDER), 1, POWDER));
     private static final float MOST = 15, SPEED = 256;
     /** What an encased fan does to a ship at that speed according to Sable: in pN, and how fast its air is in blocks per second. */
     private static final double THRUST = 69.12, FLOW = 23.04;
@@ -83,6 +84,11 @@ public final class Gale extends PrismPower {
     public void set(int blocks, int power) {
         this.blocks = blocks;
         this.power = power;
+    }
+
+    @Override
+    public List<PrismStore.Shelf> shelves() {
+        return SHELVES;
     }
 
     @Override

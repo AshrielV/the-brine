@@ -215,6 +215,11 @@ public final class PrismPowerTests {
     }
 
     @GameTest(template = "pad", timeoutTicks = 900, batch = "ships")
+    public static void nickelTellsComparators(GameTestHelper helper) {
+        Inside.comparators(helper);
+    }
+
+    @GameTest(template = "pad", timeoutTicks = 900, batch = "ships")
     public static void nickelIsStiff(GameTestHelper helper) {
         Inside.stiff(helper);
     }
@@ -836,6 +841,61 @@ public final class PrismPowerTests {
                     handle.addLinearAndAngularVelocity(new Vector3d(), handle.getAngularVelocity(new Vector3d()).negate());
                     nudge(ship, -pull[0] * Config.PRISM_TETHER.get() / ship.getMassTracker().getMass() / 20, 0, 0);
                     most[0] = Math.max(most[0], anchor(sea, there[0]).strain());
+                }
+                return plan.run(tick);
+            });
+        }
+
+        /** Something pulls at the ship, harder each time, and two comparators next to both halves of the prism say how hard. */
+        static void comparators(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 54, 36);
+            ServerPlayer owner = sea.player(-14, YARD, -24);
+            BlockPos base = CreateTests.Inside.at(sea, 0, 0).above(12);
+            hull(sea, owner, Metal.NICKEL, base);
+            sea.level.setBlockAndUpdate(base, Blocks.REDSTONE_BLOCK.defaultBlockState());
+            for (int x = 2; x <= 3; x++) sea.level.setBlockAndUpdate(base.offset(x, 0, 1), Blocks.COMPARATOR.defaultBlockState().setValue(net.minecraft.world.level.block.ComparatorBlock.FACING, Direction.NORTH));
+            wall(sea, CreateTests.Inside.at(sea, 12, -6).above(6), CreateTests.Inside.at(sea, 12, 6).above(18), Blocks.STONE);
+            BlockPos[] there = new BlockPos[1];
+            double[] pull = new double[1];
+            java.util.function.IntUnaryOperator says = away -> ((net.minecraft.world.level.block.entity.ComparatorBlockEntity) sea.level.getBlockEntity(there[0].east(away).south())).getOutputSignal();
+            Plan plan = new Plan();
+            plan.then(UP, () -> {
+                there[0] = launch(sea, base);
+                helper.assertTrue(says.applyAsInt(1) == 0 && says.applyAsInt(2) == 0, "says something without an anchor");
+                sea.level.setBlockAndUpdate(there[0].east(2).above(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+                sea.level.setBlockAndUpdate(there[0].east(2).north(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+                set(sea, there[0], 4);
+            });
+            plan.then(160, () -> pull[0] = 0);
+            double[] shares = {0, 0.02, 0.05, 0.1, 0.25, 0.5, 0.75, 1.4};
+            int[] right = {0, 2, 4, 6, 9, 12, 13, 15};
+            for (int i = 0; i < shares.length; i++) {
+                int step = i;
+                plan.then(i == 0 ? 1 : 45, () -> {
+                    DevTest.LOG.info("PRISM comparators at {} percent: {} and {}, should be {}, strain {}", Math.round(pull[0] * 100), says.applyAsInt(1), says.applyAsInt(2), right[step], anchor(sea, there[0]).strain());
+                    helper.assertTrue(says.applyAsInt(1) == says.applyAsInt(2) && Math.abs(says.applyAsInt(1) - right[step]) <= (step == 0 || step == shares.length - 1 ? 0 : 1), "says %s at %s".formatted(says.applyAsInt(1), pull[0]));
+                    pull[0] = step + 1 < shares.length ? shares[step + 1] : 0.5;
+                });
+            }
+            // The ship first has to come back from where it has been pulled to, and that also takes some force.
+            plan.then(120, () -> {
+                helper.assertTrue(Math.abs(says.applyAsInt(1) - 12) <= 1, "does not go down again: " + says.applyAsInt(1));
+                var pylon = sea.level.getBlockEntity(there[0]);
+                pylon.loadWithComponents(pylon.saveWithFullMetadata(sea.level.registryAccess()), sea.level.registryAccess());
+            });
+            plan.then(5, () -> {
+                helper.assertTrue(Math.abs(says.applyAsInt(1) - 12) <= 2, "has forgotten that: " + says.applyAsInt(1));
+                sea.level.setBlockAndUpdate(there[0].east(2).above(), Blocks.AIR.defaultBlockState());
+                sea.level.setBlockAndUpdate(there[0].east(2).north(), Blocks.AIR.defaultBlockState());
+            });
+            plan.then(12, () -> helper.assertTrue(says.applyAsInt(1) == 0 && says.applyAsInt(2) == 0, "says something although it has let go: " + says.applyAsInt(1)));
+            sea.run(890, tick -> {
+                if (there[0] != null) {
+                    ServerSubLevel ship = PrismTests.Inside.ship(sea, there[0]);
+                    drift(sea, ship);
+                    RigidBodyHandle handle = RigidBodyHandle.of(ship);
+                    handle.addLinearAndAngularVelocity(new Vector3d(), handle.getAngularVelocity(new Vector3d()).negate());
+                    nudge(ship, -pull[0] * Config.PRISM_TETHER.get() / ship.getMassTracker().getMass() / 20, 0, 0);
                 }
                 return plan.run(tick);
             });

@@ -222,8 +222,19 @@ final class Hunt {
         if (prey.isGone(level)) return false;
         return switch (prey) {
             case Prey.Somebody somebody -> this.isAfter(level, look, somebody.one());
-            case Prey.Place place -> !(look.power instanceof EmberBeam) || EmberLinks.hasRoom(level, place.spot().block(), 1) || cuts(level, look) && !EmberLinks.isReceiver(level, place.spot().block());
+            case Prey.Place place -> !isOwn(level, look, place.spot().block()) && (!(look.power instanceof EmberBeam) || EmberLinks.hasRoom(level, place.spot().block(), 1) || cuts(level, look) && !EmberLinks.isReceiver(level, place.spot().block()));
         };
+    }
+
+    /** Whether this is on the ship that it is on, or on one that belongs to that. When it found this, it may not have been, or nobody knew yet, as somebody had just made a ship out of all of it. */
+    private static boolean isOwn(ServerLevel level, Look look, BlockPos block) {
+        SubLevel ship = Sable.HELPER.getContaining(level, block);
+        return ship != null && (look.tower.contains(ship) || !brings(look) && HolderEntity.fleet(level, look.ship).contains(ship));
+    }
+
+    /** Those that bring something from one place to another also do that on their own ship. */
+    private static boolean brings(Look look) {
+        return look.power instanceof CopperSiphon || look.power instanceof EmberBeam;
     }
 
     private static boolean digs(ServerLevel level, Look look) {
@@ -388,10 +399,9 @@ final class Hunt {
         boolean egg = look.sieve.isEgg();
         if (egg || look.quarry.isMobs()) this.tasks.add(this::findMobs);
         if (egg) return;
-        boolean brings = look.power instanceof CopperSiphon || look.power instanceof EmberBeam;
         // What is nothing to shoot at is nothing for the others either: they move ships, but not those that they are on.
         boolean named = look.quarry.isMobs() && this.picky && !look.sieve.isDeny() && look.sieve.blocks().isEmpty();
-        if (!named && look.quarry.isShips() && (look.purpose.attacks().contains(AttackMode.SHIPS) || !look.purpose.reaches().isEmpty())) this.findShips(level, look, brings);
+        if (!named && look.quarry.isShips() && (look.purpose.attacks().contains(AttackMode.SHIPS) || !look.purpose.reaches().isEmpty())) this.findShips(level, look, brings(look));
         if (!look.quarry.isWorld()) return;
         Vec3 from = look.sight.pivot();
         boolean beam = look.power instanceof EmberBeam;

@@ -1,10 +1,10 @@
-package io.github.ashrielv.thebrine.compat.create;
+package io.github.ashrielv.thebrine.prism;
 
 import java.util.Arrays;
 
 /** Shares out what there is among those that need some of it. If a kind of thing would do for several of them, it goes to whoever cannot use anything else, so that nobody lacks something without need. */
-final class Shares {
-    interface Fits {
+public final class Shares {
+    public interface Fits {
         boolean test(int kind, int need);
     }
 
@@ -16,7 +16,7 @@ final class Shares {
      * @param there  how much there is of each kind
      * @param needed how much of anything that fits each of them wants to have
      */
-    Shares(int[] there, int[] needed, Fits fits) {
+    public Shares(int[] there, int[] needed, Fits fits) {
         this.left = there.clone();
         this.lacks = needed.clone();
         this.given = new int[there.length][needed.length];
@@ -54,19 +54,24 @@ final class Shares {
         return 0;
     }
 
-    int given(int kind, int need) {
+    public int given(int kind, int need) {
         return this.given[kind][need];
     }
 
-    int lacks(int need) {
+    /** How much of this kind nobody has any use for. */
+    int left(int kind) {
+        return this.left[kind];
+    }
+
+    public int lacks(int need) {
         return this.lacks[need];
     }
 
-    boolean isEnough() {
+    public boolean isEnough() {
         return Arrays.stream(this.lacks).allMatch(lack -> lack == 0);
     }
 
-    int total() {
+    public int total() {
         return Arrays.stream(this.given).flatMapToInt(Arrays::stream).sum();
     }
 }
