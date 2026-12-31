@@ -71,6 +71,11 @@ public final class DeckTests {
         Inside.bubble(helper);
     }
 
+    @GameTest(template = "pad")
+    public static void wandIsCraftedWithBrass(GameTestHelper helper) {
+        PylonDeckTests.wand(helper);
+    }
+
     @GameTest(template = "pad", timeoutTicks = 700, batch = "bubbles")
     public static void bubbleLiftsShips(GameTestHelper helper) {
         Inside.lift(helper);

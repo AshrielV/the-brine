@@ -10,24 +10,55 @@ import io.github.ashrielv.thebrine.deck.Undertow;
 import io.github.ashrielv.thebrine.kindle.Sparkling;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
 
 /** The blocks for ships, as far as they work without any other mod. */
 @GameTestHolder("the_brine_pylons")
 @PrefixGameTestTemplate(false)
 public final class PylonDeckTests {
     private PylonDeckTests() {
+    }
+
+    /** The wand is made with brass where there is any, and with gold otherwise, and either way round. Without Sable there is none. */
+    @GameTest(template = "pad")
+    public static void wandIsCrafted(GameTestHelper helper) {
+        wand(helper);
+    }
+
+    static void wand(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ItemStack h = new ItemStack(Items.HEART_OF_THE_SEA), r = new ItemStack(Content.BRINE_ROD.get()), o = ItemStack.EMPTY;
+        ItemStack gold = new ItemStack(Items.GOLD_NUGGET), brass = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:brass_nugget")));
+        boolean sable = ModList.get().isLoaded("sable");
+        for (ItemStack n : new ItemStack[]{gold, brass}) {
+            boolean right = sable && !n.isEmpty() && (n == brass || brass.isEmpty());
+            for (List<ItemStack> grid : List.of(List.of(h, n, o, n, r, n, o, n, r), List.of(o, n, h, n, r, n, r, n, o))) {
+                CraftingInput input = CraftingInput.of(3, 3, grid);
+                ItemStack made = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level).map(recipe -> recipe.value().assemble(input, level.registryAccess())).orElse(ItemStack.EMPTY);
+                DevTest.LOG.info("DECK wand from {}: {}", n, made);
+                helper.assertTrue(right ? made.is(Content.SEAFARERS_WAND.get()) : made.isEmpty(), n + " makes " + made);
+            }
+        }
+        helper.succeed();
     }
 
     /** Whoever runs away is brought back, whoever walks is not, and it costs a source of water. */

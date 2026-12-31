@@ -163,25 +163,25 @@ model('brine_head', [box([-4, -4, -4], [4, 4, 4], '#all', up=u(8, 24, 8, 8), dow
 dump('models/block/enchanted_bubble.json', {"textures": {"particle": "minecraft:block/blue_ice"}})
 dump('blockstates/enchanted_bubble.json', {"variants": {"": {"model": "the_brine:block/enchanted_bubble"}}})
 
-# The Seafarer's Wand: a heart of the sea on a brine rod.
-WAND = ["..........1221..",
-        ".........134431.",
-        ".........2456421",
-        ".....k...2465421",
-        ".....lk..1344431",
-        "......lkk.12431.",
-        ".......lmk.111..",
-        ".......nplk.....",
-        "......npq.lk....",
-        ".....npq...k....",
-        "....npq.........",
-        "...npq..........",
-        "..npq...........",
-        ".kpq............",
-        "kml.............",
-        ".k.............."]
+# The Seafarer's Wand: a heart of the sea on a brine rod, with the flukes and the ring of an anchor.
+WAND = ["....o......111..",
+        "...oho....13431.",
+        "..ohwho..1356431",
+        "...omho..1465431",
+        "....oho..1344321",
+        "....omho..13321.",
+        ".....omhh..111..",
+        "......omwm......",
+        "......npdmo.....",
+        ".....npqodmooo..",
+        "....npq..odmmmo.",
+        "...npq....oodhmo",
+        ".mhpq.......omo.",
+        "m..d.........o..",
+        "d..o............",
+        ".oo............."]
 HEART = {'1': (10, 34, 78), '2': (18, 74, 134), '3': (28, 112, 176), '4': (44, 160, 208), '5': (120, 222, 236), '6': (226, 255, 255)}
-ROD = {'k': (74, 44, 24), 'l': (150, 100, 48), 'm': (226, 182, 96), 'n': (71, 230, 210), 'p': (0, 175, 233), 'q': (34, 40, 140)}
+ROD = {'n': (71, 230, 210), 'p': (0, 175, 233), 'q': (34, 40, 140), 'o': (58, 33, 20), 'd': (112, 68, 34), 'm': (172, 116, 54), 'h': (226, 182, 96), 'w': (252, 226, 150)}
 img = Image.new('RGBA', (16, 16))
 for y, row in enumerate(WAND):
     for x, c in enumerate(row):

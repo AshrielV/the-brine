@@ -1,0 +1,35 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "sable"
+    },
+    {
+      "type": "neoforge:tag_empty",
+      "tag": "c:nuggets/brass"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "seafarers_wand",
+  "pattern": [
+    "hn ",
+    "nrn",
+    " nr"
+  ],
+  "key": {
+    "h": {
+      "item": "minecraft:heart_of_the_sea"
+    },
+    "n": {
+      "tag": "c:nuggets/gold"
+    },
+    "r": {
+      "item": "the_brine:brine_rod"
+    }
+  },
+  "result": {
+    "id": "the_brine:seafarers_wand",
+    "count": 1
+  }
+}
