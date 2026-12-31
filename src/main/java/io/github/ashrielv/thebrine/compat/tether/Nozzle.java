@@ -1,11 +1,14 @@
 package io.github.ashrielv.thebrine.compat.tether;
 
+import dev.ryanhcode.sable.companion.math.BoundingBox3ic;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import io.github.ashrielv.thebrine.compat.tether.Swivel.Pose;
 import io.github.ashrielv.thebrine.metal.PrismPower;
 import io.github.ashrielv.thebrine.pet.Mount;
 import io.github.ashrielv.thebrine.pet.Pylon;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -157,6 +160,37 @@ record Nozzle(BlockPos tether, Mount own, @Nullable ServerSubLevel home, Swivel 
     Pose poseThere(int sides, Vec3 goal, Pose now, double spare) {
         Pose pose = this.pose(goal, now, this.rail != null);
         return pose != null && this.isLevel(goal) && FieldOfFire.almost(sides, this.aim(pose), -spare) ? pose : null;
+    }
+
+    /**
+     * Whether nothing that is on the same ship as the tether would be in front of the nozzle then. The turret itself is not a part of that.
+     *
+     * @param goal what it would point at, as the tether would see it from there
+     * @param room how far away from that line everything has to be, in blocks
+     */
+    boolean isOpen(Pose pose, Vec3 goal, double room) {
+        if (this.home == null) return true;
+        Vec3 from = this.turned(pose, this.muzzle), way = goal.subtract(from);
+        if (!this.isOpen(from, goal)) return false;
+        if (room <= 0) return true;
+        Vec3 side = way.cross(Math.abs(way.y) > way.horizontalDistance() ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize().scale(room), up = way.cross(side).normalize().scale(room);
+        for (Vec3 off : List.of(side, side.reverse(), up, up.reverse())) if (!this.isOpen(from.add(off), goal.add(off))) return false;
+        return true;
+    }
+
+    private boolean isOpen(Vec3 from, Vec3 to) {
+        Vec3 start = this.middle().add(this.own.way(from)), end = this.middle().add(this.own.way(to));
+        BoundingBox3ic all = this.home.getPlot().getBoundingBox();
+        AABB blocks = new AABB(all.minX(), all.minY(), all.minZ(), all.maxX() + 1, all.maxY() + 1, all.maxZ() + 1);
+        // There is nothing else in that space.
+        if (!blocks.contains(end)) end = blocks.clip(end, start).orElse(null);
+        if (end == null) return true;
+        Vec3 last = end;
+        Level level = this.home.getLevel();
+        return BlockGetter.traverseBlocks(start, last, level, (one, pos) -> {
+            if (!blocks.contains(Vec3.atCenterOf(pos))) return null;
+            return level.getBlockState(pos).getCollisionShape(level, pos).clip(start, last, pos.immutable()) == null ? null : false;
+        }, one -> true);
     }
 
     /** The real direction to this one, as the tether sees it. */

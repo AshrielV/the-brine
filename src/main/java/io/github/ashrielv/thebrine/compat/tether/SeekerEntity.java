@@ -152,7 +152,7 @@ public class SeekerEntity extends HolderEntity {
     @Override
     double arm(ServerLevel level) {
         HolderEntity head = this.head(level);
-        return head == null ? 0 : this.sight(level, head, 0).length() + head.arm(level);
+        return head == null ? 0 : this.sight(level, head, 0, true).length() + head.arm(level);
     }
 
     @Override
@@ -170,8 +170,8 @@ public class SeekerEntity extends HolderEntity {
 
     // Every tick
 
-    private Compass sight(ServerLevel level, HolderEntity head, int faces) {
-        return Compass.of(this.worldPosition, this.mount(), Rig.home(level, this.worldPosition), this.rig.first(), head, faces, head instanceof TetherEntity tether ? tether.nozzle(level) : null, this.swivel, this.clearance);
+    private Compass sight(ServerLevel level, HolderEntity head, int faces, boolean walls) {
+        return Compass.of(this.worldPosition, this.mount(), Rig.home(level, this.worldPosition), this.rig.first(), head, faces, head instanceof TetherEntity tether ? tether.nozzle(level) : null, this.swivel, this.clearance, walls);
     }
 
     private boolean isStraight() {
@@ -200,13 +200,13 @@ public class SeekerEntity extends HolderEntity {
             return faces == 0 ? Mood.LOOSE : speed == 0 ? Mood.STILL : Mood.SPOILT;
         }
         boolean leans = !this.isLocked(level);
-        if (this.isStraight()) this.lean(this.sight(level, head, faces).wish(leans, null, this.pose));
+        if (this.isStraight()) this.lean(this.sight(level, head, faces, true).wish(leans, null, this.pose));
         this.look(level, ship);
         if (!leans && !this.isStraight()) {
             this.goal = new Pose(this.pose.yaw(), 0);
             return Mood.TURNING;
         }
-        Compass sight = this.sight(level, head, faces);
+        Compass sight = this.sight(level, head, faces, link.purpose().walls());
         Vec3 gaze = head.gaze(level);
         if (gaze != null) {
             // The same goes for both of them, or somebody who aims by hand would not get anywhere.

@@ -1,9 +1,14 @@
 package thebrinetest;
 
+import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.compat.create.ArmPlacement;
 import io.github.ashrielv.thebrine.compat.create.PlayMode;
+import io.github.ashrielv.thebrine.metal.BoneBlaze;
 import io.github.ashrielv.thebrine.metal.DiscGifts;
 import io.github.ashrielv.thebrine.metal.DiscPlayer;
 import io.github.ashrielv.thebrine.metal.Metal;
+import io.github.ashrielv.thebrine.metal.Patrol;
+import io.github.ashrielv.thebrine.pet.Bond;
 import io.github.ashrielv.thebrine.pet.Pylon;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -18,6 +23,8 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -32,6 +39,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.IItemHandler;
 
 import java.util.List;
+import java.util.Optional;
 
 import static thebrinetest.Sea.YARD;
 
@@ -62,6 +70,12 @@ public final class DiscTests {
     @GameTest(template = "pad", timeoutTicks = 700)
     public static void instantDiscs(GameTestHelper helper) {
         Inside.instant(helper);
+    }
+
+    /** Those that patrol for whoever has put it there, but not those of somebody else, or other mobs. */
+    @GameTest(template = "pad", timeoutTicks = 500)
+    public static void cheersSkeletonBlazes(GameTestHelper helper) {
+        Inside.guards(helper);
     }
 
     private static final class Inside {
@@ -119,6 +133,35 @@ public final class DiscTests {
                 helper.assertTrue(!slot.extractItem(0, 1, true).isEmpty(), "plays without a signal");
                 sea.level.setBlockAndUpdate(pylon, Blocks.AIR.defaultBlockState());
                 helper.assertTrue(sea.level.getEntitiesOfClass(ItemEntity.class, new AABB(pylon).inflate(2), item -> item.getItem().is(Items.MUSIC_DISC_11)).size() == 1, "loses the disc");
+                return true;
+            });
+        }
+
+        static void guards(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 23, 28);
+            ServerPlayer owner = sea.player(3, YARD, 3), stranger = sea.player(-20, YARD, 3);
+            BlockPos disc = CreateTests.Inside.pylon(sea, owner, Metal.BRASS, 4, 0);
+            BlockPos bronze = CreateTests.Inside.pylon(sea, owner, Metal.BRONZE, 0, -6);
+            ArmPlacement.assignBurners(sea.level, bronze, PatrolTests.Inside.square(bronze, 3));
+            CreateTests.Inside.fill(sea, bronze, CreateTests.Inside.molten("bronze"), 1000);
+            // Neither one of somebody else, nor one that is on nobody's side, and out of sight, so that they do not fight.
+            BoneBlaze[] others = new BoneBlaze[2];
+            for (int i = 0; i < 2; i++) {
+                others[i] = sea.still(Content.BONE_BLAZE.get(), 9, YARD + 3, i * 3);
+                others[i].setInvulnerable(true);
+            }
+            others[0].setData(Content.BOND, new Bond(stranger.getUUID(), Bond.Order.STAY, others[0].blockPosition(), 0, Optional.empty()));
+            Mob villager = sea.still(EntityType.VILLAGER, 6, YARD, 3);
+            Holder<MobEffect> gift = DiscGifts.of(new ItemStack(Items.MUSIC_DISC_11));
+            sea.run(460, tick -> {
+                if (tick == 200) click(sea, owner, disc, new ItemStack(Items.MUSIC_DISC_11));
+                if (tick < 260) return false;
+                List<BoneBlaze> guards = ((Patrol) Pylon.at(sea.level, bronze).job()).guards();
+                long cheered = guards.stream().filter(one -> one.hasEffect(gift)).count();
+                DevTest.LOG.info("DISC 11 for skeleton blazes: {} of {}, others {} and {}, {}", cheered, guards.size(), others[0].hasEffect(gift), others[1].hasEffect(gift), guards.getFirst().getEffect(gift));
+                helper.assertTrue(guards.size() > 7 && cheered == guards.size(), "leaves out its own");
+                helper.assertTrue(!others[0].hasEffect(gift) && !others[1].hasEffect(gift) && !villager.hasEffect(gift), "is good for the others as well");
+                helper.assertTrue(owner.hasEffect(gift) && stranger.hasEffect(gift) == (stranger.distanceToSqr(Vec3.atCenterOf(disc)) < 16 * 16), "forgets the players");
                 return true;
             });
         }

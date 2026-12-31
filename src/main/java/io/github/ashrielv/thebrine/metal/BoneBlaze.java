@@ -145,10 +145,15 @@ public class BoneBlaze extends MetalBlaze {
         double watch = aboard ? WATCH_ABOARD : WATCH;
         if (aboard && target != null && this.distanceTo(target) > watch) this.setTarget(target = null);
         if (this.tickCount % 10 != 0) return;
-        if (target != null && this.patrol.spot(level, this.patrol.nearest(level, target.position())).distanceTo(target.position()) > LEASH) this.setTarget(target = null);
+        if (target != null && !this.isNearRoute(level, target)) this.setTarget(target = null);
         if (target != null && target.isAlive()) return;
-        this.setTarget(level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(watch), other -> this.distanceTo(other) < watch && BronzeFlicker.isEnemy(this, other) && this.hasLineOfSight(other))
+        this.setTarget(level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(watch), other -> this.distanceTo(other) < watch && BronzeFlicker.isEnemy(this, other) && this.isNearRoute(level, other) && this.hasLineOfSight(other))
                 .stream().min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null));
+    }
+
+    /** Whoever is further away than that cannot lure it away, no matter how close they are to it. */
+    private boolean isNearRoute(ServerLevel level, LivingEntity other) {
+        return this.patrol.spot(level, this.patrol.nearest(level, other.position())).distanceTo(other.position()) <= LEASH;
     }
 
     /** It floats, so nothing takes it along when the sub-level below it moves. */
@@ -164,7 +169,8 @@ public class BoneBlaze extends MetalBlaze {
     @Override
     public void fight(LivingEntity target, double distance, boolean sees) {
         this.watch(target);
-        this.hover().setAltitude(target.getY() + 0.8);
+        // Two that both want to be above the other one would never stop rising.
+        this.hover().setAltitude(target.getY() + (target instanceof Blaze ? 0 : 0.8));
         if (this.isReady() && sees && distance < RANGE) this.moves.start(Move.PUFF);
         if (this.random.nextInt(90) == 0) this.side = -this.side;
         Footwork.hold(this, target, distance, sees, NEAR, FAR, 0.8, this.side * 0.6);

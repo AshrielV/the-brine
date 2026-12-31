@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine.metal;
 
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.pet.Bond;
 import io.github.ashrielv.thebrine.pet.Pylon;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
@@ -17,6 +18,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -198,6 +200,13 @@ public final class DiscPlayer extends CagedBlaze implements IItemHandler {
         this.spread();
     }
 
+    /** All players, and those skeleton blazes that some bronze one has raised for whoever has put this here. */
+    private boolean isListener(LivingEntity one) {
+        if (one instanceof Player) return !one.isSpectator();
+        Bond bond = one instanceof BoneBlaze ? Bond.of(one) : null;
+        return bond != null && bond.owner().equals(this.pylon().placer());
+    }
+
     /** Everybody who listens gets what the disc has to give. */
     private void cheer(ServerLevel level, boolean fueled) {
         Holder<MobEffect> effect = DiscGifts.of(this.disc);
@@ -208,16 +217,16 @@ public final class DiscPlayer extends CagedBlaze implements IItemHandler {
         double range = fueled ? FAR : NEAR;
         int strength = fueled ? 1 : 0, lasting = fueled ? LONG_LASTING : LASTING;
         Vec3 here = this.outside(level, this.place(new Vec3(0.5, 0.5, 0.5)));
-        for (Player player : level.getEntitiesOfClass(Player.class, new AABB(here, here).inflate(range), one -> one.isAlive() && !one.isSpectator() && one.getBoundingBox().getCenter().closerThan(here, range))) {
+        for (LivingEntity listener : level.getEntitiesOfClass(LivingEntity.class, new AABB(here, here).inflate(range), one -> one.isAlive() && this.isListener(one) && one.getBoundingBox().getCenter().closerThan(here, range))) {
             if (now) {
-                effect.value().applyInstantenousEffect(null, null, player, strength, 1);
+                effect.value().applyInstantenousEffect(null, null, listener, strength, 1);
                 this.instant = INSTANT;
                 continue;
             }
-            MobEffectInstance has = player.getEffect(effect);
+            MobEffectInstance has = listener.getEffect(effect);
             boolean same = has != null && has.getAmplifier() == strength;
             if (has != null && (has.getAmplifier() > strength || same && (has.isInfiniteDuration() || has.getDuration() > lasting - ROUND))) continue;
-            player.addEffect(new MobEffectInstance(effect, same ? has.getDuration() + (lasting - has.getDuration()) / ROUND * ROUND : lasting, strength, true, false, true));
+            listener.addEffect(new MobEffectInstance(effect, same ? has.getDuration() + (lasting - has.getDuration()) / ROUND * ROUND : lasting, strength, true, false, true));
         }
     }
 

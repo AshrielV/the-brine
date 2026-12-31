@@ -143,6 +143,12 @@ public final class PrismPowerTests {
         Inside.glasses(helper);
     }
 
+    /** The explosions of uranium and of an ordinary one also make holes into sub-levels, no matter which other mods have their own idea of explosions. */
+    @GameTest(template = "pad", timeoutTicks = 900, batch = "ships")
+    public static void explosionsTearShips(GameTestHelper helper) {
+        Inside.tears(helper);
+    }
+
     /** Whoever burns up on a deck leaves the stain there, and not on the ground below. */
     @GameTest(template = "pad", timeoutTicks = 900, batch = "ships")
     public static void uraniumStainsDecks(GameTestHelper helper) {
@@ -1780,6 +1786,47 @@ public final class PrismPowerTests {
                 if (tick == UP + 215 + 40) PrismTests.Inside.trigger(sea, cold, true);
                 if (tick < UP + 215 + 45) return false;
                 helper.assertTrue(PrismTests.Inside.lost(near) < 1.1F, "a small one does not reach that far: " + PrismTests.Inside.lost(near));
+                return true;
+            });
+        }
+
+        /** Three shots of uranium at a ship in the air, a tilted one and one in water, and the fireballs of an ordinary blaze. */
+        static void tears(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 56, 30);
+            ServerPlayer player = sea.player(-24, YARD, 0);
+            BlockPos[] prisms = new BlockPos[4], ships = new BlockPos[4];
+            for (int i = 0; i < 4; i++) {
+                prisms[i] = i == 3 ? ordinary(sea, player, -20, 18) : PrismTests.Inside.hanging(sea, player, Metal.URANIUM, -20, 0, i * 12 - 18);
+                PrismTests.Inside.wake(sea, prisms[i], true);
+            }
+            java.util.function.IntUnaryOperator left = i -> (int) BlockPos.betweenClosedStream(ships[i].offset(-5, -5, -5), ships[i].offset(5, 5, 5)).filter(pos -> sea.level.getBlockState(pos).is(i == 3 ? Blocks.OAK_PLANKS : Blocks.IRON_BLOCK)).count();
+            sea.run(700, tick -> {
+                if (tick == UP - 30) for (int i = 0; i < 4; i++) {
+                    if (i < 3) PrismTests.Inside.fuel(sea, prisms[i], "uranium");
+                    else sea.level.getCapability(Capabilities.FluidHandler.BLOCK, prisms[i], Direction.WEST).fill(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.LAVA, 1000), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+                }
+                if (tick == UP + 180) for (int i = 0; i < 4; i++) {
+                    BlockPos from = CreateTests.Inside.at(sea, -4, i * 12 - 20), to = from.offset(4, 4, 4);
+                    if (i == 2) {
+                        wall(sea, from.offset(-2, 0, -2), to.offset(2, -1, 2), Blocks.GLASS);
+                        wall(sea, from.offset(-1, 0, -1), to.offset(1, -1, 1), Blocks.WATER);
+                        // The beam comes through here, as somebody else would hold it up.
+                        wall(sea, from.offset(-2, 0, 2), from.offset(-2, 0, 2), Blocks.AIR);
+                    }
+                    wall(sea, from, to, i == 3 ? Blocks.OAK_PLANKS : Blocks.IRON_BLOCK);
+                    ships[i] = CreateTests.Inside.assemble(sea, from, to).offset(2, 2, 2);
+                    if (i != 1) continue;
+                    ServerSubLevel ship = PrismTests.Inside.ship(sea, ships[i]);
+                    RigidBodyHandle.of(ship).teleport(new Vector3d(ship.logicalPose().position()).add(1, 0.5, 0), new org.joml.Quaterniond().rotateY(0.6).rotateX(0.4));
+                }
+                if (tick < UP + 181) return false;
+                for (BlockPos ship : ships) if (PrismTests.Inside.ship(sea, ship) != null) hold(PrismTests.Inside.ship(sea, ship));
+                if (tick == UP + 225) for (BlockPos prism : prisms) PrismTests.Inside.trigger(sea, prism, true);
+                if (tick < UP + 400) return false;
+                int[] all = java.util.stream.IntStream.range(0, 4).map(left).toArray();
+                DevTest.LOG.info("PRISM tears ships: {} left in the air, {} of a tilted one, {} in water, {} of the planks", all[0], all[1], all[2], all[3]);
+                helper.assertTrue(all[0] < 112 && all[1] < 112 && all[2] < 112, "leaves " + java.util.Arrays.toString(all));
+                helper.assertTrue(all[3] < 125, "the fireballs do nothing");
                 return true;
             });
         }

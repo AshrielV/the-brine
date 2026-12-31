@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.6.10
+
+- The large fireballs of an ordinary blaze in a prism go off where they touch something, and no longer almost a block before that. That was too far away for them to break planks.
+- The guards of a bronze pylon do not get lost any more. One that had an enemy close to it followed that one no matter how far it went. If it got to where nothing moves, it stayed there for good, and the pylon waited for it instead of raising another one. Now they turn back 20 blocks away from their route, and one that is stuck far away is replaced.
+- Two bone blazes that fight each other no longer rise higher and higher.
+- The disc of a brass pylon is also good for the bone blazes of its owner: those on patrol, and those that a bronze prism raises.
+- The shot of a uranium prism with fuel tears a hole into a sub-level that it hits, even if that is in water or right next to the ground. Water used to keep all of it off.
+- If a block on its own platform is between a turret and its target, or in the way of the turret, the Blaze Seeker turns a bit further so that the tether can point past it, or leans over if that is not enough. It used to line up with the target and leave it at that.
+- If a seeker does not have enough room to lean over, it leans as far as it can while you aim by hand. Otherwise goggles say that it cannot turn to its target, and no longer that it looks for one.
+
 ## 1.6.9
 
 - The chamber of an invar prism has slots now that follow from the recipe: one for each place in the crafting grid, or for each round of an assembly line, with a whole stack in each. Every ingredient has its own, so nothing takes up the room of something else. Eggs, empty buckets and whatever else only stacks to 16 get in 16 at a time per slot, no longer 64.

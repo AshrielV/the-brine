@@ -309,6 +309,9 @@ public final class AimTests {
                 turret.find();
                 PrismPowerTests.Inside.wall(sea, stand.north(), stand.north(6), Blocks.STONE);
                 PrismPowerTests.Inside.wall(sea, from, to, Blocks.STONE);
+                // Otherwise the seeker would turn so far that the turret looks past it, or lean back until it looks out below it.
+                for (BlockPos pos : BlockPos.betweenClosed(stand.offset(-3, 0, -5), stand.offset(3, 0, 0))) if (sea.level.getBlockState(pos).isAir()) sea.level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+                for (int side = -4; side <= 4; side += 8) PrismPowerTests.Inside.wall(sea, stand.offset(side, 0, -5), stand.offset(side, 5, 0), Blocks.STONE);
                 sea.level.addFreshEntity(new SuperGlueEntity(sea.level, new AABB(stand.west()).minmax(new AABB(from)).minmax(new AABB(to)).minmax(new AABB(turret.tether))));
                 base.link(player, turret.tether, Direction.EAST);
                 TetherTests.Inside.click(player, base.pos);

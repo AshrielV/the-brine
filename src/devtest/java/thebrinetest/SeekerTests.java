@@ -163,7 +163,112 @@ public final class SeekerTests {
         Inside.strength(helper);
     }
 
+    /** Its own platform has a wall between the turret and the target. */
+    @GameTest(template = "pad", timeoutTicks = 500, batch = "past")
+    public static void seekerTurnsPastWalls(GameTestHelper helper) {
+        Inside.past(helper, 48, Lock.NONE, 0);
+    }
+
+    @GameTest(template = "pad", timeoutTicks = 500, batch = "past")
+    public static void seekerTurnsPastWallsForLocked(GameTestHelper helper) {
+        Inside.past(helper, 49, Lock.TETHER, 0);
+    }
+
+    /** From up there it can also look over it. */
+    @GameTest(template = "pad", timeoutTicks = 500, batch = "past")
+    public static void seekerLeansOverWalls(GameTestHelper helper) {
+        Inside.past(helper, 50, Lock.NONE, 4);
+    }
+
+    /** There is not enough room to lean over as far as it should. */
+    @GameTest(template = "pad", timeoutTicks = 500, batch = "past")
+    public static void seekerLeansAsFarAsItCan(GameTestHelper helper) {
+        Inside.strains(helper);
+    }
+
     static final class Inside {
+        /** Puts a floor of planks around this block, as wide as that to every side, and glues all of it together up to this height. */
+        private static void platform(Sea sea, BlockPos stand, int half, int high) {
+            for (BlockPos pos : BlockPos.betweenClosed(stand.offset(-half, 0, -half), stand.offset(half, 0, half))) if (sea.level.getBlockState(pos).isAir()) sea.level.setBlockAndUpdate(pos, Blocks.OAK_PLANKS.defaultBlockState());
+            sea.level.addFreshEntity(new SuperGlueEntity(sea.level, new AABB(stand.offset(-half, 0, -half)).minmax(new AABB(stand.offset(half, high, half)))));
+        }
+
+        static void past(GameTestHelper helper, int index, Lock lock, int high) {
+            Sea sea = CreateTests.Inside.sea(helper, index, 26);
+            ServerPlayer player = sea.player(-10, YARD, 10);
+            for (int i = 0; i < high; i++) sea.level.setBlockAndUpdate(CreateTests.Inside.at(sea, 0, 0).above(i), Blocks.STONE.defaultBlockState());
+            Base base = base(sea, player, CreateTests.Inside.at(sea, 0, 0).above(high), 64);
+            BlockPos stand = base.pos.above(), tether = stand.above();
+            sea.level.setBlockAndUpdate(stand, Blocks.IRON_BLOCK.defaultBlockState());
+            TetherTests.Inside.Turret turret = TetherTests.Inside.build(sea, player, tether, null, 128);
+            for (int i = 1; i <= 5; i++) sea.level.setBlockAndUpdate(stand.north(i), Blocks.OAK_PLANKS.defaultBlockState());
+            for (BlockPos pos : BlockPos.betweenClosed(stand.offset(-2, 1, -5), stand.offset(2, 3, -5))) sea.level.setBlockAndUpdate(pos, Blocks.OAK_PLANKS.defaultBlockState());
+            sea.level.addFreshEntity(new SuperGlueEntity(sea.level, new AABB(stand.offset(-3, 0, -5)).minmax(new AABB(stand.offset(3, 1, 3)))));
+            sea.level.addFreshEntity(new SuperGlueEntity(sea.level, new AABB(stand.offset(-2, 0, -5)).minmax(new AABB(stand.offset(2, 3, -5)))));
+            turret.lever(Direction.NORTH, true);
+            TetherTests.Inside.click(player, tether);
+            Mob mob = TetherTests.Inside.strong(PrismTests.Inside.target(sea, 14.5, 2.5, 400));
+            mob.moveTo(sea.origin.add(14.5, YARD + 2.5, 2.5));
+            Plan plan = new Plan();
+            plan.then(30, () -> {
+                turret.find();
+                base.link(player, turret.tether, Direction.EAST);
+                base.seeker().choose(lock);
+                TetherTests.Inside.click(player, base.pos);
+            });
+            plan.then(PrismTests.Inside.UP + 90, () -> {
+                turret.tether = base.moved(turret.tether);
+                Vec3 way = to(turret, mob).normalize(), side = face(sea, turret.tether, Direction.NORTH);
+                double leans = lean(sea, turret.tether), past = Math.toDegrees(Math.acos(Math.clamp(level(side, way), -1, 1)));
+                DevTest.LOG.info("SEEKER past {} from {} up: {}, its tether is {}, leans over by {}, {} past it, lost {}", lock, high, base.mood(), turret.mood(), leans, past, PrismTests.Inside.lost(mob));
+                base.is("aimed");
+                turret.is("aimed");
+                helper.assertTrue(turret.aim().normalize().dot(way) > 0.998 && PrismTests.Inside.lost(mob) > 5, "does not hit it");
+                helper.assertTrue(high > 0 ? leans > 3 : leans < 1 && past > 5, "leans over by " + leans + ", " + past + " past it");
+            });
+            sea.run(400, plan::run);
+        }
+
+        static void strains(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 51, 26);
+            ServerPlayer player = sea.player(-3.5, YARD, 3.5);
+            Base base = base(sea, player, CreateTests.Inside.at(sea, 0, 0), 64);
+            BlockPos stand = base.pos.above(), tether = stand.above();
+            sea.level.setBlockAndUpdate(stand, Blocks.IRON_BLOCK.defaultBlockState());
+            TetherTests.Inside.Turret turret = TetherTests.Inside.build(sea, player, tether, null, 128);
+            platform(sea, stand, 3, 1);
+            turret.lever(Direction.NORTH, true);
+            TetherTests.Inside.click(player, tether);
+            Mob mob = TetherTests.Inside.strong(PrismTests.Inside.target(sea, 14.5, 2.5, 400));
+            mob.moveTo(sea.origin.add(14.5, YARD + 13, 2.5));
+            boolean[] looks = {false};
+            Plan plan = new Plan();
+            plan.then(30, () -> {
+                turret.find();
+                turret.tether().choose(ControlMode.MANUAL, FireMode.AUTO);
+                base.link(player, turret.tether, Direction.EAST);
+                base.seeker().choose(Lock.TETHER);
+                TetherTests.Inside.click(player, base.pos);
+            });
+            plan.then(PrismTests.Inside.UP + 30, () -> {
+                turret.tether = base.moved(turret.tether);
+                DevTest.LOG.info("SEEKER strains, before: {}, its tether is {}", base.mood(), turret.mood());
+                base.is("blocked");
+                TetherTests.Inside.click(player, turret.tether);
+                looks[0] = true;
+            });
+            plan.then(80, () -> {
+                double leans = lean(sea, turret.tether);
+                DevTest.LOG.info("SEEKER strains: {}, its tether is {}, leans over by {}", base.mood(), turret.mood(), leans);
+                base.is("steered");
+                helper.assertTrue(leans > 8 && leans < 30, "leans over by " + leans);
+            });
+            sea.run(400, tick -> {
+                if (looks[0]) player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, mob.getBoundingBox().getCenter());
+                return plan.run(tick);
+            });
+        }
+
         /** A seeker with a cog in the west of it. */
         static final class Base {
             final Sea sea;

@@ -67,6 +67,12 @@ public final class PatrolTests {
         Inside.plans(helper);
     }
 
+    /** Nobody lures its guards away for good, and those that are stuck somewhere are replaced. */
+    @GameTest(template = "pad", timeoutTicks = 2200)
+    public static void patrolComesBack(GameTestHelper helper) {
+        Inside.comesBack(helper);
+    }
+
     static final class Inside {
         private static double away(Sea sea, Entity one) {
             return one.position().distanceTo(sea.origin.add(0.5, YARD, 0.5));
@@ -176,6 +182,54 @@ public final class PatrolTests {
                 }
                 if (tick < 990) return false;
                 helper.assertTrue(sea.level.getEntitiesOfClass(BoneBlaze.class, new AABB(pos).inflate(40)).isEmpty(), "some are left");
+                return true;
+            });
+        }
+
+        /** How far the one that is the furthest away from the pylon is. */
+        private static double farthest(Patrol patrol, BlockPos pos) {
+            return patrol.guards().stream().mapToDouble(guard -> guard.position().distanceTo(Vec3.atBottomCenterOf(pos))).max().orElse(0);
+        }
+
+        static void comesBack(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 24, 60);
+            ServerPlayer player = sea.player(0, YARD, 50);
+            BlockPos pos = CreateTests.Inside.pylon(sea, player, Metal.BRONZE, 0, 0);
+            ArmPlacement.assignBurners(sea.level, pos, square(pos, 7));
+            CreateTests.Inside.fill(sea, pos, CreateTests.Inside.molten("bronze"), 1000);
+            Mob[] lure = {null};
+            BoneBlaze[] odd = new BoneBlaze[2];
+            double[] far = {0};
+            sea.run(2100, tick -> {
+                Patrol patrol = patrol(sea, pos);
+                if (tick < 260) return false;
+                if (tick == 260) {
+                    lure[0] = TetherTests.Inside.strong(sea.still(EntityType.HUSK, 20, YARD, 0));
+                }
+                // It gets away from them slowly enough that they could follow it.
+                if (tick > 260 && tick <= 1000) {
+                    lure[0].setPos(sea.origin.add(20 + Math.min((tick - 260) * 0.07, 38), YARD, 0));
+                    far[0] = Math.max(far[0], farthest(patrol, pos));
+                    if (tick % 100 == 0) DevTest.LOG.info("PATROL lured: {} guards, up to {} away, the husk is at {} and lost {}", patrol.guards().size(), farthest(patrol, pos), lure[0].getX() - sea.origin.x, PrismTests.Inside.lost(lure[0]));
+                }
+                if (tick == 1000) {
+                    lure[0].discard();
+                    DevTest.LOG.info("PATROL lured: up to {} away", far[0]);
+                    helper.assertTrue(far[0] < 40, "follow it too far: " + far[0]);
+                }
+                if (tick == 1300) {
+                    helper.assertTrue(patrol.guards().size() == Patrol.GUARDS && farthest(patrol, pos) < 13, patrol.guards().size() + " guards, up to " + farthest(patrol, pos) + " away");
+                    // One is somewhere where nothing moves, and the other one has not noticed that it is out of the ground.
+                    odd[0] = patrol.guards().get(3);
+                    odd[1] = patrol.guards().get(6);
+                    sea.level.getChunk(pos.offset(7 * 16, 0, 0));
+                    odd[0].moveTo(Vec3.atBottomCenterOf(pos.offset(7 * 16, 0, 0)));
+                    odd[1].setNoAi(true);
+                }
+                if (tick == 1320) DevTest.LOG.info("PATROL frozen: moves there {}, removed {}, still counted {}", sea.level.isPositionEntityTicking(pos.offset(7 * 16, 0, 0)), odd[0].getRemovalReason(), patrol.guards().contains(odd[0]));
+                if (tick < 1900) return false;
+                DevTest.LOG.info("PATROL again: {} guards, up to {} away, removed {}, without a mind {}", patrol.guards().size(), farthest(patrol, pos), odd[0].getRemovalReason(), odd[1].isNoAi());
+                helper.assertTrue(patrol.guards().size() == Patrol.GUARDS && farthest(patrol, pos) < 13 && !odd[1].isNoAi(), "does not notice who is missing");
                 return true;
             });
         }

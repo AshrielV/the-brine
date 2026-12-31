@@ -16,7 +16,8 @@ import java.util.List;
 
 /**
  * How a seeker has to turn so that a powered side of the tether on it is in front of something, and that tether can do the rest. As long as it can, the seeker only turns around its own axis.
- * If it can not, because that is too high, or because something is in its way, the seeker leans over with everything that is on it, but no further than it has to. One that is locked to its axis never does that.
+ * If something is in the way of the tether, or in front of its nozzle, the seeker turns a bit further, so that the tether can point past that.
+ * If that is not enough, or its target is too high, the seeker leans over with everything that is on it, but no further than it has to. One that is locked to its axis never does that.
  * If none of these sides would go anywhere, as they are all along the axis, it turns the tether so that this only has to turn, and not to tip over.
  *
  * @param own     how the seeker itself is mounted
@@ -31,15 +32,20 @@ import java.util.List;
  * @param turned  how that one is turned right now
  * @param around  what the seeker could run into, or null if it does not know yet
  * @param beyond  the same for the tether
+ * @param walls   whether blocks stop whatever comes out of the nozzle, so that those which are on the same ship as the tether should not be in front of it either
  */
 record Compass(BlockPos tether, Mount own, @Nullable ServerSubLevel home, Vec3 head, Vec3 plane, List<Vec3> fronts, Swivel swivel, Mount mounted, int faces, @Nullable Nozzle nozzle, Pose turned,
-               @Nullable Clearance around, @Nullable Clearance beyond) implements Sight {
+               @Nullable Clearance around, @Nullable Clearance beyond, boolean walls) implements Sight {
     /** So close to the axis, seen from the pivot, everything is always in front of it. */
     private static final double STEEP = 0.05;
     /** How far it leans over at most, and how much further each time that it tries to, in radians. */
     private static final double MOST = Math.toRadians(45.01), STEP = Math.toRadians(5);
     /** How much room the tether should have left if the seeker leans over for it, and how much further than it has to the seeker may stay leaned over. Otherwise it would go back and forth all the time. */
     private static final double SPARE = Math.toRadians(3), LAZY = Math.toRadians(8);
+    /** The same for blocks that are almost in front of the nozzle. */
+    private static final double ROOM = 0.3;
+    /** How far it turns past something at most, and how much further each time, in radians. The tether can not make up for more than that. */
+    private static final double PAST = Math.toRadians(40.01), BIT = Math.toRadians(10);
     /** For how many of its poses it looks for a way around whatever is in the way of the tether. */
     private static final int WAYS = 3;
 
@@ -49,7 +55,7 @@ record Compass(BlockPos tether, Mount own, @Nullable ServerSubLevel home, Vec3 h
      * @param head   that one itself
      * @param nozzle what it points with, or null
      */
-    static Compass of(BlockPos seeker, Mount own, @Nullable ServerSubLevel home, BlockPos first, HolderEntity head, int faces, @Nullable Nozzle nozzle, Swivel swivel, @Nullable Clearance around) {
+    static Compass of(BlockPos seeker, Mount own, @Nullable ServerSubLevel home, BlockPos first, HolderEntity head, int faces, @Nullable Nozzle nozzle, Swivel swivel, @Nullable Clearance around, boolean walls) {
         Mount mounted = head.mount();
         Vec3 pivot = own.wayBack(Vec3.atLowerCornerOf(head.getBlockPos().relative(mounted.top()).subtract(first)));
         List<Vec3> fronts = new ArrayList<>();
@@ -64,7 +70,7 @@ record Compass(BlockPos tether, Mount own, @Nullable ServerSubLevel home, Vec3 h
         }
         // Then it has to be the nozzle that comes in front of the target, as the tether cannot make up for the rest.
         Vec3 plane = nozzle == null || nozzle.rail() == null ? pivot : pivot.add(own.wayBack(mounted.way(new Vec3(0, nozzle.muzzle().y, 0))));
-        return new Compass(seeker, own, home, pivot, plane, List.copyOf(fronts), swivel, mounted, faces, nozzle, head.pose, around, head.clearance);
+        return new Compass(seeker, own, home, pivot, plane, List.copyOf(fronts), swivel, mounted, faces, nozzle, head.pose, around, head.clearance, walls);
     }
 
     // As the seeker sees it, which believes that it is upright, from its pivot
@@ -146,6 +152,18 @@ record Compass(BlockPos tether, Mount own, @Nullable ServerSubLevel home, Vec3 h
         return all;
     }
 
+    /** The same poses, but turned further to one side or the other. */
+    private static List<Pose> past(List<Pose> all, Pose now) {
+        List<Pose> past = new ArrayList<>();
+        for (double off = BIT; off <= PAST; off += BIT) {
+            List<Pose> both = new ArrayList<>();
+            for (Pose pose : all) for (int side = -1; side <= 1; side += 2) both.add(new Pose(Swivel.wrap(pose.yaw() + side * off), pose.pitch()));
+            both.sort(Comparator.comparingDouble(pose -> apart(pose, now)));
+            past.addAll(both);
+        }
+        return past;
+    }
+
     private boolean isLevelled() {
         return this.nozzle != null && this.nozzle.rail() != null && this.mounted.top().getAxis() == this.own.top().getAxis();
     }
@@ -156,6 +174,11 @@ record Compass(BlockPos tether, Mount own, @Nullable ServerSubLevel home, Vec3 h
         private int ways = WAYS;
         /** Whether it would need another tick to be sure. */
         private boolean tired;
+        /** Whether something has been in the way of the tether, or of its nozzle, and whether it could have gone on if not for that, or for what is around the seeker. */
+        private boolean hampered, shut;
+        /** The first one from which the tether would point at a block of its own ship. That is better than nothing. */
+        @Nullable
+        private Pose hidden;
 
         Search(Vec3 goal) {
             this.goal = goal;
@@ -163,16 +186,31 @@ record Compass(BlockPos tether, Mount own, @Nullable ServerSubLevel home, Vec3 h
 
         /** Whether the tether could do the rest from there, and nothing is in the way of either of them. */
         private boolean works(Pose pose, double spare) {
-            if (Compass.this.around != null && !Compass.this.around.isClear(pose)) {
-                this.tired |= Compass.this.around.isTired();
+            boolean clear = Compass.this.around == null || Compass.this.around.isClear(pose);
+            if (!clear && Compass.this.around.isTired()) {
+                this.tired = true;
                 return false;
             }
             Vec3 there = Compass.this.mounted.wayBack(Compass.this.own.way(turnBack(pose, this.goal).subtract(Compass.this.head)));
             Nozzle nozzle = Compass.this.nozzle;
-            if (nozzle == null) return isInArcs(Compass.this.faces, there);
-            Pose aim = nozzle.poseThere(Compass.this.faces, there, Compass.this.turned, spare);
+            Pose aim = nozzle == null ? null : nozzle.poseThere(Compass.this.faces, there, Compass.this.turned, spare);
+            if (nozzle == null ? !isInArcs(Compass.this.faces, there) : aim == null) return false;
+            if (!clear) {
+                this.shut = true;
+                return false;
+            }
+            if (nozzle == null) return true;
+            boolean turns = this.turns(aim);
+            if (turns && (!Compass.this.walls || nozzle.isOpen(aim, there, spare > 0 ? ROOM : 0))) return true;
+            this.shut = this.hampered = true;
+            if (turns && this.hidden == null) this.hidden = pose;
+            return false;
+        }
+
+        /** Whether nothing is in the way of the turret for that, as far as anybody knows. */
+        private boolean turns(Pose aim) {
             Clearance beyond = Compass.this.beyond;
-            if (aim == null || beyond == null || !beyond.swivel.equals(nozzle.swivel())) return aim != null;
+            if (beyond == null || !beyond.swivel.equals(Compass.this.nozzle.swivel())) return true;
             if (!beyond.isClear(aim)) return beyond.isTired();
             if (this.ways <= 0) return false;
             if (beyond.way(Compass.this.turned, aim) != null || beyond.isTired()) return true;
@@ -188,14 +226,20 @@ record Compass(BlockPos tether, Mount own, @Nullable ServerSubLevel home, Vec3 h
 
         @Nullable
         Pose go(Pose now) {
-            if (isLevelled()) return this.first(levelled(this.goal, now), 0);
+            if (isLevelled()) {
+                List<Pose> all = levelled(this.goal, now);
+                Pose best = this.first(all, 0);
+                return best == null && this.hampered ? this.first(past(all, now), SPARE) : best;
+            }
             boolean leans = Math.abs(now.pitch()) > 0.01;
             Pose best = this.first(facing(this.goal, 0, now), leans ? SPARE : 0);
+            if (best == null && this.hampered) best = this.first(past(facing(this.goal, 0, now), now), SPARE);
             if (best != null || Compass.this.swivel.isFlat()) return best;
             for (double lift = STEP; lift <= MOST && best == null && !this.tired; lift += STEP) {
                 List<Pose> all = facing(this.goal, lift, now);
                 all.addAll(facing(this.goal, -lift, now));
                 best = this.first(all, SPARE);
+                if (best == null && this.hampered) best = this.first(past(all, now), SPARE);
             }
             if (best == null || this.tired || !leans || Math.abs(now.pitch()) <= Math.abs(best.pitch()) || Math.abs(now.pitch()) > Math.abs(best.pitch()) + LAZY || now.pitch() * best.pitch() < 0) return best;
             Pose same = null;
@@ -211,7 +255,23 @@ record Compass(BlockPos tether, Mount own, @Nullable ServerSubLevel home, Vec3 h
     private Pose find(Vec3 goal, Pose now) {
         Search search = new Search(goal);
         Pose pose = search.go(now);
-        return search.tired ? null : pose;
+        return search.tired ? null : pose != null ? pose : search.hidden;
+    }
+
+    @Override
+    public boolean isShut(Vec3 real, Pose now) {
+        Search search = new Search(this.inside(real));
+        return search.go(now) == null && search.shut;
+    }
+
+    /** If there is no way that the tether could point there: as close to that as it gets, and as far over as there is room for. */
+    @Nullable
+    private Pose strain(Vec3 goal, Pose now) {
+        double rise = Math.atan2(goal.y - this.plane.y, flat(goal).length());
+        if (this.around != null && !this.swivel.isFlat()) for (double lift = Math.min(Math.abs(rise), MOST); lift > STEP / 2; lift -= STEP) {
+            for (Pose pose : this.facing(goal, Math.copySign(lift, rise), now)) if (this.around.isClear(pose)) return pose;
+        }
+        return this.facing(goal, 0, now).stream().findFirst().orElse(null);
     }
 
     /** Null if there is no way that the tether could point there. */
@@ -227,7 +287,7 @@ record Compass(BlockPos tether, Mount own, @Nullable ServerSubLevel home, Vec3 h
         Vec3 goal = this.inside(real), way = flat(goal);
         if (!isInArcs(sides, goal)) goal = FieldOfFire.clamp(sides, way).normalize().scale(way.length()).add(0, goal.y, 0);
         Pose pose = this.find(goal, now);
-        return pose != null ? pose : this.facing(goal, 0, now).stream().findFirst().orElse(null);
+        return pose != null ? pose : this.strain(goal, now);
     }
 
     /**

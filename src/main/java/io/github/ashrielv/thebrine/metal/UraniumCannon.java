@@ -4,6 +4,7 @@ import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.pet.Bond;
 import io.github.ashrielv.thebrine.pet.Pylon;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
@@ -26,6 +27,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -34,6 +36,12 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent;
+import net.neoforged.neoforge.event.level.ExplosionEvent;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Consumer;
 
 /** Gathers strength for as long as there is no signal, and puts all of that into a single beam once there is one. If it is fueled, that is worth twice as much, and tears a hole into the ground. A signal that stays only makes it radiate. */
 public final class UraniumCannon extends PrismPower {
@@ -57,8 +65,24 @@ public final class UraniumCannon extends PrismPower {
     /** How many of those who die at once can be heard. */
     private static final int LOUD = 4;
 
+    /** It does nothing to anybody by itself, as that is up to the beam. */
+    private static final ExplosionDamageCalculator HOLE = new ExplosionDamageCalculator() {
+        @Override
+        public boolean shouldDamageEntity(Explosion explosion, Entity entity) {
+            return false;
+        }
+
+        @Override
+        public float getKnockbackMultiplier(Entity entity) {
+            return 0;
+        }
+    };
+
     /** Who is about to burn up in a beam, with everything they have. Only on the server. */
     private static LivingEntity ashes;
+    /** What the explosion that is going on right now does to the ship that has been hit. */
+    @Nullable
+    private static Consumer<List<BlockPos>> tear;
 
     private int charge, shots;
     /** Ticks until the shot, or 0 if there is none to come, and the charge that goes into it. */
@@ -79,6 +103,10 @@ public final class UraniumCannon extends PrismPower {
         });
         bus.addListener(EventPriority.HIGHEST, (LivingExperienceDropEvent event) -> {
             if (burnsUp(event.getEntity())) event.setCanceled(true);
+        });
+        // Everybody else who has something against it comes later.
+        bus.addListener(EventPriority.HIGHEST, (ExplosionEvent.Detonate event) -> {
+            if (tear != null) tear.accept(event.getAffectedBlocks());
         });
     }
 
@@ -142,7 +170,7 @@ public final class UraniumCannon extends PrismPower {
         if (first != null) end = first.getLocation();
         float seconds = this.spent / 20F * (fueled ? 2 : 1), share = this.spent / (float) FULL;
         // First the hole, so that the stains lie in it.
-        if (fueled) this.explode(level, self, end.subtract(aim.scale(0.5)), BLAST + seconds * MORE);
+        if (fueled) this.explode(level, self, end.subtract(aim.scale(0.5)), BLAST + seconds * MORE, first == null && hit instanceof BlockHitResult block && hit.getType() != HitResult.Type.MISS && SubLevels.isOn(level, block.getBlockPos()) ? block.getBlockPos() : null);
         int dead = 0;
         for (LivingEntity one : level.getEntitiesOfClass(LivingEntity.class, new AABB(end, end).inflate(seconds + 0.5), one -> this.isVictim(self, one))) {
             // Whoever is hit by the beam itself is close enough, no matter how small that is.
@@ -170,28 +198,52 @@ public final class UraniumCannon extends PrismPower {
         return one != self && !Radiation.isOutOfReach(one) && !Bond.protects(self, one);
     }
 
-    /** Nothing drops, neither the blocks nor what is in them. */
-    private void explode(ServerLevel level, UraniumBlaze self, Vec3 at, float power) {
+    /**
+     * Nothing drops, neither the blocks nor what is in them.
+     *
+     * @param hull the block that has been hit, if that is on a sub-level, or null
+     */
+    private void explode(ServerLevel level, UraniumBlaze self, Vec3 at, float power, @Nullable BlockPos hull) {
         if (!EventHooks.canEntityGrief(level, self)) return;
-        Explosion explosion = new Explosion(level, self, null, new ExplosionDamageCalculator() {
-            @Override
-            public boolean shouldDamageEntity(Explosion explosion, Entity entity) {
-                return false;
-            }
-
-            @Override
-            public float getKnockbackMultiplier(Entity entity) {
-                return 0;
-            }
-        }, at.x, at.y, at.z, power, false, Explosion.BlockInteraction.DESTROY, ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION_EMITTER, Holder.direct(Content.URANIUM_BLAST.get()));
+        Explosion explosion = new Explosion(level, self, null, HOLE, at.x, at.y, at.z, power, false, Explosion.BlockInteraction.DESTROY, ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION_EMITTER, Holder.direct(Content.URANIUM_BLAST.get()));
         // Whoever has something against it, such as a wall of force, has had a say in it then.
-        explosion.explode();
+        tear = hull == null ? null : blocks -> {
+            blocks.removeIf(pos -> SubLevels.areTogether(level, pos, hull));
+            blocks.addAll(tear(level, explosion, power, hull));
+        };
+        try {
+            explosion.explode();
+        } finally {
+            tear = null;
+        }
         for (BlockPos pos : explosion.getToBlow()) {
             BlockState state = level.getBlockState(pos);
             if (state.isAir()) continue;
             Clearable.tryClear(level.getBlockEntity(pos));
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
         }
+    }
+
+    /**
+     * What a ship loses that has been hit itself. The game would only see what is around it in the world, so if it is in water, or next to the ground, that would keep all of it off.
+     * Each of these rays gets as far as it would in the world, see {@link Explosion#explode}.
+     */
+    private static Set<BlockPos> tear(ServerLevel level, Explosion explosion, float power, BlockPos hull) {
+        Vec3 middle = SubLevels.inside(level, hull, explosion.center());
+        Set<BlockPos> torn = new HashSet<>();
+        for (int x = 0; x < 16; x++) for (int y = 0; y < 16; y++) for (int z = 0; z < 16; z++) {
+            if (x % 15 != 0 && y % 15 != 0 && z % 15 != 0) continue;
+            Vec3 step = new Vec3(x / 7.5 - 1, y / 7.5 - 1, z / 7.5 - 1).normalize().scale(0.3), at = middle;
+            for (float strength = power * (0.7F + level.random.nextFloat() * 0.6F); strength > 0; strength -= 0.225F, at = at.add(step)) {
+                BlockPos pos = BlockPos.containing(at);
+                if (!SubLevels.areTogether(level, pos, hull)) break;
+                BlockState state = level.getBlockState(pos);
+                if (state.isAir()) continue;
+                strength -= HOLE.getBlockExplosionResistance(explosion, level, pos, state, state.getFluidState()).map(resistance -> (resistance + 0.3F) * 0.3F).orElse(0F);
+                if (strength > 0) torn.add(pos);
+            }
+        }
+        return torn;
     }
 
     /** Whoever looks there sees nothing for a while, no matter whose friend they are. Only dark glasses help. */

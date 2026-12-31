@@ -195,6 +195,11 @@ public final class Patrol extends CagedBlaze {
             this.vacant[i] = level.getGameTime() + REPLACE;
         }
         if (level.getGameTime() % RAISE != 0) return;
+        for (int i = 0; i < GUARDS; i++) {
+            // It got to where nothing moves, and does not know that its place is somewhere else by now. Another one takes that.
+            if (this.guards[i] == null || level.isPositionEntityTicking(this.guards[i].blockPosition()) || !level.isPositionEntityTicking(BlockPos.containing(this.spot(level, this.place(i))))) continue;
+            this.guards[i].discard();
+        }
         for (int i = 0; i < GUARDS; i++) if (this.guards[i] == null && this.vacant[i] <= level.getGameTime() && this.raise(level, i)) return;
     }
 

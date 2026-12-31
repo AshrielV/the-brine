@@ -30,6 +30,11 @@ sealed interface Sight permits Nozzle, Compass {
     @Nullable
     Pose pose(Vec3 real, Pose now);
 
+    /** Whether it could point there if nothing was in its way. */
+    default boolean isShut(Vec3 real, Pose now) {
+        return false;
+    }
+
     /** Whether it is allowed to be turned like that, because of something at this real place. */
     boolean mayAim(int sides, Pose pose, Vec3 real);
 

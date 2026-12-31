@@ -72,9 +72,9 @@ public record Raised(long since) {
             Raised raised = mob.getExistingDataOrNull(Content.RAISED);
             if (raised == null) return;
             long ticks = level.getGameTime() - raised.since;
-            if (ticks > RISE) return;
-            if (ticks == RISE) {
-                mob.setNoAi(false);
+            if (ticks >= RISE) {
+                // Not only in that very tick, as nothing may have moved there then.
+                if (mob.isNoAi()) mob.setNoAi(false);
                 return;
             }
             if (ticks % 3 != 0) return;

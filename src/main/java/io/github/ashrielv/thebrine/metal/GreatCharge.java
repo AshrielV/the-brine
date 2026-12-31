@@ -13,6 +13,7 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.ExplosionDamageCalculator;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -59,6 +60,12 @@ final class GreatCharge extends Fireball {
     protected void onHit(HitResult hit) {
         super.onHit(hit);
         if (this.level().isClientSide) return;
+        // Where it touches that. It is still a step away, and that would be too far for most blocks.
+        Vec3 at = this.position();
+        if (hit instanceof BlockHitResult block) {
+            Vec3 there = SubLevels.outside(this.level(), block.getBlockPos(), block.getLocation());
+            at = there.subtract(this.getDeltaMovement().normalize().scale(0.2));
+        }
         this.level().explode(this, null, new ExplosionDamageCalculator() {
             @Override
             public boolean shouldDamageEntity(Explosion explosion, Entity entity) {
@@ -69,7 +76,7 @@ final class GreatCharge extends Fireball {
             public float getKnockbackMultiplier(Entity entity) {
                 return Combat.sparesFrom(GreatCharge.this, entity) ? 0 : super.getKnockbackMultiplier(entity);
             }
-        }, this.position(), POWER, EventHooks.canEntityGrief(this.level(), this.getOwner()), Level.ExplosionInteraction.MOB);
+        }, at, POWER, EventHooks.canEntityGrief(this.level(), this.getOwner()), Level.ExplosionInteraction.MOB);
         this.discard();
     }
 

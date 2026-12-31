@@ -289,6 +289,7 @@ final class Hunt {
         this.stuck = false;
         Vec3 at = look.sight.nudge(place, prey.box(place));
         Pose pose = look.sight.pose(at, look.now);
+        if (pose == null) this.stuck = look.sight.pivot().distanceTo(at) < look.purpose.range() && look.sight.isShut(at, look.now);
         if (pose == null || !look.sight.mayAim(look.sides, pose, at) || look.sight.mouth(pose).distanceTo(at) > look.purpose.range() + 0.5) return null;
         View view = !see ? null : !look.purpose.walls() || this.sees(level, look, prey, pose, at) ? View.OPEN : digsFor(level, look, prey) && isOpen(level, look, prey, pose, at) ? View.BEHIND : View.SHUT;
         if (view == View.SHUT || look.clearance.way(look.now, pose) == null) {
