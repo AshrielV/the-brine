@@ -362,6 +362,11 @@ public abstract class Scavengers implements PylonJob {
         };
     }
 
+    /** The block that it brings something to, or that it comes back to. */
+    BlockPos goal(Errand errand) {
+        return errand == Errand.BRING ? this.chest() : this.pylon.pos();
+    }
+
     /** It has got to what it was sent for. */
     void take(ServerLevel level, TinRod rod) {
         Slot slot = this.of(rod);

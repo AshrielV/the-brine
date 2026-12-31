@@ -258,7 +258,7 @@ public class TetherEntity extends HolderEntity {
         if (quarry == null || this.clearance == null) return false;
         // Otherwise it would not hurt whoever has put it there, even with their own head in the link.
         power.mark(level, link.sieve().marked(level));
-        Pose pose = this.hunt.tick(level, new Hunt.Look(sight, ship, tower(level, ship), sides, link.purpose(), quarry, link.sieve(), power, power.pylon().placer(), this.clearance, this.pose));
+        Pose pose = this.hunt.tick(level, new Hunt.Look(sight, ship, tower(level, ship), sides, link.purpose(), quarry, link.sieve(), power, power.pylon().placer(), this.clearance, this.pose, this.taken(level)));
         this.goal = pose;
         Prey prey = this.hunt.prey();
         this.aimed = pose != null && prey != null && this.isAimed(sight, ship, prey, pose, prey.at(level).distanceTo(sight.pivot()));

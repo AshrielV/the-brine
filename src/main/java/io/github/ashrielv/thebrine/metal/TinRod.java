@@ -12,6 +12,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -351,7 +352,7 @@ public class TinRod extends PathfinderMob {
         }
         this.height = to.y;
         // There is no path to anything that stands on a sub-level, because its blocks are somewhere else.
-        boolean direct = SubLevels.isLoaded() && (this.isAboard() || (errand == Scavengers.Errand.FETCH ? this.prey == null || isAboard(this.prey) : SubLevels.isOn(level, crew.pylon().pos())));
+        boolean direct = SubLevels.isLoaded() && (this.isAboard() || (errand == Scavengers.Errand.FETCH ? this.prey == null || isAboard(this.prey) : SubLevels.isOn(level, crew.goal(errand))));
         if (direct) {
             this.getNavigation().stop();
             this.straight = to;
@@ -695,6 +696,12 @@ public class TinRod extends PathfinderMob {
     }
 
     // Getting struck
+
+    /** Those of a pylon with fuel are too hot to break. */
+    @Override
+    public boolean isInvulnerableTo(DamageSource source) {
+        return super.isInvulnerableTo(source) || !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && this.crew() instanceof Scavengers crew && crew.pylon().isFueled();
+    }
 
     @Override
     public boolean hurt(DamageSource source, float amount) {

@@ -65,6 +65,7 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static thebrinetest.Sea.YARD;
@@ -198,6 +199,12 @@ public final class TetherTests {
         Inside.silverByHand(helper);
     }
 
+    /** Two on the same ship: each of them takes one, unless there is only one, or one of them must not take the other. */
+    @GameTest(template = "pad", timeoutTicks = 900, batch = "decks")
+    public static void sharesOutTargets(GameTestHelper helper) {
+        Inside.shares(helper);
+    }
+
     /** A wrench makes its signal weaker, step by step, and then as strong as before. */
     @GameTest(template = "pad", timeoutTicks = 200, batch = "small")
     public static void wrenchTweaksLinks(GameTestHelper helper) {
@@ -239,6 +246,18 @@ public final class TetherTests {
     @GameTest(template = "pad", timeoutTicks = 700)
     public static void copperFuelsTurrets(GameTestHelper helper) {
         Inside.fuels(helper);
+    }
+
+    /** A tin pylon on a ship brings things to a chest on the ground, and one on the ground to a chest on a ship. */
+    @GameTest(template = "pad", timeoutTicks = 900, batch = "ships")
+    public static void tinReachesOtherShips(GameTestHelper helper) {
+        Inside.gathers(helper);
+    }
+
+    /** What stands on a seeker or a tether is on a sub-level too, and may turn away from the chest. */
+    @GameTest(template = "pad", timeoutTicks = 700, batch = "ships")
+    public static void tinServesFromTurrets(GameTestHelper helper) {
+        Inside.collects(helper);
     }
 
     /** A zinc prism on a ship holds on to the ground, and pulls its ship there. */
@@ -351,6 +370,74 @@ public final class TetherTests {
         }
 
         /** With an empty hand. */
+        /** Names whatever it is after. */
+        static Mob called(Mob mob, String name) {
+            mob.setCustomName(net.minecraft.network.chat.Component.literal(name));
+            return strong(mob);
+        }
+
+        private static void shares(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 53, 40);
+            ServerPlayer player = sea.player(-20, YARD, 20);
+            BlockPos deck = CreateTests.Inside.at(sea, 0, 0).above(6);
+            BlockPos first = deck.offset(-9, 0, -3), last = deck.offset(9, 0, 3);
+            PrismPowerTests.Inside.wall(sea, first, last, Blocks.IRON_BLOCK);
+            BlockPos[] tethers = {deck.offset(-6, 1, 0), deck.offset(4, 1, 0)};
+            for (BlockPos pos : tethers) build(sea, player, pos, null, 128).lever(Direction.NORTH, true);
+            Mob[] mobs = {called(PrismTests.Inside.target(sea, -1.5, -20.5, 400), "near"), null};
+            Turret[] up = new Turret[2];
+            ServerSubLevel[] raft = new ServerSubLevel[1];
+            Plan plan = new Plan();
+            plan.then(3, () -> {
+                BlockPos center = CreateTests.Inside.assemble(sea, first, last.above(2));
+                List<BlockPos> there = new ArrayList<>();
+                for (BlockPos pos : BlockPos.betweenClosed(center.offset(-14, -10, -14), center.offset(14, 10, 14))) if (sea.level.getBlockEntity(pos) instanceof TetherEntity) there.add(pos.immutable());
+                helper.assertTrue(there.size() == 2, "there are " + there.size() + " tethers on the raft");
+                raft[0] = PrismTests.Inside.ship(sea, there.getFirst());
+                for (BlockPos pos : tethers) for (SuperGlueEntity glue : sea.level.getEntitiesOfClass(SuperGlueEntity.class, new AABB(pos.above()))) glue.discard();
+                for (int i = 0; i < 2; i++) {
+                    sea.level.addFreshEntity(new SuperGlueEntity(sea.level, new AABB(there.get(i).above()).expandTowards(1, 0, 0)));
+                    up[i] = new Turret(sea, there.get(i));
+                    click(player, there.get(i));
+                }
+            });
+            plan.then(30, () -> {
+                for (Turret one : up) one.find();
+            });
+            Runnable log = () -> DevTest.LOG.info("TETHER shares: {} and {}", up[0].mood(), up[1].mood());
+            plan.then(PrismTests.Inside.UP + 60, () -> {
+                log.run();
+                // There is nobody else.
+                for (Turret one : up) helper.assertTrue(one.mood().startsWith("aimed") && one.mood().contains("near"), "does not help: " + one.mood());
+                mobs[1] = called(sea.add(EntityType.PILLAGER, 2.5, YARD, -24.5), "far");
+            });
+            Runnable apart = () -> {
+                log.run();
+                for (Turret one : up) one.is("aimed");
+                helper.assertTrue(up[0].mood().contains("near") != up[1].mood().contains("near") && up[0].mood().contains("far") != up[1].mood().contains("far"), "both go for the same: " + up[0].mood() + " " + up[1].mood());
+            };
+            int[] picky = new int[1];
+            plan.then(60, () -> {
+                apart.run();
+                // Whoever has the far one must not have that any more, so the other one has to make room.
+                picky[0] = up[0].mood().contains("far") ? 0 : 1;
+                up[picky[0]].filter(new ItemStack(Items.HUSK_SPAWN_EGG));
+            });
+            plan.then(80, () -> {
+                apart.run();
+                helper.assertTrue(up[picky[0]].mood().contains("near"), "takes what it must not");
+                mobs[1].discard();
+            });
+            plan.then(60, () -> {
+                log.run();
+                for (Turret one : up) helper.assertTrue(one.mood().contains("near"), "does not come back: " + one.mood());
+            });
+            sea.run(800, tick -> {
+                if (raft[0] != null && !raft[0].isRemoved()) still(raft[0], 0);
+                return plan.run(tick);
+            });
+        }
+
         static void tweaks(GameTestHelper helper) {
             Sea sea = CreateTests.Inside.sea(helper, 48, 20);
             ServerPlayer player = sea.player(-3, YARD, 2);
@@ -1216,6 +1303,84 @@ public final class TetherTests {
                 helper.assertTrue(turret.pylon().isFueled() && amount(sea, input) < 4000, "brings no lava: " + bearers(sea, pylon));
             });
             sea.run(400, plan::run);
+        }
+
+        private static void drop(Sea sea, net.minecraft.world.item.Item item, double x, double z) {
+            Vec3 at = sea.origin.add(x, YARD + 0.3, z);
+            sea.level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(sea.level, at.x, at.y, at.z, new ItemStack(item, 3), 0, 0, 0));
+        }
+
+        /** A platform with a tin pylon in the middle, on top of its signal. Returns where that is. */
+        private static BlockPos gatherer(Sea sea, ServerPlayer player, BlockPos deck, int half) {
+            PrismPowerTests.Inside.wall(sea, deck.offset(-half, 0, -half), deck.offset(half, 0, half), Blocks.IRON_BLOCK);
+            PylonTests.place(player, CreateTests.Inside.packed(sea, player, Metal.TIN), deck);
+            sea.helper.assertTrue(Pylon.at(sea.level, deck.above()) != null, "no pylon there");
+            sea.level.setBlockAndUpdate(deck, Blocks.REDSTONE_BLOCK.defaultBlockState());
+            return deck.above();
+        }
+
+        static void gathers(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 55, 40);
+            ServerPlayer player = sea.player(2, YARD, -14);
+            // This one flies, and its chest does not.
+            BlockPos deck = CreateTests.Inside.at(sea, -8, 0).above(2), chest = CreateTests.Inside.at(sea, -4, 0), stand = gatherer(sea, player, deck, 1);
+            // And here it is the other way around.
+            BlockPos ground = CreateTests.Inside.pylon(sea, player, Metal.TIN, 6, 0), raft = CreateTests.Inside.at(sea, 9, 0).above(), crate = raft.above();
+            PrismPowerTests.Inside.wall(sea, raft.offset(-1, 0, -1), raft.offset(1, 0, 1), Blocks.IRON_BLOCK);
+            for (BlockPos pos : new BlockPos[]{chest, crate}) sea.level.setBlockAndUpdate(pos, Blocks.CHEST.defaultBlockState());
+            io.github.ashrielv.thebrine.compat.create.ArmPlacement.assign(sea.level, stand, chest);
+            io.github.ashrielv.thebrine.compat.create.ArmPlacement.assign(sea.level, ground, crate);
+            ServerSubLevel[] ships = new ServerSubLevel[2];
+            BlockPos[] places = new BlockPos[2];
+            Plan plan = new Plan();
+            plan.then(3, () -> {
+                BlockPos center = CreateTests.Inside.assemble(sea, deck.offset(-1, 0, -1), deck.offset(1, 1, 1));
+                places[0] = stand.subtract(deck.offset(-1, 0, -1)).offset(center);
+                ships[0] = PrismTests.Inside.ship(sea, places[0]);
+                center = CreateTests.Inside.assemble(sea, raft.offset(-1, 0, -1), raft.offset(1, 1, 1));
+                places[1] = crate.subtract(raft.offset(-1, 0, -1)).offset(center);
+                ships[1] = PrismTests.Inside.ship(sea, places[1]);
+                helper.assertTrue(Pylon.at(sea.level, places[0]) != null && sea.level.getBlockState(places[1]).is(Blocks.CHEST), "not where they should be");
+            });
+            plan.then(20, () -> {
+                drop(sea, Items.DIAMOND, -8, 3);
+                drop(sea, Items.EMERALD, 5.5, 3);
+            });
+            plan.then(330, () -> {
+                int first = CreateTests.Inside.count(sea, chest, Items.DIAMOND), second = CreateTests.Inside.count(sea, places[1], Items.EMERALD);
+                DevTest.LOG.info("TIN ships: {} from the ship to the ground, {} from the ground to the ship", first, second);
+                helper.assertTrue(first == 3 && second == 3, "brought " + first + " and " + second);
+                // Now it is out of reach, and so nobody goes out any more.
+                place(sea, ships[0], new Vec3(ships[0].logicalPose().position().x() - 10, ships[0].logicalPose().position().y(), ships[0].logicalPose().position().z()), new org.joml.Quaterniond());
+                drop(sea, Items.APPLE, -18, 3);
+            });
+            plan.then(120, () -> helper.assertTrue(CreateTests.Inside.count(sea, chest, Items.APPLE) == 0 && sea.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(chest).inflate(20)).stream().anyMatch(item -> item.getItem().is(Items.APPLE)), "still brings something from too far away"));
+            sea.run(600, tick -> {
+                for (ServerSubLevel ship : ships) if (ship != null && !ship.isRemoved()) still(ship, 0);
+                return plan.run(tick);
+            });
+        }
+
+        static void collects(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 56, 30);
+            ServerPlayer player = sea.player(-14, YARD, 6);
+            SeekerTests.Inside.Base base = SeekerTests.Inside.base(sea, player, CreateTests.Inside.at(sea, 0, 0), 64);
+            BlockPos deck = base.pos.above(), stand = gatherer(sea, player, deck, 0), chest = CreateTests.Inside.at(sea, 3, 0);
+            SeekerTests.Inside.glue(sea, deck, stand);
+            sea.level.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
+            io.github.ashrielv.thebrine.compat.create.ArmPlacement.assign(sea.level, stand, chest);
+            click(player, base.pos);
+            Plan plan = new Plan();
+            plan.then(30, () -> {
+                helper.assertTrue(Pylon.at(sea.level, base.moved(stand)) != null && sea.level.getBlockState(stand).isAir(), "has not been taken: " + base.mood());
+                drop(sea, Items.DIAMOND, 0, 3.5);
+            });
+            plan.then(330, () -> {
+                int brought = CreateTests.Inside.count(sea, chest, Items.DIAMOND);
+                DevTest.LOG.info("TIN ships: {} from a seeker to the ground", brought);
+                helper.assertTrue(brought == 3, "brought " + brought);
+            });
+            sea.run(500, plan::run);
         }
 
         static void silverByHand(GameTestHelper helper) {

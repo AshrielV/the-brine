@@ -207,11 +207,11 @@ What does not fit into the outputs goes back into the input. If the input does n
 
 Before you put it down, click on a chest with the pylon in your hand, or on anything else that holds items or takes them from a mechanical arm, such as a depot or a basin. If you click on several, the last one counts. It has to be within 5 blocks, or within 15 if the pylon has fuel.
 
-Its four rods hop off and roll to whatever lies around, one stack each, and jump into the chest with it. The chest is open while something is on its way, and closes after the last item. Rods do not go out for things that do not fit in. They also go from the world to the sub-levels of Sable and back.
+Its four rods hop off and roll to whatever lies around, one stack each, and jump into the chest with it. The chest is open while something is on its way, and closes after the last item. Rods do not go out for things that do not fit in. They also go from the world to the sub-levels of Sable and back. The pylon and its chest can be on different ones, or one of them on the ground: all that counts is how far apart they really are. So a tin pylon on a turret can fill a chest next to it.
 
 - The plaque is a filter like that of a funnel: click on it with an item, a list filter, an attribute filter or a package filter, and they only pick up what matches.
 - A rod that has not finished after 15 seconds is back on top of the pylon at once, together with what it has. It tries again if it has something, and leaves things alone for 30 seconds that it could not get.
-- Anybody but the owner can strike the rods down. They drop what they carry and grow back after 10 seconds.
+- Without fuel, anybody but the owner can strike the rods down. They drop what they carry and grow back after 10 seconds.
 - If the signal goes out, they come home and leave what they carry on top of the pylon.
 
 ### Constantan pylons
@@ -493,6 +493,8 @@ A List Filter of Create in the lower slot holds many of these at once. Out of a 
 **Blocks.** Set to blocks, the turret looks for the kind of block in the lower slot, and breaks it. In the world it only finds those that it can see. Set to sub-levels, the block in the lower slot is the part of a sub-level that it aims at, for example its engines, and it finds that deep inside a hull as well.
 
 Crouch and right-click with a full tether in your hand, on the ground or in the air, to let the Flicker out again.
+
+**Several turrets.** Turrets on the same sub-level share out their targets: each goes for the closest one that no other turret there is after. Only if it can't turn to any of those, can't see them, or its link does not allow them, it helps with a target that another one already has, until there is something else for it. Other sub-levels count as one target, so it rather goes for another ship, and otherwise for another block of the same one. A seeker and the tether on top of it count as one turret.
 
 #### Breaking through
 

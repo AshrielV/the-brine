@@ -2,6 +2,9 @@
 
 ## 1.6.10
 
+- Tin pylons measure how far away their chest really is, also between a sub-level and the world or another sub-level. One on a turret can fill a chest next to the turret now, and knows where its chest is after either of them has become part of a sub-level.
+- Nothing can strike down the rods of a tin pylon while it has fuel.
+- Several Blaze Tethers on the same sub-level now aim at separate targets. Two of them only go for the same one if there is nothing else that they can turn to, see, and are allowed to aim at. The same goes for those on Blaze Seekers.
 - Right-click a Tether Link with a wrench, anywhere but on its slots, to tweak its signal: the ember moves down its antenna step by step, and each of them makes the signal weaker by one, from 15 to 1. Then it starts at the top again. Goggles say how strong it is.
 - The large fireballs of an ordinary blaze in a prism go off where they touch something, and no longer almost a block before that. That was too far away for them to break planks.
 - The guards of a bronze pylon do not get lost any more. One that had an enemy close to it followed that one no matter how far it went. If it got to where nothing moves, it stayed there for good, and the pylon waited for it instead of raising another one. Now they turn back 20 blocks away from their route, and one that is stuck far away is replaced.

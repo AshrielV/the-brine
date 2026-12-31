@@ -49,6 +49,7 @@ import org.joml.Quaterniond;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -102,6 +103,9 @@ public abstract class HolderEntity extends KineticBlockEntity implements BlockEn
     Clearance clearance;
     private long looked;
     final Hunt hunt = new Hunt();
+    /** See {@link #grounds}, and when that was. */
+    private Set<UUID> grounds = Set.of();
+    private long stood = -1;
     private int lost;
     private float weight;
     /** Whether somebody has clicked it, and whether they want it to put back what it holds, or to take something. */
@@ -216,6 +220,37 @@ public abstract class HolderEntity extends KineticBlockEntity implements BlockEn
             HolderEntity tether = holder(level, next.getUniqueId());
             next = tether == null ? null : Rig.home(level, tether.worldPosition);
         }
+        return all;
+    }
+
+    /** The sub-level that this one is on, and if that is held by another one, also whatever that is on, and so on. */
+    private Set<UUID> grounds(ServerLevel level) {
+        if (this.stood == level.getGameTime()) return this.grounds;
+        this.stood = level.getGameTime();
+        this.grounds = new HashSet<>();
+        for (ServerSubLevel home = Rig.home(level, this.worldPosition); home != null && this.grounds.add(home.getUniqueId()); ) {
+            HolderEntity below = holder(level, home.getUniqueId());
+            home = below == null ? null : Rig.home(level, below.worldPosition);
+        }
+        return this.grounds;
+    }
+
+    /** What all others on the same sub-level are after. A seeker and the tether that it turns belong together, so they may go for the same, and one follows the other. */
+    List<Prey> taken(ServerLevel level) {
+        Set<UUID> grounds = this.grounds(level);
+        if (grounds.isEmpty()) return List.of();
+        List<Prey> all = new ArrayList<>();
+        for (HolderEntity other : ALL.getOrDefault(level, Map.of()).values()) {
+            Prey prey = other.hunt.prey();
+            if (other == this || prey == null || other.isRemoved() || other.level != level || other.soul == null || !other.rig.holds() || prey.isGone(level)) continue;
+            Set<UUID> others = other.grounds(level);
+            if (Collections.disjoint(grounds, others) || grounds.contains(other.rig.ship()) || others.contains(this.rig.ship())) continue;
+            all.add(prey);
+        }
+        // The seeker has already chosen that for this one, and others have to do without it.
+        SeekerEntity seeker = all.isEmpty() ? null : this.seeker(level);
+        Prey own = seeker == null ? null : seeker.hunt.prey();
+        if (own != null) all.removeIf(own::isSame);
         return all;
     }
 

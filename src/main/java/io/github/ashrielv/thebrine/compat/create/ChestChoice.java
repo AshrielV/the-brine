@@ -2,6 +2,7 @@ package io.github.ashrielv.thebrine.compat.create;
 
 import com.simibubi.create.content.kinetics.mechanicalArm.ArmInteractionPoint.Mode;
 import com.simibubi.create.foundation.utility.CreateLang;
+import io.github.ashrielv.thebrine.metal.Cupbearers;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -52,12 +53,12 @@ final class ChestChoice {
         BlockPos place = chosen == null ? null : chosen.subtract(pos);
         List<Component> lines = new ArrayList<>();
         if (place == null || level == null) return lines;
-        if (!TinGatherer.isWithin(place, TinGatherer.FAR)) {
+        if (!Cupbearers.isWithin(level, pos, place, TinGatherer.FAR)) {
             lines.add(CreateLang.translateDirect("mechanical_arm.points_outside_range", 1).withStyle(ChatFormatting.RED));
             return lines;
         }
         lines.add(Component.translatable("the_brine.pylon.brings", name(level, chosen)));
-        if (!TinGatherer.isWithin(place, TinGatherer.NEAR)) lines.add(Component.translatable("the_brine.pylon.points_need_fuel", 1).withStyle(ChatFormatting.GOLD));
+        if (!Cupbearers.isWithin(level, pos, place, TinGatherer.NEAR)) lines.add(Component.translatable("the_brine.pylon.points_need_fuel", 1).withStyle(ChatFormatting.GOLD));
         PacketDistributor.sendToServer(ArmPlacement.Reply.of(pos, place));
         return lines;
     }

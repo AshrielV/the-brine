@@ -192,7 +192,10 @@ public class SeekerEntity extends HolderEntity {
     Mood think(ServerLevel level, ServerSubLevel ship, int sides, double speed) {
         LinkEntity link = this.link(level);
         HolderEntity head = this.head(level, link);
-        if (sides == 0 || link == null || head == null) return !this.isHome() && speed > 0 ? Mood.HOMING : Mood.RIGID;
+        if (sides == 0 || link == null || head == null) {
+            this.hunt.clear();
+            return !this.isHome() && speed > 0 ? Mood.HOMING : Mood.RIGID;
+        }
         int faces = head.sides(level);
         // If all of its sides will do, there is always one in front of everything.
         if (faces == 0 || FieldOfFire.hasAll(faces) || speed == 0) {
@@ -226,7 +229,7 @@ public class SeekerEntity extends HolderEntity {
         Quarry quarry = link.quarry();
         if (quarry == null || this.clearance == null) return Mood.SEARCHING;
         UUID owner = power == null || power.pylon().placer() == null ? this.owner : power.pylon().placer();
-        this.goal = this.hunt.tick(level, new Hunt.Look(sight, ship, tower(level, ship), sides, link.purpose(), quarry, link.sieve(), power, owner, this.clearance, this.pose));
+        this.goal = this.hunt.tick(level, new Hunt.Look(sight, ship, tower(level, ship), sides, link.purpose(), quarry, link.sieve(), power, owner, this.clearance, this.pose, this.taken(level)));
         long now = level.getGameTime();
         Prey prey = this.hunt.prey();
         if (this.isStraight() && prey != null && now >= this.kept && this.lean(sight.wish(leans, prey.at(level), this.pose))) {

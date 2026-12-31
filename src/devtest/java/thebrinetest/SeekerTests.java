@@ -133,6 +133,12 @@ public final class SeekerTests {
         Inside.aboard(helper);
     }
 
+    /** Two of them on the same ship, each with a tether on it. */
+    @GameTest(template = "pad", timeoutTicks = 800, batch = "decks")
+    public static void seekersShareOutTargets(GameTestHelper helper) {
+        Inside.shares(helper);
+    }
+
     /** While the tether on it holds something. */
     @GameTest(template = "pad", timeoutTicks = 800, batch = "decks")
     public static void putsTethersBack(GameTestHelper helper) {
@@ -1059,6 +1065,50 @@ public final class SeekerTests {
             } catch (ReflectiveOperationException e) {
                 throw new IllegalStateException(e);
             }
+        }
+
+        static void shares(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 54, 40);
+            ServerPlayer player = sea.player(-20, YARD, 20);
+            BlockPos deck = CreateTests.Inside.at(sea, 0, 0).above(6);
+            BlockPos first = deck.offset(-10, 0, -4), last = deck.offset(10, 0, 4);
+            PrismPowerTests.Inside.wall(sea, first, last, Blocks.IRON_BLOCK);
+            Base[] bases = new Base[2];
+            TetherTests.Inside.Turret[] turrets = new TetherTests.Inside.Turret[2];
+            for (int i = 0; i < 2; i++) {
+                bases[i] = base(sea, player, deck.offset(i * 12 - 6, 1, 0), 64);
+                turrets[i] = upright(sea, player, bases[i].pos, null);
+            }
+            ServerSubLevel[] raft = new ServerSubLevel[1];
+            Plan plan = new Plan();
+            plan.then(30, () -> {
+                for (int i = 0; i < 2; i++) {
+                    turrets[i].find();
+                    bases[i].link(player, turrets[i].tether, Direction.NORTH);
+                    TetherTests.Inside.click(player, bases[i].pos);
+                }
+            });
+            plan.then(30, () -> {
+                for (int i = 0; i < 2; i++) turrets[i].tether = bases[i].moved(turrets[i].tether);
+                BlockPos center = CreateTests.Inside.assemble(sea, first, last.above());
+                java.util.List<BlockPos> there = new java.util.ArrayList<>();
+                for (BlockPos pos : BlockPos.betweenClosed(center.offset(-24, -10, -24), center.offset(24, 10, 24))) if (sea.level.getBlockEntity(pos) instanceof SeekerEntity) there.add(pos.immutable());
+                helper.assertTrue(there.size() == 2, "there are " + there.size() + " seekers on the ship");
+                for (int i = 0; i < 2; i++) bases[i].pos = there.get(i);
+                raft[0] = PrismTests.Inside.ship(sea, there.getFirst());
+                TetherTests.Inside.called(PrismTests.Inside.target(sea, -1.5, -20.5, 400), "near");
+                TetherTests.Inside.called(sea.add(EntityType.PILLAGER, 2.5, YARD, -24.5), "far");
+            });
+            plan.then(PrismTests.Inside.UP + 160, () -> {
+                DevTest.LOG.info("SEEKER shares: seekers {} and {}, tethers {} and {}", bases[0].mood(), bases[1].mood(), turrets[0].mood(), turrets[1].mood());
+                for (TetherTests.Inside.Turret one : turrets) one.is("aimed");
+                helper.assertTrue(bases[0].mood().contains("near") != bases[1].mood().contains("near"), "both seekers go for the same");
+                helper.assertTrue(turrets[0].mood().contains("near") != turrets[1].mood().contains("near"), "both tethers go for the same");
+            });
+            sea.run(700, tick -> {
+                if (raft[0] != null && !raft[0].isRemoved()) TetherTests.Inside.still(raft[0], 0);
+                return plan.run(tick);
+            });
         }
 
         static void aboard(GameTestHelper helper) {

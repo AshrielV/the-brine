@@ -84,6 +84,12 @@ public final class TinPylonTests {
         Inside.tinStops(helper);
     }
 
+    /** With fuel nobody can strike them down. */
+    @GameTest(template = "pad", timeoutTicks = 500)
+    public static void tinIsTough(GameTestHelper helper) {
+        Inside.tinIsTough(helper);
+    }
+
     /** What they cannot get, and a chest that they cannot reach. After 15 seconds they are back on top of the pylon with what they have. */
     @GameTest(template = "pad", timeoutTicks = 1500)
     public static void tinLate(GameTestHelper helper) {
@@ -388,6 +394,22 @@ public final class TinPylonTests {
                     }
                 }
                 return false;
+            });
+        }
+
+        static void tinIsTough(GameTestHelper helper) {
+            Yard yard = new Yard(helper, 58, 14);
+            yard.chest(Blocks.CHEST.defaultBlockState(), 4, 0);
+            yard.fuel();
+            int[] struck = new int[1];
+            yard.sea.run(400, tick -> {
+                if (tick == 10) for (int i = 0; i < 4; i++) yard.drop(Items.APPLE, 4, i - 2, 0, 5);
+                for (TinRod rod : yard.rods()) {
+                    helper.assertTrue(!rod.hurt(yard.sea.level.damageSources().generic(), 100) && !rod.hurt(yard.sea.level.damageSources().playerAttack(yard.player), 100) && rod.isAlive(), "breaks");
+                    struck[0]++;
+                }
+                for (int i = 0; i < Scavengers.RODS; i++) helper.assertTrue(yard.crew().slot(i).state() != Scavengers.State.GONE, "one is gone");
+                return struck[0] > 5 && yard.stored(Items.APPLE) == 16 && yard.allHome();
             });
         }
 

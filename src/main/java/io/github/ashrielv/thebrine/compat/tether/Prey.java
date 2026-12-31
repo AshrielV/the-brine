@@ -16,6 +16,9 @@ sealed interface Prey {
 
     boolean isGone(ServerLevel level);
 
+    /** Whether both are the same one, or the same block. */
+    boolean isSame(Prey other);
+
     /** How far away from the middle of it one still hits it. */
     double size();
 
@@ -37,6 +40,11 @@ sealed interface Prey {
         @Override
         public boolean isGone(ServerLevel level) {
             return !this.one.isAlive() || this.one.isRemoved() || this.one.level() != level;
+        }
+
+        @Override
+        public boolean isSame(Prey other) {
+            return other instanceof Somebody somebody && somebody.one == this.one;
         }
 
         @Override
@@ -76,6 +84,11 @@ sealed interface Prey {
         @Override
         public boolean isGone(ServerLevel level) {
             return !level.isLoaded(this.spot.block()) || !level.getBlockState(this.spot.block()).is(this.state.getBlock());
+        }
+
+        @Override
+        public boolean isSame(Prey other) {
+            return other instanceof Place place && place.spot.block().equals(this.spot.block());
         }
 
         @Override

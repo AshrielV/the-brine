@@ -32,11 +32,9 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.WeakHashMap;
 import java.util.function.UnaryOperator;
 import java.util.stream.IntStream;
 
@@ -46,7 +44,7 @@ import java.util.stream.IntStream;
  * Other pylons among the outputs get what they burn out of any input that has some of it.
  * All places are seen from the pylon. Those on another sub-level than that are very far away in this way, but what counts is where they really are, and the rods follow them there.
  */
-public final class Cupbearers implements PylonJob {
+public final class Cupbearers implements PylonJob, Movers.Follower {
     public static final int RODS = 3, BUCKET = 1000;
     /** How far it reaches, without fuel and with it. */
     public static final int NEAR = 16, FAR = 32;
@@ -63,8 +61,6 @@ public final class Cupbearers implements PylonJob {
     /** How much further something may drift away while a rod is on its way there, and from where on nobody knows any more where it is. */
     private static final int DRIFT = 2, LOST = 128;
     private static final Vec3 UP = new Vec3(0, 1, 0);
-    /** All of them that there are, for whenever blocks go somewhere else. */
-    private static final Set<Cupbearers> ALL = Collections.newSetFromMap(new WeakHashMap<>());
     private static final String PIPES = "Pipes", LOADS = "Loads", FLUID = "Fluid", ROUTE = "Route", REACH = "Far", FROM = "From", HABITS = "Habits", PLACE = "Place", SIDE = "Side";
 
     /** Which output is next, in the same order as the one of Create. */
@@ -305,9 +301,7 @@ public final class Cupbearers implements PylonJob {
     public Cupbearers(Pylon pylon) {
         this.pylon = pylon;
         for (int i = 0; i < RODS; i++) this.rods[i] = new Rod(i);
-        synchronized (ALL) {
-            ALL.add(this);
-        }
+        Movers.add(this);
     }
 
     /** Where they belong, seen from the corner of the block. */
@@ -378,7 +372,7 @@ public final class Cupbearers implements PylonJob {
     }
 
     /** Whether this can only be a place on another sub-level. All others are never that far away. */
-    private static boolean isBeyond(BlockPos place) {
+    public static boolean isBeyond(BlockPos place) {
         return place.distSqr(BlockPos.ZERO) > FAR * FAR;
     }
 
@@ -393,26 +387,18 @@ public final class Cupbearers implements PylonJob {
         this.habits.clear();
     }
 
-    /**
-     * Blocks are about to go to a sub-level, or away from one.
-     *
-     * @param blocks where they are now
-     * @param to     where each of them is going to be
-     */
-    public static void follow(ServerLevel level, Iterable<BlockPos> blocks, UnaryOperator<BlockPos> to) {
-        List<Cupbearers> all;
-        synchronized (ALL) {
-            all = new ArrayList<>(ALL);
-        }
-        // Not before it is a list of its own: the level may make another one while somebody looks for a pylon there.
-        all.removeIf(one -> one.pylon.level() != level || one.pipes.isEmpty() || Pylon.at(level, one.pylon.pos()) != one.pylon);
-        if (all.isEmpty()) return;
-        Set<BlockPos> moving = new HashSet<>();
-        for (BlockPos block : blocks) moving.add(block.immutable());
-        for (Cupbearers one : all) one.follow(level, moving, to);
+    @Override
+    public Pylon pylon() {
+        return this.pylon;
     }
 
-    private void follow(ServerLevel level, Set<BlockPos> moving, UnaryOperator<BlockPos> to) {
+    @Override
+    public boolean isFollowing() {
+        return !this.pipes.isEmpty();
+    }
+
+    @Override
+    public void follow(ServerLevel level, Set<BlockPos> moving, UnaryOperator<BlockPos> to) {
         this.settleIn();
         BlockPos before = this.pylon.pos().immutable(), now = moving.contains(before) ? to.apply(before) : before;
         if (now.equals(before) && this.pipes.places().stream().map(before::offset).noneMatch(moving::contains)) return;

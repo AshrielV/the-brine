@@ -56,6 +56,7 @@ import java.util.function.Predicate;
 
 /**
  * Finds the nearest thing that a turret can point at, and stays with that. It never does all of that work in one tick.
+ * If others on the same ship are already after that, it rather takes something else, and keeps looking for that.
  * One that breaks blocks also goes for whatever is behind some of them, but only as long as there is nothing that it sees, and never through its own ship.
  */
 final class Hunt {
@@ -80,8 +81,9 @@ final class Hunt {
      * @param power what the prism does that is pointed at it in the end, or null if there is none
      * @param owner whose side it is on
      * @param now   how it is turned at the moment
+     * @param taken what others on the same ship are after
      */
-    record Look(Sight sight, ServerSubLevel ship, Set<SubLevel> tower, int sides, Purpose purpose, Quarry quarry, Sieve sieve, @Nullable PrismPower power, @Nullable UUID owner, Clearance clearance, Pose now) {
+    record Look(Sight sight, ServerSubLevel ship, Set<SubLevel> tower, int sides, Purpose purpose, Quarry quarry, Sieve sieve, @Nullable PrismPower power, @Nullable UUID owner, Clearance clearance, Pose now, List<Prey> taken) {
     }
 
     private record Key(Purpose purpose, Quarry quarry, Sieve sieve, int sides) {
@@ -179,11 +181,24 @@ final class Hunt {
             this.hidden = false;
             this.again = 0;
         }
-        if (this.prey == null || this.hidden) this.seek(level, look);
+        if (this.prey == null || this.hidden || crowd(level, look, this.prey) > 0) this.seek(level, look);
         return this.prey == null ? null : this.pose;
     }
 
     // Whom, or what
+
+    /** 0 if nobody else is after this, 1 if somebody is after another part of the same ship, and 2 if it is the very same thing. */
+    private static int crowd(ServerLevel level, Look look, Prey prey) {
+        int most = 0;
+        for (Prey other : look.taken) {
+            if (prey.isSame(other)) return 2;
+            // Those that bring something somewhere do not care about whole ships.
+            if (most > 0 || brings(look) || !(prey instanceof Prey.Place one) || !(other instanceof Prey.Place two)) continue;
+            SubLevel ship = Sable.HELPER.getContaining(level, one.spot().block());
+            if (ship != null && ship == Sable.HELPER.getContaining(level, two.spot().block())) most = 1;
+        }
+        return most;
+    }
 
     /** Somebody who takes sides for it: with whoever has put the pylon there. */
     @Nullable
@@ -357,7 +372,8 @@ final class Hunt {
                 this.tasks.poll();
             }
             Vec3 from = look.sight.pivot();
-            this.found.sort(Comparator.comparingDouble(one -> one.at(level).distanceToSqr(from)));
+            // It is the nearest one that nobody else has, and only then one of the others.
+            this.found.sort(Comparator.<Prey>comparingInt(one -> crowd(level, look, one)).thenComparingDouble(one -> one.at(level).distanceToSqr(from)));
             this.queue.addAll(this.found);
             this.searching = false;
             this.blocked &= !this.queue.isEmpty();
@@ -365,21 +381,23 @@ final class Hunt {
         }
         for (int looks = 0; looks < LOOKS && !this.queue.isEmpty(); looks++) {
             Prey prey = this.queue.peek();
-            Shot shot = this.isWanted(level, look, prey) ? this.reach(level, look, prey, prey.at(level), true) : null;
-            if (shot == null && look.clearance.isTired()) return;
+            // While it has something in plain sight, only what it does not have to share is any better.
+            boolean better = this.prey == null || this.hidden || crowd(level, look, prey) < crowd(level, look, this.prey);
+            Shot shot = better && this.isWanted(level, look, prey) ? this.reach(level, look, prey, prey.at(level), true) : null;
+            if (better && shot == null && look.clearance.isTired()) return;
             this.queue.poll();
             if (shot != null && shot.view != View.BEHIND) {
                 this.take(level, prey, shot);
                 return;
             }
-            if (shot == null) this.hopeless |= this.stuck;
+            if (shot == null) this.hopeless |= better && this.stuck;
             else if (this.later == null) this.later = prey;
             if (!this.queue.isEmpty()) continue;
-            // It already is after something like that.
-            if (this.prey != null) return;
+            // It already is after something like that, or after something better.
+            if (this.prey != null && (!this.hidden || this.later == null || crowd(level, look, this.later) >= crowd(level, look, this.prey))) return;
             shot = this.later == null || !this.isWanted(level, look, this.later) ? null : this.reach(level, look, this.later, this.later.at(level), true);
             if (shot != null) this.take(level, this.later, shot);
-            else this.blocked = this.hopeless;
+            else if (this.prey == null) this.blocked = this.hopeless;
         }
     }
 
