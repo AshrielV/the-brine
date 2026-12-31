@@ -75,7 +75,7 @@ final class Craft {
     record Yield(List<ItemStack> made, List<ItemStack> rest) {
     }
 
-    private interface Maker {
+    interface Maker {
         /** @param given for each of the needs, everything that is there of it, one by one. It takes out what it needs for a single one. */
         void make(ServerLevel level, List<Deque<ItemStack>> given, Yield yield);
     }
@@ -91,13 +91,13 @@ final class Craft {
     final ItemStack product;
     /** What EMI and JEI call it. */
     final ResourceLocation picture;
-    private Maker maker;
+    Maker maker;
 
-    private Craft(RecipeHolder<?> recipe, boolean fueled, ItemStack product) {
+    Craft(RecipeHolder<?> recipe, boolean fueled, ItemStack product) {
         this(recipe, fueled, product, recipe.id());
     }
 
-    private Craft(RecipeHolder<?> recipe, boolean fueled, ItemStack product, ResourceLocation picture) {
+    Craft(RecipeHolder<?> recipe, boolean fueled, ItemStack product, ResourceLocation picture) {
         this.picture = picture;
         this.recipe = recipe;
         this.fueled = fueled;
@@ -124,8 +124,10 @@ final class Craft {
             if (craft != null && craft.needs.stream().noneMatch(need -> need.what.hasNoItems()) && !craft.isIdle()) crafts.add(craft);
         }
         for (ItemStack target : targets) {
-            Craft craft = fill(level, target);
-            if (craft != null && crafts.stream().noneMatch(other -> other.id().equals(craft.id()))) crafts.add(craft);
+            List<Craft> more = new ArrayList<>(Workshop.of(level, target));
+            Craft filled = fill(level, target);
+            if (filled != null) more.add(filled);
+            for (Craft craft : more) if (crafts.stream().noneMatch(other -> other.id().equals(craft.id()))) crafts.add(craft);
         }
         crafts.sort(Comparator.comparing((Craft craft) -> craft.fueled).thenComparing(Craft::id));
         return crafts;
@@ -151,7 +153,7 @@ final class Craft {
             return items.contains(product.getItem()) ? table(level, holder, crafting, mechanical, product) : null;
         }
         if (recipe instanceof SequencedAssemblyRecipe sequence) return !sequence.resultPool.isEmpty() && items.contains(sequence.getResultItem(registries).getItem()) ? sequence(holder, sequence) : null;
-        if (!(recipe instanceof ProcessingRecipe<?, ?> process) || BASIC.stream().noneMatch(basic -> type == basic.getType())) return null;
+        if (!(recipe instanceof ProcessingRecipe<?, ?> process) || BASIC.stream().noneMatch(basic -> type == basic.getType())) return Workshop.find(level, holder, items);
         List<ProcessingOutput> outputs = process.getRollableResults();
         // There is nowhere to put a fluid.
         if (outputs.isEmpty() || !items.contains(outputs.getFirst().getStack().getItem()) || !process.getFluidResults().isEmpty()) return null;
@@ -160,10 +162,11 @@ final class Craft {
 
     /** Some only clean something, so that in the end there is what was there before. */
     private boolean isIdle() {
-        return this.needs.size() == 1 && this.needs.getFirst().what.test(this.product);
+        List<Need> spent = this.needs.stream().filter(need -> need.use == Use.SPENT).toList();
+        return spent.size() == 1 && spent.getFirst().what.test(this.product);
     }
 
-    private void need(Ingredient what, int count, Use use) {
+    void need(Ingredient what, int count, Use use) {
         for (int i = 0; i < this.needs.size(); i++) {
             Need need = this.needs.get(i);
             if (need.use != use || !isSame(need.what, what)) continue;
@@ -174,7 +177,7 @@ final class Craft {
     }
 
     /** Which of the needs this is. */
-    private int find(Ingredient what) {
+    int find(Ingredient what) {
         for (int i = 0; i < this.needs.size(); i++) if (isSame(this.needs.get(i).what, what)) return i;
         return -1;
     }
@@ -187,7 +190,7 @@ final class Craft {
         return true;
     }
 
-    private void drink(SizedFluidIngredient fluid, int times) {
+    void drink(SizedFluidIngredient fluid, int times) {
         for (int i = 0; i < this.drinks.size(); i++) {
             Drink drink = this.drinks.get(i);
             if (!drink.what.equals(fluid.ingredient())) continue;
@@ -195,6 +198,12 @@ final class Craft {
             return;
         }
         this.drinks.add(new Drink(fluid.ingredient(), fluid.amount() * times));
+    }
+
+    /** Something that a machine or a hand holds while it works: a tool wears off, and everything else stays as it is. */
+    void hold(Ingredient what, int wear) {
+        boolean wears = wear > 0 && Arrays.stream(what.getItems()).anyMatch(ItemStack::isDamageableItem);
+        this.need(what, wears ? wear : 1, wears ? Use.WORN : Use.KEPT);
     }
 
     /** What a deployer would hold in its hand. */
@@ -264,7 +273,7 @@ final class Craft {
         return process(new RecipeHolder<>(id, recipe), recipe, recipe.getRollableResults(), picture);
     }
 
-    private static Craft process(RecipeHolder<?> holder, ProcessingRecipe<?, ?> recipe, List<ProcessingOutput> outputs) {
+    static Craft process(RecipeHolder<?> holder, ProcessingRecipe<?, ?> recipe, List<ProcessingOutput> outputs) {
         return process(holder, recipe, outputs, holder.id());
     }
 
@@ -291,6 +300,7 @@ final class Craft {
                 craft.hold(application, recipe.getLoops());
                 continue;
             }
+            if (Workshop.step(craft, step.getRecipe(), recipe.getLoops())) continue;
             List<Ingredient> items = new ArrayList<>();
             List<SizedFluidIngredient> fluids = new ArrayList<>();
             step.getAsAssemblyRecipe().addAssemblyIngredients(items);
@@ -315,7 +325,7 @@ final class Craft {
         return ItemStack.EMPTY;
     }
 
-    private void spend(List<Deque<ItemStack>> given, Yield yield) {
+    void spend(List<Deque<ItemStack>> given, Yield yield) {
         for (int i = 0; i < this.needs.size(); i++) {
             if (this.needs.get(i).use != Use.SPENT) continue;
             for (int j = 0; j < this.needs.get(i).count; j++) {

@@ -81,6 +81,8 @@ Killed by a player, it drops up to one Flickering Rod, more with Looting. The ro
 
 ### Taming one
 
+With Create, hold W over a Flickering Rod in your inventory to ponder about all of this. Pylons, prisms, tethers, seekers and Tether Links have such scenes, too, and a pylon with a lead blaze in it has one more about [how it holds a ship](#working-pylons).
+
 1. **Put it out** with a bucket of water. It turns to charred wood, shivers, barely moves and cannot attack. Three seconds in lava or molten metal light it again, and a wild one stays wild then, so lure it out of its pool first, or be quick.
 2. **Light it** with a bucket of lava. Now it is yours, follows you and fights at your side. If it is of some [metal](#metal-flickers-and-blazes), it stays that way.
 3. **Raise it.** With the tenth bucket of lava, counting the first, it becomes a full blaze that is still yours. Each bucket also heals it.
@@ -398,7 +400,7 @@ Without Create there are no mechanical crafters. Then it is an amethyst cluster 
 | Nickel | Its rods fly off as one large anchor, up to 64 blocks. It slides along the wall that it hits, and its link holds the sub-level at the distance that you set: blue while it pushes, red while it pulls. If the signal comes from one side of the prism only, the anchor stays on a rail in that direction. The link is [stiff](#how-a-nickel-one-holds-on). | 128 blocks, and five times as strong. |
 | Zinc | A tractor beam that picks up mobs within 32 blocks and puts them down on a block of zinc within 3 blocks of the prism. The cage stays shut. | Its other four rods take hold of a sub-level up to 64 blocks away. That stays in front of the nozzle at the distance that you set, also while the prism turns. If the prism is on a sub-level and there is only the ground in front of it, it holds on to that, and pulls or lifts its own sub-level there instead. The heavier what it moves is, the more zinc that takes. |
 | Aluminum | Wind like that of a fan at full speed, 32 blocks long. It washes and smokes things like one, and pushes a sub-level twice as hard. Thin air makes it weaker. | 3 by 3 blocks, and nine times as hard as a fan. With blaze powder in its glass it blasts things and pushes twice as hard as that. |
-| Invar | Makes things out of what is in its glass and puts them into an inventory within 7 blocks, see [below](#laser-crafting). | The same with the recipes of the machines of Create. |
+| Invar | Makes things out of what is in its glass and puts them into an inventory within 7 blocks, see [below](#laser-crafting). | The same with the recipes of the machines of Create and of some other mods. |
 
 The contraption diagram of Create Aeronautics draws an arrow for everything that pushes or pulls a sub-level, just as strong as it is at that moment: iron, aluminum and zinc prisms and aluminum pylons as propulsion, and nickel prisms as magnetic force. The diagram hides magnetic forces at first, so switch those on there.
 
@@ -426,6 +428,12 @@ An invar blaze in a prism makes things without a crafting table. Its rods fly to
 4. Every redstone signal makes it use up as much of that as it can. A signal that stays keeps it going.
 
 With molten invar it also does what the machines of Create do: mechanical crafting, mixing, pressing, compacting, deploying, filling, also of buckets, bottles and potions, applying things to blocks, and whole assembly lines, with all of their loops and the same chance to fail. It only needs the ingredients. Fluids come through the ports, or right out of tanks within 3 blocks of the prism, which get a rune while it drinks from them.
+
+It also knows the recipes of these mods, with molten invar as well:
+
+- **[Create: Vintage Improvements](https://modrinth.com/mod/create-vintage-unofficial-port):** all of its machines. There is nowhere to put a fluid that one of them makes, so that is lost. The head for a curving press and the block that a hammer needs below it go into the glass as well. Heads wear off as usual, those blocks do not. It also does what the hammer does on a smithing table, upgrades and trims, and shakes saplings, sticks and apples out of leaves like the vibrating table.
+- **[Immersive Engineering](https://www.curseforge.com/minecraft/mc-mods/immersive-engineering):** the alloy kiln, the arc furnace with its slag, the metal press, the bottling machine, and the engineer's blueprints. The mold or the blueprint goes into the glass and stays there. As with the crushing and milling of Create, it does not replace machines that only turn one thing into another, such as the crusher and the sawmill.
+- **[Farmer's Delight](https://www.curseforge.com/minecraft/mc-mods/farmers-delight):** the cutting board. The knife, axe or shovel goes into the glass and wears off.
 
 Goggles tell you what is missing. Nothing comes out of the glass again until you break it. If it holds something that a new recipe does not need, it waits until you change that back.
 

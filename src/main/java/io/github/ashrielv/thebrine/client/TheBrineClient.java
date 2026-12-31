@@ -34,6 +34,7 @@ import io.github.ashrielv.thebrine.client.metal.Rainbow;
 import io.github.ashrielv.thebrine.client.metal.Shock;
 import io.github.ashrielv.thebrine.client.metal.TuneParticle;
 import io.github.ashrielv.thebrine.client.music.Jukeboxes;
+import io.github.ashrielv.thebrine.client.ponder.Ponders;
 import io.github.ashrielv.thebrine.metal.CharNews;
 import io.github.ashrielv.thebrine.metal.ForceField;
 import io.github.ashrielv.thebrine.metal.PrismPower;
@@ -84,7 +85,10 @@ public final class TheBrineClient {
             ArmChoice.listen(modBus, NeoForge.EVENT_BUS);
             MasonScreen.listen(modBus, NeoForge.EVENT_BUS);
             EtcherScreen.listen(modBus);
-            modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(PylonSummary::register));
+            modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() -> {
+                PylonSummary.register();
+                Ponders.register();
+            }));
         }
         if (Tethers.isLoaded()) TetherClient.listen(modBus, NeoForge.EVENT_BUS);
         modBus.addListener((RegisterGuiLayersEvent event) -> {

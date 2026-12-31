@@ -76,14 +76,15 @@ neoForge {
         // runMasonTests needs the same as runPlatingTests in run/mason-tests/mods.
         // runHearthTests needs Create, Embers Re-Ignited, Sable, Castbound, More Burners, its addon for Embers, and Create Crafts & Additions in run/hearth-tests/mods. Aetherworks does not start on servers.
         // runGolemTests needs Create, Modular Golems, L2 Library, Sable and Sable: Pathfinder in run/golem-tests/mods.
+        // runWorkshopTests needs Create, Create: Vintage, Immersive Engineering and Farmer's Delight in run/workshop-tests/mods.
         // runTetherTests needs Create, Embers Re-Ignited and Sable in run/tether-tests/mods, and looks at the Field Guide and at Create Aeronautics as well if those are in there.
-        ['behavior', 'land', 'ocean', 'rarity', 'flicker', 'lavarity', 'metal', 'metalmore', 'fluids', 'pets', 'copper', 'tin', 'zinc', 'aluminum', 'electrum', 'nickel', 'bronze', 'brass', 'constantan', 'invar', 'runes', 'mithril', 'uranium', 'kindle', 'pylons', 'trials', 'alloys', 'alloymore', 'alexscaves', 'survival', 'embers', 'beyond', 'create', 'bastion', 'reactor', 'plating', 'mason', 'hearth', 'golem', 'prism', 'tether'].each { group ->
+        ['behavior', 'land', 'ocean', 'rarity', 'flicker', 'lavarity', 'metal', 'metalmore', 'fluids', 'pets', 'copper', 'tin', 'zinc', 'aluminum', 'electrum', 'nickel', 'bronze', 'brass', 'constantan', 'invar', 'runes', 'mithril', 'uranium', 'kindle', 'pylons', 'trials', 'alloys', 'alloymore', 'alexscaves', 'survival', 'embers', 'beyond', 'create', 'bastion', 'reactor', 'plating', 'mason', 'hearth', 'golem', 'prism', 'workshop', 'tether'].each { group ->
             create("${group}Tests") {
                 type = 'gameTestServer'
                 loadedMods = [mods.the_brine, mods.the_brine_devtest]
                 systemProperty 'neoforge.enabledGameTestNamespaces', "the_brine_${group}"
                 gameDirectory = file("run/${group}-tests")
-                jvmArguments.addAll group == 'create' ? '-Xmx3000M' : group in ['alexscaves', 'survival', 'embers', 'beyond', 'create', 'bastion', 'reactor', 'plating', 'mason', 'hearth', 'golem', 'prism', 'tether'] ? '-Xmx1800M' : '-Xmx1100M', '-XX:+UseSerialGC'
+                jvmArguments.addAll group == 'create' ? '-Xmx3000M' : group in ['alexscaves', 'survival', 'embers', 'beyond', 'create', 'bastion', 'reactor', 'plating', 'mason', 'hearth', 'golem', 'prism', 'workshop', 'tether'] ? '-Xmx1800M' : '-Xmx1100M', '-XX:+UseSerialGC'
             }
         }
         // ./gradlew runShots: opens a world, takes screenshots of the Brine, then exits. runFlickerShots does that for the Flicker. runAlexscavesShots only looks at the bubbles, or at scenes of runMetalShots,
@@ -133,6 +134,10 @@ dependencies {
     compileOnly("maven.modrinth:moonlight:${moonlight_version}") { transitive = false }
     // Its golems join the patrol of a bronze pylon, see Golems.
     compileOnly("maven.modrinth:modular-golems:${golems_version}") { transitive = false }
+    // Whose recipes an invar blaze in a prism knows as well, see Workshop.
+    compileOnly("maven.modrinth:create-vintage-unofficial-port:${vintage_version}") { transitive = false }
+    compileOnly("maven.modrinth:immersiveengineering:${engineering_version}") { transitive = false }
+    compileOnly("maven.modrinth:farmers-delight:${delight_version}") { transitive = false }
     // Shows who is in a pylon, see Tooltips.
     compileOnly "maven.modrinth:jade:${jade_version}"
     // Show their recipes in the window of an invar blaze in a prism.
@@ -141,7 +146,7 @@ dependencies {
 }
 
 // A test must not trip over what the last run left behind.
-['Behavior', 'Land', 'Ocean', 'Rarity', 'Flicker', 'Lavarity', 'Metal', 'Metalmore', 'Fluids', 'Pets', 'Copper', 'Tin', 'Zinc', 'Aluminum', 'Electrum', 'Nickel', 'Bronze', 'Brass', 'Constantan', 'Invar', 'Runes', 'Mithril', 'Uranium', 'Kindle', 'Pylons', 'Trials', 'Alloys', 'Alloymore', 'Alexscaves', 'Survival', 'Embers', 'Beyond', 'Create', 'Bastion', 'Reactor', 'Plating', 'Mason', 'Hearth', 'Golem', 'Prism'].each { group ->
+['Behavior', 'Land', 'Ocean', 'Rarity', 'Flicker', 'Lavarity', 'Metal', 'Metalmore', 'Fluids', 'Pets', 'Copper', 'Tin', 'Zinc', 'Aluminum', 'Electrum', 'Nickel', 'Bronze', 'Brass', 'Constantan', 'Invar', 'Runes', 'Mithril', 'Uranium', 'Kindle', 'Pylons', 'Trials', 'Alloys', 'Alloymore', 'Alexscaves', 'Survival', 'Embers', 'Beyond', 'Create', 'Bastion', 'Reactor', 'Plating', 'Mason', 'Hearth', 'Golem', 'Prism', 'Workshop'].each { group ->
     tasks.matching { it.name == "run${group}Tests".toString() }.configureEach {
         def world = file("run/${group.toLowerCase()}-tests/world")
         doFirst { world.deleteDir() }

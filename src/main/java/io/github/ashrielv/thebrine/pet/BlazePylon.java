@@ -76,7 +76,7 @@ public class BlazePylon extends BaseEntityBlock {
     /** Of Create, so it is only there with it. */
     private static final ResourceLocation WRENCH_SOUND = ResourceLocation.fromNamespaceAndPath("create", "wrench_remove");
     /** The event that tells clients that the blaze in there cannot get out. */
-    static final int COMPLAINT = 1;
+    public static final int COMPLAINT = 1;
     /** The brazier and the cage, and the plaques in the front and in the back, which stand out a little. */
     private static final VoxelShape[] BODY = {Block.box(0, 0, 0, 16, 3, 16), Block.box(2, 3, 2, 14, 13, 14)}, PLAQUES = {Block.box(4, 0, -1, 12, 6, 1), Block.box(4, 0, 15, 12, 6, 17)};
     private static final Map<Mount, VoxelShape> SOLID = new HashMap<>(), OUTLINE = new HashMap<>();

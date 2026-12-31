@@ -2,6 +2,16 @@
 
 ## 1.6.10
 
+- There is a lot to ponder about now. Hold W over one of these in your inventory:
+  - Blaze Pylon: catching a blaze, redstone, fuel and settings. If there is a lead blaze in it, also how that works as a gyroscope.
+  - Blaze Prism: its two signals, where they go, and the input points for items and fluids.
+  - Blaze Tether and Blaze Seeker: how to build them step by step, in the order that works best, and how to power them and set them up.
+  - Tether Link: how to choose targets with its slots and filters.
+  - Flickering Rod: taming Flickers, growing them into blazes and back, taking on metals, and kindles.
+- With molten invar, laser crafting also knows the recipes of three more mods:
+  - Create: Vintage Improvements: all of its machines. Whatever fluid one of them also makes is lost. The head for a curving press has to be in the glass and wears off. The block that a hammer needs below it has to be in there as well, and lasts. It also upgrades and trims gear like a smithing table, and shakes saplings, sticks and apples out of leaves.
+  - Immersive Engineering: the alloy kiln, the arc furnace, the metal press, the bottling machine and the engineer's blueprints. Molds and blueprints have to be in the glass and stay there. The crusher and other machines that only turn one thing into another are not a part of this.
+  - Farmer's Delight: the cutting board. The knife, or whatever else a recipe asks for, has to be in the glass and wears off.
 - Tin pylons measure how far away their chest really is, also between a sub-level and the world or another sub-level. One on a turret can fill a chest next to the turret now, and knows where its chest is after either of them has become part of a sub-level.
 - Nothing can strike down the rods of a tin pylon while it has fuel.
 - Several Blaze Tethers on the same sub-level now aim at separate targets. Two of them only go for the same one if there is nothing else that they can turn to, see, and are allowed to aim at. The same goes for those on Blaze Seekers.

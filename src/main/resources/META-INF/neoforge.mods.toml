@@ -55,7 +55,7 @@ versionRange = "[0,)"
 ordering = "AFTER"
 side = "BOTH"
 
-# Metal Flickers and blazes drop its rods.
+# Metal Flickers and blazes drop its rods, and an invar one in a prism knows its recipes.
 [[dependencies.${mod_id}]]
 modId = "vintage"
 type = "optional"
@@ -106,6 +106,22 @@ side = "BOTH"
 # It shows who is in a pylon.
 [[dependencies.${mod_id}]]
 modId = "jade"
+type = "optional"
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+# An invar blaze in a prism knows its recipes.
+[[dependencies.${mod_id}]]
+modId = "immersiveengineering"
+type = "optional"
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+# An invar blaze in a prism knows its recipes.
+[[dependencies.${mod_id}]]
+modId = "farmersdelight"
 type = "optional"
 versionRange = "[0,)"
 ordering = "AFTER"

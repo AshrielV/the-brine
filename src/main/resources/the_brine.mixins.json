@@ -28,6 +28,8 @@
     "ProjectileInvoker",
     "ProjectileMixin",
     "ServerGamePacketListenerImplMixin",
+    "SmithingTransformAccessor",
+    "SmithingTrimAccessor",
     "ShulkerBulletAccessor",
     "StructureStartMixin",
     "TickingBlockEntityMixin",

@@ -61,6 +61,7 @@ public final class Shots {
         else if (plan.equals("metalShots") || !System.getProperty("the_brine.scenes", "").isEmpty()) this.planMetals(List.of(System.getProperty("the_brine.scenes", "").split(",")));
         else this.planBubbles();
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> this.tick());
+        if (net.neoforged.fml.ModList.get().isLoaded("create")) NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> Ponder.hurry());
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Pre event) -> this.frameStart = System.nanoTime());
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Post event) -> {
             this.drawn++;
@@ -3617,6 +3618,17 @@ String shown = "summon item_display %s 64.6 0.5 {item:{id:\"the_brine:%s\",count
             this.series("copper_scared", 6, 5, level -> {
             }, "summon the_brine:brine 4 63 1 " + turned.formatted(90));
         }
+        boolean ponders = net.neoforged.fml.ModList.get().isLoaded("create");
+        // Alone, as it registers all of them once more.
+        if (ponders && has.test("ponder_lang")) this.add(null, 20, level -> MC.execute(Ponder::texts));
+        if (ponders) for (String scene : Ponder.SCENES) {
+            if (!has.test("ponder_" + scene)) continue;
+            // They are long, so they run at four times their speed.
+            this.add(null, 5, level -> MC.execute(() -> Ponder.open(scene)));
+            this.series("ponder_" + scene, 20, 18, level -> {
+            });
+            this.add(null, 5, level -> MC.execute(() -> MC.setScreen(null)));
+        }
         if (has.test("copper_diving")) {
             this.wipe();
             this.add(null, 10, "tp @s 0.5 50.2 -24.5 0 0", "summon the_brine:copper_flicker -0.7 50.6 -20 {Rotation:[180f,0f]}", "summon the_brine:copper_blaze 1.4 50.5 -20 " + turned.formatted(180));
@@ -3836,6 +3848,52 @@ String shown = "summon item_display %s 64.6 0.5 {item:{id:\"the_brine:%s\",count
         for (int i = 0; i < count; i++) {
             if (i == 0) this.add("%s_%02d".formatted(name, i), interval, action, commands);
             else this.add("%s_%02d".formatted(name, i), interval);
+        }
+    }
+
+    /** The scenes that Create shows if one ponders. Only this knows its classes. */
+    private static final class Ponder {
+        static final java.util.List<String> SCENES = java.util.List.of("pylon0", "pylon1", "pylon2", "prism0", "prism1", "tether0", "tether1", "link0", "seeker0", "seeker1", "rod0", "rod1", "rod2");
+
+        /** Whatever they say, for the language file. */
+        static void texts() {
+            io.github.ashrielv.thebrine.client.ponder.Ponders.gyroscope();
+            net.createmod.ponder.foundation.PonderIndex.getLangAccess().provideLang("the_brine", (key, text) -> DevTest.LOG.info("PONDER {}\t{}", key, text));
+        }
+
+        /** Just as if somebody holds the key over the item. */
+        static void open(String scene) {
+            net.minecraft.world.item.ItemStack stack = switch (scene.replaceAll("[0-9]", "")) {
+                case "pylon" -> packed(io.github.ashrielv.thebrine.metal.Metal.LEAD);
+                case "prism" -> new net.minecraft.world.item.ItemStack(io.github.ashrielv.thebrine.Content.BLAZE_PRISM_ITEM.get());
+                case "tether" -> new net.minecraft.world.item.ItemStack(io.github.ashrielv.thebrine.compat.tether.TetherParts.BLAZE_TETHER_ITEM.get());
+                case "link" -> new net.minecraft.world.item.ItemStack(io.github.ashrielv.thebrine.compat.tether.TetherParts.TETHER_LINK_ITEM.get());
+                case "seeker" -> new net.minecraft.world.item.ItemStack(io.github.ashrielv.thebrine.compat.tether.TetherParts.BLAZE_SEEKER_ITEM.get());
+                default -> new net.minecraft.world.item.ItemStack(io.github.ashrielv.thebrine.Content.FLICKERING_ROD.get());
+            };
+            var ui = net.createmod.ponder.foundation.ui.PonderUI.of(stack);
+            MC.setScreen(ui);
+            try {
+                var scenes = net.createmod.ponder.foundation.ui.PonderUI.class.getDeclaredField("scenes");
+                scenes.setAccessible(true);
+                java.util.List<?> all = (java.util.List<?>) scenes.get(ui);
+                DevTest.LOG.info("PONDER about {}: {} scenes, that is {} of them", stack, all.size(), scene);
+                var scroll = net.createmod.ponder.foundation.ui.PonderUI.class.getDeclaredMethod("scroll", boolean.class);
+                scroll.setAccessible(true);
+                for (int i = scene.charAt(scene.length() - 1) - '0'; i > 0; i--) scroll.invoke(ui, true);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+
+        static net.minecraft.world.item.ItemStack packed(io.github.ashrielv.thebrine.metal.Metal metal) {
+            net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(io.github.ashrielv.thebrine.Content.BLAZE_PYLON_ITEM.get());
+            stack.set(io.github.ashrielv.thebrine.Content.SOUL.get(), io.github.ashrielv.thebrine.pet.Soul.of(io.github.ashrielv.thebrine.Content.blaze(metal).create(MC.level)));
+            return stack;
+        }
+
+        static void hurry() {
+            if (MC.screen instanceof net.createmod.ponder.foundation.ui.PonderUI ui) for (int i = 0; i < 3; i++) ui.tick();
         }
     }
 
