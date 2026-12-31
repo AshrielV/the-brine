@@ -280,6 +280,8 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
             lines.add(Component.translatable("the_brine.link.tuned").withStyle(ChatFormatting.GREEN));
             if (this.needsBlock() && !this.sieve().namesBlocks()) lines.add(Component.translatable("the_brine.link.needs_block").withStyle(ChatFormatting.GOLD));
         }
+        // On a seeker it does not set off anything.
+        if (!this.seeking) lines.add(Component.translatable("the_brine.link.strength", this.getBlockState().getValue(TetherLink.STRENGTH)).withStyle(ChatFormatting.GRAY));
         for (int i = 0; i < lines.size(); i++) CreateLang.builder().add(lines.get(i).copy()).forGoggles(tooltip, Math.min(i, 1));
         return true;
     }

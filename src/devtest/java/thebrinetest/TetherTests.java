@@ -198,6 +198,12 @@ public final class TetherTests {
         Inside.silverByHand(helper);
     }
 
+    /** A wrench makes its signal weaker, step by step, and then as strong as before. */
+    @GameTest(template = "pad", timeoutTicks = 200, batch = "small")
+    public static void wrenchTweaksLinks(GameTestHelper helper) {
+        Inside.tweaks(helper);
+    }
+
     /** The link goes on every side of both halves of a prism, and always lies the same way as that. */
     @GameTest(template = "pad", timeoutTicks = 500, batch = "small")
     public static void linksLineUp(GameTestHelper helper) {
@@ -345,6 +351,37 @@ public final class TetherTests {
         }
 
         /** With an empty hand. */
+        static void tweaks(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 48, 20);
+            ServerPlayer player = sea.player(-3, YARD, 2);
+            Direction[] sides = {Direction.UP, Direction.DOWN, Direction.NORTH, Direction.EAST};
+            BlockPos[] all = new BlockPos[sides.length];
+            for (int i = 0; i < sides.length; i++) {
+                BlockPos on = CreateTests.Inside.at(sea, i * 5 - 7, -3).above(3);
+                all[i] = on.relative(sides[i]);
+                sea.level.setBlockAndUpdate(on, Blocks.STONE.defaultBlockState());
+                sea.level.setBlockAndUpdate(all[i], TetherParts.TETHER_LINK.get().defaultBlockState().setValue(TetherLink.FACING, sides[i]).setValue(TetherLink.POWERED, true));
+            }
+            // It gets its signal through the stone.
+            BlockPos lamp = all[0].below(2), wire = all[0].east();
+            sea.level.setBlockAndUpdate(wire.below(), Blocks.STONE.defaultBlockState());
+            sea.level.setBlockAndUpdate(wire, Blocks.REDSTONE_WIRE.defaultBlockState());
+            sea.run(100, tick -> {
+                // Links without a tether go out by themselves.
+                for (BlockPos pos : all) sea.level.setBlockAndUpdate(pos, sea.level.getBlockState(pos).setValue(TetherLink.POWERED, true));
+                if (tick < 5) return false;
+                int clicks = tick - 5, strength = 15 - clicks % 15;
+                for (int i = 0; i < all.length; i++) {
+                    BlockState state = sea.level.getBlockState(all[i]);
+                    helper.assertTrue(state.getValue(TetherLink.STRENGTH) == strength && sea.level.getSignal(all[i], Direction.UP) == strength && sea.level.getDirectSignal(all[i], Direction.WEST) == strength, sides[i] + " after " + clicks + ": " + state);
+                }
+                helper.assertTrue(sea.level.getBlockState(wire).getValue(net.minecraft.world.level.block.RedStoneWireBlock.POWER) == strength && sea.level.getSignal(lamp.above(), Direction.UP) == strength, "nobody hears of that: " + sea.level.getBlockState(wire));
+                if (clicks >= 16) return true;
+                for (int i = 0; i < all.length; i++) PylonTests.useOn(player, com.simibubi.create.AllItems.WRENCH.asStack(), all[i], sides[i]);
+                return false;
+            });
+        }
+
         static void click(ServerPlayer player, BlockPos tether) {
             PylonTests.useOn(player, ItemStack.EMPTY, tether, Direction.NORTH);
         }

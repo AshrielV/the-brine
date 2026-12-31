@@ -901,6 +901,7 @@
   "the_brine.link.nobody": "No blaze in the pylon",
   "the_brine.link.manual": "This one can only be aimed by hand",
   "the_brine.link.tuned": "Tuned",
+  "the_brine.link.strength": "Signal strength: %s",
   "the_brine.link.needs_block": "Put a block into the lower slot",
   "the_brine.link.now_tuned": "Tuned to this Blaze Tether",
   "the_brine.link.now_tuned_seeker": "Tuned to this Blaze Seeker",
@@ -913,7 +914,7 @@
   "the_brine.tether.summary.behaviour2": "Points the _nozzle_ at targets and sets off the prism. Right-click it with an _empty hand_ to aim yourself if it's on manual.",
   "the_brine.link.summary.summary": "Lets a _Blaze Tether_ aim and set off a _Blaze Prism_. Right-click the tether with it, and put it on the prism, no matter on which half.",
   "the_brine.link.summary.condition1": "On the Prism",
-  "the_brine.link.summary.behaviour1": "The upper slot is for _what to aim at_. Depending on the blaze, the lower one takes a _block_, a _bucket_ or bottle, a _spawn egg_, a _player head_, or a _list filter_ with many of them. Out of a list only that counts what the upper slot is about. A head without a name stands for all players but the owner.",
+  "the_brine.link.summary.behaviour1": "The upper slot is for _what to aim at_. Depending on the blaze, the lower one takes a _block_, a _bucket_ or bottle, a _spawn egg_, a _player head_, or a _list filter_ with many of them. Out of a list only that counts what the upper slot is about. A head without a name stands for all players but the owner. A _wrench_ moves the ember down its antenna, which makes its _signal_ weaker.",
   "the_brine.link.summary.condition2": "At the Side of a Blaze Seeker",
   "the_brine.link.summary.behaviour2": "Makes that look for targets in this direction, and turn the _Blaze Tether_ on top of it that the link is tuned to. Right-click a seeker with one that is _not tuned_ to tune it to that instead. Crouch for the other way round."
 }

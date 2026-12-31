@@ -222,40 +222,56 @@ def head(a, b, state):
 def stick(x, y1, y2, z, rows_):
     """One pixel thick, with the light and the dark side of its picture."""
     lit, dark = u(43, 20, 44, 20 + rows_), u(44, 20, 45, 20 + rows_)
-    return box([x, y1, z], [x + 1, y2, z + 1], north=dark, west=lit, south=lit, east=dark, down=u(44, 31, 45, 32))
+    return box([x, y1, z], [x + 1, y2, z + 1], north=dark, west=lit, south=lit, east=dark, up=u(43, 20, 44, 21), down=u(44, 31, 45, 32))
 # The nozzle of a prism is a bit narrower than a block, and its glass as well. So it stands on a foot that reaches down to them, and ends inside of anything else.
 SOLE, ANKLE = u(34, 30, 40, 36), u(44, 14, 50, 16)
+# A wrench moves the ember down its antenna, one step for each strength of the signal. So it is a model of its own for each of these places.
+def embers(pose, state, name, tip, low):
+    for strength in range(1, 16):
+        down = round((15 - strength) * low / 14, 3)
+        a = [tip[0], round(tip[1] - down, 3), tip[2]]
+        dump(f'models/block/tether_link/ember{pose}{name}_{strength}.json', dict(base, textures=dict(TEXTURES, tip="the_brine:block/tether_link_tip" + name), elements=[head(a, [a[0] + 2, round(a[1] + 2, 3), a[2] + 2], state)]))
 for state, name in ((0, ''), (1, '_smoldering'), (2, '_burning')):
     look = dict(base, textures=dict(TEXTURES, tip="the_brine:block/tether_link_tip" + name))
     # On the ground, with its upper end in the south.
     face = box([3, 0, 1], [13, 3, 15], up=FACE_, down=BACK, north=SHORT, south=SHORT, west=LONG, east=LONG); turn(face["faces"]["up"], 180)
     floor = [face, box([5, -2, 5], [11, 0, 11], down=SOLE, **{d: ANKLE for d in SIDES}), box([13, 0, 12.5], [14.5, 1.5, 14.5], up=KNOB, south=KNOB, east=KNOB, north=KNOB), stick(13, .5, 11.5, 13, 11), head([12.5, 11.5, 12.5], [14.5, 13.5, 14.5], state)]
-    dump(f'models/block/tether_link{name}.json', dict(look, elements=floor))
+    # The item has all of it at once.
+    if not name:
+        dump('models/block/tether_link.json', dict(look, elements=floor))
+        dump('models/block/tether_link/base.json', dict(base, elements=floor[:-1]))
+    embers('', state, name, floor[-1]["from"], 10)
     # On a wall in the south of it, and it looks north.
     wall = [box([3, 1, 13], [13, 15, 16], north=FACE_, south=BACK, up=SHORT, down=SHORT, west=LONG, east=LONG), box([5, 5, 16], [11, 11, 18], south=SOLE, up=ANKLE, down=ANKLE, west=ANKLE, east=ANKLE), box([1.5, 5, 12.5], [3, 6.5, 14.5], up=KNOB, north=KNOB, west=KNOB, down=KNOB, south=KNOB),
             stick(2, 5.5, 14.5, 13, 9), head([1.5, 14.5, 12.5], [3.5, 16.5, 14.5], state)]
     for d in ('west', 'east'):
         for one in wall[:2]: turn(one["faces"][d], 90)
-    dump(f'models/block/tether_link_wall{name}.json', dict(look, elements=wall))
+    if not name: dump('models/block/tether_link/base_wall.json', dict(base, elements=wall[:-1]))
+    embers('_wall', state, name, wall[-1]["from"], 8)
     # The same on its side, for a prism that lies on its side. Its upper end is in the east, next to the antenna, which still points up.
     level = [box([1, 3, 13], [15, 13, 16], north=u(0, 48, 14, 58), south=BACK, up=LONG, down=LONG, west=SHORT, east=SHORT), box([5, 5, 16], [11, 11, 18], south=SOLE, up=ANKLE, down=ANKLE, west=ANKLE, east=ANKLE), box([15, 5, 12.5], [16.5, 6.5, 14.5], up=KNOB, north=KNOB, east=KNOB, down=KNOB, south=KNOB),
              stick(15, 5.5, 14.5, 13, 9), head([14.5, 14.5, 12.5], [16.5, 16.5, 14.5], state)]
     turn(level[0]["faces"]["south"], 90)
     for d in ('west', 'east'):
         for one in level[:2]: turn(one["faces"][d], 90)
-    dump(f'models/block/tether_link_wall_turned{name}.json', dict(look, elements=level))
-variants = {}
+    if not name: dump('models/block/tether_link/base_wall_turned.json', dict(base, elements=level[:-1]))
+    embers('_wall_turned', state, name, level[-1]["from"], 8)
+parts = []
 for facing, x, y in (('up', 0, 0), ('down', 180, 0), ('north', 0, 0), ('east', 0, 90), ('south', 0, 180), ('west', 0, 270)):
-    for linked in ('false', 'true'):
-        for powered in ('false', 'true'):
-            for turned in ('false', 'true'):
-                flat = facing in ('up', 'down')
-                v = {"model": "the_brine:block/tether_link" + ('' if flat else '_wall_turned' if turned == 'true' else '_wall') + ('_burning' if powered == 'true' else '_smoldering' if linked == 'true' else '')}
-                around = 90 if flat and turned == 'true' else y
-                if x: v["x"] = x
-                if around: v["y"] = around
-                variants[f"facing={facing},linked={linked},powered={powered},turned={turned}"] = v
-dump('blockstates/tether_link.json', {"variants": variants})
+    for turned in ('false', 'true'):
+        flat = facing in ('up', 'down')
+        pose, around = '' if flat else '_wall_turned' if turned == 'true' else '_wall', 90 if flat and turned == 'true' else y
+        def part(model, **when):
+            v = {"model": "the_brine:block/tether_link/" + model}
+            if x: v["x"] = x
+            if around: v["y"] = around
+            parts.append({"when": dict(facing=facing, turned=turned, **when), "apply": v})
+        part('base' + pose)
+        for strength in range(1, 16):
+            part(f'ember{pose}_{strength}', linked='false', powered='false', strength=str(strength))
+            part(f'ember{pose}_smoldering_{strength}', linked='true', powered='false', strength=str(strength))
+            part(f'ember{pose}_burning_{strength}', powered='true', strength=str(strength))
+dump('blockstates/tether_link.json', {"multipart": parts})
 dump('models/item/tether_link.json', {"parent": "the_brine:block/tether_link", "display": {
     "gui": {"rotation": [30, 45, 0], "translation": [0, 2, 0], "scale": [.75] * 3},
     "ground": {"rotation": [0, 0, 0], "translation": [0, 3, 0], "scale": [.4] * 3},

@@ -6,9 +6,11 @@ import com.simibubi.create.foundation.block.IBE;
 import io.github.ashrielv.thebrine.prism.BlazePrism;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -24,6 +26,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -39,6 +42,11 @@ public class TetherLink extends DirectionalBlock implements IBE<LinkEntity>, IWr
     public static final BooleanProperty LINKED = BooleanProperty.create("linked"), POWERED = BlockStateProperties.POWERED;
     /** Which way it lies: along x instead of z on a floor or a ceiling, and level instead of upright on a wall. On a prism it always lies the same way as that. */
     public static final BooleanProperty TURNED = BooleanProperty.create("turned");
+    /** How strong its signal is. The ember on its antenna is as high up as that, and a wrench moves it. */
+    public static final int STRONGEST = 15;
+    public static final IntegerProperty STRENGTH = IntegerProperty.create("strength", 1, STRONGEST);
+    /** How far down the ember is with the weakest signal, in pixels: on a floor or a ceiling, and on a wall, where the antenna is shorter. See art/blaze_tether.py. */
+    private static final double LOWEST = 10, LOWEST_WALL = 8;
     private static final Map<Direction, VoxelShape> SHAPES = new EnumMap<>(Map.of(Direction.UP, box(3, 0, 1, 13, 3, 15), Direction.DOWN, box(3, 13, 1, 13, 16, 15), Direction.NORTH, box(3, 1, 13, 13, 15, 16),
             Direction.SOUTH, box(3, 1, 0, 13, 15, 3), Direction.WEST, box(13, 1, 3, 16, 15, 13), Direction.EAST, box(0, 1, 3, 3, 15, 13)));
     private static final Map<Direction, VoxelShape> TURNED_SHAPES = new EnumMap<>(Map.of(Direction.UP, box(1, 0, 3, 15, 3, 13), Direction.DOWN, box(1, 13, 3, 15, 16, 13), Direction.NORTH, box(1, 3, 13, 15, 13, 16),
@@ -46,7 +54,7 @@ public class TetherLink extends DirectionalBlock implements IBE<LinkEntity>, IWr
 
     public TetherLink(Properties properties) {
         super(properties);
-        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.UP).setValue(LINKED, false).setValue(POWERED, false).setValue(TURNED, false));
+        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.UP).setValue(LINKED, false).setValue(POWERED, false).setValue(TURNED, false).setValue(STRENGTH, STRONGEST));
     }
 
     @Override
@@ -56,7 +64,7 @@ public class TetherLink extends DirectionalBlock implements IBE<LinkEntity>, IWr
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, LINKED, POWERED, TURNED);
+        builder.add(FACING, LINKED, POWERED, TURNED, STRENGTH);
     }
 
     @Override
@@ -108,13 +116,13 @@ public class TetherLink extends DirectionalBlock implements IBE<LinkEntity>, IWr
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
         IBE.onRemove(state, level, pos, next);
-        if (isPowered(state) && !isPowered(next)) this.tell(level, pos);
+        if (strength(state) != 0 && strength(next) == 0) this.tell(level, pos);
     }
 
     @Override
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState before, boolean moving) {
         super.onPlace(state, level, pos, before, moving);
-        if (isPowered(state) && !isPowered(before)) this.tell(level, pos);
+        if (strength(state) != 0 && strength(state) != strength(before)) this.tell(level, pos);
     }
 
     @Override
@@ -134,6 +142,17 @@ public class TetherLink extends DirectionalBlock implements IBE<LinkEntity>, IWr
         return state;
     }
 
+    /** Moves the ember a bit further down, or from the lower end back to the top. Create takes care of clicks on the panel. */
+    @Override
+    public InteractionResult onWrenched(BlockState state, UseOnContext context) {
+        Level level = context.getLevel();
+        if (level.isClientSide) return InteractionResult.SUCCESS;
+        int strength = state.getValue(STRENGTH);
+        level.setBlockAndUpdate(context.getClickedPos(), state.setValue(STRENGTH, strength > 1 ? strength - 1 : STRONGEST));
+        IWrenchable.playRotateSound(level, context.getClickedPos());
+        return InteractionResult.SUCCESS;
+    }
+
     // The signal
 
     @Override
@@ -144,7 +163,7 @@ public class TetherLink extends DirectionalBlock implements IBE<LinkEntity>, IWr
     /** On all sides, so that other things can go off together with the prism. */
     @Override
     protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
-        return state.getValue(POWERED) ? 15 : 0;
+        return strength(state);
     }
 
     /** It is a strong one, so blocks next to it pass it on. */
@@ -153,8 +172,9 @@ public class TetherLink extends DirectionalBlock implements IBE<LinkEntity>, IWr
         return this.getSignal(state, level, pos, side);
     }
 
-    private static boolean isPowered(BlockState state) {
-        return state.getBlock() instanceof TetherLink && state.getValue(POWERED);
+    /** Of its signal, or 0 if there is none. */
+    private static int strength(BlockState state) {
+        return state.getBlock() instanceof TetherLink && state.getValue(POWERED) ? state.getValue(STRENGTH) : 0;
     }
 
     /** Those next to it hear of it anyway, but those behind them have to as well. */
@@ -162,11 +182,13 @@ public class TetherLink extends DirectionalBlock implements IBE<LinkEntity>, IWr
         for (Direction side : Direction.values()) level.updateNeighborsAt(pos.relative(side), this);
     }
 
-    /** Where the head of the match is, seen from the corner of the block. It always points up if it is on a wall. */
+    /** Where the ember is, seen from the corner of the block. The antenna always points up if it is on a wall. */
     static Vec3 tip(BlockState state) {
         Direction facing = state.getValue(FACING);
         boolean turned = state.getValue(TURNED), flat = facing.getAxis().isVertical();
         Vec3 tip = facing == Direction.UP ? new Vec3(13.5, 12.5, 13.5) : flat ? new Vec3(13.5, 3.5, 2.5) : new Vec3(turned ? 15.5 : 2.5, 15.5, 13.5);
+        double down = (flat ? LOWEST : LOWEST_WALL) * (STRONGEST - state.getValue(STRENGTH)) / (STRONGEST - 1);
+        tip = tip.add(0, facing == Direction.DOWN ? down : -down, 0);
         int quarters = flat ? turned ? 1 : 0 : (facing.get2DDataValue() + 2) % 4;
         for (int i = 0; i < quarters; i++) tip = new Vec3(16 - tip.z, tip.y, tip.x);
         return tip.scale(1 / 16.0);

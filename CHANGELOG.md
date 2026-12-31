@@ -2,6 +2,7 @@
 
 ## 1.6.10
 
+- Right-click a Tether Link with a wrench, anywhere but on its slots, to tweak its signal: the ember moves down its antenna step by step, and each of them makes the signal weaker by one, from 15 to 1. Then it starts at the top again. Goggles say how strong it is.
 - The large fireballs of an ordinary blaze in a prism go off where they touch something, and no longer almost a block before that. That was too far away for them to break planks.
 - The guards of a bronze pylon do not get lost any more. One that had an enemy close to it followed that one no matter how far it went. If it got to where nothing moves, it stayed there for good, and the pylon waited for it instead of raising another one. Now they turn back 20 blocks away from their route, and one that is stuck far away is replaced.
 - Two bone blazes that fight each other no longer rise higher and higher.

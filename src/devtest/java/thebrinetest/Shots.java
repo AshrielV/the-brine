@@ -613,6 +613,21 @@ public final class Shots {
             this.add("tether_links_side", 5, "tp @s -1.6 64.4 -1.8 62 24");
             this.add("tether_links_up", 5, "tp @s 2.6 64.2 -2.6 -42 14");
         }
+        // The ember in all of its places.
+        if (has.test("link_tweaks")) {
+            clean.run();
+            // The stones first, or the links would fall off.
+            List<String> stones = new ArrayList<>(List.of("tp @s 0.5 64.7 -3.6 0 16")), links = new ArrayList<>();
+            int[] strengths = {15, 14, 11, 6, 1};
+            for (int i = 0; i < 5; i++) {
+                int far = 4 - i * 2;
+                String look = (i % 2 == 0 ? ",linked=true,powered=true" : ",linked=true") + ",strength=" + strengths[i];
+                stones.addAll(List.of("setblock %d 63 0 stone".formatted(far), "setblock %d 67 0 stone".formatted(far)));
+                links.addAll(List.of("setblock %d 63 -1 the_brine:tether_link[facing=north%s]".formatted(far, look), "setblock %d 64 0 the_brine:tether_link[facing=up%s]".formatted(far, look), "setblock %d 66 0 the_brine:tether_link[facing=down%s]".formatted(far, look)));
+            }
+            this.add("link_tweaks_before", 5, nothing, stones.toArray(String[]::new));
+            this.add("link_tweaks", 20, nothing, links.toArray(String[]::new));
+        }
         // Somebody clicks it, and it takes the turret with a sigh and a burst of fire. Then it puts it back.
         if (has.test("tether_burst")) {
             clean.run();

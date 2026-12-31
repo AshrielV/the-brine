@@ -1,188 +1,6872 @@
 {
-  "variants": {
-    "facing=up,linked=false,powered=false,turned=false": {
-      "model": "the_brine:block/tether_link"
+  "multipart": [
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/base"
+      }
     },
-    "facing=up,linked=false,powered=false,turned=true": {
-      "model": "the_brine:block/tether_link",
-      "y": 90
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "1"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_1"
+      }
     },
-    "facing=up,linked=false,powered=true,turned=false": {
-      "model": "the_brine:block/tether_link_burning"
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "1"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_1"
+      }
     },
-    "facing=up,linked=false,powered=true,turned=true": {
-      "model": "the_brine:block/tether_link_burning",
-      "y": 90
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "powered": "true",
+        "strength": "1"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_1"
+      }
     },
-    "facing=up,linked=true,powered=false,turned=false": {
-      "model": "the_brine:block/tether_link_smoldering"
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "2"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_2"
+      }
     },
-    "facing=up,linked=true,powered=false,turned=true": {
-      "model": "the_brine:block/tether_link_smoldering",
-      "y": 90
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "2"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_2"
+      }
     },
-    "facing=up,linked=true,powered=true,turned=false": {
-      "model": "the_brine:block/tether_link_burning"
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "powered": "true",
+        "strength": "2"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_2"
+      }
     },
-    "facing=up,linked=true,powered=true,turned=true": {
-      "model": "the_brine:block/tether_link_burning",
-      "y": 90
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "3"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_3"
+      }
     },
-    "facing=down,linked=false,powered=false,turned=false": {
-      "model": "the_brine:block/tether_link",
-      "x": 180
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "3"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_3"
+      }
     },
-    "facing=down,linked=false,powered=false,turned=true": {
-      "model": "the_brine:block/tether_link",
-      "x": 180,
-      "y": 90
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "powered": "true",
+        "strength": "3"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_3"
+      }
     },
-    "facing=down,linked=false,powered=true,turned=false": {
-      "model": "the_brine:block/tether_link_burning",
-      "x": 180
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "4"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_4"
+      }
     },
-    "facing=down,linked=false,powered=true,turned=true": {
-      "model": "the_brine:block/tether_link_burning",
-      "x": 180,
-      "y": 90
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "4"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_4"
+      }
     },
-    "facing=down,linked=true,powered=false,turned=false": {
-      "model": "the_brine:block/tether_link_smoldering",
-      "x": 180
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "powered": "true",
+        "strength": "4"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_4"
+      }
     },
-    "facing=down,linked=true,powered=false,turned=true": {
-      "model": "the_brine:block/tether_link_smoldering",
-      "x": 180,
-      "y": 90
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "5"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_5"
+      }
     },
-    "facing=down,linked=true,powered=true,turned=false": {
-      "model": "the_brine:block/tether_link_burning",
-      "x": 180
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "5"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_5"
+      }
     },
-    "facing=down,linked=true,powered=true,turned=true": {
-      "model": "the_brine:block/tether_link_burning",
-      "x": 180,
-      "y": 90
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "powered": "true",
+        "strength": "5"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_5"
+      }
     },
-    "facing=north,linked=false,powered=false,turned=false": {
-      "model": "the_brine:block/tether_link_wall"
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "6"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_6"
+      }
     },
-    "facing=north,linked=false,powered=false,turned=true": {
-      "model": "the_brine:block/tether_link_wall_turned"
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "6"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_6"
+      }
     },
-    "facing=north,linked=false,powered=true,turned=false": {
-      "model": "the_brine:block/tether_link_wall_burning"
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "powered": "true",
+        "strength": "6"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_6"
+      }
     },
-    "facing=north,linked=false,powered=true,turned=true": {
-      "model": "the_brine:block/tether_link_wall_turned_burning"
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "7"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_7"
+      }
     },
-    "facing=north,linked=true,powered=false,turned=false": {
-      "model": "the_brine:block/tether_link_wall_smoldering"
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "7"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_7"
+      }
     },
-    "facing=north,linked=true,powered=false,turned=true": {
-      "model": "the_brine:block/tether_link_wall_turned_smoldering"
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "powered": "true",
+        "strength": "7"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_7"
+      }
     },
-    "facing=north,linked=true,powered=true,turned=false": {
-      "model": "the_brine:block/tether_link_wall_burning"
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "8"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_8"
+      }
     },
-    "facing=north,linked=true,powered=true,turned=true": {
-      "model": "the_brine:block/tether_link_wall_turned_burning"
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "8"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_8"
+      }
     },
-    "facing=east,linked=false,powered=false,turned=false": {
-      "model": "the_brine:block/tether_link_wall",
-      "y": 90
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "powered": "true",
+        "strength": "8"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_8"
+      }
     },
-    "facing=east,linked=false,powered=false,turned=true": {
-      "model": "the_brine:block/tether_link_wall_turned",
-      "y": 90
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "9"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_9"
+      }
     },
-    "facing=east,linked=false,powered=true,turned=false": {
-      "model": "the_brine:block/tether_link_wall_burning",
-      "y": 90
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "9"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_9"
+      }
     },
-    "facing=east,linked=false,powered=true,turned=true": {
-      "model": "the_brine:block/tether_link_wall_turned_burning",
-      "y": 90
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "powered": "true",
+        "strength": "9"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_9"
+      }
     },
-    "facing=east,linked=true,powered=false,turned=false": {
-      "model": "the_brine:block/tether_link_wall_smoldering",
-      "y": 90
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "10"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_10"
+      }
     },
-    "facing=east,linked=true,powered=false,turned=true": {
-      "model": "the_brine:block/tether_link_wall_turned_smoldering",
-      "y": 90
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "10"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_10"
+      }
     },
-    "facing=east,linked=true,powered=true,turned=false": {
-      "model": "the_brine:block/tether_link_wall_burning",
-      "y": 90
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "powered": "true",
+        "strength": "10"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_10"
+      }
     },
-    "facing=east,linked=true,powered=true,turned=true": {
-      "model": "the_brine:block/tether_link_wall_turned_burning",
-      "y": 90
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "11"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_11"
+      }
     },
-    "facing=south,linked=false,powered=false,turned=false": {
-      "model": "the_brine:block/tether_link_wall",
-      "y": 180
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "11"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_11"
+      }
     },
-    "facing=south,linked=false,powered=false,turned=true": {
-      "model": "the_brine:block/tether_link_wall_turned",
-      "y": 180
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "powered": "true",
+        "strength": "11"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_11"
+      }
     },
-    "facing=south,linked=false,powered=true,turned=false": {
-      "model": "the_brine:block/tether_link_wall_burning",
-      "y": 180
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "12"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_12"
+      }
     },
-    "facing=south,linked=false,powered=true,turned=true": {
-      "model": "the_brine:block/tether_link_wall_turned_burning",
-      "y": 180
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "12"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_12"
+      }
     },
-    "facing=south,linked=true,powered=false,turned=false": {
-      "model": "the_brine:block/tether_link_wall_smoldering",
-      "y": 180
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "powered": "true",
+        "strength": "12"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_12"
+      }
     },
-    "facing=south,linked=true,powered=false,turned=true": {
-      "model": "the_brine:block/tether_link_wall_turned_smoldering",
-      "y": 180
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "13"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_13"
+      }
     },
-    "facing=south,linked=true,powered=true,turned=false": {
-      "model": "the_brine:block/tether_link_wall_burning",
-      "y": 180
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "13"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_13"
+      }
     },
-    "facing=south,linked=true,powered=true,turned=true": {
-      "model": "the_brine:block/tether_link_wall_turned_burning",
-      "y": 180
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "powered": "true",
+        "strength": "13"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_13"
+      }
     },
-    "facing=west,linked=false,powered=false,turned=false": {
-      "model": "the_brine:block/tether_link_wall",
-      "y": 270
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "14"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_14"
+      }
     },
-    "facing=west,linked=false,powered=false,turned=true": {
-      "model": "the_brine:block/tether_link_wall_turned",
-      "y": 270
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "14"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_14"
+      }
     },
-    "facing=west,linked=false,powered=true,turned=false": {
-      "model": "the_brine:block/tether_link_wall_burning",
-      "y": 270
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "powered": "true",
+        "strength": "14"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_14"
+      }
     },
-    "facing=west,linked=false,powered=true,turned=true": {
-      "model": "the_brine:block/tether_link_wall_turned_burning",
-      "y": 270
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "15"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_15"
+      }
     },
-    "facing=west,linked=true,powered=false,turned=false": {
-      "model": "the_brine:block/tether_link_wall_smoldering",
-      "y": 270
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "15"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_15"
+      }
     },
-    "facing=west,linked=true,powered=false,turned=true": {
-      "model": "the_brine:block/tether_link_wall_turned_smoldering",
-      "y": 270
+    {
+      "when": {
+        "facing": "up",
+        "turned": "false",
+        "powered": "true",
+        "strength": "15"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_15"
+      }
     },
-    "facing=west,linked=true,powered=true,turned=false": {
-      "model": "the_brine:block/tether_link_wall_burning",
-      "y": 270
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/base",
+        "y": 90
+      }
     },
-    "facing=west,linked=true,powered=true,turned=true": {
-      "model": "the_brine:block/tether_link_wall_turned_burning",
-      "y": 270
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "1"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "1"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "powered": "true",
+        "strength": "1"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "2"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "2"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "powered": "true",
+        "strength": "2"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "3"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "3"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "powered": "true",
+        "strength": "3"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "4"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_4",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "4"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_4",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "powered": "true",
+        "strength": "4"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_4",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "5"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_5",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "5"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_5",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "powered": "true",
+        "strength": "5"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_5",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "6"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_6",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "6"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_6",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "powered": "true",
+        "strength": "6"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_6",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "7"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_7",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "7"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_7",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "powered": "true",
+        "strength": "7"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_7",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "8"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_8",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "8"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_8",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "powered": "true",
+        "strength": "8"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_8",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "9"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_9",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "9"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_9",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "powered": "true",
+        "strength": "9"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_9",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "10"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_10",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "10"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_10",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "powered": "true",
+        "strength": "10"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_10",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "11"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_11",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "11"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_11",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "powered": "true",
+        "strength": "11"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_11",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "12"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_12",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "12"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_12",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "powered": "true",
+        "strength": "12"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_12",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "13"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_13",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "13"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_13",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "powered": "true",
+        "strength": "13"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_13",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "14"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_14",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "14"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_14",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "powered": "true",
+        "strength": "14"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_14",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "15"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_15",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "15"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_15",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "turned": "true",
+        "powered": "true",
+        "strength": "15"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_15",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/base",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "1"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_1",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "1"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_1",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "powered": "true",
+        "strength": "1"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_1",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "2"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_2",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "2"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_2",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "powered": "true",
+        "strength": "2"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_2",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "3"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_3",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "3"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_3",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "powered": "true",
+        "strength": "3"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_3",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "4"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_4",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "4"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_4",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "powered": "true",
+        "strength": "4"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_4",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "5"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_5",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "5"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_5",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "powered": "true",
+        "strength": "5"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_5",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "6"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_6",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "6"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_6",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "powered": "true",
+        "strength": "6"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_6",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "7"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_7",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "7"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_7",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "powered": "true",
+        "strength": "7"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_7",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "8"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_8",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "8"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_8",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "powered": "true",
+        "strength": "8"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_8",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "9"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_9",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "9"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_9",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "powered": "true",
+        "strength": "9"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_9",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "10"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_10",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "10"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_10",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "powered": "true",
+        "strength": "10"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_10",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "11"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_11",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "11"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_11",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "powered": "true",
+        "strength": "11"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_11",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "12"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_12",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "12"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_12",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "powered": "true",
+        "strength": "12"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_12",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "13"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_13",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "13"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_13",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "powered": "true",
+        "strength": "13"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_13",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "14"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_14",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "14"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_14",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "powered": "true",
+        "strength": "14"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_14",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "15"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_15",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "15"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_15",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "false",
+        "powered": "true",
+        "strength": "15"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_15",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/base",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "1"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_1",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "1"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_1",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "powered": "true",
+        "strength": "1"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_1",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "2"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_2",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "2"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_2",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "powered": "true",
+        "strength": "2"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_2",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "3"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_3",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "3"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_3",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "powered": "true",
+        "strength": "3"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_3",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "4"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_4",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "4"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_4",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "powered": "true",
+        "strength": "4"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_4",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "5"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_5",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "5"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_5",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "powered": "true",
+        "strength": "5"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_5",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "6"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_6",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "6"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_6",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "powered": "true",
+        "strength": "6"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_6",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "7"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_7",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "7"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_7",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "powered": "true",
+        "strength": "7"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_7",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "8"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_8",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "8"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_8",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "powered": "true",
+        "strength": "8"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_8",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "9"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_9",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "9"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_9",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "powered": "true",
+        "strength": "9"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_9",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "10"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_10",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "10"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_10",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "powered": "true",
+        "strength": "10"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_10",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "11"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_11",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "11"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_11",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "powered": "true",
+        "strength": "11"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_11",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "12"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_12",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "12"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_12",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "powered": "true",
+        "strength": "12"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_12",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "13"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_13",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "13"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_13",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "powered": "true",
+        "strength": "13"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_13",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "14"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_14",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "14"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_14",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "powered": "true",
+        "strength": "14"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_14",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "15"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_15",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "15"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_smoldering_15",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "turned": "true",
+        "powered": "true",
+        "strength": "15"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_burning_15",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/base_wall"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "1"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_1"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "1"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_1"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "powered": "true",
+        "strength": "1"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_1"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "2"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_2"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "2"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_2"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "powered": "true",
+        "strength": "2"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_2"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "3"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_3"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "3"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_3"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "powered": "true",
+        "strength": "3"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_3"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "4"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_4"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "4"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_4"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "powered": "true",
+        "strength": "4"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_4"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "5"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_5"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "5"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_5"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "powered": "true",
+        "strength": "5"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_5"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "6"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_6"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "6"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_6"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "powered": "true",
+        "strength": "6"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_6"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "7"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_7"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "7"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_7"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "powered": "true",
+        "strength": "7"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_7"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "8"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_8"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "8"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_8"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "powered": "true",
+        "strength": "8"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_8"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "9"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_9"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "9"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_9"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "powered": "true",
+        "strength": "9"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_9"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "10"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_10"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "10"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_10"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "powered": "true",
+        "strength": "10"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_10"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "11"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_11"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "11"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_11"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "powered": "true",
+        "strength": "11"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_11"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "12"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_12"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "12"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_12"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "powered": "true",
+        "strength": "12"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_12"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "13"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_13"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "13"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_13"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "powered": "true",
+        "strength": "13"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_13"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "14"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_14"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "14"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_14"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "powered": "true",
+        "strength": "14"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_14"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "15"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_15"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "15"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_15"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "false",
+        "powered": "true",
+        "strength": "15"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_15"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/base_wall_turned"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "1"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_1"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "1"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_1"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "powered": "true",
+        "strength": "1"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_1"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "2"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_2"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "2"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_2"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "powered": "true",
+        "strength": "2"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_2"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "3"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_3"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "3"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_3"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "powered": "true",
+        "strength": "3"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_3"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "4"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_4"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "4"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_4"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "powered": "true",
+        "strength": "4"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_4"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "5"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_5"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "5"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_5"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "powered": "true",
+        "strength": "5"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_5"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "6"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_6"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "6"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_6"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "powered": "true",
+        "strength": "6"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_6"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "7"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_7"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "7"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_7"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "powered": "true",
+        "strength": "7"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_7"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "8"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_8"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "8"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_8"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "powered": "true",
+        "strength": "8"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_8"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "9"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_9"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "9"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_9"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "powered": "true",
+        "strength": "9"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_9"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "10"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_10"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "10"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_10"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "powered": "true",
+        "strength": "10"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_10"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "11"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_11"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "11"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_11"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "powered": "true",
+        "strength": "11"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_11"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "12"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_12"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "12"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_12"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "powered": "true",
+        "strength": "12"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_12"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "13"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_13"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "13"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_13"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "powered": "true",
+        "strength": "13"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_13"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "14"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_14"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "14"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_14"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "powered": "true",
+        "strength": "14"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_14"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "15"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_15"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "15"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_15"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "turned": "true",
+        "powered": "true",
+        "strength": "15"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_15"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/base_wall",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "1"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "1"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "powered": "true",
+        "strength": "1"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "2"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "2"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "powered": "true",
+        "strength": "2"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "3"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "3"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "powered": "true",
+        "strength": "3"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "4"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_4",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "4"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_4",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "powered": "true",
+        "strength": "4"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_4",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "5"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_5",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "5"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_5",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "powered": "true",
+        "strength": "5"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_5",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "6"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_6",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "6"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_6",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "powered": "true",
+        "strength": "6"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_6",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "7"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_7",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "7"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_7",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "powered": "true",
+        "strength": "7"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_7",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "8"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_8",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "8"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_8",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "powered": "true",
+        "strength": "8"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_8",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "9"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_9",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "9"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_9",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "powered": "true",
+        "strength": "9"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_9",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "10"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_10",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "10"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_10",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "powered": "true",
+        "strength": "10"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_10",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "11"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_11",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "11"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_11",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "powered": "true",
+        "strength": "11"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_11",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "12"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_12",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "12"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_12",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "powered": "true",
+        "strength": "12"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_12",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "13"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_13",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "13"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_13",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "powered": "true",
+        "strength": "13"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_13",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "14"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_14",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "14"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_14",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "powered": "true",
+        "strength": "14"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_14",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "15"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_15",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "15"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_15",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "false",
+        "powered": "true",
+        "strength": "15"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_15",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/base_wall_turned",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "1"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "1"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "powered": "true",
+        "strength": "1"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "2"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "2"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "powered": "true",
+        "strength": "2"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "3"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "3"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "powered": "true",
+        "strength": "3"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "4"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_4",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "4"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_4",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "powered": "true",
+        "strength": "4"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_4",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "5"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_5",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "5"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_5",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "powered": "true",
+        "strength": "5"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_5",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "6"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_6",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "6"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_6",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "powered": "true",
+        "strength": "6"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_6",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "7"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_7",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "7"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_7",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "powered": "true",
+        "strength": "7"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_7",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "8"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_8",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "8"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_8",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "powered": "true",
+        "strength": "8"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_8",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "9"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_9",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "9"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_9",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "powered": "true",
+        "strength": "9"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_9",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "10"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_10",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "10"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_10",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "powered": "true",
+        "strength": "10"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_10",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "11"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_11",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "11"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_11",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "powered": "true",
+        "strength": "11"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_11",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "12"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_12",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "12"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_12",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "powered": "true",
+        "strength": "12"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_12",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "13"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_13",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "13"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_13",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "powered": "true",
+        "strength": "13"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_13",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "14"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_14",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "14"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_14",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "powered": "true",
+        "strength": "14"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_14",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "15"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_15",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "15"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_15",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "turned": "true",
+        "powered": "true",
+        "strength": "15"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_15",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/base_wall",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "1"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "1"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "powered": "true",
+        "strength": "1"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "2"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "2"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "powered": "true",
+        "strength": "2"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "3"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "3"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "powered": "true",
+        "strength": "3"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "4"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_4",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "4"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_4",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "powered": "true",
+        "strength": "4"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_4",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "5"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_5",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "5"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_5",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "powered": "true",
+        "strength": "5"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_5",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "6"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_6",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "6"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_6",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "powered": "true",
+        "strength": "6"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_6",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "7"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_7",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "7"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_7",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "powered": "true",
+        "strength": "7"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_7",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "8"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_8",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "8"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_8",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "powered": "true",
+        "strength": "8"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_8",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "9"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_9",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "9"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_9",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "powered": "true",
+        "strength": "9"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_9",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "10"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_10",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "10"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_10",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "powered": "true",
+        "strength": "10"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_10",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "11"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_11",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "11"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_11",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "powered": "true",
+        "strength": "11"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_11",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "12"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_12",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "12"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_12",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "powered": "true",
+        "strength": "12"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_12",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "13"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_13",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "13"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_13",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "powered": "true",
+        "strength": "13"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_13",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "14"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_14",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "14"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_14",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "powered": "true",
+        "strength": "14"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_14",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "15"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_15",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "15"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_15",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "false",
+        "powered": "true",
+        "strength": "15"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_15",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/base_wall_turned",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "1"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "1"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "powered": "true",
+        "strength": "1"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "2"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "2"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "powered": "true",
+        "strength": "2"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "3"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "3"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "powered": "true",
+        "strength": "3"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "4"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_4",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "4"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_4",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "powered": "true",
+        "strength": "4"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_4",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "5"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_5",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "5"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_5",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "powered": "true",
+        "strength": "5"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_5",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "6"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_6",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "6"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_6",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "powered": "true",
+        "strength": "6"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_6",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "7"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_7",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "7"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_7",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "powered": "true",
+        "strength": "7"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_7",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "8"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_8",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "8"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_8",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "powered": "true",
+        "strength": "8"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_8",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "9"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_9",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "9"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_9",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "powered": "true",
+        "strength": "9"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_9",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "10"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_10",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "10"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_10",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "powered": "true",
+        "strength": "10"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_10",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "11"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_11",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "11"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_11",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "powered": "true",
+        "strength": "11"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_11",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "12"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_12",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "12"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_12",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "powered": "true",
+        "strength": "12"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_12",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "13"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_13",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "13"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_13",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "powered": "true",
+        "strength": "13"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_13",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "14"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_14",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "14"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_14",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "powered": "true",
+        "strength": "14"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_14",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "15"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_15",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "15"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_15",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "turned": "true",
+        "powered": "true",
+        "strength": "15"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_15",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/base_wall",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "1"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "1"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "powered": "true",
+        "strength": "1"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "2"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "2"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "powered": "true",
+        "strength": "2"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "3"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "3"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "powered": "true",
+        "strength": "3"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "4"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_4",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "4"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_4",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "powered": "true",
+        "strength": "4"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_4",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "5"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_5",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "5"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_5",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "powered": "true",
+        "strength": "5"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_5",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "6"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_6",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "6"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_6",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "powered": "true",
+        "strength": "6"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_6",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "7"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_7",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "7"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_7",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "powered": "true",
+        "strength": "7"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_7",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "8"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_8",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "8"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_8",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "powered": "true",
+        "strength": "8"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_8",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "9"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_9",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "9"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_9",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "powered": "true",
+        "strength": "9"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_9",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "10"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_10",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "10"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_10",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "powered": "true",
+        "strength": "10"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_10",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "11"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_11",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "11"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_11",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "powered": "true",
+        "strength": "11"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_11",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "12"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_12",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "12"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_12",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "powered": "true",
+        "strength": "12"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_12",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "13"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_13",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "13"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_13",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "powered": "true",
+        "strength": "13"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_13",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "14"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_14",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "14"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_14",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "powered": "true",
+        "strength": "14"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_14",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "linked": "false",
+        "powered": "false",
+        "strength": "15"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_15",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "linked": "true",
+        "powered": "false",
+        "strength": "15"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_smoldering_15",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "false",
+        "powered": "true",
+        "strength": "15"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_burning_15",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/base_wall_turned",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "1"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "1"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "powered": "true",
+        "strength": "1"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "2"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "2"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "powered": "true",
+        "strength": "2"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "3"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "3"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "powered": "true",
+        "strength": "3"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "4"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_4",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "4"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_4",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "powered": "true",
+        "strength": "4"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_4",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "5"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_5",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "5"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_5",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "powered": "true",
+        "strength": "5"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_5",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "6"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_6",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "6"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_6",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "powered": "true",
+        "strength": "6"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_6",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "7"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_7",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "7"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_7",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "powered": "true",
+        "strength": "7"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_7",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "8"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_8",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "8"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_8",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "powered": "true",
+        "strength": "8"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_8",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "9"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_9",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "9"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_9",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "powered": "true",
+        "strength": "9"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_9",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "10"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_10",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "10"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_10",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "powered": "true",
+        "strength": "10"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_10",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "11"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_11",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "11"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_11",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "powered": "true",
+        "strength": "11"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_11",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "12"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_12",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "12"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_12",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "powered": "true",
+        "strength": "12"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_12",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "13"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_13",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "13"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_13",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "powered": "true",
+        "strength": "13"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_13",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "14"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_14",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "14"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_14",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "powered": "true",
+        "strength": "14"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_14",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "linked": "false",
+        "powered": "false",
+        "strength": "15"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_15",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "linked": "true",
+        "powered": "false",
+        "strength": "15"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_smoldering_15",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "turned": "true",
+        "powered": "true",
+        "strength": "15"
+      },
+      "apply": {
+        "model": "the_brine:block/tether_link/ember_wall_turned_burning_15",
+        "y": 270
+      }
     }
-  }
+  ]
 }
