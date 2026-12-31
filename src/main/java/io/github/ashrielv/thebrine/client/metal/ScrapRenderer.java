@@ -61,6 +61,7 @@ public class ScrapRenderer extends EntityRenderer<Scrap> {
         poseStack.translate(middle.x, middle.y, middle.z);
         poseStack.mulPose(new Quaternionf().rotationXYZ(shake.y * 0.11F, shake.z * 0.11F, shake.x * 0.11F));
         if (!entity.block().isAir()) this.block(entity, state, heading, age, since, poseStack, buffers, light);
+        else if (entity.isGun()) this.gun(entity, state, since, partialTick, poseStack, buffers, light);
         else this.thing(entity, state, heading, age, since, poseStack, buffers, light);
         poseStack.popPose();
         super.render(entity, yaw, partialTick, poseStack, buffers, light);
@@ -124,6 +125,16 @@ public class ScrapRenderer extends EntityRenderer<Scrap> {
         }
         poseStack.scale(size, size, size);
         this.items.renderStatic(entity.item(), ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, poseStack, buffers, entity.level(), entity.getId());
+    }
+
+    /** The way a player would hold it, as it only moves its parts then. The barrel comes first, and each shot throws it back. */
+    private void gun(Scrap entity, Scrap.State state, float since, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light) {
+        Vec3 way = entity.aim(partialTick);
+        float grown = state == Scrap.State.PULLED ? Mth.lerp(Ease.smooth(since, 0, 10), 0.6F, 1) : 1, shot = entity.sinceShot(partialTick), kick = shot < 1 ? shot : 1 - Ease.smooth(shot, 1, 8);
+        poseStack.mulPose(new Quaternionf().rotationYXZ((float) Math.atan2(-way.x, -way.z), (float) Math.asin(Mth.clamp(way.y, -1, 1)) + kick * 0.3F, 0));
+        poseStack.translate(0, 0, kick * 0.22F);
+        poseStack.scale(grown, grown, grown);
+        this.items.renderStatic(entity.item(), ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, light, OverlayTexture.NO_OVERLAY, poseStack, buffers, entity.level(), entity.getId());
     }
 
     /** Around which a thing tumbles that flies like this. */

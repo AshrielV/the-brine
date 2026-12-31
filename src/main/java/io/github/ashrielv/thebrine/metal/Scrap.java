@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine.metal;
 
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.compat.Gunplay;
 import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.core.BlockPos;
@@ -83,6 +84,10 @@ public class Scrap extends Projectile {
     private static final EntityDataAccessor<Vector3f> HEADING = SynchedEntityData.defineId(Scrap.class, EntityDataSerializers.VECTOR3);
     /** Ticks until a block comes loose. */
     public static final int TEAR = 12;
+    /** What clients hear about a gun. */
+    private static final byte SHOT = 70, RELOAD = 71;
+    /** How far away from its place something may be before it simply is there. */
+    private static final double LOST = 20;
     static final double SPEED = 1.7, GRAVITY = 0.025;
     /** How much of that a block keeps after it has gone through somebody, and the arc in which it falls after that, so that it comes down a few blocks behind them. */
     private static final double KEPT = 0.55, HOP = 0.08, HEAVY = 0.07, DRAG = 0.94;
@@ -96,6 +101,8 @@ public class Scrap extends Projectile {
     private BlockPos origin;
     private Vec3 goal = Vec3.ZERO;
     private int stage, alone;
+    /** Only for guns, see {@link NickelBlaze}. */
+    private final Gunplay.Trigger trigger = new Gunplay.Trigger();
     /** Whom it has gone through, and whether it has lost most of its speed. */
     private final Set<Entity> passed = new HashSet<>();
     private boolean spent;
@@ -104,6 +111,8 @@ public class Scrap extends Projectile {
     /** On clients. */
     @Nullable
     private Vec3 sent;
+    private Vec3 aimO = new Vec3(0, 1, 0), aim = this.aimO;
+    private int kicked = -100;
     private int stateSince;
 
     public Scrap(EntityType<? extends Scrap> type, Level level) {
@@ -263,6 +272,45 @@ public class Scrap extends Projectile {
         this.entityData.set(HEADING, way.normalize().toVector3f());
     }
 
+    // Guns
+
+    public boolean isGun() {
+        return Gunplay.isGun(this.item());
+    }
+
+    /** Turns to where it should point, and shoots once it does. */
+    void aim(ServerLevel level, NickelBlaze shooter, Vec3 way, boolean pull) {
+        Vec3 now = this.heading().lerp(way, 0.35);
+        // Right behind it, so it has to begin somewhere.
+        this.point(now.lengthSqr() < 0.01 ? way.add(0, 0.5, 0) : now);
+        if (this.state() != State.ORBITING) return;
+        Vec3 muzzle = this.center().add(this.heading().scale(Gunplay.length(this.item()))).add(0, 0.12, 0);
+        boolean ready = pull && this.heading().dot(way) > 0.996 && shooter.getTarget() != null && Combat.isClear(this, this.center(), muzzle);
+        Vec3 to = ready ? Combat.center(shooter.getTarget()).subtract(muzzle) : way;
+        ready &= to.lengthSqr() > 0.5 && Combat.isClear(this, muzzle, muzzle.add(to));
+        Gunplay.Act act = this.trigger.tick(level, shooter, this, this.item(), muzzle, to.normalize(), ready);
+        if (act != Gunplay.Act.NOTHING) level.broadcastEntityEvent(this, act == Gunplay.Act.SHOT ? SHOT : RELOAD);
+    }
+
+    @Override
+    public void handleEntityEvent(byte event) {
+        if (event != SHOT && event != RELOAD) super.handleEntityEvent(event);
+        else {
+            if (event == SHOT) this.kicked = this.tickCount;
+            Gunplay.play(this.item(), event == RELOAD);
+        }
+    }
+
+    /** On clients: which way a gun points. */
+    public Vec3 aim(float partialTick) {
+        return this.aimO.lerp(this.aim, partialTick).normalize();
+    }
+
+    /** On clients: ticks since it has been fired. */
+    public float sinceShot(float partialTick) {
+        return this.tickCount - this.kicked + partialTick;
+    }
+
     void raise() {
         this.setState(State.RAISED);
     }
@@ -320,7 +368,11 @@ public class Scrap extends Projectile {
                 this.steer(0.95, 0.16);
                 if (this.stage > TIRED || this.center().distanceToSqr(this.goal) < 1) this.setState(State.ORBITING);
             }
-            case ORBITING -> this.steer(0.8, 0.4);
+            case ORBITING -> {
+                // Its blaze has gone through a portal, so to speak.
+                if (this.center().distanceToSqr(this.goal) > LOST * LOST) this.center(this.goal);
+                this.steer(0.8, 0.4);
+            }
             case RAISED -> this.steer(0.6, 0.5);
             default -> this.goBack(level);
         }
@@ -551,6 +603,8 @@ public class Scrap extends Projectile {
     }
 
     private void follow() {
+        this.aimO = this.aim;
+        this.aim = this.heading();
         if (this.sent != null) this.setPos(this.sent);
         NickelBlaze master = this.master();
         if (master != null && this.isComing()) master.reachFor(this);

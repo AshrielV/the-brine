@@ -851,6 +851,8 @@ public final class Content {
     /** What wins over any Flicker and any blaze at once, but only for players in creative mode. */
     public static final TagKey<Item> TAMES_AT_ONCE = TagKey.create(Registries.ITEM, TheBrine.id("tames_at_once"));
     /** What tame blazes put on their heads besides helmets, and which of all that keeps them warm. */
+    /** Whatever makes a nickel blaze reach for guns. */
+    public static final TagKey<Item> GUNSLINGER_HATS = TagKey.create(Registries.ITEM, TheBrine.id("gunslinger_hats"));
     public static final TagKey<Item> HATS = TagKey.create(Registries.ITEM, TheBrine.id("blaze_hats"));
     public static final TagKey<Item> KEEPS_WARM = TagKey.create(Registries.ITEM, TheBrine.id("keeps_blazes_warm"));
     /** What a nickel blaze can pick up and tear out: the lists of Alex's Caves, and whatever anybody adds to those or to these. */

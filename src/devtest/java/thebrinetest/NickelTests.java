@@ -814,4 +814,125 @@ public final class NickelTests {
             return true;
         });
     }
+
+    // The guns of Iron's Arms 'n Artifice
+
+    private static final List<String> GUNS = List.of("musket", "six_shooter", "blunderbuss", "flintlock");
+
+    private static ItemStack artifice(String name) {
+        return new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("irons_artifice", name)));
+    }
+
+    private static boolean skips(GameTestHelper helper) {
+        if (net.neoforged.fml.ModList.get().isLoaded("irons_artifice")) return false;
+        helper.succeed();
+        return true;
+    }
+
+    private static int bullets(Sea sea, java.util.Set<Integer> known) {
+        for (Entity entity : sea.level.getEntitiesOfClass(Entity.class, around(sea).inflate(40))) {
+            if (net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString().equals("irons_artifice:bullet")) known.add(entity.getId());
+        }
+        return known.size();
+    }
+
+    /** With the hat it takes the guns, fires all of them for as long as it likes, and gives them back as they were. */
+    @GameTest(template = "pad", timeoutTicks = 800)
+    public static void slingsGuns(GameTestHelper helper) {
+        if (skips(helper)) return;
+        Sea sea = new Sea(helper, 19);
+        sea.yard(SIZE, 60, 60, 0, 0);
+        NickelBlaze blaze = blaze(sea, Metal.NICKEL, -5, 0);
+        blaze.setItemSlot(EquipmentSlot.HEAD, artifice("cowboy_hat"));
+        Husk husk = heavy(sea, 7, 0, 5000);
+        List<ItemStack> laid = GUNS.stream().map(NickelTests::artifice).toList();
+        for (int i = 0; i < laid.size(); i++) lay(sea, laid.get(i).copy(), -6 + i, 4);
+        java.util.Set<Integer> shots = new java.util.HashSet<>();
+        int[] fan = {0};
+        sea.run(700, tick -> {
+            if (tick < 600) {
+                blaze.setTarget(husk);
+                bullets(sea, shots);
+                List<Scrap> guns = scraps(sea).stream().filter(Scrap::isGun).toList();
+                if (tick > 200 && tick % 20 == 0) {
+                    helper.assertTrue(guns.size() == GUNS.size(), "holds " + guns.size() + " guns");
+                    for (Scrap gun : guns) {
+                        helper.assertTrue(gun.state() == Scrap.State.ORBITING, "a gun is " + gun.state());
+                        if (gun.getY() > blaze.getY() + 1.2 && gun.distanceTo(blaze) < 3.5) fan[0]++;
+                    }
+                }
+                return false;
+            }
+            if (tick == 600) {
+                DevTest.LOG.info("GUNSLINGER: {} bullets, dealt {}, in the fan {} times", shots.size(), 5000 - husk.getHealth(), fan[0]);
+                // Six in the magazine, one each in two of the others, and two with eight pellets each.
+                helper.assertTrue(shots.size() > 60, "only " + shots.size() + " bullets");
+                helper.assertTrue(5000 - husk.getHealth() > 100, "dealt only " + (5000 - husk.getHealth()));
+                helper.assertTrue(fan[0] > 60, "was in the fan " + fan[0] + " times");
+                blaze.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+                return false;
+            }
+            if (tick < 640) return false;
+            for (ItemStack gun : laid) {
+                List<ItemEntity> back = items(sea).stream().filter(item -> item.getItem().is(gun.getItem())).toList();
+                helper.assertTrue(back.size() == 1 && back.get(0).getItem().getCount() == 1, gun + " is there " + back.size() + " times");
+                for (var type : gun.getComponents()) if (!type.type().toString().contains("geckolib")) helper.assertTrue(type.value().equals(back.get(0).getItem().get(type.type())), type + " has changed to " + back.get(0).getItem().get(type.type()));
+            }
+            helper.assertTrue(scraps(sea).stream().noneMatch(Scrap::isGun), "still has guns");
+            return true;
+        });
+    }
+
+    /** No hat, no guns. The tricorne counts as well, and what one leaves behind when it dies is all of them. */
+    @GameTest(template = "pad", timeoutTicks = 500)
+    public static void needsTheHat(GameTestHelper helper) {
+        if (skips(helper)) return;
+        Sea sea = new Sea(helper, 20);
+        sea.yard(SIZE, 60, 60, 0, 0);
+        NickelBlaze blaze = blaze(sea, Metal.NICKEL, 0, 0);
+        blaze.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+        for (int i = 0; i < 9; i++) lay(sea, artifice("flintlock"), -4 + i, 4);
+        sea.run(400, tick -> {
+            long guns = scraps(sea).stream().filter(Scrap::isGun).count();
+            if (tick == 100) {
+                helper.assertTrue(guns == 0, "takes guns with a helmet on");
+                blaze.setItemSlot(EquipmentSlot.HEAD, artifice("tricorne"));
+            }
+            if (tick == 250) {
+                helper.assertTrue(guns == NickelBlaze.FAN, "holds " + guns);
+                blaze.kill();
+            }
+            if (tick < 330) return false;
+            int left = items(sea).stream().map(ItemEntity::getItem).filter(item -> item.is(artifice("flintlock").getItem())).mapToInt(ItemStack::getCount).sum();
+            helper.assertTrue(left == 9 && guns == 0, left + " on the ground, " + guns + " in the air");
+            return true;
+        });
+    }
+
+    /** Those of its owner may stand right in front of it. */
+    @GameTest(template = "pad", timeoutTicks = 500)
+    public static void bulletsPassFriends(GameTestHelper helper) {
+        if (skips(helper)) return;
+        Sea sea = new Sea(helper, 21);
+        sea.yard(SIZE, 60, 60, 0, 0);
+        ServerPlayer owner = sea.player(-12, YARD, -12);
+        NickelBlaze blaze = blaze(sea, Metal.NICKEL, -7, 0);
+        NickelFlicker friend = flicker(sea, Metal.NICKEL, 1, 0);
+        friend.setNoAi(true);
+        for (Mob pet : List.of(blaze, friend)) pet.setData(Content.BOND, new io.github.ashrielv.thebrine.pet.Bond(owner.getUUID(), io.github.ashrielv.thebrine.pet.Bond.Order.STAY, pet.blockPosition(), 0, java.util.Optional.empty()));
+        blaze.setItemSlot(EquipmentSlot.HEAD, artifice("cowboy_hat"));
+        lay(sea, artifice("blunderbuss"), -7, 3);
+        lay(sea, artifice("six_shooter"), -6, 3);
+        Husk husk = heavy(sea, 7, 0, 5000);
+        java.util.Set<Integer> shots = new java.util.HashSet<>();
+        sea.run(420, tick -> {
+            blaze.setTarget(husk);
+            bullets(sea, shots);
+            if (tick < 400) return false;
+            DevTest.LOG.info("GUNSLINGER: {} bullets past a friend, dealt {}", shots.size(), 5000 - husk.getHealth());
+            helper.assertTrue(shots.size() > 30 && husk.getHealth() < 4950, shots.size() + " bullets, " + husk.getHealth());
+            helper.assertTrue(friend.isAlive() && friend.getHealth() == friend.getMaxHealth(), "hits its friend");
+            return true;
+        });
+    }
 }

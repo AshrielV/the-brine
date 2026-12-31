@@ -840,6 +840,16 @@ Bosses, wardens, elder guardians, shulkers, and mobs that are too big for the ca
 
 **Nothing gets lost.** Things that are not blocks fall to the ground where they hit, so you can take the sword that was thrown at you, but the blaze may want it back. After the fight it puts blocks that it has not thrown back into their places. It leaves blocks alone that have something in them. With the game rule `mobGriefing` off it only has its arms.
 
+**Give it a hat and it becomes a gunslinger.** This needs [Iron's Arms 'n Artifice](https://modrinth.com/mod/irons-artifice). A nickel blaze with a cowboy hat or a tricorne on also pulls in the guns of that mod that lie around within 14 blocks, up to seven of them.
+
+![A nickel blaze with a cowboy hat and seven guns in a fan behind its head, the same one aiming all of them, and one with a tricorne that fires](docs/gunslinger.png)
+
+- They spread out in a fan behind and above its head. As soon as it sees somebody to fight within 32 blocks, all of them turn to that one and fire.
+- It never runs out of ammunition, and uses up none of what is in the guns. Each gun still keeps its own pace, and has to reload when its magazine is empty. Whatever is built into a gun works, too.
+- The bullets pass its friends by. It goes on throwing things and striking with its arms meanwhile.
+- It keeps the guns after a fight. Take the hat off with shears and it drops them all, and so it does when it dies.
+- With the game rule `mobGriefing` off it does not take any. The item tag `the_brine:gunslinger_hats` says which hats count.
+
 **Effects do nothing to either of them,** no matter whether they are good or bad. A shine runs over their body then, with a bright ping, but only once every 4 seconds.
 
 ### Bronze

@@ -2610,6 +2610,21 @@ public final class Shots {
             }
             this.add(null, 2, "time set 6000", "fill -16 62 -16 16 62 16 smooth_stone");
         }
+        // With Iron's Arms 'n Artifice. The hat, how many guns, from where, and the time.
+        String[] arsenal = {"musket", "six_shooter", "blunderbuss", "flintlock", "arquebus", "blackpowder_revolver", "clockwork_rifle"};
+        for (Object[] scene : new Object[][]{{"gunslinger", "cowboy_hat", 7, "tp @s 0.5 65.2 -7.5 28 6", "6000"}, {"gunslinger_front", "cowboy_hat", 7, "tp @s 2.5 64.6 0.5 90 0", "6000"}, {"gunslinger_back", "tricorne", 5, "tp @s -9.5 66 -4 -55 10", "6000"}, {"gunslinger_night", "tricorne", 3, "tp @s 0.5 65.2 -7.5 28 6", "18000"}}) {
+            if (!has.test((String) scene[0])) continue;
+            this.wipe();
+            this.add(null, 5, clean, (String) scene[3], "time set " + scene[4]);
+            this.add(null, 1, "kill @e[type=item]", "kill @e[type=the_brine:scrap]");
+            this.add(null, 3, "kill @e[type=item]");
+            for (int i = 0; i < (int) scene[2]; i++) this.add(null, 1, "summon item %s 63 3.5 {Item:{id:\"irons_artifice:%s\",count:1}}".formatted(-8 + i, arsenal[i]));
+            this.add(null, 90, "summon the_brine:nickel_blaze -5 63.4 0.5 {Rotation:[-90f,0f],ArmorItems:[{},{},{},{id:\"irons_artifice:%s\",count:1}],attributes:[{id:\"minecraft:generic.movement_speed\",base:0}]}".formatted(scene[1]));
+            this.add(scene[0] + "_rest", 1);
+            this.add(null, 2, "summon iron_golem 9 63 0.5 " + foe.formatted(90));
+            for (int i = 0; i < 60; i++) this.add("%s_%03d".formatted(scene[0], i), 2, level -> metalMob(level, nickel, true).setTarget(golem(level)));
+            this.add(null, 2, "time set 6000");
+        }
     }
 
     /** What only those of invar do. */

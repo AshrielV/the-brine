@@ -1,6 +1,7 @@
 package io.github.ashrielv.thebrine.metal;
 
 import io.github.ashrielv.thebrine.Content;
+import io.github.ashrielv.thebrine.compat.Gunplay;
 import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.pet.Bond;
 import net.minecraft.core.BlockPos;
@@ -13,6 +14,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -30,11 +32,13 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 /**
  * Pulls everything magnetic to itself that lies around, and whole blocks out of the ground if it has to. All of that circles it, until it puts
  * one thing after the other above its head and shoots it at somebody. It keeps on collecting all the while. As long as there is nothing at all,
  * it fights like the Flicker, but with three arms. Forgelings are magnetic as well: it lifts them like the one that has made them does.
+ * With the hat for it, it also holds on to guns, see {@link Gunplay}: they spread out behind its head, and fire at whomever it fights.
  */
 public class NickelBlaze extends MetalBlaze implements NickelMob, Lifter {
     /** The phases of a throw: one thing goes above its head, a ring runs up its body, and it is off. */
@@ -62,12 +66,23 @@ public class NickelBlaze extends MetalBlaze implements NickelMob, Lifter {
     private final Arms arms = new Arms(this, OUT, this::rest, this::jolt, 0, 2, 8);
     /** How many of its arms may move the walls of a constantan blaze. The last one is always there for something else. */
     private static final int HELPS = 2;
+    /** How many guns there are in the fan, how far they are from the middle of that, and how far apart they are at most, in radians. */
+    public static final int FAN = 7;
+    private static final double FAN_RADIUS = 1.5, FAN_STEP = 0.46, FAN_WIDTH = 2.7, FAN_BACK = 0.65, FAN_HEIGHT = 1.35;
+    /** How far they shoot, and ticks from when it sees somebody until the first one does, and from each of them to the next one. */
+    private static final double GUN_RANGE = 32;
+    private static final int AIM = 14, STAGGER = 3;
+    private final List<Scrap> guns = new ArrayList<>();
     private final List<Scrap> held = new ArrayList<>();
     private final Gleam gleam = new Gleam(this);
     @Nullable
     private Scrap raised;
     private int side = 1, search, empty, peace, escort;
     private double turned, ring = INNER;
+    /** Which way the fan is turned, in degrees, for how long the guns have had somebody to aim at, and when it has last fought. */
+    private float fan;
+    private int aimed, fought = -100;
+    private boolean seen;
     /** On clients: where each thing is that it is pulling at, and since when it has not heard of that. */
     private final Vec3[] reach = new Vec3[CARRY + InvarBlaze.CIRCLE];
     private final int[] reachAt = new int[CARRY + InvarBlaze.CIRCLE];
@@ -92,12 +107,14 @@ public class NickelBlaze extends MetalBlaze implements NickelMob, Lifter {
     @Override
     public void fight(LivingEntity target, double distance, boolean sees) {
         this.watch(target);
+        this.fought = this.tickCount;
+        this.seen = sees && distance < GUN_RANGE;
         this.arms.consider(target, distance, sees);
         if (this.level() instanceof ServerLevel level) {
             this.gather(level, false);
             if (this.tickCount % 9 == 0) this.liftForgeling(level);
         }
-        this.empty = this.held.isEmpty() ? this.empty + 1 : 0;
+        this.empty = this.held.isEmpty() && this.guns.isEmpty() ? this.empty + 1 : 0;
         if (this.arms.isResetting()) {
             this.getNavigation().stop();
             return;
@@ -118,7 +135,7 @@ public class NickelBlaze extends MetalBlaze implements NickelMob, Lifter {
     }
 
     private boolean hasSomething() {
-        return this.held.stream().anyMatch(scrap -> scrap.state() == Scrap.State.ORBITING);
+        return Stream.concat(this.held.stream(), this.guns.stream()).anyMatch(scrap -> scrap.state() == Scrap.State.ORBITING);
     }
 
     @Override
@@ -224,6 +241,60 @@ public class NickelBlaze extends MetalBlaze implements NickelMob, Lifter {
         }
     }
 
+    // Guns
+
+    /** Whether it has the right hat on. */
+    public boolean isGunslinger() {
+        return Gunplay.LOADED && this.getItemBySlot(EquipmentSlot.HEAD).is(Content.GUNSLINGER_HATS);
+    }
+
+    /** Whether nothing that it shoots hits this one. */
+    public boolean passesBy(Entity other) {
+        return Combat.spares(this, other);
+    }
+
+    private void sling(ServerLevel level) {
+        this.guns.removeIf(Entity::isRemoved);
+        if (!this.isGunslinger()) {
+            this.guns.forEach(Scrap::release);
+            this.guns.clear();
+            return;
+        }
+        if (this.guns.size() < FAN && this.tickCount % 8 == 0 && EventHooks.canEntityGrief(level, this)) this.pickGun(level);
+        LivingEntity target = this.tickCount - this.fought < 3 ? this.getTarget() : null;
+        this.aimed = target != null && this.seen ? this.aimed + 1 : Math.max(0, this.aimed - 1);
+        if (this.guns.isEmpty()) return;
+        float wanted = target != null ? (float) Math.toDegrees(Math.atan2(this.getX() - target.getX(), target.getZ() - this.getZ())) : this.yBodyRot;
+        this.fan = Mth.rotLerp(0.25F, this.fan, wanted);
+        Vec3 ahead = Vec3.directionFromRotation(0, this.fan), right = new Vec3(-ahead.z, 0, ahead.x);
+        Vec3 middle = this.position().add(0, FAN_HEIGHT, 0).subtract(ahead.scale(FAN_BACK));
+        double step = Math.min(FAN_STEP, FAN_WIDTH / Math.max(1, this.guns.size() - 1));
+        for (int i = 0; i < this.guns.size(); i++) {
+            Scrap gun = this.guns.get(i);
+            double angle = (i - (this.guns.size() - 1) / 2.0) * step, sway = Math.sin(this.tickCount * 0.08 + i * 1.7) * 0.05;
+            Vec3 out = right.scale(Math.sin(angle)).add(0, Math.cos(angle), 0);
+            gun.hover(middle.add(out.scale(FAN_RADIUS + sway)));
+            // While there is nobody to aim at they are spread out like the tail of a peacock.
+            gun.aim(level, this, target != null ? Combat.center(target).subtract(gun.center()).normalize() : out, target != null && this.seen && this.aimed > AIM + i * STAGGER);
+        }
+    }
+
+    private void pickGun(ServerLevel level) {
+        Vec3 middle = Combat.center(this);
+        ItemEntity next = level.getEntitiesOfClass(ItemEntity.class, this.getBoundingBox().inflate(THINGS), item -> item.isAlive() && !item.hasPickUpDelay() && Gunplay.isGun(item.getItem()) && Combat.isClear(this, middle, Combat.center(item)))
+                .stream().min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+        if (next == null) return;
+        ItemStack left = next.getItem().copy(), gun = left.split(1);
+        Vec3 at = Combat.center(next);
+        if (left.isEmpty()) next.discard();
+        else next.setItem(left);
+        Gunplay.name(gun, level);
+        Scrap scrap = Scrap.item(this, this.guns.size() % CARRY, gun, at);
+        this.guns.add(scrap);
+        level.addFreshEntity(scrap);
+        this.playSound(Content.NICKEL_GRAB.get(), 0.8F, 0.9F + this.random.nextFloat() * 0.25F);
+    }
+
     // Forgelings
 
     private List<Forgeling> lifted(ServerLevel level) {
@@ -318,7 +389,8 @@ public class NickelBlaze extends MetalBlaze implements NickelMob, Lifter {
 
     /** Whether this one is in its grip. After a break it gets hold of those again that it had. */
     boolean takes(Scrap scrap) {
-        if (this.held.contains(scrap)) return true;
+        if (this.held.contains(scrap) || this.guns.contains(scrap)) return true;
+        if (scrap.isGun()) return this.isGunslinger() && this.guns.size() < FAN && this.tickCount <= 200 && this.guns.add(scrap);
         if (scrap.state() == Scrap.State.LEAVING || this.held.size() >= CARRY || this.tickCount > 200) return scrap.state() == Scrap.State.LEAVING;
         return this.held.add(scrap);
     }
@@ -328,6 +400,7 @@ public class NickelBlaze extends MetalBlaze implements NickelMob, Lifter {
         this.arms.tick();
         this.arms.help(level, HELPS);
         this.held.removeIf(Entity::isRemoved);
+        this.sling(level);
         if (!this.getActiveEffects().isEmpty()) {
             // From before it was of nickel.
             this.removeAllEffects();
@@ -361,6 +434,8 @@ public class NickelBlaze extends MetalBlaze implements NickelMob, Lifter {
     @Override
     public void remove(RemovalReason reason) {
         if (reason.shouldDestroy() && !this.level().isClientSide) {
+            this.guns.forEach(Scrap::release);
+            this.guns.clear();
             this.held.forEach(Scrap::release);
             this.held.clear();
         }

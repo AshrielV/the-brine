@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.3
+
+- With [Iron's Arms 'n Artifice](https://modrinth.com/mod/irons-artifice), a nickel blaze that wears a cowboy hat or a tricorne pulls in the guns that lie around, up to seven. They spread out in a fan behind its head, aim at whomever it fights, and fire without ever running out of ammunition. It drops them when it dies or loses the hat.
+
 ## 1.7.2
 
 - The Bubble Pylon can take its water out of a tank, a cauldron or any other block right below it that holds fluids: one bucket each time. It does so before it uses up any water around it.
