@@ -3,6 +3,7 @@ package io.github.ashrielv.thebrine.metal;
 import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.pet.Pylon;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -10,8 +11,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.EventHooks;
 
 /** With a signal its rods weld a large one in front of the nozzle, which flies off as soon as it glows. One that is fueled does not take that much care, and shoots small ones as fast as it can for as long as there is a signal. */
 public final class LeadForge extends PrismPower {
@@ -38,6 +41,17 @@ public final class LeadForge extends PrismPower {
     @Override
     public double flight(double distance) {
         return this.pylon().isFueled() ? distance / LeadPin.SPEED : distance / LeadBolt.SPEED + (this.ticks < 0 ? 0 : Math.max(SHOT - this.ticks, 0));
+    }
+
+    /** The small ones only stick to whatever they hit. */
+    @Override
+    public boolean digs(ServerLevel level) {
+        return !this.pylon().isFueled() && EventHooks.canEntityGrief(level, this.self());
+    }
+
+    @Override
+    public boolean breaks(Level level, BlockPos pos, BlockState state) {
+        return super.breaks(level, pos, state) && state.getDestroySpeed(level, pos) <= LeadBolt.HARDNESS;
     }
 
     @Override

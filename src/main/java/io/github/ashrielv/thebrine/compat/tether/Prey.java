@@ -5,6 +5,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.Tags;
 
@@ -17,6 +18,9 @@ sealed interface Prey {
 
     /** How far away from the middle of it one still hits it. */
     double size();
+
+    /** Everything around this place that is as good as the middle of it. */
+    AABB box(Vec3 at);
 
     default boolean isBoss() {
         return false;
@@ -38,6 +42,12 @@ sealed interface Prey {
         @Override
         public double size() {
             return Math.max(Math.min(this.one.getBbWidth(), this.one.getBbHeight()) * 0.5, 0.2);
+        }
+
+        @Override
+        public AABB box(Vec3 at) {
+            double wide = Math.max(this.one.getBbWidth() * 0.5 - 0.1, 0.05), high = Math.max(this.one.getBbHeight() * 0.5 - 0.1, 0.05);
+            return new AABB(at.x - wide, at.y - high, at.z - wide, at.x + wide, at.y + high, at.z + wide);
         }
 
         @Override
@@ -71,6 +81,11 @@ sealed interface Prey {
         @Override
         public double size() {
             return this.exact ? 0.25 : 0.4;
+        }
+
+        @Override
+        public AABB box(Vec3 at) {
+            return new AABB(at, at).inflate(this.exact ? 0.2 : 0.35);
         }
 
         @Override

@@ -391,7 +391,7 @@ Without Create there are no mechanical crafters. Then it is an amethyst cluster 
 | Brass | A soft melody in an aura of 2 blocks. All effects of friends in there last for at least 3 minutes. | 3 blocks long, wide and high, and 6 minutes. Three of them are gone again when the music stops. |
 | Constantan | A wall of force in front of the nozzle, 9 blocks wide and high. The stronger the signal, the further away it is, up to 15 blocks. It takes 30 damage, and stops the same things as the cube of its pylon. | 15 blocks wide and high, and 60 damage. |
 | Platinum | A thin beam that digs a tunnel of 3 by 3 blocks, 16 long, as fast as an iron pickaxe: where it ends, cubes of light shake the rock loose. It burns whoever is in the beam or right where it digs for 5 damage twice a second, like the beam of the free one. You choose whether the blocks drop anything. | 9 by 9 blocks, 32 long, as fast as a diamond pickaxe with Efficiency. |
-| Uranium | Charges for up to 10 seconds while there is no signal. Then it strikes whatever is within 64 blocks, and deals up to 30 damage and radiation to everybody around that. Whoever dies from it turns to black smoke, as in the beam of the free one, leaves a stain, and drops nothing. Only players still drop what they carry. Do not look at it. A signal that stays on only makes the prism radiate. | 128 blocks, twice as wide, up to 60 damage, and a crater that swallows all drops. |
+| Uranium | Charges for up to 10 seconds while there is no signal. Then it strikes whatever is within 64 blocks, and deals up to 30 damage and radiation to everybody around that. Whoever dies from it turns to black smoke, as in the beam of the free one, leaves a stain, and drops nothing. Only players still drop what they carry. Do not look at it, unless you wear the Citrine Spectacles of Subterrous. A signal that stays on only makes the prism radiate. | 128 blocks, twice as wide, up to 60 damage, and a crater that swallows all drops. |
 | Electrum | A bolt of lightning, up to 128 blocks long. Everybody in the 3 blocks in front of the nozzle comes out at its other end, or only friends. Again every 10 seconds. | For a second one can hear it tear the air, and then it takes along the whole sub-level that it is on, with all that is on it. If it stands on the ground, it takes along every sub-level that reaches into the 3 blocks in front of the nozzle, and everybody there as well. The heavier that is, the longer it rests, and goggles tell you for how long. |
 | Mithril | The sub-level dashes up to 32 blocks ahead, as far as you set. It stops short of solid blocks, but goes right through other ships. The heavier it is, the longer it rests: the marks around the nozzle light up one after the other, and goggles show the seconds. | Up to 128 blocks. Two strands of light wind up along the prism instead of the marks. |
 | Dawnstone | A burning beam of 32 blocks that brings 100 ember per tick to the receptor it hits. The glass takes that from cells and crystals beside it, or through the mechanical core of Embers, like any machine of that. It also fills up the pylon that way, at any time, with up to 24000 ember for when they run dry. | 3 blocks wide, 64 long and 200 ember per tick, shared by all receptors in it. It breaks the blocks in its way. Only a receptor or a block of dawnstone in its middle stops it. |
@@ -458,7 +458,7 @@ Right-click an ordinary Flicker with the empty tether to catch it. Put that down
 - A strong redstone signal, for example from a lever on one of its four sides. Buttons, and repeaters that point at it, also work. Redstone dust and blocks of redstone are too weak, and it ignores every signal from above or below. Then the rods of the Flicker come out like the teeth of a cogwheel.
 - A cogwheel next to it. The faster that is, the faster the turret turns. It takes 4 SU per rpm, and more for each kpg that it carries.
 
-The side with the signal is also where it aims: anywhere within 45 degrees around that direction, so 90 degrees in all. That is for a signal of 15, and each step below that makes it 6 degrees narrower, to the sides as well as up and down. An Analog Lever or a comparator is good for that. Two sides next to each other with a signal of 15 cover everything in between as well. Weaker ones, and those on opposite sides, only count for themselves. It never aims more than 45 degrees up or down. If you need that, put the tether on a wall: there "up" is away from the wall, so with a signal from above it aims at the sky, and with one from the side along the wall. The turret takes the shortest way that is free. It never turns into blocks, and whatever it could only hit through a wall, or by turning through one, is no target. Without a target it goes back to how you built it.
+The side with the signal is also where it aims: anywhere within 45 degrees around that direction, so 90 degrees in all. That is for a signal of 15, and each step below that makes it 6 degrees narrower, to the sides as well as up and down. An Analog Lever or a comparator is good for that. Two sides next to each other with a signal of 15 cover everything in between as well. Weaker ones, and those on opposite sides, only count for themselves. It never aims more than 45 degrees up or down. If you need that, put the tether on a wall: there "up" is away from the wall, so with a signal from above it aims at the sky, and with one from the side along the wall. The turret takes the shortest way that is free. It never turns into blocks, and whatever it could only hit by turning through one is no target. The same goes for what is behind a wall, unless its prism [can break that](#breaking-through). Without a target it goes back to how you built it.
 
 **Chain reactions.** While the link sets off its prism, it gives off a strong redstone signal of 15 on all of its sides. Dust or a lamp next to it, a second prism, or whatever is behind a solid block next to it goes off at the same time.
 
@@ -471,14 +471,14 @@ The link has two slots. The upper one says what to aim at, and the lower one tak
 
 | Prism | Upper slot | Lower slot |
 | --- | --- | --- |
-| Ordinary, iron, lead, uranium | Hostile mobs, everybody but you, your team and pets, or sub-levels | A spawn egg or a block |
+| Ordinary, iron, lead, uranium | Hostile mobs, everybody but you, your team and pets, or sub-levels | A spawn egg, a block or a player head |
 | Silver | The same, or bosses only | The same |
-| Platinum | The same as the ordinary one, or blocks of the kind in the lower slot | The same |
-| Tin, aluminum | Hostile mobs or everybody | A spawn egg |
+| Platinum, lead without fuel, ordinary and uranium with fuel | Also blocks of the kind in the lower slot | The same |
+| Tin, aluminum | Hostile mobs or everybody | A spawn egg or a player head |
 | Zinc | With fuel: the ground, if the tether is on a sub-level itself, or other sub-levels. Without fuel: mobs | A block or a spawn egg |
 | Nickel | The ground or sub-levels | A block |
 | Copper | Fluids in the world or on sub-levels | A bucket or a bottle |
-| Dawnstone | Whatever takes ember, in the world or on sub-levels, or mobs | A block or a spawn egg |
+| Dawnstone | Whatever takes ember, in the world or on sub-levels, or mobs. With fuel also blocks of the kind in the lower slot | A block, a spawn egg or a player head |
 
 **Display Links.** On a tether, a Display Link of Create shows its whole status, or one thing that you choose: state, target, distance, prism, heading, elevation, weight, stress, who aims, or whether it fires. On a prism it shows how that is doing, how long it still has to rest as a bar, in percent or in seconds, or what is in the glass of an invar one and how much is missing.
 
@@ -486,11 +486,21 @@ An egg stands for all mobs of that kind and for nothing else, whatever the upper
 
 A List Filter of Create in the lower slot holds many of these at once. Out of a list, only what fits the upper slot counts: with a pig, a husk and a block of gold in it, a prism that is set to hostile mobs only fires at husks, and one that is set to blocks only at gold. If nothing in the list fits, it is as if the slot was empty. A list that is set to deny stands for everything but what is in it.
 
+**Player heads.** With the upper slot set to everybody, the head of a player in the lower one makes the turret aim at that player and nobody else, also if they are on your team. A plain player head stands for all players, but still spares you and your team. Only your own head makes it aim at you. Where the server does not let players fight each other, it leaves all others alone. Heads work in list filters, too: a list that is set to deny with the heads of your friends in it spares them.
+
+**Blocks.** Set to blocks, the turret looks for the kind of block in the lower slot, and breaks it. In the world it only finds those that it can see. Set to sub-levels, the block in the lower slot is the part of a sub-level that it aims at, for example its engines, and it finds that deep inside a hull as well.
+
 Crouch and right-click with a full tether in your hand, on the ground or in the air, to let the Flicker out again.
+
+#### Breaking through
+
+Some prisms break blocks: lead without fuel, dawnstone, uranium and the ordinary one with fuel, and platinum either way. If there is nothing in plain sight, a turret with one of these goes for the closest target behind something, and shoots at what is in the way until it is through. As soon as it sees another one, it turns to that. It only tries that if its prism gets through every block in between. Lead stops at obsidian, and the large fireballs of an ordinary blaze only get through soft blocks such as dirt, wood and glass.
+
+It never shoots through a sub-level that it is on, or that is connected to that by a tether, a bearing or the like. It does not spare anything else, so keep in mind that there may be monsters in the caves below your base. Without the game rule `mobGriefing`, only dawnstone and platinum break anything.
 
 ### Blaze Seeker
 
-A seeker is the base for a turret that turns all the way round. It holds what is on top of it like a tether does, but it only turns around its own axis, and it does not aim a prism, but a Blaze Tether. The tether then only has to take care of the height, and each of the two has only one way to move.
+A seeker is the base for a turret that turns all the way round. It holds what is on top of it like a tether does, but it does not aim a prism, but a Blaze Tether. It turns to the side as far as it has to, so that the tether mostly takes care of the height.
 
 ![A Blaze Seeker with a Tether Link at its side has turned a column with a Blaze Tether on it, and the turret of that shoots](docs/blaze_seeker.png)
 
@@ -502,16 +512,16 @@ A turret with both of them works like this:
 2. Give the tether its lever and its turret as usual, and assemble that. Then assemble what is on the seeker.
 3. Right-click the tether with a Tether Link, and put the link on one of the four sides of the seeker. The rods of the seeker come out, and it needs a cogwheel next to it.
 
-The seeker looks for targets by itself, anywhere within 45 degrees to the left and right of the side with the link, no matter how high they are. Strong redstone signals on its other sides add those directions, and the weaker they are, the narrower, as with a tether. The side with the link always counts as a signal of 15. It turns until the middle of a powered side of the tether is in front of the target. If several sides of that are powered, it takes the one that gets there first from where it is. If all four are, there is nothing to line up: it does nothing, and says so if you look at it through goggles. If the tether only has a signal from above or below, it turns the tether so that this only has to turn and not to tip over. Without a target it goes back to how you built it after three seconds, like the tether. It leaves out everything that the tether could not point at from there, and it never looks further than the prism on the tether reaches. If you aim with the tether by hand, the seeker follows your eyes as well.
+The seeker looks for targets by itself, anywhere within 45 degrees to the left and right of the side with the link, no matter how high they are. Strong redstone signals on its other sides add those directions, and the weaker they are, the narrower, as with a tether. The side with the link always counts as a signal of 15. It turns until the middle of a powered side of the tether is in front of the target. If the tether cannot reach the target from there, because it is too high or something is in the way of the turret, the seeker also leans over with all that it holds, by up to 45 degrees and no more than it has to. If several sides of that are powered, it takes the one that gets there first from where it is. If all four are, there is nothing to line up: it does nothing, and says so if you look at it through goggles. If the tether only has a signal from above or below, it turns the tether so that this only has to turn and not to tip over. Without a target it goes back to how you built it after three seconds, like the tether. It leaves out everything that the tether could not point at from there, and it never looks further than the prism on the tether reaches. If you aim with the tether by hand, the seeker follows your eyes as well.
 
-**Settings.** The panel at the base of the seeker chooses which of the two may turn to the side:
+**Settings.** Seekers and tethers can lean over in any direction while they turn. The panel at the base of the seeker locks them to their axis, which points straight away from their top. One that is locked still turns around that, but does not lean over:
 
-- **Both turn freely.** The seeker turns the tether towards the target, and the tether does the rest in any direction. This is what it starts with.
-- **Seeker locked.** It stays where you have built it, and only the tether turns.
-- **Tether locked.** The seeker does all of the turning, and the tether only aims up and down.
-- **Both locked.** The tether aims up and down, and only hits what comes in front of it.
+- **Both pivot freely.** The seeker turns, and leans over if that helps the tether. This is what it starts with.
+- **Seeker locked to its axis.** The seeker only turns, and the tether does the rest in any direction.
+- **Tether locked to its axis.** The tether only turns, and the seeker leans over for it.
+- **Both locked to their axes.** Each of them only turns. That is all it takes if the tether has another axis than the seeker, for example at the side of a column on it: the seeker turns to the side, and the tether up and down. If both have the same axis, they only hit what is as high as the nozzle.
 
-If you link a tether that has another axis than the seeker, for example one that hangs at the side of a column on it, the panel changes to "Tether locked" by itself, as that one can aim up and down without tipping over. You can still choose something else.
+If you link a tether that has another axis than the seeker, the panel changes to "Both locked to their axes" by itself. You can still choose something else.
 
 The link on a seeker also has two slots. The upper one is for hostile mobs, everybody, sub-levels or the world, and the lower one works like on a prism. For the world it needs a block in there, unless the seeker is on a sub-level itself, or the prism knows what it wants, like one of copper.
 

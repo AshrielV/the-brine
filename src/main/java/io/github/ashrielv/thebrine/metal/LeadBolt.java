@@ -28,7 +28,8 @@ public class LeadBolt extends Projectile {
     static final double SPEED = 1.8;
     private static final float DAMAGE = 30;
     /** How much hardness it goes through, how much each block takes of that at least, and how much somebody does. */
-    private static final float HARDNESS = 12, LEAST = 0.4F, FLESH = 3;
+    static final float HARDNESS = 12;
+    private static final float LEAST = 0.4F, FLESH = 3;
     private static final int LIFE = 90, MOST = 24;
 
     private float left = HARDNESS;

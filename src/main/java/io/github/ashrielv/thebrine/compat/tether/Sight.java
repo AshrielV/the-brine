@@ -3,6 +3,7 @@ package io.github.ashrielv.thebrine.compat.tether;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import io.github.ashrielv.thebrine.compat.tether.Swivel.Pose;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -31,6 +32,9 @@ sealed interface Sight permits Nozzle, Compass {
 
     /** Whether it is allowed to be turned like that, because of something at this real place. */
     boolean mayAim(int sides, Pose pose, Vec3 real);
+
+    /** For something that does not only have to be hit right in the middle: the place in this box that is the easiest one to point at. */
+    Vec3 nudge(Vec3 real, AABB box);
 
     /** Whether this real place could be somewhere in the cones, without thinking about it for long. */
     boolean mightAim(int sides, Vec3 real);

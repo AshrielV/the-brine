@@ -4,7 +4,10 @@ import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.INamedIc
 import com.simibubi.create.foundation.gui.AllIcons;
 import io.github.ashrielv.thebrine.compat.create.PlaqueIcon;
 
-/** Which of the two may turn to the side: a seeker, and whatever it is linked to. */
+/**
+ * Which of the two may only turn around its own axis, which is the one that comes straight out of the middle of its top: a seeker, and whatever it is linked to.
+ * The others also tip over. A seeker does that with everything that is on it, but only if it has to.
+ */
 public enum Lock implements INamedIconOptions {
     NONE("none", false, false), SEEKER("seeker", true, false), TETHER("tether", false, true), BOTH("both", true, true);
 
@@ -19,12 +22,12 @@ public enum Lock implements INamedIconOptions {
         this.tether = tether;
     }
 
-    /** Whether the seeker itself stays where it is. */
+    /** Whether the seeker itself never leans over. */
     boolean holdsSeeker() {
         return this.seeker;
     }
 
-    /** Whether what is on top of it only goes up and down. */
+    /** The same for what is on top of it. */
     boolean holdsTether() {
         return this.tether;
     }

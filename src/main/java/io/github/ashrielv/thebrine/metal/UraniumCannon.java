@@ -93,6 +93,17 @@ public final class UraniumCannon extends PrismPower {
         return this.charge >= FULL;
     }
 
+    /** Only one that is fueled explodes. */
+    @Override
+    public boolean digs(ServerLevel level) {
+        return this.pylon().isFueled() && EventHooks.canEntityGrief(level, this.self());
+    }
+
+    @Override
+    public boolean breaks(Level level, BlockPos pos, BlockState state) {
+        return super.breaks(level, pos, state) && bursts(state, BLAST + FULL / 10F * MORE);
+    }
+
     @Override
     public boolean work(ServerLevel level, boolean fueled) {
         Vec3 mouth = this.ahead(level, 0.2);
@@ -183,12 +194,12 @@ public final class UraniumCannon extends PrismPower {
         }
     }
 
-    /** Whoever looks there sees nothing for a while, no matter whose friend they are. */
+    /** Whoever looks there sees nothing for a while, no matter whose friend they are. Only dark glasses help. */
     private void dazzle(ServerLevel level, Vec3 at, float radius, float share) {
         for (ServerPlayer player : level.players()) {
             Vec3 eyes = player.getEyePosition(), way = at.subtract(eyes);
             double far = way.length();
-            if (player.isSpectator() || far > SEEN || far > radius && way.normalize().dot(player.getLookAngle()) < VIEW) continue;
+            if (player.isSpectator() || Dazzled.isShaded(player) || far > SEEN || far > radius && way.normalize().dot(player.getLookAngle()) < VIEW) continue;
             // The ball is as large as that, so what is in front of its middle need not hide it.
             Vec3 near = at.subtract(way.scale(Math.min(radius * 0.8 / Math.max(far, 0.01), 1)));
             if (level.clip(new ClipContext(eyes, near, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player)).getType() != HitResult.Type.MISS) continue;

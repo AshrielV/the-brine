@@ -6,11 +6,13 @@ import io.github.ashrielv.thebrine.metal.PrismPower;
 import io.github.ashrielv.thebrine.pet.Mount;
 import io.github.ashrielv.thebrine.pet.Pylon;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -18,25 +20,25 @@ import java.util.List;
  *
  * @param home   what the tether itself is on, or null
  * @param muzzle where the nozzle is if nothing has been turned, seen from the middle of the block above the tether
- * @param rail   where it has to stay if a seeker does the rest, or null
+ * @param rail   why it stays level, or null if it may tip over
  */
 record Nozzle(BlockPos tether, Mount own, @Nullable ServerSubLevel home, Swivel swivel, Vec3 muzzle, @Nullable Rail rail) implements Sight {
+    /** If it has to stay level: how much higher or lower something may be, in blocks, and in radians as long as a seeker is still on its way there. */
+    private static final double NEAR = 0.2, ASIDE = Math.toRadians(10);
+
     /**
      * @param own   how the tether itself is mounted
      * @param first where the block is now that has been right above the tether
      */
     static Nozzle of(BlockPos tether, Mount own, @Nullable ServerSubLevel home, BlockPos first, Pylon pylon) {
-        return of(tether, own, home, first, pylon, null, 0);
+        return of(tether, own, home, first, pylon, null);
     }
 
-    /**
-     * @param seeker how the seeker is mounted that leaves only a part of the work to the tether, or null
-     * @param sides  where the tether may aim
-     */
-    static Nozzle of(BlockPos tether, Mount own, @Nullable ServerSubLevel home, BlockPos first, Pylon pylon, @Nullable Mount seeker, int sides) {
+    /** @param rail null if the tether may tip it over */
+    static Nozzle of(BlockPos tether, Mount own, @Nullable ServerSubLevel home, BlockPos first, Pylon pylon, @Nullable Rail rail) {
         Mount mount = pylon.mount();
-        Swivel swivel = Swivel.of(own.wayBack(mount.top()));
-        return new Nozzle(tether, own, home, swivel, own.wayBack(Vec3.atLowerCornerOf(pylon.pos()).add(mount.place(PrismPower.MUZZLE)).subtract(Vec3.atCenterOf(first))), seeker == null ? null : Rail.of(seeker, own, sides, swivel.rest()));
+        Vec3 muzzle = own.wayBack(Vec3.atLowerCornerOf(pylon.pos()).add(mount.place(PrismPower.MUZZLE)).subtract(Vec3.atCenterOf(first)));
+        return new Nozzle(tether, own, home, new Swivel(Swivel.of(own.wayBack(mount.top())).rest(), rail != null), muzzle, rail);
     }
 
     // As the tether sees it, which believes that it is upright, from the middle of the block above it
@@ -68,17 +70,33 @@ record Nozzle(BlockPos tether, Mount own, @Nullable ServerSubLevel home, Swivel 
 
     @Override
     public boolean mayAim(int sides, Pose pose, Vec3 real) {
-        return FieldOfFire.contains(sides, this.aim(pose)) && (this.rail == null || this.rail.isNear(this.inside(real), this.turned(pose, this.muzzle).dot(this.rail.across())));
+        return FieldOfFire.contains(sides, this.aim(pose)) && this.isLevel(this.inside(real));
     }
 
-    /** If it is on rails, how far away from that plane the nozzle is, which may be next to what everything turns around, and which way that is. */
-    Vec3 shift(Vec3 way, Pose now) {
-        return this.rail == null ? Vec3.ZERO : this.rail.across().scale(this.turned(this.swivel.towards(way, now), this.muzzle).dot(this.rail.across()));
+    /** Whether something is about as high as the nozzle, if that has to stay there. While a seeker is on its way, it already points to where that is going to be. */
+    private boolean isLevel(Vec3 goal) {
+        double off = Math.abs(goal.y - this.muzzle.y);
+        return this.rail == null || off < NEAR || this.rail == Rail.LED && Math.atan2(off, goal.horizontalDistance()) < ASIDE;
+    }
+
+    private static Vec3 flat(Vec3 way) {
+        return new Vec3(way.x, 0, way.z);
     }
 
     /** The closest direction to this one that it may point to. */
     Vec3 clamp(int sides, Vec3 way) {
-        return this.rail == null ? FieldOfFire.clamp(sides, way) : this.rail.flat(FieldOfFire.clamp(this.rail.only(sides), this.rail.ahead(way)));
+        return this.rail == null ? FieldOfFire.clamp(sides, way) : flat(FieldOfFire.clamp(sides, flat(way).lengthSqr() < 1.0E-4 ? this.swivel.rest() : flat(way)));
+    }
+
+    @Override
+    public Vec3 nudge(Vec3 real, AABB box) {
+        return this.rail != Rail.ALONE ? real : nudge(real, box, this.real(new Vec3(0, this.muzzle.y - this.inside(real).y, 0)));
+    }
+
+    /** As far as this way as it can get without leaving the box. */
+    static Vec3 nudge(Vec3 at, AABB box, Vec3 way) {
+        Vec3 there = at.add(way);
+        return new Vec3(Math.clamp(there.x, box.minX, box.maxX), Math.clamp(there.y, box.minY, box.maxY), Math.clamp(there.z, box.minZ, box.maxZ));
     }
 
     @Override
@@ -88,7 +106,15 @@ record Nozzle(BlockPos tether, Mount own, @Nullable ServerSubLevel home, Swivel 
 
     @Override
     public List<Vec3> spread(int sides, double degrees) {
-        return this.rail == null ? FieldOfFire.spread(sides, degrees) : this.rail.spread(sides, FieldOfFire.finer(sides, degrees) / 2);
+        if (this.rail == null) return FieldOfFire.spread(sides, degrees);
+        List<Vec3> found = new ArrayList<>();
+        int steps = (int) Math.round(720 / FieldOfFire.finer(sides, degrees));
+        for (int step = 0; step < steps; step++) {
+            double angle = 2 * Math.PI * step / steps;
+            Vec3 way = new Vec3(Math.sin(angle), 0, Math.cos(angle));
+            if (FieldOfFire.contains(sides, way)) found.add(way);
+        }
+        return found;
     }
 
     @Override
@@ -97,25 +123,40 @@ record Nozzle(BlockPos tether, Mount own, @Nullable ServerSubLevel home, Swivel 
         return new Ray(pose, this.real(this.aim(pose)));
     }
 
-    /** Null if that is too close for it. On rails, it gets as close as it can. */
+    /** Null if that is too close for it. If it has to stay level, it gets as close as it can. */
     @Override
     @Nullable
     public Pose pose(Vec3 real, Pose now) {
-        Vec3 goal = this.inside(real);
-        if (this.rail != null) {
-            Vec3 flat = this.rail.flat(goal);
-            if (flat.lengthSqr() < 1.0E-4 || this.rail.front() != null && flat.dot(Rail.way(this.rail.front())) <= 0) return null;
-            goal = flat.add(this.shift(this.rail.front() == null ? flat : Rail.way(this.rail.front()), now));
-        }
-        Vec3 way = goal;
-        if (goal.length() < this.muzzle.length() + 0.25) return null;
-        Pose pose = now;
-        for (int i = 0; i < 6; i++) {
+        return this.pose(this.inside(real), now, this.rail != null);
+    }
+
+    @Nullable
+    private Pose pose(Vec3 goal, Pose now, boolean level) {
+        if (level && this.swivel.isUpright()) return null;
+        double far = level ? this.muzzle.horizontalDistance() : this.muzzle.length();
+        if (level) goal = new Vec3(goal.x, this.muzzle.y, goal.z);
+        if ((level ? goal.horizontalDistance() : goal.length()) < far + 0.25) return null;
+        Vec3 way = level ? flat(goal) : goal;
+        Pose pose = level ? new Pose(now.yaw(), 0) : now;
+        for (int i = 0; i < 7; i++) {
             pose = this.swivel.towards(way, pose);
             way = goal.subtract(this.turned(pose, this.muzzle));
             if (way.lengthSqr() < 1.0E-4) return null;
         }
         return this.swivel.towards(way, pose);
+    }
+
+    /**
+     * The same if the tether itself was somewhere else, and turned another way.
+     *
+     * @param goal  where it would see it from there
+     * @param spare how far away from the edge of where it may aim that has to be, in radians
+     * @return null if it could not point at that, or is not allowed to
+     */
+    @Nullable
+    Pose poseThere(int sides, Vec3 goal, Pose now, double spare) {
+        Pose pose = this.pose(goal, now, this.rail != null);
+        return pose != null && this.isLevel(goal) && FieldOfFire.almost(sides, this.aim(pose), -spare) ? pose : null;
     }
 
     /** The real direction to this one, as the tether sees it. */

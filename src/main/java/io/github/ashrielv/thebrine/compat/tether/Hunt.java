@@ -1,5 +1,6 @@
 package io.github.ashrielv.thebrine.compat.tether;
 
+import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.companion.math.BoundingBox3dc;
@@ -28,6 +29,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -52,7 +54,10 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 
-/** Finds the nearest thing that a turret can point at, and stays with that. It never does all of that work in one tick. */
+/**
+ * Finds the nearest thing that a turret can point at, and stays with that. It never does all of that work in one tick.
+ * One that breaks blocks also goes for whatever is behind some of them, but only as long as there is nothing that it sees, and never through its own ship.
+ */
 final class Hunt {
     /** From here on it is cheaper to go through everybody there is. */
     private static final double FAR = 32;
@@ -82,6 +87,18 @@ final class Hunt {
     private record Key(Purpose purpose, Quarry quarry, Sieve sieve, int sides) {
     }
 
+    /** What is between it and something. */
+    private enum View {OPEN, BEHIND, SHUT}
+
+    /**
+     * How it has to turn for something.
+     *
+     * @param spot where exactly it points then
+     * @param view what it knows about the way there, or null if it has not looked
+     */
+    private record Shot(Pose pose, Vec3 spot, @Nullable View view) {
+    }
+
     /** One of the things that it still has to do. Returns whether that is done. */
     private interface Task {
         boolean go(ServerLevel level, Look look);
@@ -98,6 +115,11 @@ final class Hunt {
     private final Deque<Task> tasks = new ArrayDeque<>();
     private final List<Prey> found = new ArrayList<>();
     private final Deque<Prey> queue = new ArrayDeque<>();
+    /** The nearest one that is behind something, in case that there are no others. */
+    @Nullable
+    private Prey later;
+    /** Whether the one that it is after is like that. */
+    private boolean hidden;
     /** Whether the last one, any of this round, and any of the last round could not be reached. */
     private boolean searching, stuck, hopeless, blocked;
     private long again;
@@ -111,6 +133,8 @@ final class Hunt {
     private Soul soul;
     /** Whether its list says anything about the mobs that it is after. */
     private boolean picky;
+    /** Those players that its list has the heads of. */
+    private Set<UUID> marked = Set.of();
 
     @Nullable
     Prey prey() {
@@ -128,8 +152,9 @@ final class Hunt {
     }
 
     void clear() {
-        this.prey = null;
+        this.prey = this.later = null;
         this.pose = null;
+        this.hidden = false;
         this.tasks.clear();
         this.found.clear();
         this.queue.clear();
@@ -146,13 +171,15 @@ final class Hunt {
         if (!key.equals(this.key)) {
             this.clear();
             this.key = key;
-            this.picky = !look.sieve.mobs().isEmpty() && (look.sieve.isDeny() || look.sieve.mobs().stream().anyMatch(type -> isAbout(level, look.quarry, type)));
+            this.picky = look.sieve.hasMobs() && (look.sieve.isDeny() || !look.sieve.heads().isEmpty() || look.sieve.mobs().stream().anyMatch(type -> isAbout(level, look.quarry, type)));
         }
+        this.marked = look.sieve.marked(level);
         if (this.prey != null && !this.keep(level, look)) {
             this.prey = null;
+            this.hidden = false;
             this.again = 0;
         }
-        if (this.prey == null) this.seek(level, look);
+        if (this.prey == null || this.hidden) this.seek(level, look);
         return this.prey == null ? null : this.pose;
     }
 
@@ -167,6 +194,7 @@ final class Hunt {
             this.self = soul == null ? EntityType.BLAZE.create(level) : soul.create(level);
         }
         if (this.self != null && look.owner != null) this.self.setData(Content.BOND, new Bond(look.owner, Bond.Order.STAY, look.sight.tether(), 0, Optional.empty()));
+        if (this.self != null) Bond.mark(this.self, this.marked);
         return this.self;
     }
 
@@ -176,12 +204,13 @@ final class Hunt {
         return quarry.isMobs() && (quarry == AttackMode.HOSTILE ? type.create(level) instanceof Enemy : quarry != AttackMode.BOSSES || type.is(Tags.EntityTypes.BOSSES));
     }
 
-    /** Never its owner, their team, and their pets. Somebody with an egg in the slot of the link has chosen all of that kind. */
+    /** Never its owner, their team, and their pets, unless it is about the head of one of them. Somebody with an egg in the slot of the link has chosen all of that kind. */
     private boolean isAfter(ServerLevel level, Look look, LivingEntity one) {
         Mob self = this.self(level, look);
         if (self == null || !one.isAlive() || one.isInvulnerable() || Bond.protects(self, one) || look.power != null && !look.power.isAfter(level, one)) return false;
-        if (look.sieve.isEgg()) return look.sieve.mobs().contains(one.getType()) && (!(one instanceof Player) || self.canAttack(one));
-        if (this.picky && look.sieve.mobs().contains(one.getType()) == look.sieve.isDeny()) return false;
+        boolean named = look.sieve.names(one);
+        if (look.sieve.isEgg()) return named && (!(one instanceof Player) || self.canAttack(one));
+        if (this.picky && named == look.sieve.isDeny()) return false;
         if (look.quarry == AttackMode.BOSSES) return one.getType().is(Tags.EntityTypes.BOSSES);
         boolean everybody = look.quarry != AttackMode.HOSTILE;
         if (one instanceof Player) return everybody && self.canAttack(one);
@@ -193,8 +222,22 @@ final class Hunt {
         if (prey.isGone(level)) return false;
         return switch (prey) {
             case Prey.Somebody somebody -> this.isAfter(level, look, somebody.one());
-            case Prey.Place place -> !(look.power instanceof EmberBeam) || EmberLinks.hasRoom(level, place.spot().block(), 1);
+            case Prey.Place place -> !(look.power instanceof EmberBeam) || EmberLinks.hasRoom(level, place.spot().block(), 1) || cuts(level, look) && !EmberLinks.isReceiver(level, place.spot().block());
         };
+    }
+
+    private static boolean digs(ServerLevel level, Look look) {
+        return look.purpose.digs() && look.power != null && look.power.digs(level);
+    }
+
+    /** Whether it is about some kind of block that a beam should break, and not only about whatever that brings something to. */
+    private static boolean cuts(ServerLevel level, Look look) {
+        return digs(level, look) && look.sieve.namesBlocks();
+    }
+
+    /** It only looks for blocks of the world where it sees them, or it would dig up everything. */
+    private static boolean digsFor(ServerLevel level, Look look, Prey prey) {
+        return digs(level, look) && (prey instanceof Prey.Somebody || prey instanceof Prey.Place place && !place.exact() && SubLevels.isOn(level, place.spot().block()));
     }
 
     // Staying with it
@@ -206,13 +249,19 @@ final class Hunt {
         this.pace = this.pace.lerp(at.subtract(this.before), 0.25);
         this.before = at;
         boolean see = (level.getGameTime() + look.sight.tether().hashCode()) % 5 == 0;
-        Pose pose = this.reach(level, look, prey, this.ahead(look, prey, at), see);
+        Shot shot = this.reach(level, look, prey, this.ahead(look, prey, at), see);
         // If it only has not been able to think about it for long enough, it goes on with what it knows.
-        if (pose == null && !look.clearance.isTired() && !this.stuck) pose = this.reach(level, look, prey, at, see);
-        if (pose == null) return look.clearance.isTired() || ++this.blind < BLIND;
+        if (shot == null && !look.clearance.isTired() && !this.stuck) shot = this.reach(level, look, prey, at, see);
+        if (shot == null) return look.clearance.isTired() || ++this.blind < BLIND;
         if (see) this.blind = 0;
-        this.pose = pose;
+        this.point(shot);
         return true;
+    }
+
+    private void point(Shot shot) {
+        this.pose = shot.pose;
+        this.spot = shot.spot;
+        if (shot.view != null) this.hidden = shot.view == View.BEHIND;
     }
 
     /** Where it will be when a shot gets there. */
@@ -225,16 +274,39 @@ final class Hunt {
 
     /** How it has to turn for that, or null if there is no way to hit it. */
     @Nullable
-    private Pose reach(ServerLevel level, Look look, Prey prey, Vec3 at, boolean see) {
+    private Shot reach(ServerLevel level, Look look, Prey prey, Vec3 place, boolean see) {
         this.stuck = false;
+        Vec3 at = look.sight.nudge(place, prey.box(place));
         Pose pose = look.sight.pose(at, look.now);
         if (pose == null || !look.sight.mayAim(look.sides, pose, at) || look.sight.mouth(pose).distanceTo(at) > look.purpose.range() + 0.5) return null;
-        if (see && look.purpose.walls() && !this.sees(level, look, prey, pose, at) || look.clearance.way(look.now, pose) == null) {
+        View view = !see ? null : !look.purpose.walls() || this.sees(level, look, prey, pose, at) ? View.OPEN : digsFor(level, look, prey) && isOpen(level, look, prey, pose, at) ? View.BEHIND : View.SHUT;
+        if (view == View.SHUT || look.clearance.way(look.now, pose) == null) {
             this.stuck = true;
             return null;
         }
-        this.spot = at;
-        return pose;
+        return new Shot(pose, at, view);
+    }
+
+    /** Whether there is nothing in between that would never go away, or that belongs to the ship that it is on, and to all others that are connected to that. */
+    @SuppressWarnings("deprecation")
+    private static boolean isOpen(ServerLevel level, Look look, Prey prey, Pose pose, Vec3 at) {
+        Vec3 from = look.sight.mouth(pose);
+        if (look.power == null || !level.hasChunksAt(Mth.floor(Math.min(from.x, at.x)), Mth.floor(Math.min(from.z, at.z)), Mth.floor(Math.max(from.x, at.x)), Mth.floor(Math.max(from.z, at.z)))) return false;
+        Set<SubLevel> fleet = HolderEntity.fleet(level, look.ship);
+        BlockPos goal = prey instanceof Prey.Place place ? place.spot().block() : null;
+        for (Vec3[] way : SubLevels.ways(level, from, at)) {
+            SubLevel ship = Sable.HELPER.getContaining(level, BlockPos.containing(way[0]));
+            // The turret itself will have turned until then.
+            if (ship != null && look.tower.contains(ship)) continue;
+            boolean own = ship != null && fleet.contains(ship);
+            Boolean shut = BlockGetter.traverseBlocks(way[0], way[1], level, (one, pos) -> {
+                BlockState state = level.getBlockState(pos);
+                if (state.isAir() || pos.equals(goal) || !own && look.power.breaks(level, pos, state)) return null;
+                return state.getCollisionShape(level, pos).clip(way[0], way[1], pos.immutable()) == null ? null : true;
+            }, one -> false);
+            if (shut) return false;
+        }
+        return true;
     }
 
     @SuppressWarnings("deprecation")
@@ -263,6 +335,7 @@ final class Hunt {
             if (now < this.again && this.again - now <= 2 * AGAIN) return;
             this.again = now + AGAIN;
             this.found.clear();
+            this.later = null;
             this.plan(level, look);
             this.searching = true;
         }
@@ -280,28 +353,38 @@ final class Hunt {
         }
         for (int looks = 0; looks < LOOKS && !this.queue.isEmpty(); looks++) {
             Prey prey = this.queue.peek();
-            Pose pose = this.isWanted(level, look, prey) ? this.reach(level, look, prey, prey.at(level), true) : null;
-            if (pose == null && look.clearance.isTired()) return;
+            Shot shot = this.isWanted(level, look, prey) ? this.reach(level, look, prey, prey.at(level), true) : null;
+            if (shot == null && look.clearance.isTired()) return;
             this.queue.poll();
-            if (pose == null) {
-                this.hopeless |= this.stuck;
-                if (this.queue.isEmpty()) this.blocked = this.hopeless;
-                continue;
+            if (shot != null && shot.view != View.BEHIND) {
+                this.take(level, prey, shot);
+                return;
             }
-            this.queue.clear();
-            this.beyond = 0;
-            this.prey = prey;
-            this.pose = pose;
-            this.pace = Vec3.ZERO;
-            this.before = prey.at(level);
-            this.blind = 0;
-            this.blocked = false;
-            return;
+            if (shot == null) this.hopeless |= this.stuck;
+            else if (this.later == null) this.later = prey;
+            if (!this.queue.isEmpty()) continue;
+            // It already is after something like that.
+            if (this.prey != null) return;
+            shot = this.later == null || !this.isWanted(level, look, this.later) ? null : this.reach(level, look, this.later, this.later.at(level), true);
+            if (shot != null) this.take(level, this.later, shot);
+            else this.blocked = this.hopeless;
         }
     }
 
+    private void take(ServerLevel level, Prey prey, Shot shot) {
+        this.queue.clear();
+        this.later = null;
+        this.beyond = 0;
+        this.prey = prey;
+        this.point(shot);
+        this.pace = Vec3.ZERO;
+        this.before = prey.at(level);
+        this.blind = 0;
+        this.blocked = false;
+    }
+
     private void plan(ServerLevel level, Look look) {
-        // Somebody with an egg wants that kind and nothing else, no matter what the other slot says.
+        // Somebody with an egg wants that kind and nothing else, no matter what the other slot says. The same goes for a head.
         boolean egg = look.sieve.isEgg();
         if (egg || look.quarry.isMobs()) this.tasks.add(this::findMobs);
         if (egg) return;
@@ -311,10 +394,13 @@ final class Hunt {
         if (!named && look.quarry.isShips() && (look.purpose.attacks().contains(AttackMode.SHIPS) || !look.purpose.reaches().isEmpty())) this.findShips(level, look, brings);
         if (!look.quarry.isWorld()) return;
         Vec3 from = look.sight.pivot();
-        if (look.power instanceof EmberBeam) this.tasks.add((one, now) -> this.findReceivers(one, now, EVERYWHERE, from));
-        else if (look.power instanceof CopperSiphon siphon) this.findInWorld(level, look, from, true, state -> isFluid(look, siphon, state));
+        boolean beam = look.power instanceof EmberBeam;
+        if (beam && !look.quarry.isBlocks()) this.tasks.add((one, now) -> this.findReceivers(one, now, EVERYWHERE, from));
+        // A seeker has no other word for blocks that should break.
+        if (beam && (!cuts(level, look) || !look.quarry.isBlocks() && look.quarry != AttackMode.WORLD)) return;
+        if (look.power instanceof CopperSiphon siphon) this.findInWorld(level, look, from, true, state -> isFluid(look, siphon, state));
         else if (look.sieve.namesBlocks()) this.findInWorld(level, look, from, false, look.sieve::lets);
-        else if (look.quarry != AttackMode.BLOCKS && look.sight.home() != null) this.findSeen(look, SPREAD, false, null);
+        else if (!look.quarry.isBlocks() && look.sight.home() != null) this.findSeen(look, SPREAD, false, null);
     }
 
     private boolean findMobs(ServerLevel level, Look look) {
@@ -333,7 +419,7 @@ final class Hunt {
     private void findInWorld(ServerLevel level, Look look, Vec3 from, boolean fluids, Predicate<BlockState> kind) {
         this.findSeen(look, DENSE, fluids, kind);
         double range = look.purpose.range() + look.sight.length();
-        BlockHunt hunt = new BlockHunt(EVERYWHERE, from, this.beyond, range, MOST, kind, (pos, state) -> look.sight.mightAim(look.sides, Vec3.atCenterOf(pos)));
+        BlockHunt hunt = new BlockHunt(EVERYWHERE, from, this.beyond, range, MOST, false, kind, (pos, state) -> look.sight.mightAim(look.sides, Vec3.atCenterOf(pos)));
         this.tasks.add((one, now) -> {
             if (!hunt.search(one, SECTIONS)) return false;
             this.remember(one, hunt);
@@ -343,7 +429,8 @@ final class Hunt {
     }
 
     private void findOnShip(ServerLevel level, Look look, ServerSubLevel ship, BoundingBox box, Vec3 from, Predicate<BlockState> kind) {
-        BlockHunt hunt = new BlockHunt(box, from, 0, look.purpose.range() + look.sight.length(), MOST_OF_SHIP, kind, (pos, state) -> look.sight.mightAim(look.sides, ship.logicalPose().transformPosition(Vec3.atCenterOf(pos))));
+        // Whoever knows which part they want also gets to those deep inside.
+        BlockHunt hunt = new BlockHunt(box, from, 0, look.purpose.range() + look.sight.length(), MOST_OF_SHIP, look.purpose.digs() && look.sieve.namesBlocks(), kind, (pos, state) -> look.sight.mightAim(look.sides, ship.logicalPose().transformPosition(Vec3.atCenterOf(pos))));
         this.tasks.add((one, now) -> {
             if (!hunt.search(one, SECTIONS)) return false;
             this.remember(one, hunt);
@@ -367,8 +454,10 @@ final class Hunt {
             BoundingBox3ic plot = ship.getPlot().getBoundingBox();
             BoundingBox box = new BoundingBox(plot.minX(), plot.minY(), plot.minZ(), plot.maxX(), plot.maxY(), plot.maxZ());
             Vec3 inside = ship.logicalPose().transformPositionInverse(from);
-            if (look.power instanceof EmberBeam) this.tasks.add((one, now) -> this.findReceivers(one, now, box, inside));
-            else if (look.power instanceof CopperSiphon siphon) this.findOnShip(level, look, ship, box, inside, state -> isFluid(look, siphon, state));
+            boolean beam = look.power instanceof EmberBeam;
+            if (beam) this.tasks.add((one, now) -> this.findReceivers(one, now, box, inside));
+            if (beam && !cuts(level, look)) continue;
+            if (look.power instanceof CopperSiphon siphon) this.findOnShip(level, look, ship, box, inside, state -> isFluid(look, siphon, state));
             else this.findOnShip(level, look, ship, box, inside, look.sieve.namesBlocks() ? look.sieve::lets : state -> isSolid(state) && look.sieve.lets(state));
         }
     }

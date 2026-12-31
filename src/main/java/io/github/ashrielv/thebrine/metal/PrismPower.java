@@ -18,6 +18,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -231,6 +232,21 @@ public abstract class PrismPower extends CagedBlaze {
     /** Whether it does anything to this one right now. */
     public boolean isAfter(ServerLevel level, LivingEntity one) {
         return true;
+    }
+
+    /** Whether it makes its way through blocks right now, so that a wall does not keep anybody safe from it for long. */
+    public boolean digs(ServerLevel level) {
+        return false;
+    }
+
+    /** If it does: whether it gets through this one some day. */
+    public boolean breaks(Level level, BlockPos pos, BlockState state) {
+        return state.getDestroySpeed(level, pos) >= 0;
+    }
+
+    /** The same for an explosion as strong as this, right next to that block. */
+    protected static boolean bursts(BlockState state, float power) {
+        return state.getFluidState().isEmpty() && (state.getBlock().getExplosionResistance() + 0.3F) * 0.3F < power * 1.3F - 0.225F;
     }
 
     /** Whether it is in the middle of something that would come to an end without the signal, such as holding a ship. */

@@ -100,7 +100,9 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
             this.sifted = stack.copy();
             this.sieve = Sieve.of(this.level, stack);
         }
-        return this.sieve.only(this.purpose.filter());
+        Sieve sieve = this.sieve.only(this.purpose.filter());
+        Quarry quarry = this.quarry();
+        return quarry == null ? sieve : sieve.about(quarry);
     }
 
     // The panel
@@ -237,7 +239,7 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
         if (seeker.side(this) == null) return Trouble.SIDE;
         if (tether == null || !seeker.carries(level, tether.getBlockPos())) return Trouble.PLACE;
         if (!seeker.accept(level, this)) return Trouble.TAKEN;
-        this.locks |= seeker.meet(tether, this.fresh);
+        this.locks |= seeker.meet(level, tether, this.fresh);
         this.fresh = false;
         return Trouble.NONE;
     }
@@ -285,7 +287,8 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
     /** Whether there is nothing to point at without one. On a ship, a seeker looks for the ground, and some blazes know by themselves what they need. */
     private boolean needsBlock() {
         boolean knows = this.metal >= 0 && (Metal.values()[this.metal] == Metal.COPPER || Metal.values()[this.metal] == Metal.DAWNSTONE);
-        return this.quarry() == AttackMode.BLOCKS || this.quarry() == AttackMode.WORLD && !knows && this.level != null && !SubLevels.isOn(this.level, this.worldPosition);
+        Quarry quarry = this.quarry();
+        return quarry != null && quarry.isBlocks() || quarry == AttackMode.WORLD && !knows && this.level != null && !SubLevels.isOn(this.level, this.worldPosition);
     }
 
     // Saving

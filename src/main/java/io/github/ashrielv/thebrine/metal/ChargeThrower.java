@@ -2,6 +2,7 @@ package io.github.ashrielv.thebrine.metal;
 
 import io.github.ashrielv.thebrine.compat.SubLevels;
 import io.github.ashrielv.thebrine.pet.Pylon;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -10,8 +11,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.monster.Blaze;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.EventHooks;
 
 /** An ordinary blaze. For as long as there is a signal it throws the same fire charges as in its cage, two in a second. One that is fueled lets a single one grow in front of the nozzle until that is as large as that of a ghast. */
 public final class ChargeThrower extends PrismPower {
@@ -46,6 +49,17 @@ public final class ChargeThrower extends PrismPower {
     @Override
     public int whole() {
         return Math.max(this.rest, this.pylon().isFueled() ? RELOAD : RATE);
+    }
+
+    /** Only the large ones do, and it does not take much to stop these either. */
+    @Override
+    public boolean digs(ServerLevel level) {
+        return this.pylon().isFueled() && EventHooks.canEntityGrief(level, this.self());
+    }
+
+    @Override
+    public boolean breaks(Level level, BlockPos pos, BlockState state) {
+        return super.breaks(level, pos, state) && bursts(state, GreatCharge.POWER);
     }
 
     @Override

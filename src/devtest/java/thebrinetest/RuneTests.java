@@ -5,7 +5,6 @@ import io.github.ashrielv.thebrine.metal.Dazzled;
 import io.github.ashrielv.thebrine.metal.ForceField;
 import io.github.ashrielv.thebrine.metal.InvarRune;
 import io.github.ashrielv.thebrine.metal.Metal;
-import io.github.ashrielv.thebrine.metal.MetalBlaze;
 import io.github.ashrielv.thebrine.metal.MetalFlicker;
 import io.github.ashrielv.thebrine.metal.MetalMob;
 import io.github.ashrielv.thebrine.metal.Move;
@@ -18,12 +17,15 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -232,6 +234,8 @@ public final class RuneTests {
         sea.yard(SIZE, 60, 60, 0, 0);
         ServerPlayer owner = sea.player(15, YARD, 0.5), foe = sea.player(-12.5, YARD, 0.5);
         Husk husk = dummy(sea, EntityType.HUSK, 12.5, 0.5, 100);
+        // They help against a prism, but not here.
+        foe.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.TURTLE_HELMET));
         sign(sea, -12.5, 0.5, null, Metal.URANIUM);
         sign(sea, 12.5, 0.5, owner.getUUID(), Metal.URANIUM);
         sea.run(200, tick -> {

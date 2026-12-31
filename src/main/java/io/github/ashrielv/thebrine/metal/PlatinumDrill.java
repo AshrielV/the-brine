@@ -169,6 +169,11 @@ public final class PlatinumDrill extends PrismPower {
     }
 
     @Override
+    public boolean digs(ServerLevel level) {
+        return true;
+    }
+
+    @Override
     public boolean pause(ServerLevel level, boolean free) {
         this.digs.clear(level);
         this.targets = new BlockPos[0];

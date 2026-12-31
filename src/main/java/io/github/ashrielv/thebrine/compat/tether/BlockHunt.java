@@ -36,6 +36,7 @@ final class BlockHunt {
     private final Vec3 from;
     private final double least, range;
     private final int most;
+    private final boolean buried;
     private final Predicate<BlockState> kind;
     private final BiPredicate<BlockPos, BlockState> fits;
     private final List<Part> parts = new ArrayList<>();
@@ -47,14 +48,16 @@ final class BlockHunt {
      * @param from what they should be close to, as the blocks there see it
      * @param least everything that is not further away than this does not count
      * @param most how many of them it needs
+     * @param buried whether it is also about those that nobody can see from anywhere
      * @param kind what they look like. It asks for that very often.
      * @param fits everything else about them
      */
-    BlockHunt(BoundingBox box, Vec3 from, double least, double range, int most, Predicate<BlockState> kind, BiPredicate<BlockPos, BlockState> fits) {
+    BlockHunt(BoundingBox box, Vec3 from, double least, double range, int most, boolean buried, Predicate<BlockState> kind, BiPredicate<BlockPos, BlockState> fits) {
         this.from = from;
         this.least = least;
         this.range = range;
         this.most = most;
+        this.buried = buried;
         this.kind = kind;
         this.fits = fits;
         int minX = Math.max(box.minX(), Mth.floor(from.x - range)) >> 4, maxX = Math.min(box.maxX(), Mth.floor(from.x + range)) >> 4;
@@ -109,7 +112,7 @@ final class BlockHunt {
     /**
      * Where to point at so that it hits this one, and not those next to it: the middle of the side that one sees best from there.
      *
-     * @return null if there are others all around it. That also goes for everything in a lake but what is at the top.
+     * @return null if there are others all around it, unless that does not matter. That also goes for everything in a lake but what is at the top.
      */
     @Nullable
     private Vec3 spot(ServerLevel level, BlockPos pos, BlockState state) {
@@ -129,7 +132,7 @@ final class BlockHunt {
             most = facing;
             best = at;
         }
-        return best;
+        return best == null && this.buried ? middle : best;
     }
 
     /** How far away the last one is if there may be more behind that, and otherwise 0. */

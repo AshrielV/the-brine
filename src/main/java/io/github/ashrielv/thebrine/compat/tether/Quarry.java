@@ -8,4 +8,10 @@ interface Quarry {
 
     /** Blocks that are not on any sub-level. */
     boolean isWorld();
+
+    /** Whether that is about blocks that should break. */
+    boolean isBlocks();
+
+    /** Whether players are a part of it, so that their heads mean them, and not the blocks. */
+    boolean isPlayers();
 }

@@ -110,17 +110,24 @@ public class TetherEntity extends HolderEntity {
             this.hunt.clear();
             return link == null || power == null ? Mood.LOOSE : Mood.STILL;
         }
-        Nozzle sight = this.sight(level, power.pylon(), sides);
-        // Another prism, which points somewhere else. It has to be straight for that.
-        if (!sight.swivel().equals(this.swivel) && this.isHome()) {
+        Nozzle sight = this.sight(level, power.pylon());
+        // One that is locked to its axis, or not any more, only has to be level for that. For another prism, which points somewhere else, it has to be straight.
+        boolean same = sight.swivel().rest().equals(this.swivel.rest()), flat = Math.abs(this.pose.pitch()) < 1.0E-4;
+        if (!sight.swivel().equals(this.swivel) && (this.isHome() || same && flat)) {
+            if (!same) this.pose = Pose.HOME;
             this.swivel = sight.swivel();
-            this.pose = Pose.HOME;
             this.way.clear();
             this.clearance = null;
         }
         if (!sight.swivel().equals(this.swivel)) {
             this.hunt.clear();
+            if (same) this.goal = this.swivel.isUpright() ? Pose.HOME : new Pose(this.pose.yaw(), 0);
             return Mood.HOMING;
+        }
+        // It would have to tip over for anything.
+        if (sight.rail() != null && this.swivel.isUpright()) {
+            this.hunt.clear();
+            return Mood.LOCKED;
         }
         this.look(level, ship);
         if (this.isSteered(link)) {
@@ -136,18 +143,18 @@ public class TetherEntity extends HolderEntity {
         return this.hunt.prey() != null || power.isBusy() && this.fires ? this.aimed ? Mood.AIMED : Mood.TURNING : this.hunt.isBlocked() ? Mood.BLOCKED : Mood.SEARCHING;
     }
 
-    /** With a seeker below it that wants to do a part of the work. */
-    private Nozzle sight(ServerLevel level, Pylon pylon, int sides) {
+    /** The panel of a seeker below it may lock it to its axis. */
+    private Nozzle sight(ServerLevel level, Pylon pylon) {
         SeekerEntity seeker = this.seeker(level);
-        return Nozzle.of(this.worldPosition, this.mount(), Rig.home(level, this.worldPosition), this.rig.first(), pylon, seeker != null && seeker.lock().holdsTether() ? seeker.mount() : null, sides);
+        Rail rail = seeker == null || !seeker.lock().holdsTether() ? null : seeker.isLocked(level) && seeker.mount().top().getAxis() == this.mount().top().getAxis() ? Rail.ALONE : Rail.LED;
+        return Nozzle.of(this.worldPosition, this.mount(), Rig.home(level, this.worldPosition), this.rig.first(), pylon, rail);
     }
 
-    /** What it points with if a seeker leaves only a part of the work to it, and otherwise null. */
+    /** What it points with, or null if there is nothing. */
     @Nullable
-    Nozzle railed(ServerLevel level, int sides) {
+    Nozzle nozzle(ServerLevel level) {
         Pylon pylon = this.pylon(level);
-        Nozzle sight = pylon == null ? null : this.sight(level, pylon, sides);
-        return sight == null || sight.rail() == null ? null : sight;
+        return pylon == null ? null : this.sight(level, pylon);
     }
 
     @Override
@@ -249,6 +256,8 @@ public class TetherEntity extends HolderEntity {
         }
         Quarry quarry = link.quarry();
         if (quarry == null || this.clearance == null) return false;
+        // Otherwise it would not hurt whoever has put it there, even with their own head in the link.
+        power.mark(level, link.sieve().marked(level));
         Pose pose = this.hunt.tick(level, new Hunt.Look(sight, ship, tower(level, ship), sides, link.purpose(), quarry, link.sieve(), power, power.pylon().placer(), this.clearance, this.pose));
         this.goal = pose;
         Prey prey = this.hunt.prey();
@@ -260,7 +269,7 @@ public class TetherEntity extends HolderEntity {
     private boolean isAimed(Nozzle sight, ServerSubLevel ship, Prey prey, Pose pose, double distance) {
         // Once it is there it may be a bit further off.
         double most = Math.clamp(Math.atan2(prey.size(), distance), Math.toRadians(0.6), Math.toRadians(6)) * (this.aimed ? 1.8 : 1);
-        // On rails, it may be as close as it gets, and still have to wait for the seeker.
+        // If it has to stay level, it may be as close as it gets, and still have to wait for the seeker.
         Vec3 way = sight.rail() == null ? sight.aim(pose) : sight.wayTo(this.hunt.spot(), pose).normalize();
         return Math.acos(Math.clamp(sight.bearing(ship).dot(sight.real(way)), -1, 1)) <= most;
     }

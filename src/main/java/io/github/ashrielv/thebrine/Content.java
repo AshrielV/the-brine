@@ -157,6 +157,8 @@ import org.jetbrains.annotations.Nullable;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import java.util.function.Supplier;
 import java.util.stream.LongStream;
 
@@ -675,6 +677,8 @@ public final class Content {
             AttachmentType.<Rattled>builder(() -> {
                 throw new IllegalStateException("steady");
             }).sync(Rattled.STREAM_CODEC).build());
+    /** Players whom a blaze in a pylon is after although they are friends. Nobody saves that. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Set<UUID>>> MARKED = ATTACHMENTS.register("marked", () -> AttachmentType.<Set<UUID>>builder(() -> Set.of()).build());
     /** On players whom the flash of a rune has blinded. Never ask for it without checking, there is no default. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Dazzled>> DAZZLED = ATTACHMENTS.register("dazzled", () ->
             AttachmentType.<Dazzled>builder(() -> {

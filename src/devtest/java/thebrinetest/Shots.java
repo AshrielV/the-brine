@@ -557,6 +557,21 @@ public final class Shots {
             this.add("seeker_docs_filter", 10, "tp @s -2.2 62.9 0.5 -90 35", "item replace entity @s hotbar.0 with create:filter");
             this.add(null, 5, "clear @s", "gamemode spectator");
         }
+        if (has.test("seeker_lean")) {
+            clean.run();
+            net.minecraft.core.BlockPos foot = new net.minecraft.core.BlockPos(0, 64, 0);
+            this.add(null, 10, level -> {
+                Glue.span(level, foot, foot.offset(0, 1, -1));
+                Glue.span(level, foot.offset(-3, 2, 0), foot.offset(0, 2, 0));
+            }, "tp @s -4.6 65.6 -4.6 -45 14", "setblock 0 62 1 create:creative_motor[facing=up]{ScrollValue:48}", "setblock 0 63 1 create:cogwheel[axis=y]", "setblock 0 63 0 " + seeker.formatted(5), "setblock 0 64 0 create:industrial_iron_block", "setblock 0 64 -1 create:creative_motor[facing=up]{ScrollValue:48}", "setblock 0 65 -1 create:cogwheel[axis=y]",
+                    "setblock 0 65 0 " + full.formatted("z", 4), "setblock -1 65 0 lever[face=wall,facing=west,powered=true]", "setblock 0 66 0 redstone_block",
+                    "setblock -1 66 0 the_brine:blaze_pylon[occupied=true,open=false,face=wall,facing=west]{Soul:{id:\"minecraft:blaze\"}}", "setblock -2 66 0 the_brine:blaze_prism[part=chamber,facing=west,axis=z]", "setblock -3 66 0 the_brine:blaze_prism[part=burner,facing=west,axis=z]", "setblock -3 67 0 " + link.formatted("up", 4));
+            this.add(null, 125, level -> Glue.click(level, foot.above()));
+            this.add("seeker_lean_rest", 30, level -> Glue.click(level, foot.below()));
+            // Too high for the tether alone.
+            this.series("seeker_lean", 40, 2, nothing, "setblock -1 63 0 " + link.formatted("west", 4), "summon husk -7.5 80 -1.5 {NoAI:1b,NoGravity:1b,Silent:1b,Health:900f,attributes:[{id:\"minecraft:generic.max_health\",base:900}]}");
+            this.series("seeker_lean_side", 12, 2, nothing, "tp @s -1.5 65 6 -160 8");
+        }
         if (has.test("tether_docs")) {
             clean.run();
             // Lava comes up from below, through the tether, and around a bend into the pylon.

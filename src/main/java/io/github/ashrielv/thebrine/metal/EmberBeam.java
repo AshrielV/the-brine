@@ -231,6 +231,18 @@ public final class EmberBeam extends PrismPower {
         return EmberGrid.draw(level, this.pos().relative(this.mount().top()), ports, amount);
     }
 
+    /** Only a wide one. */
+    @Override
+    public boolean digs(ServerLevel level) {
+        return this.pylon().isFueled();
+    }
+
+    /** What holds it does so forever. */
+    @Override
+    public boolean breaks(Level level, BlockPos pos, BlockState state) {
+        return super.breaks(level, pos, state) && !state.is(DAWNSTONE) && !EmberLinks.isReceiver(level, pos);
+    }
+
     @Override
     public boolean pause(ServerLevel level, boolean free) {
         this.digs.clear(level);

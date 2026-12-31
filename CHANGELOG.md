@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.8
+
+- The panel of the Blaze Seeker does what it was meant for: it locks the seeker, the tether, both or none of them to their own axis. One that is locked still turns around that axis, but no longer leans over. If the seeker is free, it leans over with everything on it when the tether cannot reach its target from there. A tether with another axis than the seeker sets it to "Both locked to their axes". Seekers that you have already built start with that, or with "Both pivot freely", once more.
+- A player head in the lower slot of a Tether Link that is set to everybody makes the turret aim at that player only. A plain one stands for all players but the owner. Only the head of the owner makes it aim at them.
+- Turrets that can break blocks go for targets behind walls, and break through if there is nothing in plain sight: lead without fuel, dawnstone, uranium and the ordinary blaze with fuel, and platinum. They never shoot through the sub-levels that hold them.
+- The same prisms can look for a kind of block now, as platinum could before. In the world they only find what they see. A block in the link of a turret that is set to sub-levels also counts deep inside one.
+- The Citrine Spectacles of Subterrous protect from the flash of a uranium prism, but not from that of a rune. Other mods and data packs can add more to the item tag `the_brine:dims_flashes`.
+
 ## 1.6.7
 
 - The Blaze Seeker has a panel now, in the middle of the bottom edge on two of its sides. It says which of the two may turn to the side: both, only the tether, only the seeker, or none of them. A locked tether still aims up and down. If you link a tether that has another axis than the seeker, the panel changes to "Tether locked" by itself, and you can change it back. That also goes for those that you have already built.

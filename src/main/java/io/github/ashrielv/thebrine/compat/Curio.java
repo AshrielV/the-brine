@@ -11,6 +11,7 @@ import top.theillusivec4.curios.api.CuriosApi;
 import top.theillusivec4.curios.api.SlotContext;
 
 import java.util.function.BiPredicate;
+import java.util.function.Predicate;
 
 /** The hats of Curios. Do not call anything in here unless {@link #LOADED}. */
 public final class Curio {
@@ -23,6 +24,11 @@ public final class Curio {
     /** As if it was in the hat slot of this one. */
     public static SlotContext worn(LivingEntity wearer) {
         return new SlotContext(SLOT, wearer, 0, false, true);
+    }
+
+    /** Whether there is something like that in any of their slots. */
+    public static boolean wears(LivingEntity wearer, Predicate<ItemStack> test) {
+        return CuriosApi.getCuriosInventory(wearer).map(all -> all.isEquipped(test)).orElse(false);
     }
 
     static boolean anyAttribute(ItemStack stack, LivingEntity wearer, BiPredicate<Holder<Attribute>, AttributeModifier> test) {

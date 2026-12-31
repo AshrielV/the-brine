@@ -21,7 +21,7 @@ import net.neoforged.neoforge.event.EventHooks;
 /** The fireball of a ghast, thrown by an ordinary blaze in a prism. It flies past those whom the blaze must not hurt, and its explosion does nothing to them either. Clients, and worlds that have been saved, know it as that of a ghast. */
 final class GreatCharge extends Fireball {
     /** Both of them as for a ghast. */
-    private static final int POWER = 1;
+    static final int POWER = 1;
     private static final float DAMAGE = 6;
 
     GreatCharge(Blaze owner, Vec3 from, Vec3 direction) {

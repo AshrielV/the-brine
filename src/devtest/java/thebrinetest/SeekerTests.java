@@ -139,13 +139,13 @@ public final class SeekerTests {
         Inside.back(helper);
     }
 
-    /** With its panel: the tether only tips over, then nobody turns, and then only the tether. */
-    @GameTest(template = "pad", timeoutTicks = 1100, batch = "locks")
+    /** With its panel each of the two only turns around its own axis, or also tips over. */
+    @GameTest(template = "pad", timeoutTicks = 1600, batch = "panel")
     public static void obeysItsPanel(GameTestHelper helper) {
         Inside.panel(helper);
     }
 
-    /** One on its side is set to go up and down as soon as there is a link for it, and somebody can change that. */
+    /** Both are locked to their axes as soon as there is a link for one on its side, and somebody can change that. */
     @GameTest(template = "pad", timeoutTicks = 900, batch = "locks")
     public static void setsItsPanel(GameTestHelper helper) {
         Inside.sets(helper);
@@ -312,21 +312,47 @@ public final class SeekerTests {
             return turret;
         }
 
+        /** How far what is on the seeker leans over, in degrees. */
+        static double lean(Sea sea, BlockPos on) {
+            return Math.toDegrees(Math.acos(Math.min(face(sea, on, Direction.UP).normalize().y, 1)));
+        }
+
+        /** How far the turret has tipped over on its tether, in degrees. */
+        static double tip(TetherTests.Inside.Turret turret) {
+            return Math.toDegrees(Math.asin(Math.clamp(turret.aim().normalize().dot(face(turret.sea, turret.tether, Direction.UP).normalize()), -1, 1)));
+        }
+
         static void panel(GameTestHelper helper) {
             Sea sea = CreateTests.Inside.sea(helper, 32, 26);
             ServerPlayer player = sea.player(-10, YARD, 10);
             Base base = base(sea, player, CreateTests.Inside.at(sea, 0, 0), 64);
             TetherTests.Inside.Turret turret = aside(sea, player, base.pos);
-            Mob[] mob = {TetherTests.Inside.strong(PrismTests.Inside.target(sea, 12.5, 5.5, 400))};
-            // How far the turret has turned to the side on its tether, and how far the seeker has.
-            double[] most = new double[2];
-            boolean[] up = new boolean[1];
+            Mob mob = TetherTests.Inside.strong(PrismTests.Inside.target(sea, 8.5, 3.5, 400));
             java.util.function.Consumer<Vec3> next = at -> {
-                mob[0].discard();
-                mob[0] = TetherTests.Inside.strong(PrismTests.Inside.target(sea, at.x, at.z, 400));
-                most[0] = most[1] = 0;
+                mob.moveTo(sea.origin.add(at.x, YARD + at.y, at.z));
+                mob.setHealth(400);
             };
-            java.util.function.Consumer<String> log = what -> DevTest.LOG.info("SEEKER panel, {}: {}, its tether is {}, the nozzle points at {}, wanted {}, most {} and {}, lost {}", what, base.mood(), turret.mood(), turret.aim(), to(turret, mob[0]).normalize(), most[0], most[1], PrismTests.Inside.lost(mob[0]));
+            // How far the one leans over, how far the other one tips over, and whether it hits.
+            record Range(double least, double most) {
+                boolean has(double angle) {
+                    return Math.abs(angle) >= this.least && Math.abs(angle) <= this.most;
+                }
+            }
+            interface Check {
+                void see(String what, Range lean, Range tip, boolean hits);
+            }
+            Check check = (what, lean, tip, hits) -> {
+                double leans = lean(sea, turret.tether), tips = tip(turret);
+                DevTest.LOG.info("SEEKER panel, {}: {}, its tether is {}, leans over by {}, tips over by {}, the nozzle points at {}, wanted {}, lost {}", what, base.mood(), turret.mood(), leans, tips, turret.aim(), to(turret, mob).normalize(), PrismTests.Inside.lost(mob));
+                base.is(hits ? "aimed" : "searching");
+                turret.is(hits ? "aimed" : "searching");
+                helper.assertTrue(lean.has(leans) && tip.has(tips), what + ": leans over by " + leans + " and tips over by " + tips);
+                helper.assertTrue(hits == PrismTests.Inside.lost(mob) > 5, what + ": it lost " + PrismTests.Inside.lost(mob));
+            };
+            Range none = new Range(0, 0.6);
+            // The one is too high for the tether alone, and the other one is not.
+            Vec3 high = new Vec3(8.5, 12, 3.5), low = new Vec3(10.5, 8, -3.5), level = new Vec3(12.5, 2.5, 5.5);
+            next.accept(high);
             Plan plan = new Plan();
             plan.then(30, () -> {
                 turret.find();
@@ -334,51 +360,42 @@ public final class SeekerTests {
                 helper.assertTrue(base.seeker().lock() == Lock.NONE, "is locked from the start");
                 TetherTests.Inside.click(player, base.pos);
             });
-            plan.then(20, () -> {
+            plan.then(PrismTests.Inside.UP + 80, () -> {
                 turret.tether = base.moved(turret.tether);
-                base.seeker().choose(Lock.TETHER);
-                up[0] = true;
-            });
-            plan.then(PrismTests.Inside.UP + 60, () -> {
-                log.accept("tether");
-                base.is("aimed");
-                turret.is("aimed");
-                helper.assertTrue(most[0] < 0.3 && most[1] > 45 && PrismTests.Inside.lost(mob[0]) > 5, "the wrong one turns, or it does not hit");
-                base.seeker().choose(Lock.BOTH);
-                most[0] = most[1] = 0;
+                check.see("free, high up", new Range(4, 25), new Range(30, 45.1), true);
+                next.accept(low);
             });
             plan.then(100, () -> {
-                log.accept("both, with one at the side");
-                base.is("locked");
-                helper.assertTrue(!base.state().getValue(BlazeTether.ACTIVE) && level(face(sea, turret.tether, Direction.NORTH), new Vec3(0, 0, -1)) > 0.9999, "is not back at home");
-                turret.is("searching");
-                // Right in front of the nozzle, which is not above the seeker.
-                next.accept(new Vec3(1.5, 0, -11.5));
-            });
-            plan.then(80, () -> {
-                log.accept("both, with one in front of it");
-                base.is("locked");
-                turret.is("aimed");
-                helper.assertTrue(most[0] < 0.3 && most[1] < 0.3 && PrismTests.Inside.lost(mob[0]) > 5, "somebody turns, or it does not hit");
+                check.see("free, not that high", none, new Range(20, 40), true);
                 base.seeker().choose(Lock.SEEKER);
-                next.accept(new Vec3(6.5, 0, -11.5));
+                mob.setHealth(400);
             });
-            plan.then(80, () -> {
-                log.accept("seeker");
-                base.is("locked");
-                turret.is("aimed");
-                helper.assertTrue(most[0] > 15 && most[1] < 0.3 && PrismTests.Inside.lost(mob[0]) > 5, "the wrong one turns, or it does not hit");
+            plan.then(60, () -> {
+                check.see("the seeker is locked, not that high", none, new Range(20, 40), true);
+                next.accept(high);
+            });
+            plan.then(20, () -> mob.setHealth(400));
+            plan.then(150, () -> {
+                check.see("the seeker is locked, high up", none, none, false);
+                base.seeker().choose(Lock.TETHER);
+                next.accept(low);
+            });
+            plan.then(120, () -> {
+                check.see("the tether is locked", new Range(20, 40), none, true);
+                base.seeker().choose(Lock.BOTH);
+            });
+            plan.then(20, () -> mob.setHealth(400));
+            plan.then(180, () -> {
+                check.see("both are locked", none, none, false);
+                next.accept(level);
+            });
+            plan.then(100, () -> {
+                check.see("both are locked, as high as the nozzle", none, none, true);
                 base.seeker().choose(Lock.NONE);
+                mob.discard();
             });
-            plan.then(40, () -> base.is("searching"));
-            sea.run(600, tick -> {
-                if (up[0]) {
-                    Vec3 side = face(sea, turret.tether, Direction.NORTH);
-                    most[0] = Math.max(most[0], Math.toDegrees(Math.acos(Math.min(level(side, turret.aim()), 1))));
-                    most[1] = Math.max(most[1], Math.toDegrees(Math.acos(Math.min(level(side, new Vec3(0, 0, -1)), 1))));
-                }
-                return plan.run(tick);
-            });
+            plan.then(150, () -> helper.assertTrue(level(face(sea, turret.tether, Direction.NORTH), new Vec3(0, 0, -1)) > 0.9999 && lean(sea, turret.tether) < 0.6, "is not back at home"));
+            sea.run(1300, plan::run);
         }
 
         static void sets(GameTestHelper helper) {
@@ -386,7 +403,7 @@ public final class SeekerTests {
             ServerPlayer player = sea.player(-10, YARD, 10);
             Base base = base(sea, player, CreateTests.Inside.at(sea, 0, 0), 64);
             TetherTests.Inside.Turret turret = sideways(sea, player, base.pos, Direction.UP, Direction.NORTH);
-            java.util.function.Consumer<Lock> has = lock -> helper.assertTrue(base.seeker().lock() == lock && lock.name().equals(base.saved().getString("Lock")), "is set to " + base.seeker().lock() + ", and not to " + lock);
+            java.util.function.Consumer<Lock> has = lock -> helper.assertTrue(base.seeker().lock() == lock && lock.name().equals(base.saved().getString("Axes")), "is set to " + base.seeker().lock() + ", and not to " + lock);
             java.util.function.Consumer<Lock> press = lock -> base.seeker().getBehaviour(ScrollValueBehaviour.TYPE).setValueSettings(player, new ValueSettingsBehaviour.ValueSettings(0, lock.ordinal()), false);
             Plan plan = new Plan();
             plan.then(30, () -> {
@@ -399,7 +416,7 @@ public final class SeekerTests {
             });
             plan.then(30, () -> {
                 turret.tether = base.moved(turret.tether);
-                has.accept(Lock.TETHER);
+                has.accept(Lock.BOTH);
                 press.accept(Lock.NONE);
                 has.accept(Lock.NONE);
             });
@@ -407,12 +424,11 @@ public final class SeekerTests {
                 has.accept(Lock.NONE);
                 sea.level.destroyBlock(base.pos.east(), false);
                 base.link(player, turret.tether, Direction.NORTH);
-                has.accept(Lock.TETHER);
-                press.accept(Lock.BOTH);
+                has.accept(Lock.BOTH);
+                press.accept(Lock.TETHER);
             });
             plan.then(30, () -> {
-                has.accept(Lock.BOTH);
-                base.is("locked");
+                has.accept(Lock.TETHER);
                 // Only two of its sides have a panel.
                 for (Direction side : Direction.values()) {
                     ValueBoxTransform.Sided slot = (ValueBoxTransform.Sided) base.seeker().getBehaviour(ScrollValueBehaviour.TYPE).getSlotPositioning();
@@ -758,7 +774,7 @@ public final class SeekerTests {
                 turret.is("aimed");
                 helper.assertTrue(level(lower, way) > 0.998 && level(upper, way) > 0.998, "they do not line up");
                 helper.assertTrue(turret.aim().normalize().dot(way.normalize()) > 0.99 && PrismTests.Inside.lost(husk) > 5, "does not hit it");
-                // The upper one is like any other block then, and the powered side of the tether is in the north of that.
+                // It still turns around its own axis, and that is all it needs.
                 high.seeker().choose(Lock.SEEKER);
                 husk.moveTo(sea.origin.add(13.5, YARD, -4.5));
                 husk.setHealth(400);
@@ -767,9 +783,9 @@ public final class SeekerTests {
                 Vec3 way = to(turret, husk), upper = face(sea, turret.tether, Direction.NORTH);
                 DevTest.LOG.info("SEEKER stacked, locked by {}: {}, {}, {}, the upper side looks at {}, wanted {}, lost {}", own ? "itself" : "the lower one", low.mood(), high.mood(), turret.mood(), upper, way.normalize(), PrismTests.Inside.lost(husk));
                 low.is("aimed");
-                high.is("locked");
+                high.is("aimed");
                 turret.is("aimed");
-                helper.assertTrue(level(upper, way) > 0.998 && PrismTests.Inside.lost(husk) > 5, "does not line it up without the upper one");
+                helper.assertTrue(level(upper, way) > 0.998 && PrismTests.Inside.lost(husk) > 5, "does not line it up any more");
                 if (!own) return;
                 high.seeker().choose(Lock.NONE);
                 low.seeker().choose(Lock.TETHER);
@@ -910,7 +926,7 @@ public final class SeekerTests {
                 DevTest.LOG.info("SEEKER steered and locked: {}, its tether is {}, the side looks at {}, the nozzle at {}, wanted {}", base.mood(), turret.mood(), side, turret.aim(), way);
                 turret.is("steered");
                 base.is("steered");
-                helper.assertTrue(turret.aim().normalize().dot(way) > 0.999 && level(side, turret.aim()) > 0.9999, "does not follow on its rails");
+                helper.assertTrue(turret.aim().normalize().dot(way) > 0.999 && Math.abs(tip(turret)) < 0.6, "does not follow while it is locked: " + tip(turret));
             });
             sea.run(500, tick -> {
                 if (looks[0]) player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, husk.getBoundingBox().getCenter());

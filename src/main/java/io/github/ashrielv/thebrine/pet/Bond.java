@@ -20,6 +20,7 @@ import net.minecraft.world.scores.Team;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -137,7 +138,20 @@ public record Bond(UUID owner, Order order, BlockPos post, int lava, Optional<Me
     /** Whether a pet, or its shot, must not hurt this one: its friends, and players whom its owner cannot fight. */
     public static boolean protects(Entity pet, Entity other) {
         Bond bond = of(pet);
-        return bond != null && (befriends(pet, other) || other instanceof Player player && !bond.canFight(pet, player));
+        if (bond == null) return false;
+        // Whoever puts in their own head wants that.
+        if (isMarked(pet, other)) return !other.getUUID().equals(bond.owner) && !bond.canFight(pet, (Player) other);
+        return befriends(pet, other) || other instanceof Player player && !bond.canFight(pet, player);
+    }
+
+    /** From now on it is after these players, no matter whose friends they are. Only the rules of the server still count. */
+    public static void mark(Entity pet, Set<UUID> players) {
+        if (!players.equals(pet.getExistingData(Content.MARKED).orElse(Set.of()))) pet.setData(Content.MARKED, Set.copyOf(players));
+    }
+
+    private static boolean isMarked(Entity pet, Entity other) {
+        Set<UUID> marked = other instanceof Player ? pet.getExistingDataOrNull(Content.MARKED) : null;
+        return marked != null && marked.contains(other.getUUID());
     }
 
     /** Whether this one is on another team than the owner of the pet. Those without any team are on nobody's side. */

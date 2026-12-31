@@ -19,13 +19,15 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * What a seeker does: it finds something by itself, and turns a tether that is on what it holds, so that a powered side of that is in front of it. Then the tether only has to aim up and down.
- * A link on one of its sides says which tether that is, and what to look for. It may also be another seeker, with a tether on top of that. Its panel says which of the two may turn to the side.
+ * What a seeker does: it finds something by itself, and turns a tether that is on what it holds, so that a powered side of that is in front of it. If the tether can not do the rest from there, it also leans over.
+ * A link on one of its sides says which tether that is, and what to look for. It may also be another seeker, with a tether on top of that. Its panel locks each of the two to its own axis.
  */
 public class SeekerEntity extends HolderEntity {
-    private static final String OWNER = "Owner", LOCK = "Lock", CHOSEN = "Chosen", KNOWN = "Known";
-    /** Close enough, in radians. */
-    private static final double AIMED = Math.toRadians(3);
+    private static final String OWNER = "Owner", LOCK = "Axes", CHOSEN = "Chosen", KNOWN = "Head";
+    /** Close enough, in radians, and from where on it stands straight. */
+    private static final double AIMED = Math.toRadians(3), STRAIGHT = 1.0E-4;
+    /** Ticks until it tries to lean over another side if it does not find anything, and for how long it keeps to that. */
+    private static final int OTHER = 40, KEEPS = 200;
     /** Whoever has put it there. */
     @Nullable
     private UUID owner;
@@ -34,6 +36,8 @@ public class SeekerEntity extends HolderEntity {
     private boolean chosen;
     @Nullable
     private UUID known;
+    /** Until then it does not matter which side would be faster, as that one did not work. */
+    private long kept;
 
     public SeekerEntity(BlockPos pos, BlockState state) {
         super(TetherParts.SEEKER_ENTITY.get(), pos, state);
@@ -76,17 +80,19 @@ public class SeekerEntity extends HolderEntity {
     }
 
     /**
-     * There is a link for this one now. If that has another axis, it can take care of the height by turning around that, so it does not have to tip over as well.
+     * There is a link for this one now. If that has another axis, one of them can take care of the sides and the other one of the height, so both of them only have to turn around their own.
      *
      * @param placed whether somebody has just put the link there, even if it is for the same one as before
      * @return whether the panel says something else now
      */
-    boolean meet(HolderEntity head, boolean placed) {
+    boolean meet(ServerLevel level, HolderEntity head, boolean placed) {
         if (head.id().equals(this.known) && !placed) return false;
         this.known = head.id();
         this.setChanged();
-        boolean across = head.mount().top().getAxis() != this.mount().top().getAxis();
-        Lock next = across ? Lock.TETHER : this.chosen ? this.lock : Lock.NONE;
+        // A turret that points straight away from its tether has to tip over for anything.
+        Nozzle nozzle = head instanceof TetherEntity tether ? tether.nozzle(level) : null;
+        boolean across = head.mount().top().getAxis() != this.mount().top().getAxis() && (nozzle == null || !nozzle.swivel().isUpright());
+        Lock next = across ? Lock.BOTH : this.chosen ? this.lock : Lock.NONE;
         if (across) this.chosen = false;
         if (next == this.lock) return false;
         this.lock = next;
@@ -95,11 +101,11 @@ public class SeekerEntity extends HolderEntity {
         return true;
     }
 
-    /** Whether it may not turn, as its own panel says that, or the one of a seeker below it that already does the same. */
+    /** Whether it may only turn around its own axis, as its own panel says that, or the one of a seeker below it. */
     boolean isLocked(ServerLevel level) {
         if (this.lock.holdsSeeker()) return true;
         SeekerEntity below = this.seeker(level);
-        return below != null && below.lock.holdsTether() && below.mount().top().getAxis() == this.mount().top().getAxis();
+        return below != null && below.lock.holdsTether();
     }
 
     // Its link
@@ -128,28 +134,12 @@ public class SeekerEntity extends HolderEntity {
         return this.rig.holds() ? this.head(level, this.link(level)) : null;
     }
 
-    /** What it really has to line up, and where that is on what it holds. */
-    private record End(HolderEntity holder, BlockPos pos) {
-    }
-
-    /** Another seeker that may not turn is like any other block, so then it is about whatever that one is linked to. */
-    private End end(ServerLevel level, HolderEntity head) {
-        BlockPos pos = head.getBlockPos();
-        while (head instanceof SeekerEntity seeker && seeker.isLocked(level)) {
-            HolderEntity next = seeker.head(level);
-            if (next == null) break;
-            pos = pos.relative(seeker.mount().top()).offset(next.getBlockPos().subtract(seeker.rig.first()));
-            head = next;
-        }
-        return new End(head, pos);
-    }
-
-    /** The side with the link counts as if it had the strongest signal there is. Without that, or if it may not turn, it does nothing. */
+    /** The side with the link counts as if it had the strongest signal there is. Without that, it does nothing. */
     @Override
     int sides(ServerLevel level) {
         LinkEntity link = this.rig.holds() ? this.link(level) : null;
         Direction side = link == null ? null : this.side(link);
-        return side == null || this.isLocked(level) ? 0 : this.signals(level) | FieldOfFire.bit(side);
+        return side == null ? 0 : this.signals(level) | FieldOfFire.bit(side);
     }
 
     @Override
@@ -162,7 +152,7 @@ public class SeekerEntity extends HolderEntity {
     @Override
     double arm(ServerLevel level) {
         HolderEntity head = this.head(level);
-        return head == null ? 0 : this.sight(level, new End(head, head.getBlockPos()), 0).length() + head.arm(level);
+        return head == null ? 0 : this.sight(level, head, 0).length() + head.arm(level);
     }
 
     @Override
@@ -180,30 +170,48 @@ public class SeekerEntity extends HolderEntity {
 
     // Every tick
 
-    private Compass sight(ServerLevel level, End end, int faces) {
-        Nozzle nozzle = faces != 0 && end.holder instanceof TetherEntity tether ? tether.railed(level, faces) : null;
-        return Compass.of(this.worldPosition, this.mount(), Rig.home(level, this.worldPosition), this.rig.first(), end.pos, end.holder.mount(), faces, end.holder instanceof SeekerEntity, nozzle);
+    private Compass sight(ServerLevel level, HolderEntity head, int faces) {
+        return Compass.of(this.worldPosition, this.mount(), Rig.home(level, this.worldPosition), this.rig.first(), head, faces, head instanceof TetherEntity tether ? tether.nozzle(level) : null, this.swivel, this.clearance);
+    }
+
+    private boolean isStraight() {
+        return Math.abs(this.pose.pitch()) < STRAIGHT;
+    }
+
+    /** From now on it leans over another side. Returns whether that is news. */
+    private boolean lean(Swivel swivel) {
+        if (swivel.equals(this.swivel)) return false;
+        this.swivel = swivel;
+        this.pose = new Pose(this.pose.yaw(), 0);
+        this.way.clear();
+        this.clearance = null;
+        return true;
     }
 
     @Override
     Mood think(ServerLevel level, ServerSubLevel ship, int sides, double speed) {
         LinkEntity link = this.link(level);
         HolderEntity head = this.head(level, link);
-        if (sides == 0 || link == null || head == null) return !this.isHome() && speed > 0 ? Mood.HOMING : link != null && head != null ? Mood.LOCKED : Mood.RIGID;
-        End end = this.end(level, head);
-        int faces = end.holder.sides(level);
+        if (sides == 0 || link == null || head == null) return !this.isHome() && speed > 0 ? Mood.HOMING : Mood.RIGID;
+        int faces = head.sides(level);
         // If all of its sides will do, there is always one in front of everything.
         if (faces == 0 || FieldOfFire.hasAll(faces) || speed == 0) {
             this.hunt.clear();
             return faces == 0 ? Mood.LOOSE : speed == 0 ? Mood.STILL : Mood.SPOILT;
         }
+        boolean leans = !this.isLocked(level);
+        if (this.isStraight()) this.lean(this.sight(level, head, faces).wish(leans, null, this.pose));
         this.look(level, ship);
-        Compass sight = this.sight(level, end, faces);
+        if (!leans && !this.isStraight()) {
+            this.goal = new Pose(this.pose.yaw(), 0);
+            return Mood.TURNING;
+        }
+        Compass sight = this.sight(level, head, faces);
         Vec3 gaze = head.gaze(level);
         if (gaze != null) {
             // The same goes for both of them, or somebody who aims by hand would not get anywhere.
             this.hunt.clear();
-            this.goal = sight.follow(sides, gaze, this.pose);
+            this.goal = this.isStraight() && this.lean(sight.wish(leans, gaze, this.pose)) ? this.pose : sight.follow(sides, gaze, this.pose);
             return Mood.STEERED;
         }
         PrismPower power = head.power(level);
@@ -219,6 +227,16 @@ public class SeekerEntity extends HolderEntity {
         if (quarry == null || this.clearance == null) return Mood.SEARCHING;
         UUID owner = power == null || power.pylon().placer() == null ? this.owner : power.pylon().placer();
         this.goal = this.hunt.tick(level, new Hunt.Look(sight, ship, tower(level, ship), sides, link.purpose(), quarry, link.sieve(), power, owner, this.clearance, this.pose));
+        long now = level.getGameTime();
+        Prey prey = this.hunt.prey();
+        if (this.isStraight() && prey != null && now >= this.kept && this.lean(sight.wish(leans, prey.at(level), this.pose))) {
+            this.goal = this.pose;
+            return Mood.TURNING;
+        }
+        if (this.isStraight() && prey == null && leans && (now + this.worldPosition.hashCode()) % OTHER == 0 && sight.other() != null) {
+            this.lean(sight.other());
+            this.kept = now + KEEPS;
+        }
         return this.goal != null ? this.aim(level) : this.hunt.isBlocked() ? Mood.BLOCKED : Mood.SEARCHING;
     }
 
@@ -269,7 +287,8 @@ public class SeekerEntity extends HolderEntity {
     @Override
     protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.read(tag, registries, clientPacket);
-        this.swivel = Swivel.FLAT;
+        // It remembers over which side it leans, but not whether it may.
+        if (this.isStraight()) this.swivel = Swivel.FLAT;
         this.lock = Lock.NONE;
         for (Lock one : Lock.values()) if (one.name().equals(tag.getString(LOCK))) this.lock = one;
         this.showLock();

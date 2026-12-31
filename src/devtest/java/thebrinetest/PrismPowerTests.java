@@ -54,6 +54,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Blaze;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -134,6 +135,12 @@ public final class PrismPowerTests {
     @GameTest(template = "pad", timeoutTicks = 900)
     public static void uraniumShoots(GameTestHelper helper) {
         Inside.uranium(helper);
+    }
+
+    /** Those of Subterrous, and whatever else is in that tag. */
+    @GameTest(template = "pad", timeoutTicks = 900, batch = "uranium")
+    public static void darkGlassesHelp(GameTestHelper helper) {
+        Inside.glasses(helper);
     }
 
     /** Whoever burns up on a deck leaves the stain there, and not on the ground below. */
@@ -1631,6 +1638,30 @@ public final class PrismPowerTests {
                 if (tick < UP + 36) return false;
                 helper.assertTrue(PrismTests.Inside.lost(line) == 20 && PrismTests.Inside.lost(front) == 20, "later: %s and %s".formatted(PrismTests.Inside.lost(line), PrismTests.Inside.lost(front)));
                 helper.assertTrue(PrismTests.Inside.lost(beside) == 0 && PrismTests.Inside.lost(out) == 0 && PrismTests.Inside.lost(behind) == 0, "the others: %s, %s and %s".formatted(PrismTests.Inside.lost(beside), PrismTests.Inside.lost(out), PrismTests.Inside.lost(behind)));
+                return true;
+            });
+        }
+
+        /** Three players look at the same flash: one just like that, one with something else on their head, and one with dark glasses. */
+        static void glasses(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 51, 28);
+            ServerPlayer owner = sea.player(-24, YARD, 0);
+            BlockPos prism = PrismTests.Inside.hanging(sea, owner, Metal.URANIUM, -20, 0);
+            wall(sea, CreateTests.Inside.at(sea, 4, -3), CreateTests.Inside.at(sea, 5, 3).above(4), Blocks.OBSIDIAN);
+            // The real ones if that mod is there.
+            Item glasses = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.ResourceLocation.parse("subterrous:citrine_spectacles")).orElse(Items.TURTLE_HELMET);
+            List<ServerPlayer> all = List.of(sea.player(-14, YARD, 15), sea.player(-14, YARD, 17), sea.player(-14, YARD, 19));
+            all.get(1).setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+            all.get(2).setItemSlot(EquipmentSlot.HEAD, new ItemStack(glasses));
+            PrismTests.Inside.wake(sea, prism, true);
+            sea.run(700, tick -> {
+                for (ServerPlayer player : all) player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, sea.origin.add(3, YARD + 1.5, 0.5));
+                if (tick == UP - 30) PrismTests.Inside.fuel(sea, prism, "uranium");
+                if (tick == UP + 210) PrismTests.Inside.trigger(sea, prism, true);
+                if (tick < UP + 216) return false;
+                List<Boolean> blind = all.stream().map(player -> player.getExistingDataOrNull(Content.DAZZLED) != null).toList();
+                DevTest.LOG.info("PRISM glasses: {} helps, blind are {}", glasses, blind);
+                helper.assertTrue(blind.equals(List.of(true, true, false)), "blind are " + blind);
                 return true;
             });
         }

@@ -9,7 +9,7 @@ public enum AttackMode implements INamedIconOptions, Quarry {
     HOSTILE("hostile", true, false), ALL("all", true, true), SHIPS("ships", false, true),
     /** Only for silver. */
     BOSSES("bosses", true, false),
-    /** Only for platinum, and only if the link knows which blocks. */
+    /** Only for those that break blocks, and only if the link knows which ones. */
     BLOCKS("blocks", false, false),
     /** Only for seekers. */
     WORLD("world", false, false);
@@ -38,6 +38,17 @@ public enum AttackMode implements INamedIconOptions, Quarry {
     @Override
     public boolean isWorld() {
         return this == BLOCKS || this == WORLD;
+    }
+
+    @Override
+    public boolean isBlocks() {
+        return this == BLOCKS;
+    }
+
+    /** Whoever only wants hostile mobs, or bosses, does not mean any players. */
+    @Override
+    public boolean isPlayers() {
+        return this == ALL;
     }
 
     @Override

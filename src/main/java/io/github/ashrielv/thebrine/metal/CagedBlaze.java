@@ -19,6 +19,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -29,7 +30,11 @@ public abstract class CagedBlaze implements PylonJob {
     /** Ticks in which whatever it was doing fades away when it has to stop in the middle of it. */
     private static final int FADE = 9;
 
+    /** Ticks until it forgets whom it was told to be after. */
+    private static final int MARKED = 20;
     private final Pylon pylon;
+    private Set<UUID> marked = Set.of();
+    private long markedUntil;
     @Nullable
     private Blaze self;
     /** Since when it has been at it, or -1. */
@@ -57,8 +62,15 @@ public abstract class CagedBlaze implements PylonJob {
             // It sides with whoever has put it there, no matter whose it is.
             if (this.pylon.placer() != null) this.self.setData(Content.BOND, new Bond(this.pylon.placer(), Bond.Order.STAY, this.pos(), 0, Optional.empty()));
         }
+        Bond.mark(this.self, level.getGameTime() <= this.markedUntil ? this.marked : Set.of());
         this.self.setPos(eyes.x, eyes.y - this.self.getEyeHeight(), eyes.z);
         return type.isInstance(this.self) ? type.cast(this.self) : null;
+    }
+
+    /** For now it is after these players, even if one of them is whoever has put it there. */
+    public void mark(ServerLevel level, Set<UUID> players) {
+        this.marked = players;
+        this.markedUntil = level.getGameTime() + MARKED;
     }
 
     @Nullable
