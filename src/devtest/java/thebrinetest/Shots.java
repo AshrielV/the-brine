@@ -553,6 +553,11 @@ public final class Shots {
             this.add("comb_plugged", 160, "time set 5000");
             this.add("comb_plugged_near", 5, "tp @s -3.5 67.2 -3.6 0 24");
             this.add("comb_plugged_night", 20, "time set 18000");
+            // How long a picture takes, without what the game does around it.
+            for (int i = 0; i < 2; i++) {
+                this.add(null, 120, level -> MC.execute(Frames::start));
+                this.add(null, 2, level -> MC.execute(Frames::stop));
+            }
         }
         // One after the other.
         if (has.test("comb_chain")) {
@@ -2252,6 +2257,30 @@ public final class Shots {
     }
 
     /** Only ever loaded together with Sable. */
+    private static final class Frames {
+        private static boolean listens;
+        private static long began, spent;
+        private static int count = -1;
+
+        static void start() {
+            if (!listens) net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderLevelStageEvent event) -> {
+                if (count < 0) return;
+                if (event.getStage() == net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_SKY) began = System.nanoTime();
+                else if (event.getStage() == net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_LEVEL && began != 0) {
+                    spent += System.nanoTime() - began;
+                    count++;
+                }
+            });
+            listens = true;
+            began = spent = count = 0;
+        }
+
+        static void stop() {
+            DevTest.LOG.info("FRAMES {} pictures, {} ms each", count, spent / 1e6 / Math.max(count, 1));
+            count = -1;
+        }
+    }
+
     private static final class Ship {
         private static dev.ryanhcode.sable.sublevel.ServerSubLevel ship;
 

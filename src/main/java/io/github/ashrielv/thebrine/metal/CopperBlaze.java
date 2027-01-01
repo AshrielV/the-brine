@@ -474,6 +474,16 @@ public class CopperBlaze extends MetalBlaze implements CopperMob, Beamer {
     }
 
     @Override
+    public boolean isWaxed() {
+        return this.patina.isWaxed();
+    }
+
+    @Override
+    public void wax(boolean waxed) {
+        this.patina.wax(waxed);
+    }
+
+    @Override
     public boolean isTooBusyToFight() {
         return this.isStiff();
     }
@@ -530,6 +540,7 @@ public class CopperBlaze extends MetalBlaze implements CopperMob, Beamer {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("Oxidation", this.patina.ticks());
+        tag.putBoolean("Waxed", this.patina.isWaxed());
         this.tank.save(tag);
     }
 
@@ -537,6 +548,7 @@ public class CopperBlaze extends MetalBlaze implements CopperMob, Beamer {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         this.patina.set(tag.getInt("Oxidation"));
+        this.patina.wax(tag.getBoolean("Waxed"));
         this.tank.load(tag);
     }
 }

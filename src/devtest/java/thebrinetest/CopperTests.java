@@ -5,6 +5,7 @@ import io.github.ashrielv.thebrine.entity.Brine;
 import io.github.ashrielv.thebrine.entity.Flicker;
 import io.github.ashrielv.thebrine.metal.CopperBlaze;
 import io.github.ashrielv.thebrine.metal.CopperFlicker;
+import io.github.ashrielv.thebrine.metal.CopperMob;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.metal.MetalFlicker;
 import io.github.ashrielv.thebrine.metal.Move;
@@ -506,6 +507,46 @@ public final class CopperTests {
             helper.assertTrue(farthest[0] >= 14.9 && blaze.fullness() < 0.9, "pushed to " + farthest[0] + ", " + blaze.fullness() + " left");
             player.setShiftKeyDown(true);
             helper.assertTrue(use(player, blaze, Items.WATER_BUCKET).is(Items.BUCKET) && blaze.isRemoved(), "water did not shrink it while its owner sneaks");
+            return true;
+        });
+    }
+
+    /** One honeycomb is enough for good, also if it is saved, grows and shrinks. Green that is there already still burns off. */
+    @GameTest(template = "pad", timeoutTicks = 700)
+    public static void waxKeepsOutTheWater(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 12);
+        ServerPlayer player = sea.player(0, 0, 0);
+        CopperFlicker bare = give(player, (CopperFlicker) sea.add(Content.flicker(Metal.COPPER), 5, -4, 0)), waxed = give(player, (CopperFlicker) sea.add(Content.flicker(Metal.COPPER), -5, -4, 0));
+        CopperBlaze blaze = give(player, (CopperBlaze) sea.add(Content.blaze(Metal.COPPER), 0, -4, 5));
+        for (Mob mob : new Mob[]{waxed, blaze}) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.HONEYCOMB, 3));
+            for (int i = 0; i < 2; i++) player.interactOn(mob, InteractionHand.MAIN_HAND);
+            helper.assertTrue(player.getMainHandItem().getCount() == 2 && ((CopperMob) mob).isWaxed(), "took " + (3 - player.getMainHandItem().getCount()) + " honeycombs");
+            helper.assertTrue(Bond.of(mob).order() == Bond.Order.FOLLOW, "took it for an order");
+            edit(mob, tag -> {
+            });
+        }
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        sea.run(600, tick -> {
+            if (tick < 300) return false;
+            if (tick == 300) {
+                DevTest.LOG.info("COPPER waxed: bare {}, Flicker {}, blaze {}", bare.oxidation(), waxed.oxidation(), blaze.oxidation());
+                helper.assertTrue(waxed.isUnderWater() && blaze.isUnderWater() && bare.oxidation() > 0.02, "not under water: " + bare.oxidation());
+                helper.assertTrue(waxed.oxidation() == 0 && blaze.oxidation() == 0, "turns green: " + waxed.oxidation() + ", " + blaze.oxidation());
+                Flicker small = io.github.ashrielv.thebrine.pet.Taming.shrink(sea.level, blaze);
+                helper.assertTrue(small instanceof CopperFlicker copper && copper.isWaxed(), "lost its wax when it shrank");
+                // Up in the air with both, one of them half green.
+                edit(waxed, tag -> tag.putInt("Oxidation", 3000));
+                waxed.setNoAi(false);
+                sea.put(player, 0, 40, 0);
+                waxed.setPos(sea.origin.add(0, 38, 0));
+                return false;
+            }
+            waxed.setDeltaMovement(Vec3.ZERO);
+            waxed.setPos(sea.origin.add(0, 38, 0));
+            if (tick < 400) return false;
+            DevTest.LOG.info("COPPER waxed, in the air: {}", waxed.oxidation());
+            helper.assertTrue(waxed.oxidation() < 0.48 && waxed.isWaxed(), "the green stays: " + waxed.oxidation());
             return true;
         });
     }

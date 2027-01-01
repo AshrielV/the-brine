@@ -41,6 +41,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
+import io.github.ashrielv.thebrine.metal.CopperMob;
 
 /**
  * Water puts a Flicker out, lava lights it again and wins it over, and enough lava makes a blaze of it.
@@ -102,6 +103,10 @@ public final class Taming {
         boolean owned = bond != null && bond.owner().equals(player.getUUID());
         boolean doused = mob instanceof Flicker flicker && flicker.isDoused();
         if (owned && mob instanceof NickelBlaze nickel && nickel.load(player, stack)) return true;
+        if (owned && mob instanceof CopperMob copper && stack.is(Items.HONEYCOMB)) {
+            if (mob.level() instanceof ServerLevel level) wax(level, mob, copper, player, stack);
+            return true;
+        }
         if (owned && nourish(player, mob, stack, hand)) return true;
         if (owned && mob instanceof Blaze blaze && Outfit.interact(player, blaze, hand, stack)) return true;
         // Water turns a blaze into a Flicker. The owner of one that would drink it has to sneak for that.
@@ -141,6 +146,23 @@ public final class Taming {
         burst(level, mob, new ItemParticleOption(ParticleTypes.ITEM, treat.copyWithCount(1)), 6);
         burst(level, mob, ParticleTypes.HEART, 7);
         player.displayClientMessage(Component.translatable("the_brine.tamed.at_once", mob.getDisplayName()), true);
+    }
+
+    /** As with a block of copper. Another honeycomb would be wasted on it. */
+    private static void wax(ServerLevel level, Mob mob, CopperMob copper, Player player, ItemStack honeycomb) {
+        if (copper.isStiff()) return;
+        if (!copper.isWaxed()) {
+            copper.wax(true);
+            honeycomb.consume(1, player);
+            mob.playSound(SoundEvents.HONEYCOMB_WAX_ON, 1, 1);
+            burst(level, mob, ParticleTypes.WAX_ON, 20);
+        }
+        player.displayClientMessage(Component.translatable("the_brine.waxed", mob.getDisplayName()), true);
+    }
+
+    /** One that grows or shrinks keeps its wax. */
+    private static void keepWax(Mob before, Mob after) {
+        if (before instanceof CopperMob old && after instanceof CopperMob copper) copper.wax(old.isWaxed());
     }
 
     /** Heals one with its own metal, bit by bit or all at once. Flickers grow from buckets, so those are not only medicine to them. */
@@ -250,6 +272,7 @@ public final class Taming {
         Blaze blaze = flicker.convertTo(type, false);
         if (blaze == null) return;
         Bond.set(blaze, bond.unfed());
+        keepWax(flicker, blaze);
         domesticate(blaze);
         burst(level, blaze, fire(metal), 40);
         burst(level, blaze, ParticleTypes.LAVA, 12);
@@ -271,6 +294,7 @@ public final class Taming {
         Flicker flicker = blaze.convertTo(type, false);
         if (flicker == null) return null;
         if (bond != null) Bond.set(flicker, bond);
+        keepWax(blaze, flicker);
         flicker.setTarget(target);
         burst(level, flicker, ParticleTypes.CLOUD, 16);
         burst(level, flicker, ParticleTypes.LARGE_SMOKE, 16);

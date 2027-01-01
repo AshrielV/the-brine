@@ -32,7 +32,7 @@ final class Light extends RenderStateShard {
     private static final RenderType GLOW = RenderType.eyes(TheBrine.id("textures/particle/glow.png"));
     private static final RenderType[] FLAMES = new RenderType[FLAME_FRAMES];
     /** Adds to what is behind it, and covers it. */
-    private static final RenderType BRIGHT = create("the_brine_bright", LIGHTNING_TRANSPARENCY), SOLID = create("the_brine_solid", TRANSLUCENT_TRANSPARENCY);
+    static final RenderType BRIGHT = create("the_brine_bright", LIGHTNING_TRANSPARENCY), SOLID = create("the_brine_solid", TRANSLUCENT_TRANSPARENCY);
 
     /** The same as {@link RenderType#entityCutout}, but the game does not put it off until the fire in the cage is there already. */
     static final RenderType CAGE = RenderType.create("the_brine_cage", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, true, false, RenderType.CompositeState.builder()

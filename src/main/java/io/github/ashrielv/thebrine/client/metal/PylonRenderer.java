@@ -218,6 +218,14 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
         LATER.add(poseStack, buffers, painter);
     }
 
+    static void last(PoseStack poseStack, MultiBufferSource buffers, BiConsumer<PoseStack, MultiBufferSource> painter) {
+        LATER.addLast(poseStack, buffers, painter);
+    }
+
+    static MultiBufferSource solid(MultiBufferSource buffers) {
+        return LATER.solid(buffers);
+    }
+
     /** The game paints chests, signs and the like after all other blocks that move. */
     public static void renderLate(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) LATER.open(true);

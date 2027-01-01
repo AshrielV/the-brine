@@ -27,6 +27,8 @@ final class Patina {
     /** In percent. */
     private final EntityDataAccessor<Integer> key;
     private int ticks;
+    /** Whether somebody has waxed it. Then no more green grows on it, and what is there can still burn off. */
+    private boolean waxed;
 
     Patina(Mob mob, Moves moves, EntityDataAccessor<Integer> key) {
         this.mob = mob;
@@ -41,8 +43,9 @@ final class Patina {
     void tick(ServerLevel level, boolean bathing, boolean burning) {
         if (this.moves.is(Move.COLLAPSE)) this.collapse(level);
         else if (this.moves.is(Move.AWAKEN)) this.awaken();
-        else if (this.mob.isUnderWater()) this.set(this.ticks + 1);
-        else if (bathing) this.set(this.ticks - MELTS_OFF);
+        else if (this.mob.isUnderWater()) {
+            if (!this.waxed) this.set(this.ticks + 1);
+        } else if (bathing) this.set(this.ticks - MELTS_OFF);
         else if (burning) this.set(this.ticks - BURNS_OFF);
         if (this.ticks < FULL || this.moves.is(Move.COLLAPSE) || this.moves.is(Move.AWAKEN)) return;
         this.mob.setTarget(null);
@@ -50,6 +53,14 @@ final class Patina {
         this.mob.stopRiding();
         this.mob.dropLeash(true, true);
         this.moves.start(Move.COLLAPSE);
+    }
+
+    boolean isWaxed() {
+        return this.waxed;
+    }
+
+    void wax(boolean waxed) {
+        this.waxed = waxed;
     }
 
     void set(int ticks) {

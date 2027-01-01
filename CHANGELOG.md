@@ -2,10 +2,13 @@
 
 ## 1.8.3
 
+- **Much better frame rates around prisms**, above all those that feed a Blaze Combinerator. In a hall with 24 of them, a picture takes less than half the time that it did.
 - **Soul sparklings** jump out of soul fire now and then. Their attack sets you on soul fire, which is the real one with [Soul Fire'd](https://modrinth.com/mod/soul-fire-d), and on soul sand and soul soil they leave soul fire behind.
 - A Sparkling Foolglass can catch them, too, and is a **Soul Sparkling Foolglass** then: its glass, its light and the rods around it turn blue.
 - Sparklings can set fire to soul sand now. They used to miss it, as it is not quite a whole block.
 - **All distances now grow with a Blaze Combinerator**, N times as far with N blazes. Iron, tin, platinum, aluminum and dawnstone prisms used to grow more slowly, and copper, constantan and invar ones, the shots of lead and silver, and what most tethers aim at did not reach any further at all.
+- The spear of a silver prism gets less out of every further blaze: each adds half as much damage as the one before it, also against bosses.
+- **Wax your copper Flickers and blazes** with a honeycomb, and they do not turn green under water any more.
 - The panels of aluminum, mithril, nickel and zinc prisms show the distances that they really have through a combinerator. Nickel and zinc ones can hold things that much further away.
 - **Teleports and dashes get as far as they should.** They used to stop where the world was no longer loaded, so that a combinerator often made no difference. Now they load what is ahead of them first, which may take a few seconds on a long way.
 - Teleports and dashes take along whatever is riveted or otherwise fixed to a sub-level, for example with Simulated Rivets, instead of leaving it behind.

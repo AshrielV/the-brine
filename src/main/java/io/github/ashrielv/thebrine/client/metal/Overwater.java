@@ -1,14 +1,11 @@
 package io.github.ashrielv.thebrine.client.metal;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
-import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 import io.github.ashrielv.thebrine.compat.SubLevels;
-import it.unimi.dsi.fastutil.longs.Long2BooleanOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2BooleanOpenHashMap;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -26,13 +23,9 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix4f;
-import org.joml.Matrix4fStack;
 import org.joml.Vector3f;
 
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -42,25 +35,22 @@ import java.util.Map;
 public final class Overwater implements MultiBufferSource {
     private static final Overwater INSTANCE = new Overwater();
 
-    /** Everything of one kind that comes one after the other, with the way in which the game has turned it. */
-    private record Batch(RenderType type, Matrix4f view, MeshData mesh) {
-    }
+    /** For how many ticks it remembers what is in the way, and a few more, so that not all of it is forgotten at once. How far the eye gets before it has to look again, in blocks. */
+    private static final int KEEPS = 8, MORE = 5;
+    private static final double MOVES = 2;
+    private static final int MOST = 8192;
 
-    private final ByteBufferBuilder bytes = new ByteBufferBuilder(1 << 18), order = new ByteBufferBuilder(1 << 16);
-    private final List<Batch> waiting = new ArrayList<>();
+    private final Batches waiting = new Batches();
     private final Map<RenderType, Sieve> sieves = new HashMap<>();
-    @Nullable
-    private BufferBuilder builder;
-    @Nullable
-    private RenderType type;
-    private Matrix4f view = new Matrix4f();
     /** Whether there is going to be a later in this picture. */
     private boolean open;
 
     @Nullable
     private Camera camera;
-    /** Whether there is nothing in the way to each of the blocks that somebody has asked for in this tick. */
-    private final Long2BooleanOpenHashMap clear = new Long2BooleanOpenHashMap();
+    /** Whether there is nothing in the way to each of the blocks that somebody has asked for lately, and until when that is good: the tick times two, and one more if it is clear. */
+    private final Long2LongOpenHashMap clear = new Long2LongOpenHashMap();
+    private Vec3 eye = Vec3.ZERO;
+    private boolean under;
     private final Reference2BooleanOpenHashMap<BlockState> glassy = new Reference2BooleanOpenHashMap<>();
     private long now;
 
@@ -84,16 +74,22 @@ public final class Overwater implements MultiBufferSource {
     }
 
     private void begin(Camera camera) {
-        this.finish();
         // The last picture has never been completed.
-        this.waiting.forEach(batch -> batch.mesh.close());
-        this.waiting.clear();
+        this.waiting.forget();
         this.sieves.values().forEach(sieve -> sieve.corner = 0);
         this.camera = camera;
         this.open = Minecraft.getInstance().level != null;
         if (this.open && this.now != Minecraft.getInstance().level.getGameTime()) {
-            this.now = Minecraft.getInstance().level.getGameTime();
-            this.clear.clear();
+            Level level = Minecraft.getInstance().level;
+            Vec3 eye = camera.getPosition();
+            boolean under = isUnder(level, BlockPos.containing(eye), eye);
+            // Time may also have been turned back, and this may be another world.
+            if (under != this.under || eye.distanceToSqr(this.eye) > MOVES * MOVES || Math.abs(level.getGameTime() - this.now) > KEEPS || this.clear.size() > MOST) {
+                this.clear.clear();
+                this.eye = eye;
+                this.under = under;
+            }
+            this.now = level.getGameTime();
         }
     }
 
@@ -110,39 +106,14 @@ public final class Overwater implements MultiBufferSource {
         return Minecraft.getInstance().renderBuffers().bufferSource();
     }
 
-    private VertexConsumer waiting(RenderType type) {
-        Matrix4f view = RenderSystem.getModelViewMatrix();
-        if (this.builder == null || this.type != type || !this.view.equals(view)) {
-            this.finish();
-            this.type = type;
-            this.view = new Matrix4f(view);
-            this.builder = new BufferBuilder(this.bytes, type.mode(), type.format());
-        }
-        return this.builder;
-    }
-
-    private void finish() {
-        if (this.builder == null) return;
-        MeshData mesh = this.builder.build();
-        if (mesh != null) this.waiting.add(new Batch(this.type, this.view, mesh));
-        this.builder = null;
-    }
-
     private void paint() {
         this.open = false;
-        this.finish();
-        if (this.waiting.isEmpty()) return;
-        Matrix4fStack view = RenderSystem.getModelViewStack();
-        for (Batch batch : this.waiting) {
-            view.pushMatrix();
-            view.set(batch.view);
-            RenderSystem.applyModelViewMatrix();
-            if (batch.type.sortOnUpload()) batch.mesh.sortQuads(this.order, RenderSystem.getVertexSorting());
-            batch.type.draw(batch.mesh);
-            view.popMatrix();
-        }
-        RenderSystem.applyModelViewMatrix();
-        this.waiting.clear();
+        this.waiting.paint();
+    }
+
+    /** Whether it only ever makes things brighter. Then it does not matter which of two comes first. */
+    private static boolean adds(RenderType type) {
+        return type == Light.BRIGHT || type.toString().startsWith("RenderType[eyes:");
     }
 
     /** Collects the four corners of a piece before it decides where that goes. */
@@ -150,6 +121,7 @@ public final class Overwater implements MultiBufferSource {
         private static final int COLOR = 1, UV = 2, OVERLAY = 4, LIGHT = 8, NORMAL = 16;
 
         private final RenderType type;
+        private final boolean adds;
         /** What makes up a corner of this kind. */
         private final int all;
         private final float[] places = new float[12], uvs = new float[8], normals = new float[12];
@@ -158,6 +130,7 @@ public final class Overwater implements MultiBufferSource {
 
         Sieve(RenderType type) {
             this.type = type;
+            this.adds = adds(type);
             VertexFormat format = type.format();
             this.all = (format.contains(VertexFormatElement.COLOR) ? COLOR : 0) | (format.contains(VertexFormatElement.UV0) ? UV : 0) | (format.contains(VertexFormatElement.UV1) ? OVERLAY : 0) | (format.contains(VertexFormatElement.UV2) ? LIGHT : 0)
                     | (format.contains(VertexFormatElement.NORMAL) ? NORMAL : 0);
@@ -224,7 +197,7 @@ public final class Overwater implements MultiBufferSource {
                 y += this.places[i * 3 + 1] / 4;
                 z += this.places[i * 3 + 2] / 4;
             }
-            VertexConsumer to = isClear(x, y, z) ? waiting(this.type) : game().getBuffer(this.type);
+            VertexConsumer to = isClear(x, y, z) ? waiting.get(this.type, this.adds) : game().getBuffer(this.type);
             for (int i = 0; i < 4; i++) {
                 to.addVertex(this.places[i * 3], this.places[i * 3 + 1], this.places[i * 3 + 2]).setColor(this.colors[i]).setUv(this.uvs[i * 2], this.uvs[i * 2 + 1]).setUv1(this.overlays[i * 2], this.overlays[i * 2 + 1])
                         .setUv2(this.lights[i * 2], this.lights[i * 2 + 1]).setNormal(this.normals[i * 3], this.normals[i * 3 + 1], this.normals[i * 3 + 2]);
@@ -240,9 +213,10 @@ public final class Overwater implements MultiBufferSource {
         if (!at.isFinite()) return false;
         Vec3 eye = this.camera.getPosition(), there = eye.add(at.x, at.y, at.z);
         long block = BlockPos.asLong((int) Math.floor(there.x), (int) Math.floor(there.y), (int) Math.floor(there.z));
-        if (this.clear.containsKey(block)) return this.clear.get(block);
+        long known = this.clear.get(block);
+        if (known >> 1 > this.now) return (known & 1) != 0;
         boolean clear = this.isClear(Minecraft.getInstance().level, eye, there);
-        this.clear.put(block, clear);
+        this.clear.put(block, this.now + KEEPS + Math.floorMod(Long.hashCode(block * 31), MORE) << 1 | (clear ? 1 : 0));
         return clear;
     }
 

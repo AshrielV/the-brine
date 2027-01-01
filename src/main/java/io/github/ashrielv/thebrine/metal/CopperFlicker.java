@@ -195,6 +195,16 @@ public class CopperFlicker extends MetalFlicker implements CopperMob {
         return this.patina.share();
     }
 
+    @Override
+    public boolean isWaxed() {
+        return this.patina.isWaxed();
+    }
+
+    @Override
+    public void wax(boolean waxed) {
+        this.patina.wax(waxed);
+    }
+
     /** From the pile that is left of it, out cold. */
     void awaken() {
         this.setDoused(true);
@@ -277,11 +287,13 @@ public class CopperFlicker extends MetalFlicker implements CopperMob {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("Oxidation", this.patina.ticks());
+        tag.putBoolean("Waxed", this.patina.isWaxed());
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         this.patina.set(tag.getInt("Oxidation"));
+        this.patina.wax(tag.getBoolean("Waxed"));
     }
 }

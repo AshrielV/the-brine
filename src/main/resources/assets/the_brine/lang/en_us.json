@@ -959,6 +959,7 @@
   "death.attack.the_brine.meltdown.player": "%1$s was blown to atoms",
   "the_brine.tamed.lava": "%s is lit again and follows you. It only grows with %s",
   "the_brine.tamed.at_once": "%s follows you",
+  "the_brine.waxed": "%s is waxed and does not turn green under water",
   "the_brine.fed.lava": "%s glows brighter, but it only grows with %s",
   "the_brine.matured.metal": "%s has grown into a blaze of %s",
   "the_brine.caged": "You are caged! Only hurting %s helps",

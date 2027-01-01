@@ -58,13 +58,14 @@ public final class PrismRenderer implements BlockEntityRenderer<PrismEntity> {
         float t = soul == null ? 0 : pylon.ascent().ticks(partialTick), fire = soul == null ? 0 : pylon.fire(partialTick), age = PylonRenderer.age(prism.getBlockPos(), partialTick);
         boolean guest = pylon != null && pylon.isGuest(), cased = prism.getBlockState().getValue(BlazePrism.CASED);
         if (guest) PylonRenderer.guest(pylon, cased, partialTick, poseStack, buffers, light);
+        MultiBufferSource solid = PylonRenderer.solid(buffers);
         poseStack.pushPose();
         poseStack.translate(0.5F, 0.5F, 0.5F);
         poseStack.mulPose(mount.turn());
         poseStack.translate(-0.5F, -0.5F, -0.5F);
         // Some of them only send their rods up here.
         boolean home = pylon != null && pylon.staysHome();
-        if (!home && !guest) sleeve(Ease.smooth(t, Ascent.CAGE - 2, Ascent.SLEEVE), poseStack, buffers, light, overlay);
+        if (!home && !guest) sleeve(Ease.smooth(t, Ascent.CAGE - 2, Ascent.SLEEVE), poseStack, solid, light, overlay);
         // Nobody sees any of the rest in a casing.
         if (cased) {
             poseStack.popPose();
@@ -73,14 +74,14 @@ public final class PrismRenderer implements BlockEntityRenderer<PrismEntity> {
         int above = prism.getLevel() == null ? light : LevelRenderer.getLightColor(prism.getLevel(), prism.getBlockPos().relative(mount.top()));
         // It only opens where there is room for that.
         boolean plugged = prism.sink() != null;
-        crown(plugged ? 0 : Ease.over(t, Ascent.LIT, Ascent.TOP), mount, poseStack, buffers, above, overlay);
-        for (Direction side : Direction.values()) if (holds(prism, mount, side)) bracket(side, mount, poseStack, buffers, above, overlay);
+        crown(plugged ? 0 : Ease.over(t, Ascent.LIT, Ascent.TOP), mount, poseStack, solid, above, overlay);
+        for (Direction side : Direction.values()) if (holds(prism, mount, side)) bracket(side, mount, poseStack, solid, above, overlay);
         float full = prism.height(partialTick);
         if (full > 0 && !prism.shown().isEmpty()) Liquid.basin(prism.shown(), prism.getBlockPos(), mount, full, age, poseStack, buffers);
         float there = home ? 0 : Ease.smooth(t, Ascent.HEAD, Ascent.IN_CHAMBER) * fire;
         // That is there with and without fuel, but fuel makes it stronger.
         float shines = plugged && soul != null ? Ease.smooth(t, Ascent.HEAD, Ascent.IN_CHAMBER) : 0, halo = shines * (0.7F + 0.3F * fire);
-        if (shines > 0) plasma(soul, shines, age, poseStack, buffers);
+        if (shines > 0) plasma(soul, shines, age, poseStack, solid);
         else if (there > 0) flames(soul, mount, there, age, poseStack, buffers);
         poseStack.popPose();
         if (shines > 0) PylonRenderer.later(poseStack, buffers, (turned, to) -> {
@@ -97,7 +98,9 @@ public final class PrismRenderer implements BlockEntityRenderer<PrismEntity> {
             }
         });
         float lit = Ease.smooth(t, Ascent.LIT, Ascent.TOP);
-        PylonRenderer.later(poseStack, buffers, (turned, to) -> lens(soul, mount, lit, plugged ? 0.45F : 0.95F, age, turned, to, light, overlay));
+        // The glow of the crystal belongs to the light, and the crystal covers it.
+        if (soul != null && lit > 0) PylonRenderer.later(poseStack, buffers, (turned, to) -> halo(soul, mount, lit, plugged ? 0.45F : 0.95F, age, turned, to));
+        PylonRenderer.last(poseStack, buffers, (turned, to) -> lens(soul, mount, lit, turned, to, light, overlay));
     }
 
     /** Slides down out of the lower ring. Each plate lies over the one below it. */
@@ -232,7 +235,7 @@ public final class PrismRenderer implements BlockEntityRenderer<PrismEntity> {
         VertexConsumer buffer = buffers.getBuffer(Light.PLASMA);
         PoseStack.Pose pose = poseStack.last();
         float half = PLASMA / 16 * (0.35F + 0.65F * there), step = 2 * half / PIXELS;
-        int moment = (int) (age / 3);
+        int moment = (int) (age / 3), flame = soul.flame(), core = soul.core();
         for (Direction side : Direction.values()) {
             Vector3f out = side.step(), across = side.getAxis() == Direction.Axis.Y ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0), along = new Vector3f(out).cross(across);
             for (int i = 0; i < PIXELS * PIXELS; i++) {
@@ -240,7 +243,7 @@ public final class PrismRenderer implements BlockEntityRenderer<PrismEntity> {
                 // White-hot in the middle, and restless everywhere. Not all of them change at the same time.
                 int seed = Mth.murmurHash3Mixer(side.ordinal() * 4099 + i * 131 + (moment + i % 5) / 5 * 7919);
                 float near = 1 - Math.max(Math.abs(a + 0.5F), Math.abs(b + 0.5F)) / (PIXELS / 2F), hot = Mth.clamp(0.25F + near * 0.9F + ((seed & 255) / 255F - 0.5F) * 0.5F, 0, 1);
-                int color = Light.fadeAlpha(Light.mix(Light.mix(soul.flame(), soul.core(), Math.min(hot * 1.6F, 1)), 0xFFFFFF, Mth.clamp((hot - 0.35F) * 1.3F, 0, 0.85F)), Math.min(there * 1.5F, 1));
+                int color = Light.fadeAlpha(Light.mix(Light.mix(flame, core, Math.min(hot * 1.6F, 1)), 0xFFFFFF, Mth.clamp((hot - 0.35F) * 1.3F, 0, 0.85F)), Math.min(there * 1.5F, 1));
                 for (int corner = 0; corner < 4; corner++) {
                     float x = (a + (corner == 1 || corner == 2 ? 1 : 0)) * step, y = (b + (corner > 1 ? 1 : 0)) * step;
                     buffer.addVertex(pose, 0.5F + out.x * half + across.x * x + along.x * y, 0.5F + out.y * half + across.y * x + along.y * y, 0.5F + out.z * half + across.z * x + along.z * y).setColor(color);
@@ -249,14 +252,24 @@ public final class PrismRenderer implements BlockEntityRenderer<PrismEntity> {
         }
     }
 
-    /** Pale as long as nobody is there, and in the color of the blaze after that. */
-    private static void lens(@Nullable Soul soul, Mount mount, float lit, float halo, float age, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
-        poseStack.pushPose();
+    private static void inCrystal(Mount mount, PoseStack poseStack) {
         poseStack.translate(0.5F, 0.5F, 0.5F);
         poseStack.mulPose(mount.turn());
         poseStack.translate(0, (LENS_HEIGHT - 8) / 16, 0);
+    }
+
+    private static void halo(Soul soul, Mount mount, float lit, float size, float age, PoseStack poseStack, MultiBufferSource buffers) {
+        poseStack.pushPose();
+        inCrystal(mount, poseStack);
+        Light.glow(poseStack, buffers, Vec3.ZERO, size * lit * (1 + 0.04F * Mth.sin(age * 0.21F)), soul.flame(), 0.75F * lit);
+        poseStack.popPose();
+    }
+
+    /** Pale as long as nobody is there, and in the color of the blaze after that. */
+    private static void lens(@Nullable Soul soul, Mount mount, float lit, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
+        poseStack.pushPose();
+        inCrystal(mount, poseStack);
         int color = FastColor.ARGB32.opaque(soul == null ? PALE : Light.mix(PALE, soul.flame(), lit * 0.8F)), glow = LightTexture.pack(Math.max(LightTexture.block(light), (int) (15 * lit)), LightTexture.sky(light));
-        if (soul != null) Light.glow(poseStack, buffers, Vec3.ZERO, halo * lit * (1 + 0.04F * Mth.sin(age * 0.21F)), soul.flame(), 0.75F * lit);
         VertexConsumer buffer = buffers.getBuffer(LENS);
         PoseStack.Pose pose = poseStack.last();
         float half = LENS_SIZE / 16, edge = 10 / 16F;

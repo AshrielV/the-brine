@@ -45,7 +45,36 @@ public class RangeTests {
         Inside.ranges(helper);
     }
 
+    /** Each blaze more adds half of what the one before it did: 30, 45, 52.5 and 56.25 percent. */
+    @GameTest(template = "pad", timeoutTicks = 500)
+    public static void silverGetsLessFromMore(GameTestHelper helper) {
+        Inside.silver(helper);
+    }
+
     static final class Inside {
+        static void silver(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 78, 28);
+            ServerPlayer player = sea.player(0, Sea.YARD, 26);
+            BlockPos[] places = new BlockPos[5];
+            Husk[] husks = new Husk[4];
+            for (int i = 0; i < 5; i++) places[i] = PrismTests.Inside.hanging(sea, player, Metal.SILVER, -14, -20 + 9 * i);
+            for (int i = 0; i < 4; i++) husks[i] = PrismTests.Inside.target(sea, -4.5, -19.5 + 9 * i, 200);
+            net.minecraft.world.entity.boss.wither.WitherBoss wither = sea.add(net.minecraft.world.entity.EntityType.WITHER, -4.5, Sea.YARD, 16.5);
+            PrismTests.Inside.still(wither);
+            wither.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR).setBaseValue(0);
+            for (BlockPos pos : places) PrismTests.Inside.wake(sea, pos, true);
+            sea.run(450, tick -> {
+                for (int i = 0; i < 5; i++) PrismTests.Inside.pylon(sea, places[i]).setMagnitude(i == 4 ? 4 : i + 1);
+                if (tick == PrismTests.Inside.UP + 90) for (BlockPos pos : places) PrismTests.Inside.trigger(sea, pos, true);
+                if (tick < PrismTests.Inside.UP + 120) return false;
+                DevTest.LOG.info("SILVER takes {}, {}, {} and {} of 200, and {} of a boss", PrismTests.Inside.lost(husks[0]), PrismTests.Inside.lost(husks[1]), PrismTests.Inside.lost(husks[2]), PrismTests.Inside.lost(husks[3]), PrismTests.Inside.lost(wither));
+                double[] wanted = {60, 90, 105, 112.5};
+                for (int i = 0; i < 4; i++) helper.assertTrue(Math.abs(PrismTests.Inside.lost(husks[i]) - wanted[i]) < 0.2, (i + 1) + " take " + PrismTests.Inside.lost(husks[i]));
+                helper.assertTrue(Math.abs(PrismTests.Inside.lost(wither) - 18.75) < 0.1, "a boss loses " + PrismTests.Inside.lost(wither));
+                return true;
+            });
+        }
+
         /** What a rivet does: a tiny sub-level, and a joint that lets nothing move. */
         private static void rivet(Sea sea, ServerSubLevel one, ServerSubLevel other) {
             PhysicsPipeline pipeline = SubLevelContainer.getContainer(sea.level).physicsSystem().getPipeline();

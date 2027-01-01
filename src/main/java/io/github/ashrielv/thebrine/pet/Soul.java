@@ -39,6 +39,12 @@ public final class Soul {
 
     private final CompoundTag blaze;
     private final int hash;
+    /** What kind of mob it is, and its metal. Those who draw it ask for that many times in every picture, so it only looks that up once. */
+    @Nullable
+    private volatile Kind kind;
+
+    private record Kind(@Nullable EntityType<?> type, @Nullable Metal metal) {
+    }
 
     private Soul(CompoundTag blaze) {
         this.blaze = blaze;
@@ -69,16 +75,23 @@ public final class Soul {
         return new Soul(tag);
     }
 
+    private Kind known() {
+        Kind kind = this.kind;
+        if (kind != null) return kind;
+        ResourceLocation id = ResourceLocation.tryParse(this.blaze.getString("id"));
+        EntityType<?> type = id == null ? null : BuiltInRegistries.ENTITY_TYPE.getOptional(id).orElse(null);
+        return this.kind = new Kind(type, metal(type));
+    }
+
     @Nullable
     private EntityType<?> type() {
-        ResourceLocation id = ResourceLocation.tryParse(this.blaze.getString("id"));
-        return id == null ? null : BuiltInRegistries.ENTITY_TYPE.getOptional(id).orElse(null);
+        return this.known().type;
     }
 
     /** Null for an ordinary one. */
     @Nullable
     public Metal metal() {
-        return metal(this.type());
+        return this.known().metal;
     }
 
     @Nullable

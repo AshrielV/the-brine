@@ -27,13 +27,15 @@ public class SilverSpear extends SilverSpike {
 
     /**
      * @param least the damage that bosses take in any case
-     * @param might how many of them it is worth: it takes as much as they would one after the other, each of what the others have left
+     * @param might how many of them it is worth: each one after the first adds half as much damage as the one before it
      */
     SilverSpear(SilverBlaze owner, Vec3 from, Vec3 direction, float share, float bossShare, float least, int might) {
         super(Content.SILVER_SPEAR.get(), owner, from, direction, SPEED);
-        this.share = (float) (1 - Math.pow(1 - share, might));
-        this.bossShare = bossShare * might;
-        this.least = least * might;
+        // One, and a half, and a quarter, and so on, which never gets to two.
+        float strength = (float) (2 - Math.pow(0.5, might - 1));
+        this.share = share * strength;
+        this.bossShare = bossShare * strength;
+        this.least = least * strength;
         this.entityData.set(MIGHT, might);
     }
 

@@ -505,7 +505,7 @@ Every distance is N times as long with N blazes: how far something shoots, blows
 |-|-|
 | Ordinary | Size and damage of its fireballs, the explosion, and how far a tether aims |
 | Lead | Size, damage and range of its shots, and the hole they make, but not how fast it fires |
-| Silver | Size and range of the spear, and what it takes away: as much as N spears one after the other, each of what the others have left. With 30 % that is 51 % for two blazes and 76 % for four. Bosses lose N times as much. |
+| Silver | Size and range of the spear, and what it takes away: each blaze after the first adds half as much as the one before it. With 30 % that is 45 % for two blazes, 56 % for four, and never quite 60 %. The same goes for bosses. |
 | Iron | Range, damage and thrust of the jet and of the pulse |
 | Gold, Bronze, Brass | The field |
 | Platinum | Length of the tunnel, its width for up to 8 blazes, and the damage |
@@ -823,6 +823,8 @@ Those that break blocks, take them away or set fire to them are left out: the Fl
 ![A copper Flicker kicks, a blaze drinks and sprays, and what is left of them after too long under water](docs/copper.png)
 
 **It can dive.** Copper ones follow you under water, fight there, and give off bubbles instead of smoke. But the water turns them green, and the greener they are, the slower they get. After 5 minutes under water they fall to pieces, and an **Oxidized Copper Pile** is all that is left. The green burns off again in the air, in half that time, and much faster in lava or molten copper.
+
+**Honeycomb keeps it bright.** Right-click your copper Flicker or blaze with a honeycomb to wax it, and it never turns green again. The wax stays on when it grows into a blaze or shrinks back. Green that is already there still burns off in the air.
 
 **An axe brings it back.** Scrape the pile, and a Flicker gets up that is out and shivers, still yours and with its old name. A bucket of molten copper or of lava lights it. You can also mine the pile and carry it somewhere else first.
 

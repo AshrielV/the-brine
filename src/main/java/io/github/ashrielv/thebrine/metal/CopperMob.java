@@ -10,6 +10,11 @@ public interface CopperMob extends MetalMob {
     /** From 0 for bright copper to 1 for green all over. */
     float oxidation();
 
+    /** Whether it has been waxed, and stays as it is under water. Only the server knows. */
+    boolean isWaxed();
+
+    void wax(boolean waxed);
+
     /** How far its last kick went, in blocks from its middle. */
     float kickReach();
 
