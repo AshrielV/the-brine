@@ -61,6 +61,12 @@ public final class DeckTests {
         Inside.glass(helper);
     }
 
+    /** One with a soul sparkling aims ahead of somebody who moves, and with both kinds side by side it also aims above them. */
+    @GameTest(template = "pad", timeoutTicks = 900, batch = "glass")
+    public static void soulGlassLeads(GameTestHelper helper) {
+        Inside.leads(helper);
+    }
+
     /** Two tethers at one helm go where somebody at the helm looks. */
     @GameTest(template = "pad", timeoutTicks = 700, batch = "glass")
     public static void helmSteersTethers(GameTestHelper helper) {
@@ -144,6 +150,77 @@ public final class DeckTests {
                 target.discard();
             });
             sea.run(600, plan::run);
+        }
+
+        private static float yaw(Vec3 way) {
+            return (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG);
+        }
+
+        static void leads(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 67, 24);
+            ServerPlayer player = sea.player(-8, YARD, 6);
+            BlockPos tether = CreateTests.Inside.at(sea, 0, 0);
+            TetherTests.Inside.Turret turret = TetherTests.Inside.build(sea, player, tether, null, 64);
+            sea.level.setBlockAndUpdate(turret.link, Blocks.AIR.defaultBlockState());
+            for (int i = 3; i >= 1; i--) sea.level.setBlockAndUpdate(turret.first.east(i), Blocks.AIR.defaultBlockState());
+            PylonTests.useOn(player, new ItemStack(TetherParts.TETHER_LINK_ITEM.get()), tether, Direction.NORTH);
+            ItemStack link = player.getMainHandItem();
+            BlockPos glass = turret.first.east();
+            PylonTests.useOn(player, MetalTests.use(player, sea.add(Content.SOUL_SPARKLING.get(), -4, YARD, 4), Content.FOOLGLASS_ITEM.get()), turret.first, Direction.EAST);
+            helper.assertTrue(sea.level.getBlockEntity(glass) instanceof GlassEntity.Speed, "no soul glass: " + sea.level.getBlockState(glass));
+            // The other one is above it, on top of the same block.
+            sea.level.setBlockAndUpdate(turret.first.above(), Blocks.IRON_BLOCK.defaultBlockState());
+            sea.put(player, 3, YARD, 4);
+            PylonTests.useOn(player, MetalTests.use(player, sea.add(Content.SPARKLING.get(), 2, YARD, 4), Content.FOOLGLASS_ITEM.get()), turret.first.above(), Direction.EAST);
+            helper.assertTrue(sea.level.getBlockEntity(glass.above()) instanceof GlassEntity.Arc, "no glass: " + sea.level.getBlockState(glass.above()));
+            PylonTests.useOn(player, link, glass, Direction.NORTH);
+            helper.assertTrue(sea.level.getBlockState(glass.north()).is(TetherParts.TETHER_LINK.get()), "no link: " + sea.level.getBlockState(glass.north()));
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            sea.put(player, -8, YARD, 6);
+            turret.link = glass.north();
+            Mob target = PrismTests.Inside.still(PrismTests.Inside.target(sea, 16.5, 0.5, 400));
+            target.setNoGravity(true);
+            sea.level.addFreshEntity(new com.simibubi.create.content.contraptions.glue.SuperGlueEntity(sea.level, new net.minecraft.world.phys.AABB(turret.first).expandTowards(1, 1, 0)));
+            TetherTests.Inside.click(player, tether);
+            // It goes back and forth, 3 blocks in a second.
+            double pace = 0.15;
+            double[] sum = new double[2];
+            int[] count = new int[1];
+            int[] phase = new int[1];
+            int period = 120;
+            sea.run(800, tick -> {
+                int part = tick % (2 * period);
+                double z = -9 + pace * (part < period ? part : 2 * period - part) + 0.5;
+                target.setPos(sea.origin.add(16.5, YARD, z));
+                if (tick == 20) {
+                    turret.find();
+                    turret.lever(Direction.EAST, true);
+                }
+                // There is a block of redstone behind it.
+                if (tick == 2 * period) ((GlassEntity) sea.level.getBlockEntity(turret.first.east())).choose(40);
+                if (tick == 4 * period) io.github.ashrielv.thebrine.api.ArcGlass.at(sea.level, turret.first.east().above()).setArc(25);
+                if (tick < 50) return false;
+                // How much further along it points than where the target is, while that keeps going.
+                if (part % period > 50 && part % period < period - 8) {
+                    Vec3 aim = turret.aim();
+                    double along = aim.z / aim.x * 15.5 - (z - 0.5);
+                    sum[0] += part < period ? along : -along;
+                    sum[1] += elevation(turret);
+                    count[0]++;
+                }
+                if (tick % (2 * period) != 2 * period - 1) return false;
+                double ahead = sum[0] / count[0], up = sum[1] / count[0];
+                DevTest.LOG.info("DECK glass {}: {} blocks ahead, {} degrees up", phase[0], ahead, up);
+                sum[0] = sum[1] = count[0] = 0;
+                // Set to nothing, it does not lead. With 40 blocks in a second, the shot takes about 8 ticks.
+                if (phase[0] == 0) helper.assertTrue(Math.abs(ahead) < 0.6, "leads without a velocity: " + ahead);
+                else helper.assertTrue(ahead > 0.7 && ahead < 2.2, "ahead by " + ahead);
+                helper.assertTrue(Math.abs(up - (phase[0] == 2 ? 25 : 0)) < 12, "up by " + up);
+                if (++phase[0] < 3) return false;
+                net.minecraft.nbt.CompoundTag told = sea.level.getBlockEntity(turret.first.east().north()).getUpdateTag(sea.level.registryAccess());
+                helper.assertTrue(told.getFloat("Arc") == 25 && told.getFloat("Speed") == 40, "the link says " + told);
+                return true;
+            });
         }
 
         static void helm(GameTestHelper helper) {

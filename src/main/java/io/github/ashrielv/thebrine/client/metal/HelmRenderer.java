@@ -70,13 +70,14 @@ final class HelmRenderer implements BlockEntityRenderer<HelmEntity> {
         if (full) this.flicker.head(HEAD, yaw, pitch, age, poseStack, buffers, light);
         // The wheel looks where they look, and rolls as they turn around.
         Quaternionf wheel = new Quaternionf().rotationY(-yaw * Mth.DEG_TO_RAD).rotateX(pitch * Mth.DEG_TO_RAD).rotateZ((yaw + pitch) * Mth.DEG_TO_RAD);
-        for (int i = 0; i < RODS; i++) {
+        // They belong to the Flicker, so there are none without one.
+        for (int i = 0; full && i < RODS; i++) {
             Quaternionf rest = new Quaternionf().rotationY(i * Mth.HALF_PI), spoke = new Quaternionf(wheel).rotateZ((i + 0.5F) * Mth.HALF_PI);
             poseStack.pushPose();
             poseStack.mulPose(rest.slerp(spoke, out));
             poseStack.translate(Mth.lerp(out, CLOSE, SPOKE) / 16, 0, 0);
             poseStack.mulPose(Axis.ZP.rotation(-out * Mth.HALF_PI));
-            this.flicker.rod(i, ROD, full, age, poseStack, buffers, light);
+            this.flicker.rod(i, ROD, true, age, poseStack, buffers, light);
             poseStack.popPose();
         }
         if (full) Light.glow(poseStack, buffers, Vec3.ZERO, 0.6F, 0xFF8A1F, 0.22F + 0.05F * Mth.sin(age * 0.19F));

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.4
+
+- **A Soul Sparkling Foolglass aims ahead of moving targets.** Its panel sets the projectile velocity of your weapon in blocks per second instead of an arc, and redstone from below turns that down. Other mods can set it, too.
+- **Put both kinds of foolglass next to each other**, and a Flickering Link on either of them uses the arc of one and the velocity of the other.
+- Turrets lead fast targets better. They used to shoot a little behind those that fly away, and a little ahead of those that come closer.
+- The rods of a Soul Sparkling Foolglass go the other way round.
+- A Flickering Helm has no rods as long as there is no Flicker in it.
+
 ## 1.8.3
 
 - **Much better frame rates around prisms**, above all those that feed a Blaze Combinerator. In a hall with 24 of them, a picture takes less than half the time that it did.

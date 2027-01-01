@@ -50,7 +50,7 @@ import io.github.ashrielv.thebrine.compat.create.Goggles;
 
 /** What a link knows: its tether, the prism that it is on, and what that should be pointed at. Or it is on a seeker, and says what that should look for, and for which tether. */
 public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformation, TargetLink {
-    private static final String TETHER = "Tether", METAL = "Metal", FUELED = "Fueled", MIGHT = "Might", ATTACK = "Attack", REACH = "Reach", WHY = "Why", SEEKING = "Seeking", ARM = "Arm", HELM = "Helm", PRISM = "Prism", SPARED = "Spared", ONLY = "Only";
+    private static final String TETHER = "Tether", METAL = "Metal", FUELED = "Fueled", MIGHT = "Might", ATTACK = "Attack", REACH = "Reach", WHY = "Why", ARC = "Arc", SPEED = "Speed", SEEKING = "Seeking", ARM = "Arm", HELM = "Helm", PRISM = "Prism", SPARED = "Spared", ONLY = "Only";
     /** Nobody that a tether could do something with is in the pylon. */
     private static final int NOBODY = -2, ORDINARY = -1;
     /** There is no prism at all, but a foolglass. */
@@ -90,6 +90,8 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
     private int metal = NOBODY;
     /** How many blazes a combinerator has made into that one. */
     private int might = 1;
+    /** What the glass that it is on and the one next to that tell it: degrees and blocks per second, or less than 0. */
+    private float arc = -1, speed = -1;
     private boolean fueled;
     /** Whether it is on a seeker, and how far away from that the prism is at the end, in blocks. */
     private boolean seeking;
@@ -390,6 +392,13 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
         boolean fueled = metal != NOBODY && metal != GLASS && (pylon.isFueled() || pylon.hasFuel());
         int arm = seeker == null || trouble != Trouble.NONE ? 0 : (int) Math.ceil(tether.arm(level));
         int might = metal == NOBODY || pylon == null ? 1 : pylon.magnitude();
+        GlassEntity glass = metal == GLASS && seeker == null ? this.glass() : null;
+        float arc = glass == null ? -1 : (float) glass.arcOfBoth(), speed = glass == null ? -1 : (float) glass.speedOfBoth();
+        if (arc != this.arc || speed != this.speed) {
+            this.arc = arc;
+            this.speed = speed;
+            this.notifyUpdate();
+        }
         boolean news = might != this.might || trouble != this.trouble || metal != this.metal || fueled != this.fueled || seeker != null != this.seeking || arm != this.arm;
         this.trouble = trouble;
         this.metal = metal;
@@ -462,6 +471,8 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
             lines.add(Component.translatable("the_brine.link.tuned").withStyle(ChatFormatting.GREEN));
             if (this.needsBlock() && !this.sieve().namesBlocks()) lines.add(Component.translatable("the_brine.link.needs_block").withStyle(ChatFormatting.GOLD));
         }
+        if (this.trouble == Trouble.NONE && this.arc >= 0) lines.add(Component.translatable("the_brine.link.arc", CreateLang.number(this.arc).component()).withStyle(ChatFormatting.GRAY));
+        if (this.trouble == Trouble.NONE && this.speed >= 0) lines.add(Component.translatable("the_brine.link.velocity", CreateLang.number(this.speed).component()).withStyle(ChatFormatting.GRAY));
         // On a seeker it does not set off anything.
         if (!this.seeking && this.helm == null && this.prism == null) lines.add(Component.translatable("the_brine.link.strength", this.getBlockState().getValue(TetherLink.STRENGTH)).withStyle(ChatFormatting.GRAY));
         for (int i = 0; i < lines.size(); i++) CreateLang.builder().add(lines.get(i).copy()).forGoggles(tooltip, Math.min(i, 1));
@@ -497,7 +508,10 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
             tag.put(SPARED, spared);
         }
         if (this.bans.only() != null) tag.putUUID(ONLY, this.bans.only());
-        if (clientPacket) tag.putInt(WHY, this.trouble.ordinal());
+        if (!clientPacket) return;
+        tag.putInt(WHY, this.trouble.ordinal());
+        tag.putFloat(ARC, this.arc);
+        tag.putFloat(SPEED, this.speed);
     }
 
     @Override
@@ -518,6 +532,10 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
         boolean news = attack != this.attack || reach != this.reach;
         this.attack = attack;
         this.reach = reach;
+        if (clientPacket) {
+            this.arc = tag.getFloat(ARC);
+            this.speed = tag.getFloat(SPEED);
+        }
         if (clientPacket) this.trouble = Trouble.values()[Math.clamp(tag.getInt(WHY), 0, Trouble.values().length - 1)];
         this.arrange();
         if (news) this.arrangePanel();

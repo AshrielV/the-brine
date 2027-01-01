@@ -70,7 +70,7 @@ public final class Ponders implements PonderPlugin {
             helper.forComponents(TetherParts.BLAZE_TETHER.getId()).addStoryBoard("blaze_tether/turret", TetherScenes::building, BLAZES).addStoryBoard("blaze_tether/turret", TetherScenes::aiming);
             helper.forComponents(TetherParts.TETHER_LINK.getId(), TetherParts.BLAZE_TETHER.getId()).addStoryBoard("blaze_tether/turret", TetherScenes::choosing, BLAZES);
             helper.forComponents(TetherParts.BLAZE_SEEKER.getId()).addStoryBoard("blaze_seeker/turret", TetherScenes::stacking, BLAZES).addStoryBoard("blaze_seeker/turret", TetherScenes::seeking);
-            helper.forComponents(Content.FOOLGLASS.getId()).addStoryBoard("sparkling_foolglass/turret", DeckScenes::glass, BLAZES);
+            helper.forComponents(Content.FOOLGLASS.getId()).addStoryBoard("sparkling_foolglass/turret", DeckScenes::glass, BLAZES).addStoryBoard("sparkling_foolglass/soul", DeckScenes::soulGlass, BLAZES);
             helper.forComponents(Content.BLAZE_HOOD.getId(), Content.CAGED_PIPE.getId()).addStoryBoard("blaze_hood/network", HoodScenes::network, BLAZES).addStoryBoard("blaze_hood/turret", HoodScenes::turret);
             helper.forComponents(Content.COMBINERATOR.getId(), Content.COILED_PIPE.getId()).addStoryBoard("blaze_hood/combinerator", HoodScenes::combining, BLAZES).addStoryBoard("blaze_hood/chain", HoodScenes::chaining);
             helper.forComponents(Content.FLICKERING_HELM.getId()).addStoryBoard("flickering_helm/turrets", DeckScenes::helm, BLAZES);

@@ -72,7 +72,7 @@ public final class Tethers {
     /** Apart from the rest, as Java wants to know at once whether that really is a block entity, and Create may not be there. */
     private static final class Glass {
         static BlockEntity make(BlockPos pos, BlockState state) {
-            return new GlassEntity(pos, state);
+            return GlassEntity.of(pos, state);
         }
     }
 }

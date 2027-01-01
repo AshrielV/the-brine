@@ -887,8 +887,25 @@ public final class HoodTests {
             helper.assertTrue(jar.arc() == 42.5, "is " + jar.arc());
             jar.releaseArc();
             helper.assertTrue(jar.arc() == 0, "still " + jar.arc());
+            helper.assertTrue(io.github.ashrielv.thebrine.api.SpeedGlass.at(sea.level, glass) == null, "has a velocity");
             sea.level.setBlockAndUpdate(glass.below(), Blocks.REDSTONE_BLOCK.defaultBlockState());
             helper.assertTrue(arc.value() == 15, "with a real one: " + arc.value());
+            // One with a soul sparkling on top of that gets its signal through the lower one.
+            sea.level.setBlockAndUpdate(glass.above(), Content.FOOLGLASS.get().defaultBlockState().setValue(io.github.ashrielv.thebrine.deck.Foolglass.SOUL, true));
+            Tunable velocity = Tunable.at(sea.level, glass.above(), TheBrine.id("foolglass_velocity"));
+            velocity.set(300);
+            helper.assertTrue(velocity.value() == 300 && velocity.most() == 400 && Tunable.at(sea.level, glass.above()).size() == 1, "velocity " + velocity.value());
+            velocity.force(5);
+            helper.assertTrue(velocity.value() == 100, "a third is " + velocity.value());
+            velocity.release();
+            io.github.ashrielv.thebrine.api.SpeedGlass blue = io.github.ashrielv.thebrine.api.SpeedGlass.at(sea.level, glass.above());
+            blue.setVelocity(62.5);
+            helper.assertTrue(blue.velocity() == 62.5 && io.github.ashrielv.thebrine.api.ArcGlass.at(sea.level, glass.above()) == null, "is " + blue.velocity());
+            blue.releaseVelocity();
+            net.minecraft.nbt.CompoundTag saved = sea.level.getBlockEntity(glass.above()).saveWithoutMetadata(sea.level.registryAccess());
+            velocity.set(0);
+            sea.level.getBlockEntity(glass.above()).loadWithComponents(saved, sea.level.registryAccess());
+            helper.assertTrue(velocity.value() == 300, "loaded " + velocity.value());
             sea.run(200, tick -> {
                 if (tick < 20) return false;
                 Tunable distance = Tunable.at(sea.level, pos, TheBrine.id("prism_distance"));

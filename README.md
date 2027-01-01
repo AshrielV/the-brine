@@ -637,11 +637,15 @@ Seekers go on walls and ceilings, too, and on top of each other: right-click a s
 
 A jar with a dark cap and four flickering rods around it. Right-click a [sparkling](#sparklings-scorchlings-and-kindles) with it to catch that, and it lights up. It is made from a jar of [Supplementaries](https://modrinth.com/mod/supplementaries), or from a block of glass without that mod. It goes on the ground, on walls and on ceilings.
 
-With a soul sparkling in it, it is a **Soul Sparkling Foolglass**: the glass and the rods around it burn blue, and it is as bright as a soul lantern. Everything else about it is the same.
+With a soul sparkling in it, it is a **Soul Sparkling Foolglass**: the glass and the rods around it burn blue, and it is as bright as a soul lantern. Its rods go the other way round, and its panel is for something else, see below.
 
 On a turret it takes the place of a powered prism. It needs no pylon and no signal: the Blaze Tether points its cap at the target. Put a Flickering Link on it as on a prism. That gives its signal as soon as the glass points at the target, so it can set off any other weapon next to it.
 
 The panel around its base sets an arc of up to 80 degrees. The tether then aims so far above its target, for weapons whose shots drop. How much of that it uses depends on the redstone signal into the bottom of the glass: nothing without one, and all of it at 15. Set to 15 degrees, every step of the signal is one degree. If the glass sits right on top of a tether, a signal into the bottom of that does the same. "Above" always means away from gravity, no matter how the ship lies.
+
+**For moving targets, take a soul one.** The panel of a Soul Sparkling Foolglass sets the projectile velocity of your weapon instead, up to 400 blocks per second. The tether then aims where the target will be when a shot of that speed gets there. Redstone from below works in the same way: a weaker signal means slower shots, and without one it aims right at the target.
+
+**To get both, put the two kinds next to each other,** so that any of their faces touch. A Flickering Link on either of them uses the arc of one and the velocity of the other, and goggles show both on the link. The glass with the link is the one that points at the target. Each of them has its own signal from below, but if one stands on top of the other, a signal into the lower one is enough for both.
 
 Without Sable or Create it is a lamp.
 
@@ -1159,7 +1163,7 @@ if (arc != null) {
 }
 ```
 
-`Tunable.at(level, pos)` lists all that a block has: the arc of a foolglass, the four side arcs of a tether, the strength and the distance of a prism, the wall of a constantan prism, the wind of aluminum, the gyroscope of lead, the bubble of a Bubble Core, and the plain signals into pylons and prisms.
+`Tunable.at(level, pos)` lists all that a block has: the arc of a foolglass, the projectile velocity of a soul one (`the_brine:foolglass_velocity`), the four side arcs of a tether, the strength and the distance of a prism, the wall of a constantan prism, the wind of aluminum, the gyroscope of lead, the bubble of a Bubble Core, and the plain signals into pylons and prisms.
 
 There are a few more interfaces in the same package, each with a static `at(level, pos)`:
 
@@ -1173,6 +1177,7 @@ There are a few more interfaces in the same package, each with a static `at(leve
 | Iron prism | `Prism.setHeldBack` | wait without building up a blow |
 | Copper prism | `Prism.fire`, `Prism.fetched` | fetch or not, and which fluid it holds and how much |
 | Sparkling Foolglass | `ArcGlass` | its arc in degrees, no matter what the panel and redstone say |
+| Soul Sparkling Foolglass | `SpeedGlass` | the same for its projectile velocity in blocks per second |
 
 ## Building
 

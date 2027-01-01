@@ -66,7 +66,8 @@ final class GlassRenderer implements BlockEntityRenderer<BlockEntity> {
     }
 
     private void rods(boolean lit, boolean blue, float age, boolean[] held, PoseStack poseStack, MultiBufferSource buffers, int light) {
-        float spin = age * (lit ? 0.07F : 0.02F);
+        // Those around a soul sparkling go the other way round.
+        float spin = age * (lit ? blue ? -0.07F : 0.07F : 0.02F);
         for (int i = 0; i < RODS; i++) {
             float angle = spin + i * Mth.HALF_PI, x = Mth.cos(angle) * WIDE, z = -Mth.sin(angle) * WIDE;
             // They slip through behind whatever is next to the glass.

@@ -12,6 +12,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.function.Function;
+import io.github.ashrielv.thebrine.kindle.Sparkling;
+
 /** What a pylon does, behind the shift key like everything of Create. It depends on who is in there. Only on clients. */
 public final class PylonSummary {
     public static final String PRISM = "the_brine.prism.summary";
@@ -32,7 +35,7 @@ public final class PylonSummary {
         describe(Content.COMBINERATOR_ITEM.get(), Tethers.isLoaded() ? "the_brine.combinerator.summary" : "the_brine.combinerator.bare");
         describe(Content.CAGED_PIPE_ITEM.get(), "the_brine.pipe.summary");
         describe(Content.COILED_PIPE_ITEM.get(), "the_brine.coil.summary");
-        describe(Content.FOOLGLASS_ITEM.get(), Tethers.isLoaded() ? "the_brine.foolglass.summary" : "the_brine.foolglass.lamp");
+        describe(Content.FOOLGLASS_ITEM.get(), stack -> !Tethers.isLoaded() ? "the_brine.foolglass.lamp" : Sparkling.isBlue(stack.get(Content.SOUL.get())) ? "the_brine.foolglass.soul" : "the_brine.foolglass.summary");
         describe(Content.FLICKERING_HELM_ITEM.get(), Tethers.isLoaded() ? "the_brine.helm.summary" : "the_brine.helm.lamp");
         describe(Content.BUBBLE_PYLON_ITEM.get(), "the_brine.bubble_pylon.summary");
         if (!SubLevels.isLoaded()) return;
@@ -42,8 +45,12 @@ public final class PylonSummary {
 
     /** One that is always the same, right below the name. */
     public static void describe(Item item, String key) {
+        describe(item, stack -> key);
+    }
+
+    private static void describe(Item item, Function<ItemStack, String> key) {
         TooltipModifier.REGISTRY.register(item, event -> {
-            ItemDescription summary = ItemDescription.create(key, FontHelper.Palette.STANDARD_CREATE);
+            ItemDescription summary = ItemDescription.create(key.apply(event.getItemStack()), FontHelper.Palette.STANDARD_CREATE);
             if (summary != null) event.getToolTip().addAll(Math.min(1, event.getToolTip().size()), summary.getCurrentLines());
         });
     }

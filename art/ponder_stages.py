@@ -118,6 +118,13 @@ stage('sparkling_foolglass/turret', 9, 6, {
     (4, 2, 6): IRON, (4, 3, 6): IRON, (4, 4, 6): 'dispenser[facing=north,triggered=false]', (4, 3, 5): 'the_brine:tether_link[facing=up]',
     (4, 2, 5): ('the_brine:sparkling_foolglass[facing=north,lit=true]', {'Soul': {'id': 'the_brine:sparkling'}}),
 })
+# The same with a soul sparkling, and another glass next to that.
+stage('sparkling_foolglass/soul', 9, 6, {
+    (4, 1, 6): holder('blaze_tether'), (5, 1, 6): 'create:cogwheel[axis=y]', (4, 1, 5): 'lever[face=wall,facing=north,powered=false]',
+    (4, 2, 6): IRON, (3, 2, 6): IRON, (4, 3, 6): IRON, (4, 4, 6): 'dispenser[facing=north,triggered=false]', (4, 3, 5): 'the_brine:tether_link[facing=up]',
+    (4, 2, 5): ('the_brine:sparkling_foolglass[facing=north,lit=true,soul=true]', {'Soul': {'id': 'the_brine:soul_sparkling'}}),
+    (3, 2, 5): ('the_brine:sparkling_foolglass[facing=north,lit=true]', {'Soul': {'id': 'the_brine:sparkling'}}),
+})
 stage('flickering_helm/turrets', 9, 5, {
     (4, 1, 2): ('the_brine:flickering_helm[facing=up,lit=true,raised=false]', FLICKER),
     **{place: what for x in (2, 6) for place, what in {

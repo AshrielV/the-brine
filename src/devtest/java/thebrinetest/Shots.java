@@ -625,6 +625,15 @@ public final class Shots {
                 this.series("power_" + (one.startsWith("minecraft") ? "blaze" : one.replaceAll(".*:|_blaze", "")), 9, 7, nothing);
             }
         }
+        // Both of them side by side, which way their rods go, and the panel of the blue one. A helm without and with a Flicker.
+        if (has.test("glass_twins")) {
+            clean.run();
+            this.add(null, 30, "tp @s 0.5 64.3 -2.4 0 26", "setblock 0 63 0 the_brine:sparkling_foolglass[facing=up,lit=true,soul=true]{Soul:{id:\"the_brine:soul_sparkling\"},Velocity:160}", "setblock 1 63 0 the_brine:sparkling_foolglass[facing=up,lit=true]{Soul:{id:\"the_brine:sparkling\"},ScrollValue:25}",
+                    "setblock -1 63 0 the_brine:flickering_helm", "setblock -2 63 0 the_brine:flickering_helm[lit=true]{Soul:{id:\"the_brine:flicker\"}}");
+            this.series("glass_twins", 4, 3, nothing);
+            this.add("glass_panel", 10, level -> MC.execute(() -> Ponder.panel(new net.minecraft.core.BlockPos(0, 63, 0))));
+            this.add(null, 2, level -> MC.execute(() -> MC.setScreen(null)));
+        }
         // The glass with either of them, and empty, by day and by night, and in hands.
         if (has.test("soul_glass")) {
             clean.run();
@@ -4289,12 +4298,19 @@ String shown = "summon item_display %s 64.6 0.5 {item:{id:\"the_brine:%s\",count
 
     /** The scenes that Create shows if one ponders. Only this knows its classes. */
     private static final class Ponder {
-        static final java.util.List<String> SCENES = java.util.List.of("pylon0", "pylon1", "pylon2", "prism0", "prism1", "tether0", "tether1", "link0", "seeker0", "seeker1", "rod0", "rod1", "rod2", "glass0", "helm0", "hood0", "hood1", "combi0", "combi1");
+        static final java.util.List<String> SCENES = java.util.List.of("pylon0", "pylon1", "pylon2", "prism0", "prism1", "tether0", "tether1", "link0", "seeker0", "seeker1", "rod0", "rod1", "rod2", "glass0", "glass1", "helm0", "hood0", "hood1", "combi0", "combi1");
 
         /** Whatever they say, for the language file. */
         static void texts() {
             io.github.ashrielv.thebrine.client.ponder.Ponders.gyroscope();
             net.createmod.ponder.foundation.PonderIndex.getLangAccess().provideLang("the_brine", (key, text) -> DevTest.LOG.info("PONDER {}\t{}", key, text));
+        }
+
+        /** What somebody gets to see who holds the mouse button down on the panel of this block. */
+        static void panel(net.minecraft.core.BlockPos pos) {
+            var panel = com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour.get(MC.level, pos, com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour.TYPE);
+            MC.setScreen(new com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsScreen(pos, panel.createBoard(MC.player, null), panel.getValueSettings(), settings -> {
+            }, 0));
         }
 
         /** Just as if somebody holds the key over the item. */

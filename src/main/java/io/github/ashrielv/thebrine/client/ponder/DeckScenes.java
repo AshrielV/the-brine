@@ -26,6 +26,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /** What one puts on a turret to aim with something else, and what one steers it with. */
 final class DeckScenes {
@@ -108,8 +109,63 @@ final class DeckScenes {
         stage.scene.markAsFinished();
     }
 
+    static void soulGlass(SceneBuilder builder, SceneBuildingUtil util) {
+        Stage stage = new Stage(builder, util, "sparkling_foolglass_leading", "Hitting Moving Targets with a Soul Sparkling", 9);
+        stage.scene.scaleSceneView(0.8F);
+        stage.scene.setSceneOffsetY(-1);
+        BlockPos tether = util.grid().at(4, 1, 6), first = tether.above(), glass = first.north(), other = glass.west(), link = glass.above(), weapon = first.above(2), lever = tether.north(), cog = tether.east();
+        Vec3 pivot = util.vector().centerOf(first);
+        stage.world().showSection(util.select().position(tether).add(util.select().position(cog)), Direction.DOWN);
+        stage.idle(5);
+        ElementLink<WorldSectionElement> section = stage.world().showIndependentSection(util.select().fromTo(first, weapon).add(util.select().position(glass)).add(util.select().position(link)), Direction.DOWN);
+        Turret turret = new Turret(stage, section, first, link, pivot);
+        stage.set(link, TetherLink.LINKED, true);
+        TetherScenes.spin(stage, util, tether, cog);
+        stage.world().showSection(util.select().position(lever), Direction.SOUTH);
+        stage.idle(12);
+        stage.lever(lever, true);
+        stage.set(tether, BlazeTether.ACTIVE, true);
+        stage.say(70, util.vector().centerOf(glass), "With a soul sparkling in it, a foolglass is for targets that move");
+        Vec3 mouth = new Vec3(weapon.getX() + 0.5, weapon.getY() + 0.5, weapon.getZ() - 0.1), chest = new Vec3(0, 1, 0);
+        Vec3 right = util.vector().topOf(7, 0, 1), way = new Vec3(-2.2, 0, 0), left = right.add(way.scale(2));
+        ElementLink<EntityElement> husk = stage.mob(EntityType.HUSK, right, 90);
+        stage.idle(8);
+        turret.aim(right.add(chest), 0, 12);
+        stage.idle(15);
+        // Right at it, so it is gone by then.
+        turret.signal(true);
+        shot(stage, turret.where(mouth), right.add(chest), 0, 16, husk, way);
+        turret.signal(false);
+        stage.idle(10);
+        Vec3 panel = turret.where(new Vec3(glass.getX() + 0.15, glass.getY() + 0.5, glass.getZ() + 0.875));
+        stage.scene.overlay().showFilterSlotInput(panel, Direction.WEST, 80);
+        stage.say(80, panel, "Set the velocity of your projectiles on its panel, in blocks per second");
+        turret.aim(left.add(chest), 0, 15);
+        stage.note(70, turret.where(mouth), "It then aims where the target will be when they arrive");
+        stage.idle(20);
+        turret.signal(true);
+        shot(stage, turret.where(mouth), left.add(chest), 0, 16, husk, way);
+        stage.defeat(husk, left.add(chest));
+        turret.signal(false);
+        stage.idle(40);
+        turret.turn(0, 0, 15);
+        stage.idle(20);
+        stage.world().showSectionAndMerge(util.select().fromTo(other, other.south()), Direction.EAST, section);
+        stage.idle(15);
+        stage.say(70, util.vector().centerOf(other), "An ordinary sparkling sets how far above the target to aim, for shots that drop");
+        stage.scene.overlay().showOutline(PonderPalette.GREEN, "both", util.select().fromTo(other, glass), 80);
+        stage.say(80, util.vector().centerOf(link), "Put both side by side, and a Flickering Link on either of them uses both settings");
+        stage.say(80, util.vector().blockSurface(glass, Direction.DOWN), "Redstone into the bottom of a glass controls how much of its setting it uses. Without any, it uses none");
+        stage.scene.markAsFinished();
+    }
+
     /** Something heavy that drops on its way, and how far it rises above the straight line before that. */
     private static void shot(Stage stage, Vec3 from, Vec3 to, double high, int ticks) {
+        shot(stage, from, to, high, ticks, null, Vec3.ZERO);
+    }
+
+    /** @param mob somebody who walks that far in the meantime, or null */
+    private static void shot(Stage stage, Vec3 from, Vec3 to, double high, int ticks, @Nullable ElementLink<EntityElement> mob, Vec3 way) {
         ElementLink<EntityElement> ball = stage.world().createEntity(level -> {
             Snowball one = EntityType.SNOWBALL.create(level);
             one.setItem(new ItemStack(Items.COAL_BLOCK));
@@ -121,6 +177,7 @@ final class DeckScenes {
         for (int i = 1; i <= ticks; i++) {
             double part = (double) i / ticks;
             Vec3 at = from.lerp(to, part).add(0, high * 4 * part * (1 - part), 0);
+            if (mob != null) stage.world().modifyEntity(mob, one -> one.setPos(one.position().add(way.scale(1.0 / ticks))));
             stage.idle(1);
             stage.world().modifyEntity(ball, one -> {
                 one.setDeltaMovement(Vec3.ZERO);

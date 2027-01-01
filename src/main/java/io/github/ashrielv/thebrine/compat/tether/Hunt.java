@@ -81,12 +81,13 @@ final class Hunt {
      * @param tower that, and all that others hold which are on it
      * @param sides where it may aim, see {@link FieldOfFire}
      * @param power what the prism does that is pointed at it in the end, or null if there is none
+     * @param speed how fast the shots are of something else that fires instead, in blocks per tick, or 0
      * @param owner whose side it is on
      * @param now   how it is turned at the moment
      * @param taken what others on the same ship are after
      * @param bans  which ships it leaves alone
      */
-    record Look(Sight sight, ServerSubLevel ship, Set<SubLevel> tower, int sides, Purpose purpose, Quarry quarry, Sieve sieve, @Nullable PrismPower power, @Nullable UUID owner, Clearance clearance, Pose now, List<Prey> taken, Bans bans) {
+    record Look(Sight sight, ServerSubLevel ship, Set<SubLevel> tower, int sides, Purpose purpose, Quarry quarry, Sieve sieve, @Nullable PrismPower power, double speed, @Nullable UUID owner, Clearance clearance, Pose now, List<Prey> taken, Bans bans) {
     }
 
     private record Key(Purpose purpose, Quarry quarry, Sieve sieve, int sides) {
@@ -131,6 +132,8 @@ final class Hunt {
     /** All blocks closer than that have been out of reach just now, so it looks for those behind them. */
     private double beyond;
     private int blind;
+    /** How often it thinks about where a shot and its target meet, and how many ticks ahead at most. */
+    private static final int MEETS = 6, LONGEST = 200;
     private Vec3 pace = Vec3.ZERO, before = Vec3.ZERO;
     @Nullable
     private Mob self;
@@ -295,10 +298,16 @@ final class Hunt {
 
     /** Where it will be when a shot gets there. */
     private Vec3 ahead(Look look, Prey prey, Vec3 at) {
-        double flight = look.power == null ? 0 : look.power.flight(at.distanceTo(look.sight.pivot()));
-        if (flight <= 0) return at;
         boolean grounded = prey instanceof Prey.Somebody somebody && somebody.one().onGround();
-        return at.add(this.pace.multiply(flight + 1, grounded ? 0 : flight + 1, flight + 1));
+        Vec3 spot = at, pivot = look.sight.pivot();
+        // It takes longer to get to somebody who runs away, and so they get further in that time, and so on.
+        for (int i = 0; i < MEETS; i++) {
+            double far = spot.distanceTo(pivot), flight = look.power != null ? look.power.flight(far) : look.speed > 0 ? far / look.speed : 0;
+            if (flight <= 0) return at;
+            flight = Math.min(flight, LONGEST) + 1;
+            spot = at.add(this.pace.multiply(flight, grounded ? 0 : flight, flight));
+        }
+        return spot;
     }
 
     /** How it has to turn for that, or null if there is no way to hit it. */

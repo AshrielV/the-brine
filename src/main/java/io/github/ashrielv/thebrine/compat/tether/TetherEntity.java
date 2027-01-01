@@ -288,7 +288,7 @@ public class TetherEntity extends HolderEntity implements Turret {
         if (quarry == null || this.clearance == null) return false;
         // Otherwise it would not hurt whoever has put it there, even with their own head in the link.
         if (power != null) power.mark(level, link.sieve().marked(level));
-        Pose pose = this.hunt.tick(level, new Hunt.Look(sight, ship, tower(level, ship), sides, link.purpose(), quarry, link.sieve(), power, barrel.owner(), this.clearance, this.pose, this.taken(level), link.bans()));
+        Pose pose = this.hunt.tick(level, new Hunt.Look(sight, ship, tower(level, ship), sides, link.purpose(), quarry, link.sieve(), power, barrel.speed(), barrel.owner(), this.clearance, this.pose, this.taken(level), link.bans()));
         this.goal = pose;
         Prey prey = this.hunt.prey();
         this.aimed = pose != null && prey != null && this.isAimed(sight, ship, prey, pose, prey.at(level).distanceTo(sight.pivot()));

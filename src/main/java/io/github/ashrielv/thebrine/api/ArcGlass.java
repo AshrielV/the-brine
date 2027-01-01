@@ -4,7 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
 import org.jetbrains.annotations.Nullable;
 
-/** A Sparkling Foolglass. What its panel says, and which part of that redstone leaves of it, is {@code the_brine:foolglass_arc}, see {@link Tunable}. */
+/** A Sparkling Foolglass without a soul sparkling, which would be a {@link SpeedGlass}. What its panel says, and which part of that redstone leaves of it, is {@code the_brine:foolglass_arc}, see {@link Tunable}. */
 public interface ArcGlass {
     /** How far above its target it points right now, in degrees. */
     double arc();
