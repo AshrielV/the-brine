@@ -559,6 +559,20 @@ public final class Shots {
                 this.add(null, 2, level -> MC.execute(Frames::stop));
             }
         }
+        // The weaker the signal, the weaker the fire.
+        if (has.test("iron_signal")) {
+            clean.run();
+            this.add(null, 10, "tp @s 0.5 69 -13 0 4", "fill -12 62 -4 12 62 4 smooth_stone", "time set 5000");
+            int[] signals = {15, 8, 3};
+            for (int i = 0; i < 3; i++) {
+                int x = 6 - i * 6, signal = signals[i];
+                this.add(null, 2, "setblock " + x + " 63 0 the_brine:blaze_pylon[face=floor,facing=north,occupied=true]{Soul:{id:\"the_brine:iron_blaze\"}}", "setblock " + x + " 64 0 the_brine:blaze_prism[facing=up,part=chamber,axis=z]", "setblock " + x + " 65 0 the_brine:blaze_prism[facing=up,part=burner,axis=z]");
+                this.add(null, 1, level -> io.github.ashrielv.thebrine.pet.Pylon.at(level, new net.minecraft.core.BlockPos(x, 63, 0)).setPlacer(java.util.UUID.randomUUID()));
+                this.add(null, 1, "setblock " + x + " 62 0 redstone_block", "setblock " + (x + 1) + " 64 0 smooth_stone");
+                this.add(null, 1, "setblock " + (x + 1) + " 65 0 light_weighted_pressure_plate[power=" + signal + "]");
+            }
+            this.add("iron_signal", 120);
+        }
         // One after the other.
         if (has.test("comb_chain")) {
             clean.run();
