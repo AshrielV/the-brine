@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.1
+
+- Fixed two hood networks with Tether Links to the same prism taking it from each other over and over. The one that was linked last keeps it, and the other link says so. If that link is taken down, the other network gets the prism back.
+
 ## 1.8.0
 
 - **Blaze Hoods and Caged Network Pipes.** A prism no longer has to sit on its pylon. Put a hood on a pylon and lead a pipe from there to the prism, also through Blaze Tethers and Blaze Seekers. Link the prism to the hood with a Tether Link. Several pylons with the same kind of blaze can share a prism, which then charges and reloads that many times as fast.

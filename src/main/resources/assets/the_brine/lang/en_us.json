@@ -1033,6 +1033,7 @@
   "the_brine.link.prism.place": "Has to be on the side of a Blaze Hood",
   "the_brine.link.prism.hood": "No blaze below its hood, so that has no network",
   "the_brine.link.prism.taken": "This network is already linked to another prism",
+  "the_brine.link.prism.claimed": "Another network has been linked to this prism since",
   "the_brine.link.no_sparkling": "No sparkling in the glass",
   "the_brine.tether.summary.summary": "Right-click it with an _empty hand_ to assemble what is on top of it as a _sub-level_ that it can _turn_. Crouch and right-click to put it back. Passes _fluids_ through from below.",
   "the_brine.tether.summary.condition1": "When Powered by Redstone",

@@ -66,6 +66,12 @@ public final class HoodTests {
         Inside.fires(helper);
     }
 
+    /** Two networks want the same prism. */
+    @GameTest(template = "pad", timeoutTicks = 400)
+    public static void lastNetworkGetsThePrism(GameTestHelper helper) {
+        Inside.rivals(helper);
+    }
+
     static final class Inside {
         /** Puts one of these on top of a pylon. Returns what it knows. */
         static HoodEntity hood(Sea sea, ServerPlayer player, BlockPos pylon, ItemStack stack) {
@@ -218,6 +224,38 @@ public final class HoodTests {
             PylonTests.useOn(player, new ItemStack(AllItems.WRENCH.get()), burner, Direction.NORTH);
             helper.assertTrue(prism.casing() == null && !sea.level.getBlockState(burner).getValue(BlazePrism.CASED) && !sea.level.getBlockState(chamber).getValue(BlazePrism.CASED), "the wrench does not take it off");
             helper.succeed();
+        }
+
+        static void rivals(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 62, 12);
+            ServerPlayer player = sea.player(0, YARD, 8);
+            BlockPos one = CreateTests.Inside.at(sea, -6, 0), two = CreateTests.Inside.at(sea, -3, 0), end = CreateTests.Inside.at(sea, 2, 0).above(2);
+            PylonTests.place(player, CreateTests.Inside.packed(sea, player, Metal.SILVER), one.below());
+            PylonTests.place(player, CreateTests.Inside.packed(sea, player, Metal.LEAD), two.below());
+            HoodEntity first = hood(sea, player, one, new ItemStack(Content.BLAZE_HOOD_ITEM.get())), second = hood(sea, player, two, new ItemStack(Content.BLAZE_HOOD_ITEM.get()));
+            prism(sea, end, Direction.EAST);
+            pipe(sea, player, one.above(2), end.west());
+            Plan plan = new Plan();
+            int[] wrong = new int[1];
+            boolean[] both = new boolean[1];
+            plan.then(10, () -> link(sea, player, end, first));
+            plan.then(20, () -> {
+                helper.assertTrue(first.status() == HoodEntity.Status.LINKED, "the first one is " + first.status());
+                link(sea, player, end, second);
+            });
+            plan.then(10, () -> both[0] = true);
+            plan.then(60, () -> {
+                both[0] = false;
+                DevTest.LOG.info("HOOD rivals: {} {}, wrong for {} ticks", first.status(), second.status(), wrong[0]);
+                helper.assertTrue(wrong[0] == 0, "they take it from each other, wrong for " + wrong[0]);
+                sea.level.destroyBlock(second.getBlockPos().south(), false);
+            });
+            // The link of the first one is still there.
+            plan.then(30, () -> helper.assertTrue(first.status() == HoodEntity.Status.LINKED && second.status() == HoodEntity.Status.UNLINKED, "after that: " + first.status() + " " + second.status()));
+            sea.run(300, tick -> {
+                if (both[0] && (first.status() != HoodEntity.Status.UNLINKED || second.status() != HoodEntity.Status.LINKED)) wrong[0]++;
+                return plan.run(tick);
+            });
         }
 
         static void fires(GameTestHelper helper) {

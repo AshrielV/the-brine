@@ -64,6 +64,8 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
         PLACE,
         /** That one already has another link. */
         TAKEN,
+        /** The prism of its network belongs to another one by now. */
+        CLAIMED,
         /** It is at one of the ends of a seeker. */
         SIDE,
         /** The hood that it is on has nobody below it, so it has no network. */
@@ -317,7 +319,11 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
         if (hood == null) return Trouble.PLACE;
         HoodNetworks.Network network = hood.agreement(level);
         if (network == null) return Trouble.HOOD;
-        if (network.prism() == null) HoodNetworks.of(level).link(hood.network(), this.prism);
+        if (network.prism() == null) {
+            // Another network has been linked to it since then. It may keep that, until that link is gone.
+            if (HoodNetworks.of(level).isTaken(this.prism)) return Trouble.CLAIMED;
+            HoodNetworks.of(level).link(hood.network(), this.prism);
+        }
         return this.prism.equals(network.prism()) ? Trouble.NONE : Trouble.TAKEN;
     }
 
