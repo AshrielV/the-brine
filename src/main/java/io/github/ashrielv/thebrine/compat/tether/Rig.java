@@ -222,7 +222,7 @@ final class Rig {
         if (state.getBlock() instanceof CagedPipe) for (Direction side : Direction.values()) if (pos.relative(side).equals(near)) return CagedPipe.leads(state, there, side);
         if (state.getBlock() instanceof BlazeCombinerator) {
             BlockPos end = pos.relative(BlazeCombinerator.top(state));
-            return end.equals(near) && there.is(Content.COILED_PIPE);
+            return end.equals(near) && CagedPipe.leads(there, state, BlazeCombinerator.top(state).getOpposite());
         }
         // The same goes for whatever it points into.
         if (state.getBlock() instanceof BlazePrism && state.getValue(BlazePrism.PART) == BlazePrism.Part.BURNER && there.getBlock() instanceof BlazeCombinerator && pos.relative(state.getValue(BlazePrism.FACING)).equals(near)) return BlazeCombinerator.isInput(there, state.getValue(BlazePrism.FACING));

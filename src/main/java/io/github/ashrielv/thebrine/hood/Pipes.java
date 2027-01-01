@@ -75,14 +75,14 @@ public final class Pipes {
                 pipes.put(step.pos, visit.from);
                 for (Direction side : Direction.values()) {
                     if (side == step.way.getOpposite() || !CagedPipe.isOpen(state, side)) continue;
-                    Step down = Tethers.down(level, step.pos, side);
+                    Step down = kind.climbs() ? Tethers.down(level, step.pos, side) : null;
                     open.add(new Visit(down != null ? down : new Step(step.pos.relative(side), side), step.pos));
                 }
             } else if (kind.fits(state, step.way)) {
                 if (visit.from == null || state.getBlock() instanceof BlazeHood) continue;
                 if (state.getBlock() instanceof BlazeCombinerator && !BlazeCombinerator.isInput(state, step.way)) outputs.putIfAbsent(step.pos, visit.from);
                 else if (!ends.contains(step.pos)) ends.add(step.pos);
-            } else if (passed.add(step)) {
+            } else if (kind.climbs() && passed.add(step)) {
                 Step next = Tethers.through(level, step);
                 if (next != null) open.add(new Visit(next, visit.from));
             }

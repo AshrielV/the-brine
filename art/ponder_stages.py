@@ -144,7 +144,13 @@ stage('blaze_hood/combinerator', 9, 7, {
     (7, 3, 4): pylon('wall', 'west'), (6, 3, 4): prism('chamber', 'west', 'z'), (5, 3, 4): prism('burner', 'west', 'z'),
     (1, 3, 4): pylon('wall', 'east'), (2, 3, 4): prism('chamber', 'east', 'z'), (3, 3, 4): prism('burner', 'east', 'z'),
     (4, 3, 4): 'the_brine:blaze_combinerator[facing=up,lit=false]', (4, 2, 4): 'the_brine:tether_link[facing=down]',
-    (4, 4, 4): pipe('coiled', down='end', up='end'), (4, 5, 4): prism('chamber', 'up', 'z'), (4, 6, 4): prism('burner', 'up', 'z'), (4, 6, 3): 'lever[face=wall,facing=north,powered=false]',
+    (4, 4, 4): pipe(down='end', up='end'), (4, 5, 4): prism('chamber', 'up', 'z'), (4, 6, 4): prism('burner', 'up', 'z'), (4, 6, 3): 'lever[face=wall,facing=north,powered=false]',
+})
+stage('blaze_hood/chain', 9, 6, {
+    (7, 1, 4): pylon(), (8, 1, 4): LEVER, (7, 2, 4): prism('chamber', 'up', 'z'), (7, 3, 4): prism('burner', 'up', 'z'), (7, 4, 4): 'the_brine:blaze_combinerator[facing=west,lit=false]',
+    (3, 1, 4): pylon(), (2, 1, 4): LEVER, (3, 2, 4): prism('chamber', 'up', 'z'), (3, 3, 4): prism('burner', 'up', 'z'), (3, 4, 4): 'the_brine:blaze_combinerator[facing=north,lit=false]',
+    (6, 4, 4): pipe('coiled', east='end', west='pipe'), (5, 4, 4): pipe('coiled', east='pipe', west='pipe'), (4, 4, 4): pipe('coiled', east='pipe', west='end'),
+    (3, 4, 3): pipe(south='end', north='end'), (3, 4, 2): prism('chamber', 'north'), (3, 4, 1): prism('burner', 'north'), (2, 4, 4): 'the_brine:tether_link[facing=west]',
 })
 stage('blaze_hood/turret', 9, 7, {
     (4, 1, 6): pylon(), (3, 1, 6): LEVER, (4, 2, 6): HOOD, (4, 3, 6): pipe(down='end', up='end'), (4, 4, 6): holder('blaze_tether'), (5, 4, 6): 'create:cogwheel[axis=y]', (4, 4, 5): 'lever[face=wall,facing=north,powered=false]',

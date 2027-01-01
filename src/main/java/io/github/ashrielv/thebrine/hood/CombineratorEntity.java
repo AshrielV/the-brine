@@ -45,6 +45,8 @@ public class CombineratorEntity extends BlockEntity implements Member, Port {
     private UUID id = UUID.randomUUID();
     private HoodEntity.Status status = HoodEntity.Status.UNLINKED;
     /** How many blazes it makes into one, and their color. */
+    /** Whether a coiled pipe begins at its output. That one only leads to others like it, and an ordinary one only to prisms. */
+    private boolean coiled;
     private int inside, color = Soul.FLAME;
     /** The only kind of blaze that gets into it at the moment, see {@link HoodEntity#kind}, or empty for any. */
     private String kind = "";
@@ -108,7 +110,7 @@ public class CombineratorEntity extends BlockEntity implements Member, Port {
         if (!this.kind.isEmpty() && this.isForgotten(now)) this.setKind("");
         Port goal = this.goal(level);
         HoodNetworks.Network network = this.agreement(level);
-        HoodEntity.Status status = this.outlet.isEmpty() ? HoodEntity.Status.NO_OUTPUT : goal == null && (network == null || network.prism() == null) ? HoodEntity.Status.UNLINKED : goal == null ? HoodEntity.Status.UNREACHABLE : this.leads(level, goal, 0) ? HoodEntity.Status.LINKED : HoodEntity.Status.BEYOND;
+        HoodEntity.Status status = this.outlet.isEmpty() ? HoodEntity.Status.NO_OUTPUT : goal == null && this.coiled ? HoodEntity.Status.NO_OUTPUT : goal == null && (network == null || network.prism() == null) ? HoodEntity.Status.UNLINKED : goal == null ? HoodEntity.Status.UNREACHABLE : this.leads(level, goal, 0) ? HoodEntity.Status.LINKED : HoodEntity.Status.BEYOND;
         int inside = status.isGood() ? this.strength() : 0, color = this.feeders.keySet().stream().filter(one -> one.soul() != null).findFirst().map(one -> one.soul().flame()).orElse(this.color);
         if (status != this.status || inside != this.inside || color != this.color) {
             this.status = status;
@@ -140,8 +142,12 @@ public class CombineratorEntity extends BlockEntity implements Member, Port {
         return this.kind.isEmpty() || this.kind.equals(kind) || this.level != null && !this.level.isClientSide && this.isForgotten(this.level.getGameTime());
     }
 
-    /** Two of them in the same pipes are too much for these, as soon as there is a blaze in one of them. */
+    /** Two of them in the same coiled pipes are too much for these, as soon as there is a blaze in one of them. Ordinary ones can share, since each blaze in there knows its own prism. */
     private void clash(ServerLevel level) {
+        if (!this.coiled) {
+            this.coil = Set.of();
+            return;
+        }
         Pipes.Reach reach = this.outlet.reach();
         for (Map.Entry<BlockPos, BlockPos> entry : reach.outputs().entrySet()) {
             if (entry.getKey().equals(this.worldPosition)) continue;
@@ -163,14 +169,16 @@ public class CombineratorEntity extends BlockEntity implements Member, Port {
         level.explode(null, at.x, at.y, at.z, BLAST, Level.ExplosionInteraction.BLOCK);
     }
 
-    /** Where its own pipe leads: to the prism that it is linked to, or to any other combinerator. The last one of them is the only one that needs a link. */
+    /** Where its own pipe leads: an ordinary one to the prism that it is linked to, and a coiled one to any other combinerator. The last one of them is the only one that needs a link. */
     @Nullable
     private Port goal(ServerLevel level) {
         Direction top = BlazeCombinerator.top(this.getBlockState());
-        this.outlet.look(level, new Pipes.Step(this.worldPosition.relative(top), top), Content.COILED_PIPE.get());
-        HoodNetworks.Network network = this.agreement(level);
-        Port prism = network == null ? null : this.outlet.find(level, network.prism());
-        if (prism != null) return prism;
+        this.coiled = level.getBlockState(this.worldPosition.relative(top)).is(Content.COILED_PIPE);
+        this.outlet.look(level, new Pipes.Step(this.worldPosition.relative(top), top), this.coiled ? Content.COILED_PIPE.get() : Content.CAGED_PIPE.get());
+        if (!this.coiled) {
+            HoodNetworks.Network network = this.agreement(level);
+            return network == null ? null : this.outlet.find(level, network.prism());
+        }
         for (BlockPos end : this.outlet.reach().ends()) if (!end.equals(this.worldPosition) && level.isLoaded(end) && level.getBlockEntity(end) instanceof CombineratorEntity next) return next;
         return null;
     }

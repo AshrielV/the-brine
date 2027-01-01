@@ -100,12 +100,17 @@ public class CagedPipe extends Block implements SimpleWaterloggedBlock, EntityBl
         BlockPos near = pos.relative(side);
         BlockState there = level.getBlockState(near);
         if (there.is(this)) return there.getValue(CASED) && !isOpen(there, side.getOpposite()) ? PipeEnd.NONE : PipeEnd.PIPE;
-        return this.fits(there, side) || Tethers.isEnd(there, side) || level instanceof ServerLevel server && Tethers.isAbove(server, pos, side) ? PipeEnd.END : PipeEnd.NONE;
+        return this.fits(there, side) || this.climbs() && (Tethers.isEnd(there, side) || level instanceof ServerLevel server && Tethers.isAbove(server, pos, side)) ? PipeEnd.END : PipeEnd.NONE;
     }
 
-    /** Whether one of them that goes this way fits onto that, which may be a hood or a prism. Others of its kind are another matter. */
+    /** Whether one of them that goes this way fits onto that, which may be a hood, the output of a combinerator or a prism. Others of its kind are another matter. */
     public boolean fits(BlockState there, Direction way) {
-        return there.getBlock() instanceof BlazeHood && BlazeHood.top(there) == way.getOpposite() || BlazePrism.isBack(there, way);
+        return there.getBlock() instanceof BlazeHood && BlazeHood.top(there) == way.getOpposite() || there.getBlock() instanceof BlazeCombinerator && BlazeCombinerator.top(there) == way.getOpposite() || BlazePrism.isBack(there, way);
+    }
+
+    /** Whether it goes on at the other end of a tether or a seeker. */
+    public boolean climbs() {
+        return true;
     }
 
     /** Whether it leads into the block on this side, whatever that is. */

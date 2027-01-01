@@ -164,7 +164,7 @@ public final class HoodTests {
             pipe(sea, player, two.above(2), two.above(3));
             pipe(sea, player, one.above(3).south(), two.above(3).north());
             PrismEntity west = feed(sea, player, one.above(3).east(), middle, Direction.WEST), goal = (PrismEntity) sea.level.getBlockEntity(prism(sea, end, Direction.NORTH));
-            coil(sea, player, middle.north(), middle.north());
+            pipe(sea, player, middle.north(), middle.north());
             CombineratorEntity hub = (CombineratorEntity) sea.level.getBlockEntity(middle);
             for (BlockPos pos : new BlockPos[]{one, two, below}) PrismTests.Inside.wake(sea, pos, true);
             Plan plan = new Plan();
@@ -201,7 +201,7 @@ public final class HoodTests {
                 all.put(metal, pos);
                 sea.level.setBlockAndUpdate(middle, Content.COMBINERATOR.get().defaultBlockState().setValue(BlazeCombinerator.FACING, Direction.SOUTH));
                 prism(sea, middle.south(2), Direction.SOUTH);
-                coil(sea, player, middle.south(), middle.south());
+                pipe(sea, player, middle.south(), middle.south());
                 link(sea, player, middle.south(2), middle, Direction.WEST);
                 // Another one of the same kind, through a hood.
                 BlockPos second = pos.east(3);
@@ -230,11 +230,13 @@ public final class HoodTests {
         static void clashes(GameTestHelper helper) {
             Sea sea = CreateTests.Inside.sea(helper, 72, 14);
             ServerPlayer player = sea.player(5, YARD, 10);
-            BlockPos one = CreateTests.Inside.at(sea, -4, 0), left = one.above(3), right = CreateTests.Inside.at(sea, 4, 0).above(3), goal = left.north(3);
+            BlockPos one = CreateTests.Inside.at(sea, -4, 0), left = one.above(3), right = CreateTests.Inside.at(sea, 4, 0).above(3), next = left.north(3), goal = next.above(2);
             PylonTests.place(player, CreateTests.Inside.packed(sea, player, Metal.LEAD), one.below());
+            sea.level.setBlockAndUpdate(next, Content.COMBINERATOR.get().defaultBlockState());
             for (BlockPos pos : new BlockPos[]{left, right}) sea.level.setBlockAndUpdate(pos, Content.COMBINERATOR.get().defaultBlockState().setValue(BlazeCombinerator.FACING, Direction.NORTH));
             prism(sea, one.above(), Direction.UP);
-            prism(sea, goal, Direction.NORTH);
+            prism(sea, goal, Direction.UP);
+            pipe(sea, player, next.above(), next.above());
             coil(sea, player, left.north(), left.north(2));
             coil(sea, player, left.north(2).east(), left.north(2).east(3));
             coil(sea, player, right.north(), right.north(2));
@@ -250,7 +252,7 @@ public final class HoodTests {
             Plan plan = new Plan();
             // Without any blaze nothing happens.
             plan.then(10, () -> {
-                link(sea, player, goal, left, Direction.UP);
+                link(sea, player, goal, next, Direction.DOWN);
                 link(sea, player, west.getBlockPos(), hood.getBlockPos(), Direction.SOUTH);
                 coil(sea, player, gap, gap);
             });
@@ -292,7 +294,7 @@ public final class HoodTests {
                 PylonTests.useOn(player, new ItemStack(AllItems.WRENCH.get()), pos, Direction.NORTH);
                 helper.assertTrue(state.get().is(kind) && sea.level.getBlockEntity(pos) == null && state.get().getShape(sea.level, pos) != Shapes.block() && io.github.ashrielv.thebrine.hood.CagedPipe.isOpen(state.get(), Direction.UP), "the wrench does not take it off: " + state.get());
             }
-            // They do not care for each other, nor do the ordinary ones for a combinerator.
+            // They do not care for each other, nor do the ordinary ones for the sides of a combinerator.
             BlockPos at = CreateTests.Inside.at(sea, 4, 4).above();
             sea.level.setBlockAndUpdate(at, Content.COMBINERATOR.get().defaultBlockState());
             pipe(sea, player, at.west(), at.west());
@@ -300,6 +302,23 @@ public final class HoodTests {
             coil(sea, player, at.east(), at.east());
             helper.assertTrue(!io.github.ashrielv.thebrine.hood.CagedPipe.leads(sea.level.getBlockState(at.west()), sea.level.getBlockState(at), Direction.EAST) && !io.github.ashrielv.thebrine.hood.CagedPipe.leads(sea.level.getBlockState(at.west(2)), sea.level.getBlockState(at.west()), Direction.EAST)
                     && io.github.ashrielv.thebrine.hood.CagedPipe.leads(sea.level.getBlockState(at.east()), sea.level.getBlockState(at), Direction.WEST), "fits where it should not");
+            // Both fit onto the output. Only the ordinary ones go on to prisms and through tethers.
+            java.util.function.BiPredicate<BlockPos, Direction> opens = (pos, side) -> io.github.ashrielv.thebrine.hood.CagedPipe.isOpen(sea.level.getBlockState(pos), side);
+            BlockPos up = at.above();
+            for (io.github.ashrielv.thebrine.hood.CagedPipe kind : List.of(Content.CAGED_PIPE.get(), Content.COILED_PIPE.get())) {
+                boolean plain = kind == Content.CAGED_PIPE.get();
+                sea.level.setBlockAndUpdate(up, Blocks.AIR.defaultBlockState());
+                sea.level.setBlockAndUpdate(up.above(), TetherParts.BLAZE_TETHER.get().defaultBlockState());
+                pipe(sea, player, up, up, kind);
+                helper.assertTrue(opens.test(up, Direction.DOWN) && io.github.ashrielv.thebrine.hood.CagedPipe.leads(sea.level.getBlockState(up), sea.level.getBlockState(at), Direction.DOWN), kind + " does not fit onto the output");
+                pipe(sea, player, up.east(), up.east(), kind);
+                helper.assertTrue(opens.test(up, Direction.EAST) && opens.test(up, Direction.UP) == plain, kind + " and the tether: " + sea.level.getBlockState(up));
+                sea.level.setBlockAndUpdate(up.east(), Blocks.AIR.defaultBlockState());
+                sea.level.setBlockAndUpdate(up.above(), Blocks.AIR.defaultBlockState());
+                prism(sea, up.above(), Direction.UP);
+                helper.assertTrue(plain == io.github.ashrielv.thebrine.hood.CagedPipe.leads(sea.level.getBlockState(up), sea.level.getBlockState(up.above()), Direction.UP), kind + " and the prism");
+                sea.level.setBlockAndUpdate(up.above(), Blocks.AIR.defaultBlockState());
+            }
             helper.succeed();
         }
 
@@ -312,7 +331,7 @@ public final class HoodTests {
             sea.level.setBlockAndUpdate(middle, Content.COMBINERATOR.get().defaultBlockState());
             prism(sea, end, Direction.EAST);
             PrismEntity west = feed(sea, player, one.above(2), middle, Direction.WEST), south = feed(sea, player, two.above(2), middle, Direction.SOUTH);
-            coil(sea, player, middle.above(), middle.above(2));
+            pipe(sea, player, middle.above(), middle.above(2));
             for (BlockPos pos : new BlockPos[]{one, two}) PrismTests.Inside.wake(sea, pos, true);
             WorkingPylon own = (WorkingPylon) sea.level.getBlockEntity(one);
             net.minecraft.world.entity.Mob husk = sea.still(net.minecraft.world.entity.EntityType.HUSK, 12, YARD, 0.5);
@@ -369,7 +388,7 @@ public final class HoodTests {
             HoodEntity first = hood(sea, player, one, new ItemStack(Content.BLAZE_HOOD_ITEM.get())), second = hood(sea, player, two, new ItemStack(Content.BLAZE_HOOD_ITEM.get()));
             sea.level.setBlockAndUpdate(middle, Content.COMBINERATOR.get().defaultBlockState());
             PrismEntity west = feed(sea, player, one.above(2), middle, Direction.WEST), south = feed(sea, player, two.above(2), middle, Direction.SOUTH);
-            coil(sea, player, middle.above(), middle.above());
+            pipe(sea, player, middle.above(), middle.above());
             for (BlockPos pos : BlockPos.betweenClosed(end.offset(-2, 10, -2), end.offset(2, 10, 2))) sea.level.setBlockAndUpdate(pos, Blocks.OBSIDIAN.defaultBlockState());
             for (BlockPos pos : new BlockPos[]{one, two}) PrismTests.Inside.wake(sea, pos, true);
             java.util.function.Supplier<Pylon> guest = () -> ((PrismEntity) sea.level.getBlockEntity(end)).pylon();
@@ -625,7 +644,7 @@ public final class HoodTests {
             CombineratorEntity hub = (CombineratorEntity) sea.level.getBlockEntity(middle);
             prism(sea, end, Direction.UP);
             PrismEntity west = feed(sea, player, one.above(2), middle, Direction.WEST), south = feed(sea, player, two.above(2), middle, Direction.SOUTH), east = feed(sea, player, other.above(2), middle, Direction.EAST);
-            coil(sea, player, middle.above(), middle.above());
+            pipe(sea, player, middle.above(), middle.above());
             PrismEntity prism = (PrismEntity) sea.level.getBlockEntity(end);
             for (BlockPos pos : new BlockPos[]{one, two, other}) PrismTests.Inside.wake(sea, pos, true);
             Plan plan = new Plan();
@@ -703,7 +722,7 @@ public final class HoodTests {
             coil(sea, player, low.above(2).east(), high.west());
             // To another side of it as well. Nobody counts twice because of that.
             coil(sea, player, high.west().north(), high.north());
-            coil(sea, player, high.above(), high.above());
+            pipe(sea, player, high.above(), high.above());
             CombineratorEntity first = (CombineratorEntity) sea.level.getBlockEntity(low), second = (CombineratorEntity) sea.level.getBlockEntity(high);
             PrismEntity prism = (PrismEntity) sea.level.getBlockEntity(end);
             Plan plan = new Plan();

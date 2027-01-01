@@ -481,17 +481,17 @@ Right-click a pipe with a casing of Create to put it around that, as with fluid 
 
 ### Blaze Combinerator
 
-![Two prisms with hoods and pipes that point into the sides of a Blaze Combinerator, and a Coiled Network Pipe from there to a prism above it](docs/blaze_combinerator.png)
+![Two Blaze Combinerators on prisms that point into them, with a Coiled Network Pipe from one to the other, and Caged Network Pipes from there to the last prism](docs/blaze_combinerator.png)
 
 More hoods in a network make a prism faster. Through a combinerator, they make its power larger instead. All blazes of the same kind that come in through its four sides leave it at the top as a single one, and that is as strong as all of them. It recharges as slowly as one alone.
 
 1. Point a prism directly into a side. It can sit on its own pylon, or have hoods and pipes of its own. It no longer uses its power then, needs no signal, and sends its blaze into the combinerator as soon as the pylon has a signal. Hoods are only linked to this prism.
-2. Lead Coiled Network Pipes from the crystal to the back of the prism that should get all of it.
+2. Lead Caged Network Pipes from the crystal to the back of the prism that should get all of it.
 3. Right-click that prism with a new Flickering Link, and place the link anywhere on the combinerator. If all four sides are in use, the bottom is still free.
 
 A side only takes the power of one pylon from a prism. If there are more pylons behind that, the others are wasted, and goggles say so. It is fine to have a second one there in case the first one runs out of fuel. The first kind of blaze that comes in keeps any other kind out.
 
-**Coiled Network Pipes** only connect to each other, to combinerators and to the back of a prism, and go through Blaze Tethers and Blaze Seekers like the other ones. They can also lead into a side of another combinerator. Then all of their power goes in there, no matter how many blazes that is, but never twice if they reach several sides. Combinerators in such a chain need no links to each other, only the last one needs the link to its prism. Never connect the outputs of two combinerators: as soon as there is a blaze in one of them, the pipes blow up where they meet.
+**Coiled Network Pipes** chain combinerators together, and that is all they do: they only connect to each other and to combinerators, and neither to prisms nor to Blaze Tethers or Blaze Seekers. The first combinerator of a chain has prisms at its sides. A coiled pipe takes its output into a side of the next one, which can have prisms at its other sides, and so on. All of the power in the pipe goes in there, no matter how many blazes that is, but never twice if it reaches several sides. The last one leads to a prism with Caged Network Pipes, and is the only one that needs a link. Never connect the outputs of two combinerators with coiled pipes: as soon as there is a blaze in one of them, the pipes blow up where they meet.
 
 With Create Crafts & Additions, a Caged Network Pipe between two Electrum Wires makes one of them. Otherwise it takes a Caged Network Pipe and a Brass Sheet, or a Gold Ingot without Create.
 

@@ -90,7 +90,7 @@ final class HoodScenes {
         stage.say(70, util.vector().centerOf(3, 3, 4), "It can be on its pylon, or have a Blaze Hood and pipes. Every side takes one pylon, and all need the same kind of blaze");
         stage.world().showSection(util.select().fromTo(middle.above(), glass.above()).add(util.select().position(glass.above().north())), Direction.DOWN);
         stage.idle(15);
-        stage.say(70, util.vector().centerOf(middle.above()), "Only Coiled Network Pipes fit onto the output. They lead to the end of another prism");
+        stage.say(70, util.vector().centerOf(middle.above()), "A Caged Network Pipe takes it from there to the end of another prism");
         stage.click(util.vector().blockSurface(glass, Direction.WEST), 50).withItem(new ItemStack(TetherParts.TETHER_LINK_ITEM.get()));
         stage.say(60, util.vector().blockSurface(glass, Direction.WEST), "Right-click that prism with a new Flickering Link");
         stage.world().showSection(util.select().position(low), Direction.UP);
@@ -102,8 +102,38 @@ final class HoodScenes {
         stage.set(middle, BlazeCombinerator.LIT, true);
         stage.visit(glass, EntityType.BLAZE, true, one, two);
         stage.say(90, util.vector().centerOf(glass), "Two blazes in one network would make the prism faster. Out of a combinerator comes a single one, and its power is twice as large instead");
-        stage.say(80, util.vector().centerOf(middle.above()), "These pipes can also lead into another combinerator, with everything that is in them. Then only the last one needs a link");
-        stage.say(70, util.vector().centerOf(middle.above()), "But never connect two outputs. As soon as one is active, the pipes explode");
+        stage.scene.markAsFinished();
+    }
+
+    /** One combinerator after another. */
+    static void chaining(SceneBuilder builder, SceneBuildingUtil util) {
+        Stage stage = new Stage(builder, util, "blaze_combinerator_chain", "Chaining Combinerators", 9);
+        stage.scene.scaleSceneView(0.8F);
+        stage.scene.setSceneOffsetY(-2);
+        BlockPos one = util.grid().at(7, 1, 4), two = util.grid().at(3, 1, 4), first = one.above(3), second = two.above(3), coil = first.west(2), glass = second.north(2), link = second.west();
+        stage.world().showSection(util.select().fromTo(one, first).add(util.select().position(one.east())), Direction.DOWN);
+        stage.idle(15);
+        stage.say(70, util.vector().centerOf(one.above(2)), "The first combinerator of a chain only has prisms at its sides");
+        stage.world().showSection(util.select().fromTo(two, second).add(util.select().position(two.west())), Direction.DOWN);
+        stage.idle(15);
+        stage.world().showSection(util.select().fromTo(first.west(), second.east()), Direction.DOWN);
+        stage.idle(15);
+        stage.say(80, util.vector().centerOf(coil), "Coiled Network Pipes lead from its output into a side of the next one. They fit onto nothing else");
+        stage.say(70, util.vector().centerOf(two.above(2)), "The other sides of that one still take prisms, or more of these pipes");
+        stage.world().showSection(util.select().fromTo(second.north(), glass.north()), Direction.SOUTH);
+        stage.idle(15);
+        stage.say(70, util.vector().centerOf(second.north()), "The last one leads to a prism, through a Caged Network Pipe");
+        stage.world().showSection(util.select().position(link), Direction.EAST);
+        stage.idle(12);
+        stage.set(link, TetherLink.LINKED, true);
+        stage.say(70, util.vector().centerOf(link), "Only that one needs a Flickering Link");
+        stage.lever(one.east(), true);
+        stage.lever(two.west(), true);
+        stage.set(first, BlazeCombinerator.LIT, true);
+        stage.set(second, BlazeCombinerator.LIT, true);
+        stage.visit(glass, EntityType.BLAZE, true, one, two);
+        stage.say(80, util.vector().centerOf(glass), "A prism adds one pylon, but a coiled pipe brings in all that are in it. So a chain can take many more than four");
+        stage.say(70, util.vector().centerOf(coil), "Never connect two outputs with coiled pipes. As soon as one is active, they explode");
         stage.scene.markAsFinished();
     }
 
