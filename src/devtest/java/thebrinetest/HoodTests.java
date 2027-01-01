@@ -104,7 +104,64 @@ public final class HoodTests {
         Inside.limited(helper);
     }
 
+    /** The wall of a constantan blaze without any pylon behind its prism stops the same things, also where it only is because there are two of them. */
+    @GameTest(template = "pad", timeoutTicks = 500)
+    public static void hoodedWallsHold(GameTestHelper helper) {
+        Inside.walled(helper);
+    }
+
     static final class Inside {
+        static void walled(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 70, 28);
+            ServerPlayer player = sea.player(-14, YARD, 12);
+            BlockPos one = CreateTests.Inside.at(sea, -12, 0), two = CreateTests.Inside.at(sea, -9, 4), middle = CreateTests.Inside.at(sea, -9, 0).above(2), end = middle.above(2).east();
+            for (BlockPos pos : new BlockPos[]{one, two}) PylonTests.place(player, CreateTests.Inside.packed(sea, player, Metal.CONSTANTAN), pos.below());
+            HoodEntity first = hood(sea, player, one, new ItemStack(Content.BLAZE_HOOD_ITEM.get())), second = hood(sea, player, two, new ItemStack(Content.BLAZE_HOOD_ITEM.get()));
+            sea.level.setBlockAndUpdate(middle, Content.COMBINERATOR.get().defaultBlockState());
+            prism(sea, end, Direction.EAST);
+            pipe(sea, player, one.above(2), middle.west());
+            pipe(sea, player, two.above(2), middle.south());
+            pipe(sea, player, middle.above(), middle.above(2));
+            for (BlockPos pos : new BlockPos[]{one, two}) PrismTests.Inside.wake(sea, pos, true);
+            WorkingPylon own = (WorkingPylon) sea.level.getBlockEntity(one);
+            net.minecraft.world.entity.Mob husk = sea.still(net.minecraft.world.entity.EntityType.HUSK, 12, YARD, 0.5);
+            java.util.function.DoubleSupplier walk = () -> {
+                net.minecraft.world.phys.Vec3 before = husk.position();
+                for (int i = 0; i < 30; i++) husk.move(net.minecraft.world.entity.MoverType.SELF, new net.minecraft.world.phys.Vec3(-0.5, 0, 0));
+                double way = before.x - husk.getX();
+                husk.moveTo(before);
+                return way;
+            };
+            net.minecraft.world.entity.Entity[] shots = new net.minecraft.world.entity.Entity[3];
+            java.util.function.Supplier<io.github.ashrielv.thebrine.metal.Bastion> shield = () -> ((io.github.ashrielv.thebrine.metal.Bulwark) ((PrismEntity) sea.level.getBlockEntity(end)).pylon().power()).shield();
+            Plan plan = new Plan();
+            plan.then(10, () -> {
+                link(sea, player, middle, first.getBlockPos(), Direction.SOUTH);
+                link(sea, player, end, middle, Direction.DOWN);
+                link(sea, player, middle, second.getBlockPos(), Direction.SOUTH);
+            });
+            plan.then(120, () -> sea.level.setBlockAndUpdate(end.east().above(), Blocks.REDSTONE_BLOCK.defaultBlockState()));
+            plan.then(60, () -> {
+                helper.assertTrue(shield.get().stands(Direction.EAST) && shield.get().health(Direction.EAST) == 60, "no wall: " + shield.get().health(Direction.EAST));
+                double y = end.getY() - sea.origin.y + 0.5;
+                // At its middle, at an edge that one alone would not reach, and past it.
+                for (int i = 0; i < 3; i++) shots[i] = PrismPowerTests.Inside.arrow(sea, player, new net.minecraft.world.phys.Vec3(13, y, 0.5 + new double[]{0, 5.8, 8}[i]), new net.minecraft.world.phys.Vec3(-2, 0, 0));
+            });
+            plan.then(6, () -> {
+                DevTest.LOG.info("HOODED WALL has {} left, arrows {} {} {}", shield.get().health(Direction.EAST), shots[0].isRemoved(), shots[1].isRemoved(), shots[2].isRemoved());
+                helper.assertTrue(shots[0].isRemoved() && shots[1].isRemoved() && shield.get().health(Direction.EAST) < 60, "arrows go through");
+                helper.assertTrue(!shots[2].isRemoved(), "stops what does not touch it");
+                own.setPrismSetting(io.github.ashrielv.thebrine.compat.create.ShieldMode.ENTITIES.ordinal());
+            });
+            plan.then(20, () -> {
+                double way = walk.getAsDouble();
+                DevTest.LOG.info("HOODED WALL lets a husk {} far", way);
+                // The lower edge of the larger wall is below the ground.
+                helper.assertTrue(way < 6, "a husk gets through: " + way);
+            });
+            sea.run(400, plan::run);
+        }
+
         /** As if the world had been saved and loaded. */
         private static void loadAgain(Sea sea, BlockPos pos) {
             net.minecraft.nbt.CompoundTag tag = sea.level.getBlockEntity(pos).saveWithFullMetadata(sea.level.registryAccess());

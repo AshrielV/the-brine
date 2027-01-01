@@ -133,14 +133,6 @@ for y in range(10):
 for x, y in ((2, 3), (3, 2), (2, 2), (6, 7), (7, 6)): lens.putpixel((x, y), (255, 255, 255, 225))
 lens.save(E + 'prism_lens.png', optimize=True)
 
-# One rib of the sleeve from outside (two rows, light and dark), from inside, and its lower edge.
-sleeve = Image.new('RGBA', (16, 16))
-for x in range(16):
-    for y, c in enumerate((5 if x % 7 == 3 else 4, 3, 2, 1)): sleeve.putpixel((x, y), STEEL[c] + (255,))
-    for y, c in enumerate((3, 2, 1, 1)): sleeve.putpixel((x, 4 + y), STEEL[c] + (255,))
-    sleeve.putpixel((x, 8), STEEL[2] + (255,)); sleeve.putpixel((x, 9), STEEL[0] + (255,))
-sleeve.save(E + 'prism_sleeve.png', optimize=True)
-
 # Models. They stand upright with the mouths of their pipes in the west and in the east, or, for the other one, in the north and in the south.
 SIDES = ('north', 'east', 'south', 'west')
 def dump(path, o):

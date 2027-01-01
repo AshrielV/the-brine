@@ -64,6 +64,7 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
+import io.github.ashrielv.thebrine.prism.PrismEntity;
 
 /**
  * Keeps a cube of force up around its pylon. Each of the six walls swallows whatever somebody shoots at it from the outside until that was too much for it, and is
@@ -192,13 +193,19 @@ public final class Bastion extends CagedBlaze {
 
     private boolean isThere(Level level) {
         if (!this.up || this.pylonLevel() != level || !level.isLoaded(this.pos())) return false;
-        return at(level, this.pos()) == this;
+        return at(level, this.home()) == this;
     }
 
-    /** The one of this pylon that is at work, or null. */
+    /** The block that knows it: its pylon, or its prism if it has come there through a pipe. Then there is no pylon behind that. */
+    private BlockPos home() {
+        return this.pylon().isGuest() ? this.pos().relative(this.mount().top()) : this.pos();
+    }
+
+    /** The one of this pylon, or of this prism with a hood, that is at work, or null. */
     @Nullable
     static Bastion at(Level level, BlockPos pos) {
-        Pylon pylon = level.isLoaded(pos) ? Pylon.at(level, pos) : null;
+        if (!level.isLoaded(pos)) return null;
+        Pylon pylon = level.getBlockEntity(pos) instanceof PrismEntity prism ? prism.guest().pylon() : Pylon.at(level, pos);
         if (pylon == null) return null;
         if (pylon.power() instanceof Bulwark bulwark && bulwark.shield().up) return bulwark.shield();
         return pylon.job() instanceof Bastion bastion ? bastion : null;
@@ -422,7 +429,7 @@ public final class Bastion extends CagedBlaze {
             this.walls = null;
         }
         if (!wanted || this.walls != null) return;
-        this.walls = new BastionWalls(level, Vec3.atCenterOf(this.pos()));
+        this.walls = new BastionWalls(level, Vec3.atCenterOf(this.home()));
         level.addFreshEntity(this.walls);
     }
 

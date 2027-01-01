@@ -456,6 +456,15 @@ public final class Shots {
             this.add("hood_turned_west", 6, "tp @s 3 64.9 -1.6 -52 18");
             this.add("hood_turned_wall", 6, "tp @s -4.2 66.2 3.9 90 40");
             // And what goggles say about one without a link, as somebody in creative mode sees it.
+            // The sleeve on its way down, below a hood and below a prism.
+            this.add(null, 30, "fill -8 63 -8 8 70 8 air", "gamemode spectator", "tp @s 0.5 65.2 -2.6 0 22", "setblock -1 63 0 the_brine:blaze_pylon[face=floor,facing=north,occupied=true]{Soul:{id:\"the_brine:silver_blaze\"}}", "setblock -1 64 0 the_brine:blaze_hood[face=floor,facing=north]", "setblock -1 65 0 the_brine:caged_network_pipe", "setblock -1 66 0 the_brine:blaze_prism[facing=up,part=chamber,axis=x]", "setblock -1 67 0 the_brine:blaze_prism[facing=up,part=burner,axis=x]",
+                    "setblock 2 63 0 the_brine:blaze_pylon[face=floor,facing=north,occupied=true]{Soul:{id:\"the_brine:silver_blaze\"}}", "setblock 2 64 0 the_brine:blaze_prism[facing=up,part=chamber,axis=x]", "setblock 2 65 0 the_brine:blaze_prism[facing=up,part=burner,axis=x]");
+            this.add(null, 20, level -> Decks.join(level, new net.minecraft.core.BlockPos(-1, 64, 0), new net.minecraft.core.BlockPos(-1, 66, 0)));
+            this.add(null, 1, "setblock -1 62 0 redstone_block", "setblock 2 62 0 redstone_block");
+            this.series("sleeve", 14, 2, level -> {
+            });
+            this.add("sleeve_down", 40, "tp @s 0.5 64.6 -2.2 0 14");
+            this.add(null, 20, "fill -8 62 -2 8 62 2 smooth_stone", "fill -8 63 -2 8 70 2 air", "setblock -1 63 0 the_brine:blaze_pylon[face=floor,facing=east,occupied=true]{Soul:{id:\"the_brine:constantan_blaze\"},KeepOpen:1b}", "setblock -1 64 0 the_brine:blaze_hood[face=floor,facing=east]");
             this.add("prism_notes_hood", 50, "item replace entity @s armor.head with create:goggles", "gamemode creative", "setblock -1 65 0 the_brine:caged_network_pipe", "fill -1 66 0 -1 68 0 air", "setblock -1 65 1 the_brine:caged_network_pipe", "setblock -1 65 2 the_brine:blaze_prism[facing=south,part=chamber,axis=x]", "setblock -1 65 3 the_brine:blaze_prism[facing=south,part=burner,axis=x]", "tp @s -0.5 63 -3 0 4");
             this.add("prism_notes_comb", 40, "setblock -1 64 -1 the_brine:blaze_combinerator");
         }

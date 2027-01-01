@@ -32,11 +32,10 @@ import org.joml.Vector3f;
 
 /** All of a prism that moves, except for the blaze, which belongs to the pylon: the sleeve that comes down over that, the fire and the fluid in the chamber, the crown around the nozzle, and the light in the crystal. */
 public final class PrismRenderer implements BlockEntityRenderer<PrismEntity> {
-    private static final RenderType SLEEVE = RenderType.entityCutoutNoCull(TheBrine.id("textures/entity/prism_sleeve.png"));
     private static final RenderType LENS = RenderType.entityTranslucent(TheBrine.id("textures/entity/prism_lens.png"));
-    /** The ribs of the sleeve: how many there are, how high one is while they are folded up and while they are not, and how far out they are at the edges and in between, all in pixels. */
-    private static final int RIBS = 6;
-    private static final float FOLDED = 0.28F, UNFOLDED = 2.25F, OUTER = 6.95F, INNER = 6.55F, TOP = 17.6F - 16;
+    /** The plates of the sleeve, which slide out from under each other like those of the bellows on a hood. In pixels: how wide one is, how much of it can be seen in the end, how far out its lower and its upper edge are, how thick it is, and where all of them come from. */
+    private static final int PLATES = 5;
+    private static final float WIDE = 4, SEEN = 2.8F, OUTER = 6.95F, INNER = 6.4F, THICK = 0.35F, TOP = 17.6F - 16;
     /** The middle of the crystal and half its size, in pixels above the chamber. */
     private static final float LENS_HEIGHT = 16 + 13.6F, LENS_SIZE = 2.75F;
     private static final int PALE = 0xEEF6FF;
@@ -80,34 +79,32 @@ public final class PrismRenderer implements BlockEntityRenderer<PrismEntity> {
         PylonRenderer.later(poseStack, buffers, (turned, to) -> lens(soul, mount, lit, age, turned, to, light, overlay));
     }
 
-    /** Folds down out of the lower ring. */
+    /** Slides down out of the lower ring. Each plate lies over the one below it. */
     static void sleeve(float out, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
         if (out <= 0) return;
-        VertexConsumer buffer = buffers.getBuffer(SLEEVE);
-        float high = Mth.lerp(out, FOLDED, UNFOLDED), y = TOP;
-        for (int rib = 0; rib < RIBS; rib++) {
-            ring(buffer, poseStack.last(), y, INNER, y - high / 2, OUTER, 0, light, overlay);
-            ring(buffer, poseStack.last(), y - high / 2, OUTER, y - high, INNER, 2, light, overlay);
-            y -= high;
+        VertexConsumer buffer = buffers.getBuffer(HoodRenderer.BELLOWS);
+        for (int plate = 0; plate < PLATES; plate++) {
+            // As much of it as is out of the ring already.
+            float low = TOP - SEEN * (plate + 1) * out, part = Math.min((TOP - low) / WIDE, 1);
+            ring(buffer, poseStack.last(), low + part * WIDE, Mth.lerp(part, OUTER, INNER), low, OUTER, 14 - part * 4, 14, light, overlay);
+            // What one sees of its edge from below.
+            ring(buffer, poseStack.last(), low, OUTER, low, OUTER - THICK, 13, 14, light, overlay);
         }
-        // The last one ends in a flat edge.
-        ring(buffer, poseStack.last(), y, INNER, y - 0.5F, INNER, 8, light, overlay);
-        ring(buffer, poseStack.last(), y - 0.5F, INNER, y - 0.5F, INNER - 0.7F, 9, light, overlay);
     }
 
     /**
      * Four sides around the axis, in pixels.
      *
-     * @param row the first of the two rows of the picture that go on it, from the upper to the lower edge
+     * @param from the row of the picture at the upper edge
+     * @param to   the same for the lower edge
      */
-    private static void ring(VertexConsumer buffer, PoseStack.Pose pose, float top, float topOut, float bottom, float bottomOut, int row, int light, int overlay) {
+    private static void ring(VertexConsumer buffer, PoseStack.Pose pose, float top, float topOut, float bottom, float bottomOut, float from, float to, int light, int overlay) {
         for (int side = 0; side < 4; side++) {
-            float nx = side == 0 ? 0 : side == 1 ? 1 : side == 2 ? 0 : -1, nz = side == 0 ? -1 : side == 1 ? 0 : side == 2 ? 1 : 0, rise = topOut < bottomOut ? 0.35F : topOut > bottomOut ? -0.35F : 0;
-            float v = row / 16F, end = (row + (row < 8 ? 2 : 1)) / 16F, length = 1 / Mth.sqrt(1 + rise * rise);
+            float nx = side == 0 ? 0 : side == 1 ? 1 : side == 2 ? 0 : -1, nz = side == 0 ? -1 : side == 1 ? 0 : side == 2 ? 1 : 0;
             for (int i = 0; i < 4; i++) {
                 boolean low = i == 1 || i == 2;
                 float along = i < 2 ? -1 : 1, out = low ? bottomOut : topOut, x = nx * out - nz * along * out, z = nz * out + nx * along * out;
-                buffer.addVertex(pose, 0.5F + x / 16, (low ? bottom : top) / 16, 0.5F + z / 16).setColor(-1).setUv((along + 1) * 7 / 16, low ? end : v).setOverlay(overlay).setLight(light).setNormal(pose, nx * length, rise * length, nz * length);
+                buffer.addVertex(pose, 0.5F + x / 16, (low ? bottom : top) / 16, 0.5F + z / 16).setColor(-1).setUv((8 + along * 7) / 16, (low ? to : from) / 16).setOverlay(overlay).setLight(light).setNormal(pose, nx, 0, nz);
             }
         }
     }

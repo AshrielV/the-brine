@@ -2,7 +2,9 @@
 
 ## 1.8.2
 
+- Fixed the walls of constantan prisms behind a Blaze Hood, which were there to see but did not stop anything.
 - Fixed the sides of a Blaze Hood folding down the wrong way on pylons that face east or west. They always open where the cage below does now.
+- The sleeve that slides down over a blaze below a prism or a hood is made of layered metal shingles now, like the sides of a hood.
 - Long lines in what goggles say about hoods, combinerators, prisms, pylons, tethers and Tether Links are wrapped now instead of running across the screen.
 
 ## 1.8.1

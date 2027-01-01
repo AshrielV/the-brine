@@ -24,7 +24,7 @@ public final class HoodRenderer implements BlockEntityRenderer<HoodEntity> {
     /** How far up they hang, so that they lie right on top of those lids. */
     private static final float HINGE = 3 / 16F;
     /** The bellows between a flap and the body: flat plates that fan out around the hinge and lie on top of each other like shingles, each of them over the one below it. In pixels: how wide and how long one is, how far its lower edge stands out, how far it is from the front and the back, and how much further in the next one is. */
-    private static final RenderType BELLOWS = RenderType.entityCutoutNoCull(TheBrine.id("textures/entity/hood_bellows.png"));
+    static final RenderType BELLOWS = RenderType.entityCutoutNoCull(TheBrine.id("textures/entity/hood_bellows.png"));
     private static final int PLATES = 8;
     private static final float WIDE = 4, LONG = 9, STANDS = 0.3F, IN = 0.4F, DEEPER = 0.07F;
     /** The lip of the flap is a pixel thick, and it holds on to the inner edge of that. No plate gets any closer to either end than this, so that it does not stick out there. */
