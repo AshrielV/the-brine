@@ -13,7 +13,7 @@
 - The sleeve that slides down over a blaze below a prism or a hood is made of layered metal shingles now, like the sides of a hood.
 - The Blaze Combinerator has a new look: windows with the beacon behind them, a crystal at its output, and no brass. It is as bright as a beacon, and its outline matches its shape.
 - Descriptions of items are shorter, and only highlight the words that matter.
-- Long lines in what goggles say about hoods, combinerators, prisms, pylons, tethers and Tether Links are wrapped now instead of running across the screen.
+- Long lines in what goggles say about hoods, combinerators, prisms, pylons, tethers and Flickering Links are wrapped now instead of running across the screen.
 
 ## 1.8.1
 
