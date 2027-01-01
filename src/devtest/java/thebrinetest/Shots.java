@@ -488,6 +488,11 @@ public final class Shots {
             this.add("comb_near", 4, "tp @s -1.3 66.2 -2.0 -32 22");
             this.add("comb_low", 4, "tp @s 1.6 64.4 -1.9 35 -2");
             this.add("comb_rest", 4, "tp @s -5.0 64.6 -4.4 -25 28");
+            this.add("comb_close", 4, "tp @s -4.6 63.0 -3.5 -28 27");
+            this.add(null, 4, "setblock -6 63 -2 the_brine:blaze_combinerator[facing=west]");
+            this.add("prism_notes_outline", 30, "gamemode creative", "effect give @s night_vision 9 0 true", "tp @s -2.6 63.0 -3.6 42 31");
+            this.add("prism_notes_outline_west", 10, "tp @s -5.0 63.0 -3.8 15 33");
+            this.add("prism_notes_held", 10, "item replace entity @s weapon.mainhand with the_brine:blaze_combinerator", "tp @s -4 63.0 -5.5 180 0");
         }
         if (has.test("comb_powers")) {
             clean.run();

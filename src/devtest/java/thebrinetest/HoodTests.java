@@ -110,6 +110,23 @@ public final class HoodTests {
         Inside.walled(helper);
     }
 
+    /** One can only click on a combinerator where there is something of it, whichever way it points, and it is as bright as a beacon with or without a blaze. */
+    @GameTest(template = "pad", timeoutTicks = 40)
+    public static void combineratorsFillTheirShape(GameTestHelper helper) {
+        for (Direction top : Direction.values()) {
+            net.minecraft.world.level.block.state.BlockState state = Content.COMBINERATOR.get().defaultBlockState().setValue(io.github.ashrielv.thebrine.hood.BlazeCombinerator.FACING, top);
+            net.minecraft.world.phys.shapes.VoxelShape shape = state.getShape(helper.getLevel(), helper.absolutePos(BlockPos.ZERO));
+            java.util.function.BiPredicate<Double, Double> holds = (up, aside) -> {
+                net.minecraft.world.phys.Vec3 at = new net.minecraft.world.phys.Vec3(0.5, 0.5, 0.5).relative(top, up / 16 - 0.5).relative(top.getAxis() == Direction.Axis.Y ? Direction.EAST : Direction.UP, aside / 16);
+                return shape.toAabbs().stream().anyMatch(box -> box.contains(at));
+            };
+            // The crystal, beside that, a ring for a pipe, below that, and the foot.
+            helper.assertTrue(holds.test(15.5, 0D) && !holds.test(15.5, 4D) && holds.test(8D, 7.5) && !holds.test(2.5, 7.5) && holds.test(1D, 6.5) && !holds.test(1D, 7.5), "wrong shape towards " + top);
+            helper.assertTrue(state.getLightEmission() == Blocks.BEACON.defaultBlockState().getLightEmission(), "not as bright as a beacon");
+        }
+        helper.succeed();
+    }
+
     static final class Inside {
         static void walled(GameTestHelper helper) {
             Sea sea = CreateTests.Inside.sea(helper, 70, 28);

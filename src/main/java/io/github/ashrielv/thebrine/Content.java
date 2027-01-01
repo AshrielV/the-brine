@@ -392,7 +392,7 @@ public final class Content {
     /** Makes all blazes that come in through its sides into a single stronger one. */
     public static final DeferredBlock<BlazeCombinerator> COMBINERATOR = BLOCKS.registerBlock("blaze_combinerator", BlazeCombinerator::new, BlockBehaviour.Properties.of()
             .mapColor(MapColor.METAL).strength(3, 12).sound(SoundType.NETHERITE_BLOCK).noOcclusion().isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false)
-            .lightLevel(state -> state.getValue(BlazeCombinerator.LIT) ? BlazeCombinerator.LIGHT : 0));
+            .lightLevel(state -> BlazeCombinerator.LIGHT));
     public static final DeferredItem<CombineratorItem> COMBINERATOR_ITEM = ITEMS.register("blaze_combinerator", () -> new CombineratorItem(COMBINERATOR.get(), new Item.Properties()));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CombineratorEntity>> COMBINERATOR_ENTITY = BLOCK_ENTITIES.register("blaze_combinerator", () ->
             BlockEntityType.Builder.of((pos, state) -> CreateMod.isLoaded() ? (CombineratorEntity) CreateMod.newCombinerator(pos, state) : new CombineratorEntity(pos, state), COMBINERATOR.get()).build(null));

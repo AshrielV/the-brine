@@ -79,7 +79,7 @@ final class HoodScenes {
         BlockPos one = util.grid().at(6, 1, 4), two = util.grid().at(2, 1, 4), first = one.above(), second = two.above(), lever = one.west(), other = two.east(), middle = util.grid().at(4, 3, 4), glass = middle.above(2), low = middle.below();
         stage.world().showSection(util.select().position(middle), Direction.DOWN);
         stage.idle(15);
-        stage.say(80, util.vector().blockSurface(middle, Direction.NORTH), "A Blaze Combinerator has an input on each of its four sides. The brass pipe on top is its output");
+        stage.say(80, util.vector().blockSurface(middle, Direction.NORTH), "A Blaze Combinerator has an input on each of its four sides. The crystal on top is its output");
         for (BlockPos pylon : new BlockPos[]{one, two}) stage.world().showSection(util.select().fromTo(pylon, pylon.above(2)), Direction.DOWN);
         stage.world().showSection(util.select().position(lever).add(util.select().position(other)), Direction.DOWN);
         stage.idle(8);
