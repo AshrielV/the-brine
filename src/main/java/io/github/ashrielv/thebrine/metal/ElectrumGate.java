@@ -23,6 +23,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import io.github.ashrielv.thebrine.compat.Road;
 
 /**
  * Shoots lightning that takes everybody along who stands in front of the nozzle. If it is fueled and on a sub-level, all of that goes with the lightning.
@@ -46,6 +47,7 @@ public final class ElectrumGate extends PrismPower {
     /** Ticks until it goes off, or 0 if it is not about to, and whether that is for whole ships. */
     private int coming;
     private boolean leaps;
+    private Road road = new Road();
     // Only on clients.
     private int sinceShot = 100;
     private boolean known;
@@ -109,6 +111,13 @@ public final class ElectrumGate extends PrismPower {
         this.rest.tick(this.pace());
         if (this.coming > 0) {
             if (this.leaps && this.coming % 4 == 3) this.crackle(level, mouth);
+            boolean open = this.road.isOpen(level, this.leaps ? Leap.bounds(level, this.ships(level)) : List.of(new AABB(mouth, mouth)), this.aim(level), this.range());
+            // It holds its breath until the world is there.
+            if (this.coming == 1 && !open) {
+                if (this.ticks % 4 == 0) this.crackle(level, mouth);
+                if (this.ticks % 12 == 0) play(level, mouth, Content.ELECTRUM_CRACKLE.get(), 1, 0.9F);
+                return true;
+            }
             if (--this.coming > 0) return true;
             // They may have moved on in the meantime.
             List<BlockPos> ships = this.leaps ? this.ships(level) : List.of();
@@ -132,6 +141,7 @@ public final class ElectrumGate extends PrismPower {
         }
         this.leaps = leaps;
         this.coming = leaps ? TEAR : SWISH;
+        this.road = new Road();
         play(level, mouth, (leaps ? Content.PRISM_TEAR : Content.PRISM_SWISH).get(), leaps ? 5 : 2, 1);
         this.spread();
         return true;

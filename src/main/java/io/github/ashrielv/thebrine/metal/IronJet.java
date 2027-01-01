@@ -75,7 +75,7 @@ public final class IronJet extends PrismPower {
         }
         this.ticks++;
         // The front of the fire needs a moment to get there.
-        double front = Math.min(this.ticks * 1.5 + 1, RANGE) * this.swell();
+        double front = Math.min(this.ticks * 1.5 + 1, RANGE) * this.might();
         if (this.ticks % 5 == 0) {
             Combat.cone(self, mouth, aim, front, SPREAD, one -> Combat.scorch(one, self, self, (fueled ? DAMAGE * 2 : DAMAGE) * this.might(), BURNS));
             play(level, mouth, Content.IRON_BREATH.get(), 1.3F, (fueled ? 0.65F : 0.85F) + level.random.nextFloat() * 0.15F);
@@ -105,7 +105,7 @@ public final class IronJet extends PrismPower {
         this.strength = this.charge / (float) FULL;
         this.bursts++;
         this.charge = 0;
-        Combat.cone(self, mouth, aim, BURST_RANGE * this.swell(), BURST_SPREAD, one -> Combat.scorch(one, self, self, DAMAGE * 2 * this.might(), BURNS));
+        Combat.cone(self, mouth, aim, BURST_RANGE * this.might(), BURST_SPREAD, one -> Combat.scorch(one, self, self, DAMAGE * 2 * this.might(), BURNS));
         Thrust.strike(level, this.pos(), this.mouth(), this.way().scale(-Config.PRISM_BURST.get() * this.strength * this.might()));
         this.spread();
     }
@@ -173,9 +173,9 @@ public final class IronJet extends PrismPower {
         double swell = this.swell();
         if (this.ticks >= 0) {
             this.ticks++;
-            this.blow(level, RANGE * swell, SPREAD, (int) ((fueled ? 34 : 24) * swell), (float) ((fueled ? 1.25F : 1) * swell));
+            this.blow(level, RANGE * this.might(), SPREAD, (int) ((fueled ? 34 : 24) * swell), (float) ((fueled ? 1.25F : 1) * swell));
         }
-        if (this.sinceBurst < 5) this.blow(level, BURST_RANGE * swell, BURST_SPREAD, (int) ((30 + 60 * this.strength) * swell), (float) (1.7F * swell));
+        if (this.sinceBurst < 5) this.blow(level, BURST_RANGE * this.might(), BURST_SPREAD, (int) ((30 + 60 * this.strength) * swell), (float) (1.7F * swell));
     }
 
     /** What the fire looks like. It flies through the world, not along with the ship. */
@@ -193,7 +193,7 @@ public final class IronJet extends PrismPower {
 
     @Override
     public AABB extent() {
-        return this.mount().box(new AABB(-2, 0, -2, 3, 3 + RANGE * this.swell(), 3));
+        return this.mount().box(new AABB(-2, 0, -2, 3, 3 + RANGE * this.might(), 3));
     }
 
     @Override

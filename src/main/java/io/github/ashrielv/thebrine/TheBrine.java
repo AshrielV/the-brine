@@ -62,6 +62,8 @@ import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.minecraft.world.item.ItemStack;
+import io.github.ashrielv.thebrine.pet.Soul;
 
 @Mod(TheBrine.MODID)
 public final class TheBrine {
@@ -75,6 +77,7 @@ public final class TheBrine {
             event.put(Content.BRINE.get(), Brine.createAttributes().build());
             event.put(Content.FLICKER.get(), Flicker.createAttributes().build());
             event.put(Content.SPARKLING.get(), Sparkling.createAttributes().build());
+            event.put(Content.SOUL_SPARKLING.get(), Sparkling.createAttributes().build());
             event.put(Content.SCORCHLING.get(), Scorchling.createAttributes().build());
             event.put(Content.KINDLE.get(), Kindle.createAttributes().build());
             event.put(Content.TIN_ROD.get(), TinRod.createAttributes().build());
@@ -97,6 +100,7 @@ public final class TheBrine {
             if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
                 event.accept(Content.BRINE_SPAWN_EGG.get());
                 event.accept(Content.SPARKLING_SPAWN_EGG.get());
+                event.accept(Content.SOUL_SPARKLING_SPAWN_EGG.get());
                 event.accept(Content.SCORCHLING_SPAWN_EGG.get());
                 event.accept(Content.KINDLE_SPAWN_EGG.get());
                 event.accept(Content.FLICKER_SPAWN_EGG.get());
@@ -112,6 +116,8 @@ public final class TheBrine {
                 event.accept(Content.CAGED_PIPE_ITEM.get());
                 event.accept(Content.COILED_PIPE_ITEM.get());
                 event.accept(Content.FOOLGLASS_ITEM.get());
+                event.accept(Soul.fill(new ItemStack(Content.FOOLGLASS_ITEM.get()), Content.SPARKLING.get()));
+                event.accept(Soul.fill(new ItemStack(Content.FOOLGLASS_ITEM.get()), Content.SOUL_SPARKLING.get()));
                 event.accept(Content.FLICKERING_HELM_ITEM.get());
                 event.accept(Content.BUBBLE_PYLON_ITEM.get());
                 if (SubLevels.isLoaded()) {

@@ -54,6 +54,14 @@ public final class Soul {
         return new Soul(tag);
     }
 
+    /** Puts one of these into an item, about which nothing else is known. */
+    public static ItemStack fill(ItemStack stack, EntityType<?> kind) {
+        CompoundTag tag = new CompoundTag();
+        tag.putString("id", BuiltInRegistries.ENTITY_TYPE.getKey(kind).toString());
+        stack.set(Content.SOUL.get(), new Soul(tag));
+        return stack;
+    }
+
     /** The same one in full health. */
     Soul healed(float health) {
         CompoundTag tag = this.blaze.copy();

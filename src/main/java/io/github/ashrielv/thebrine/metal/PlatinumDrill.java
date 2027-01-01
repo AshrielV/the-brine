@@ -77,7 +77,7 @@ public final class PlatinumDrill extends PrismPower {
     }
 
     private float range(boolean fueled) {
-        return (float) ((fueled ? FUELED_RANGE : RANGE) * this.swell());
+        return (fueled ? FUELED_RANGE : RANGE) * (float) this.might();
     }
 
     public void setDrops(boolean drops) {
@@ -167,7 +167,9 @@ public final class PlatinumDrill extends PrismPower {
         }
         for (int i = 0; i < this.targets.length; i++) {
             BlockPos target = this.targets[i];
-            if (fresh || (this.ticks + i) % pace == 0 || target != null && level.getBlockState(target).isAir()) this.trace(level, i, width, range);
+            boolean due = fresh || (this.ticks + i) % pace == 0;
+            // What it has just broken was the first thing in its way, so there is no need to look at all of the tunnel again.
+            if (due || target != null && level.getBlockState(target).isAir()) this.trace(level, i, width, range, due ? 0 : Math.max(this.lengths[i] - 2, 0));
         }
         this.reach = this.lengths[middle] < 0 ? range : this.lengths[middle];
         // If there is a hole in the middle, it is about whatever is closest to that.
@@ -182,10 +184,11 @@ public final class PlatinumDrill extends PrismPower {
     }
 
     /** Finds the block that is in the way of this part of the tunnel. */
-    private void trace(Level level, int part, int width, double range) {
+    private void trace(Level level, int part, int width, double range, double start) {
         double half = (width - 1) / 2.0;
         Vec3 from = SubLevels.outside(level, this.pos(), Vec3.atLowerCornerOf(this.pos()).add(this.place(MUZZLE.add(part % width - half, 0.01, part / width - half))));
-        BlockHitResult hit = ray(level, from, this.bearing(level), range, ClipContext.Block.OUTLINE);
+        Vec3 aim = this.bearing(level);
+        BlockHitResult hit = ray(level, from.add(aim.scale(start)), aim, range - start, ClipContext.Block.OUTLINE);
         boolean found = hit.getType() != HitResult.Type.MISS;
         this.lengths[part] = found ? (float) hit.getLocation().distanceTo(from) : -1;
         this.targets[part] = found ? hit.getBlockPos().immutable() : null;

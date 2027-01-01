@@ -88,7 +88,7 @@ public class LeadBolt extends Projectile {
                 else if (hit instanceof BlockHitResult block && !this.drill(level, block.getBlockPos())) this.melt(level, SubLevels.real(level, block).getLocation());
             }
             if (this.isRemoved()) return;
-            if (this.tickCount > LIFE) this.melt(level, this.position());
+            if (this.tickCount > LIFE * this.might()) this.melt(level, this.position());
         } else {
             float bulk = this.bulk();
             for (int i = 0; i < 10 * bulk; i++) {

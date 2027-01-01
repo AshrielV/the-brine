@@ -62,6 +62,8 @@ import java.util.function.Predicate;
 final class Hunt {
     /** From here on it is cheaper to go through everybody there is. */
     private static final double FAR = 32;
+    /** It does not go through the blocks of the world any further away than that, as there would be too many of them. */
+    private static final double FARTHEST = 192;
     /** What it does in one tick: sections of blocks, rays, and things that it checks. */
     private static final int SECTIONS = 400, RAYS = 24, LOOKS = 16;
     /** How many blocks it remembers, and how many of each ship. */
@@ -448,7 +450,7 @@ final class Hunt {
     /** The nearest ones, which may be behind something else, and whatever it sees at once if it looks around. */
     private void findInWorld(ServerLevel level, Look look, Vec3 from, boolean fluids, Predicate<BlockState> kind) {
         this.findSeen(look, DENSE, fluids, kind);
-        double range = look.purpose.range() + look.sight.length();
+        double range = Math.min(look.purpose.range(), FARTHEST) + look.sight.length();
         BlockHunt hunt = new BlockHunt(EVERYWHERE, from, this.beyond, range, MOST, false, kind, (pos, state) -> look.sight.mightAim(look.sides, Vec3.atCenterOf(pos)));
         this.tasks.add((one, now) -> {
             if (!hunt.search(one, SECTIONS)) return false;

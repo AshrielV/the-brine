@@ -36,12 +36,16 @@ import net.neoforged.neoforge.client.model.data.ModelData;
 import java.util.function.Function;
 import io.github.ashrielv.thebrine.hood.CombineratorEntity;
 import io.github.ashrielv.thebrine.hood.BlazeCombinerator;
+import org.jetbrains.annotations.Nullable;
+import io.github.ashrielv.thebrine.deck.Foolglass;
+import io.github.ashrielv.thebrine.kindle.Sparkling;
+import io.github.ashrielv.thebrine.pet.Soul;
 
 /** The renderers of the blocks for ships, also in somebody's hand. */
 public final class DeckClient {
-    /** Draws one of them on its own, with its lower corner at the origin. */
+    /** Draws one of them on its own, with its lower corner at the origin. The soul is whoever is in there, or null. */
     interface Painter {
-        void draw(boolean full, float age, PoseStack poseStack, MultiBufferSource buffers, int light);
+        void draw(@Nullable Soul soul, float age, PoseStack poseStack, MultiBufferSource buffers, int light);
     }
 
     /** The crystal of a combinerator without any blaze in it. */
@@ -123,9 +127,11 @@ public final class DeckClient {
         @Override
         public void renderByItem(ItemStack stack, ItemDisplayContext context, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
             Minecraft minecraft = Minecraft.getInstance();
+            Soul soul = stack.get(Content.SOUL.get());
             BlockState state = ((BlockItem) stack.getItem()).getBlock().defaultBlockState();
+            if (state.hasProperty(Foolglass.SOUL)) state = state.setValue(Foolglass.SOUL, Sparkling.isBlue(soul));
             if (state.getRenderShape() == RenderShape.MODEL) minecraft.getBlockRenderer().renderSingleBlock(state, poseStack, buffers, light, overlay);
-            this.painter.draw(stack.has(Content.SOUL.get()), PylonRenderer.age(BlockPos.ZERO, minecraft.getTimer().getGameTimeDeltaPartialTick(true)), poseStack, buffers, light);
+            this.painter.draw(soul, PylonRenderer.age(BlockPos.ZERO, minecraft.getTimer().getGameTimeDeltaPartialTick(true)), poseStack, buffers, light);
         }
     }
 }

@@ -75,6 +75,11 @@ public class SilverSpike extends Projectile {
         return 1;
     }
 
+    /** For how many ticks it flies if it does not hit anything. */
+    protected int life() {
+        return LIFE;
+    }
+
     private void point() {
         Vec3 movement = this.getDeltaMovement();
         this.setYRot((float) (Math.atan2(movement.x, movement.z) * 180 / Math.PI));
@@ -93,7 +98,7 @@ public class SilverSpike extends Projectile {
                 Vec3 at = this.position().add(movement.scale(i / 8.0));
                 this.level().addParticle(Glint.glow(Metal.SILVER, 0.6F), at.x, at.y + this.getBbHeight() / 2, at.z, movement.x * 0.02, movement.y * 0.02, movement.z * 0.02);
             }
-        } else if (this.tickCount > LIFE) this.discard();
+        } else if (this.tickCount > this.life()) this.discard();
         this.setPos(this.position().add(movement));
     }
 

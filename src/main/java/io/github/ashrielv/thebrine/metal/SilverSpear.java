@@ -49,6 +49,11 @@ public class SilverSpear extends SilverSpike {
     }
 
     @Override
+    protected int life() {
+        return super.life() * this.entityData.get(MIGHT);
+    }
+
+    @Override
     protected float damage(Entity victim) {
         if (!(victim instanceof LivingEntity living)) return this.least;
         return victim.getType().is(Tags.EntityTypes.BOSSES) ? Math.max(living.getMaxHealth() * this.bossShare, this.least) : living.getMaxHealth() * this.share;

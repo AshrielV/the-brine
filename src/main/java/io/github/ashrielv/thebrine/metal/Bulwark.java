@@ -33,7 +33,7 @@ public final class Bulwark extends PrismPower {
             this.ticks = 0;
             this.spread();
         }
-        this.shield.setDistance(this.signal());
+        this.shield.setDistance(this.signal() * this.might());
         return this.shield.work(level, fueled);
     }
 

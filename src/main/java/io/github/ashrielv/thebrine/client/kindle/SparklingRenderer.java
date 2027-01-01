@@ -28,7 +28,7 @@ import net.minecraft.util.Mth;
 /** Three pixels in each direction, and two for the eyes. */
 public class SparklingRenderer extends MobRenderer<Sparkling, SparklingRenderer.Model> {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(TheBrine.id("sparkling"), "main");
-    private static final ResourceLocation TEXTURE = TheBrine.id("textures/entity/kindle/sparkling.png");
+    private static final ResourceLocation TEXTURE = TheBrine.id("textures/entity/kindle/sparkling.png"), BLUE = TheBrine.id("textures/entity/kindle/soul_sparkling.png");
 
     public SparklingRenderer(EntityRendererProvider.Context context) {
         super(context, new Model(context.bakeLayer(LAYER)), 0.1F);
@@ -42,14 +42,14 @@ public class SparklingRenderer extends MobRenderer<Sparkling, SparklingRenderer.
         poseStack.scale(-size, -size, size);
         poseStack.translate(0, -22.5F / 16, 0);
         model.setupAnim(sparkling, 0, 0, age, 0, pitch);
-        model.renderToBuffer(poseStack, buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
-        model.renderToBuffer(poseStack, buffers.getBuffer(Glow.SHINE), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        model.renderToBuffer(poseStack, buffers.getBuffer(RenderType.entityCutoutNoCull(sparkling.isBlue() ? BLUE : TEXTURE)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        model.renderToBuffer(poseStack, buffers.getBuffer(Glow.of(sparkling)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         poseStack.popPose();
     }
 
     @Override
     public ResourceLocation getTextureLocation(Sparkling sparkling) {
-        return TEXTURE;
+        return sparkling.isBlue() ? BLUE : TEXTURE;
     }
 
     @Override
@@ -59,7 +59,11 @@ public class SparklingRenderer extends MobRenderer<Sparkling, SparklingRenderer.
 
     /** It shines from all sides, so nothing of it is in the shade. */
     private static class Glow extends RenderLayer<Sparkling, Model> {
-        private static final RenderType SHINE = RenderType.eyes(TheBrine.id("textures/entity/kindle/sparkling_glow.png"));
+        private static final RenderType SHINE = RenderType.eyes(TheBrine.id("textures/entity/kindle/sparkling_glow.png")), BLUE_SHINE = RenderType.eyes(TheBrine.id("textures/entity/kindle/soul_sparkling_glow.png"));
+
+        private static RenderType of(Sparkling sparkling) {
+            return sparkling.isBlue() ? BLUE_SHINE : SHINE;
+        }
 
         private Glow(RenderLayerParent<Sparkling, Model> parent) {
             super(parent);
@@ -68,7 +72,7 @@ public class SparklingRenderer extends MobRenderer<Sparkling, SparklingRenderer.
         @Override
         public void render(PoseStack poseStack, MultiBufferSource buffers, int light, Sparkling sparkling, float limbSwing, float limbSwingAmount,
                            float partialTick, float age, float headYaw, float headPitch) {
-            if (!sparkling.isInvisible()) this.getParentModel().renderToBuffer(poseStack, buffers.getBuffer(SHINE), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+            if (!sparkling.isInvisible()) this.getParentModel().renderToBuffer(poseStack, buffers.getBuffer(of(sparkling)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         }
     }
 

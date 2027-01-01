@@ -246,7 +246,7 @@ final class InvarEtcher extends Etcher {
     /** The first inventory, or whatever hides that. */
     @Nullable
     private Goal goal(ServerLevel level) {
-        Vec3 from = this.ahead(level, 0.01), to = this.ahead(level, RANGE - 0.01);
+        Vec3 from = this.ahead(level, 0.01), to = this.ahead(level, RANGE * this.might() - 0.01);
         Goal best = null;
         double least = Double.MAX_VALUE;
         for (Vec3[] way : SubLevels.ways(level, from, to)) {
@@ -408,7 +408,7 @@ final class InvarEtcher extends Etcher {
         crafts.removeIf(craft -> craft.fueled && !fuel);
         if (crafts.isEmpty()) return false;
         Goal goal = this.goal(level);
-        if (goal == null) trouble(lines, line("no_inventory", RANGE));
+        if (goal == null) trouble(lines, line("no_inventory", RANGE * this.might()));
         else if (goal.items == null) trouble(lines, line("blocked", goal.state.getBlock().getName()));
         else if (!this.fresh.isEmpty()) trouble(lines, line("full", goal.state.getBlock().getName()));
         for (Craft craft : crafts) this.count(level, chamber, craft, goal, lines);

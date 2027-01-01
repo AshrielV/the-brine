@@ -13,6 +13,8 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import org.jetbrains.annotations.Nullable;
+import io.github.ashrielv.thebrine.pet.Soul;
 
 /** The drop in the middle of a bubble pylon, and the four brine rods around it. */
 final class BubblePylonRenderer implements BlockEntityRenderer<BubblePylonEntity> {
@@ -54,7 +56,7 @@ final class BubblePylonRenderer implements BlockEntityRenderer<BubblePylonEntity
         poseStack.popPose();
     }
 
-    static void carry(boolean full, float age, PoseStack poseStack, MultiBufferSource buffers, int light) {
+    static void carry(@Nullable Soul soul, float age, PoseStack poseStack, MultiBufferSource buffers, int light) {
         draw(0, 0, age, poseStack, buffers, light);
     }
 

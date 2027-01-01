@@ -61,7 +61,7 @@ If Alex's Caves is installed too, the water bolt gives you the Bubbled effect of
 ![A copper, uranium, gold and platinum Flicker and an ordinary one next to a cow and a zombie at night. Only the blood of the Flickers glows](docs/blood.png)
 
 - Flickers and blazes of a [metal](#metal-flickers-and-blazes) bleed that metal, molten. It gets darker as it dries.
-- Ordinary Flickers, sparklings and kindles bleed lava, and so do ordinary blazes, which do not bleed in Cruor alone.
+- Soul sparklings bleed blue fire. Ordinary Flickers, sparklings and kindles bleed lava, and so do ordinary blazes, which do not bleed in Cruor alone.
 - The Brine bleeds bright blue water. Scorchlings and bone blazes do not bleed.
 
 A resource pack can change the colors in `assets/the_brine/blood_types`. It can also make any other blood glow, with `"emissive": true` in its file. If you give some blood another color in the config of Cruor, it does not glow.
@@ -400,7 +400,7 @@ Without Create there are no mechanical crafters. Then it is an amethyst cluster 
 | Constantan | A wall of force in front of the nozzle, 9 blocks wide and high. The stronger the signal, the further away it is, up to 15 blocks. It takes 30 damage, and stops the same things as the cube of its pylon. | 15 blocks wide and high, and 60 damage. |
 | Platinum | A thin beam that digs a tunnel of 3 by 3 blocks, 16 long, as fast as an iron pickaxe: where it ends, cubes of light shake the rock loose. It burns whoever is in the beam or right where it digs for 5 damage twice a second, like the beam of the free one. You choose whether the blocks drop anything. | 9 by 9 blocks, 32 long, as fast as a diamond pickaxe with Efficiency. |
 | Uranium | Charges for up to 10 seconds while there is no signal. Then it strikes whatever is within 64 blocks, and deals up to 30 damage and radiation to everybody around that. Whoever dies from it turns to black smoke, as in the beam of the free one, leaves a stain, and drops nothing. Only players still drop what they carry. Do not look at it, unless you wear the Citrine Spectacles of Subterrous. A signal that stays on only makes the prism radiate. | 128 blocks, twice as wide, up to 60 damage, and a crater that swallows all drops. |
-| Electrum | A bolt of lightning, up to 128 blocks long. Everybody in the 3 blocks in front of the nozzle comes out at its other end, or only friends. Again every 10 seconds. | For a second one can hear it tear the air, and then it takes along the whole sub-level that it is on, with all that is on it. If it stands on the ground, it takes along every sub-level that reaches into the 3 blocks in front of the nozzle, and everybody there as well. The heavier that is, the longer it rests, and goggles tell you for how long. |
+| Electrum | A bolt of lightning, up to 128 blocks long. Everybody in the 3 blocks in front of the nozzle comes out at its other end, or only friends. Again every 10 seconds. | For a second one can hear it tear the air, and then it takes along the whole sub-level that it is on, with all that is on it. If it stands on the ground, it takes along every sub-level that reaches into the 3 blocks in front of the nozzle, and everybody there as well. The heavier that is, the longer it rests, and goggles tell you for how long. If the world is not loaded that far, it crackles on until it is. |
 | Mithril | The sub-level dashes up to 32 blocks ahead, as far as you set. It stops short of solid blocks, but goes right through other ships. The heavier it is, the longer it rests: the marks around the nozzle light up one after the other, and goggles show the seconds. | Up to 128 blocks. Two strands of light wind up along the prism instead of the marks. |
 | Dawnstone | A burning beam of 32 blocks that brings 100 ember per tick to the receptor it hits. The glass takes that from cells and crystals beside it, or through the mechanical core of Embers, like any machine of that. It also fills up the pylon that way, at any time, with up to 24000 ember for when they run dry. | 3 blocks wide, 64 long and 200 ember per tick, shared by all receptors in it. It breaks the blocks in its way. Only a receptor or a block of dawnstone in its middle stops it. |
 | Nickel | Its rods fly off as one large anchor, up to 64 blocks. It slides along the wall that it hits, and its link holds the sub-level at the distance that you set: blue while it pushes, red while it pulls. If the signal comes from one side of the prism only, the anchor stays on a rail in that direction. The link is [stiff](#how-a-nickel-one-holds-on). | 128 blocks, and five times as strong. |
@@ -499,27 +499,27 @@ A prism belongs either to a combinerator or directly to hoods. Linking a combine
 
 A wrench turns the output to the side that you click on, and takes the combinerator down while you crouch. Without Sable there are no Flickering Links: right-click the combinerator with another one and then the prism with that.
 
-What becomes larger with N blazes:
+Every distance is N times as long with N blazes: how far something shoots, blows, pulls or digs, how far a teleport or a dash goes, and how far away from the nozzle it can hold something. Tethers look for targets that far away as well. What fills an area grows more slowly, so that four blazes make it twice as wide. Everything that becomes larger:
 
 | Blaze | |
 |-|-|
-| Ordinary | Size and damage of its fireballs, and the explosion |
-| Lead | Size and damage of its shots, and the hole they make, but not how fast it fires |
-| Silver | The spear and what it takes away |
+| Ordinary | Size and damage of its fireballs, the explosion, and how far a tether aims |
+| Lead | Size, damage and range of its shots, and the hole they make, but not how fast it fires |
+| Silver | Size and range of the spear, and what it takes away: as much as N spears one after the other, each of what the others have left. With 30 % that is 51 % for two blazes and 76 % for four. Bosses lose N times as much. |
 | Iron | Range, damage and thrust of the jet and of the pulse |
 | Gold, Bronze, Brass | The field |
-| Platinum | Width and length of the tunnel for up to 8 blazes, and the damage |
+| Platinum | Length of the tunnel, its width for up to 8 blazes, and the damage |
 | Uranium | N times the range and the damage, a wider beam and a blast with a radius of up to 40 blocks |
 | Electrum | The cube that it takes along, and N times the distance |
 | Mithril | N times the distance |
 | Nickel | N times the reach and the force of the tether |
 | Zinc | N times the range, and its speed |
 | Tin | Range and strength of its cry |
-| Copper | N times the fluid |
+| Copper | N times the fluid, from N times as far away |
 | Aluminum | Width, reach and thrust of the wind |
-| Constantan | The shield, and how much it takes |
+| Constantan | The shield, how much it takes, and N times the distance |
 | Dawnstone | Range, damage and width of the beam, and N times the ember |
-| Invar | N times the room in the glass, and N items at once |
+| Invar | N times the room in the glass, N items at once, and N times the reach |
 
 With up to 16 blazes, or whatever `combineratorMost` in the config says. As soon as one of them burns molten metal, only those that do count, so each needs its own. The same goes for hoods that are linked to a prism directly.
 
@@ -637,6 +637,8 @@ Seekers go on walls and ceilings, too, and on top of each other: right-click a s
 
 A jar with a dark cap and four flickering rods around it. Right-click a [sparkling](#sparklings-scorchlings-and-kindles) with it to catch that, and it lights up. It is made from a jar of [Supplementaries](https://modrinth.com/mod/supplementaries), or from a block of glass without that mod. It goes on the ground, on walls and on ceilings.
 
+With a soul sparkling in it, it is a **Soul Sparkling Foolglass**: the glass and the rods around it burn blue, and it is as bright as a soul lantern. Everything else about it is the same.
+
 On a turret it takes the place of a powered prism. It needs no pylon and no signal: the Blaze Tether points its cap at the target. Put a Flickering Link on it as on a prism. That gives its signal as soon as the glass points at the target, so it can set off any other weapon next to it.
 
 The panel around its base sets an arc of up to 80 degrees. The tether then aims so far above its target, for weapons whose shots drop. How much of that it uses depends on the redstone signal into the bottom of the glass: nothing without one, and all of it at 15. Set to 15 degrees, every step of the signal is one degree. If the glass sits right on top of a tether, a signal into the bottom of that does the same. "Above" always means away from gravity, no matter how the ship lies.
@@ -697,6 +699,8 @@ Right-click the Enchanted Bubble with the wand, and the ship is back, the way ro
 ![A sparkling, a scorchling, a kindle and a Flicker next to each other, a sparkling on the run, a scorchling glows in its bath, a kindle butts a husk, and one grows its rods](docs/kindles.png)
 
 **Sparklings** are sparks that have come alive. Now and then one jumps out of a fire, whoever lit it. It runs at you and sets fire to the ground under your feet, which is the end of it. It has 2 health, water kills it, and it cannot climb a whole block, so one step up is enough to be safe. It likes scorchlings even better than you.
+
+**Soul sparklings** are the same in blue, and come out of soul fire. Theirs sets you alight directly, wherever you stand, and on soul sand or soul soil it also leaves soul fire on the ground. With [Soul Fire'd](https://modrinth.com/mod/soul-fire-d) you burn with real soul fire, which hurts twice as much. Without that mod it is ordinary fire.
 
 **Scorchlings** are lumps of coal with stubs for arms and legs. They walk about deep underground, rarely, also in peaceful worlds. They do no harm unless you hit them, and drop a coal or two. They love lava pools and swim in them, glowing more and more.
 
@@ -1101,7 +1105,7 @@ In `config/the_brine-common.toml`, or in the game under Mods:
 | `wanderingRarity` | 200 | Only one in this many attempts to spawn a wandering Brine succeeds. Higher is rarer. With 200, one spawns within 128 blocks of a player in the ocean about every 6 minutes. |
 | `flickerCaveRarity` | 400 | The same for Flickers in lava underground. With 400, one spawns within 48 blocks of a player deep down, where there is the most lava, about every 7 minutes. |
 | `flickerSurfaceRarity` | 10 | The same for Flickers in lava pools under the open sky. With 10, a pool near a player gets one about every 7 minutes. |
-| `sparklingRarity` | 2500 | Every fire has a chance of one in this many, about every 2 seconds, that a sparkling jumps out of it. With 2500, that is one in 80 minutes for a single fire that keeps burning, and none within 24 blocks of another one. |
+| `sparklingRarity` | 2500 | Every fire has a chance of one in this many, about every 2 seconds, that a sparkling jumps out of it, or a soul sparkling out of soul fire. With 2500, that is one in 80 minutes for a single fire that keeps burning, and none within 24 blocks of another one. |
 | `scorchlingRarity` | 1000 | The same as for Brines, for scorchlings underground. With 1000, one spawns within 48 blocks of a player deep down about every 8 minutes. |
 | `guardingChance` | 0.15 | The chance that a newly generated ocean ruin has a guard. |
 | `flickersInTrialSpawners` | false | Whether metal Flickers and blazes turn up in [trial spawners](#in-trial-chambers). |

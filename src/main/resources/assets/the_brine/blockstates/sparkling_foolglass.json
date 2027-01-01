@@ -1,28 +1,54 @@
 {
   "variants": {
-    "facing=up": {
+    "facing=up,soul=false": {
       "model": "the_brine:block/sparkling_foolglass"
     },
-    "facing=down": {
+    "facing=down,soul=false": {
       "model": "the_brine:block/sparkling_foolglass",
       "x": 180
     },
-    "facing=north": {
+    "facing=north,soul=false": {
       "model": "the_brine:block/sparkling_foolglass",
       "x": 90
     },
-    "facing=east": {
+    "facing=east,soul=false": {
       "model": "the_brine:block/sparkling_foolglass",
       "x": 90,
       "y": 90
     },
-    "facing=south": {
+    "facing=south,soul=false": {
       "model": "the_brine:block/sparkling_foolglass",
       "x": 90,
       "y": 180
     },
-    "facing=west": {
+    "facing=west,soul=false": {
       "model": "the_brine:block/sparkling_foolglass",
+      "x": 90,
+      "y": 270
+    },
+    "facing=up,soul=true": {
+      "model": "the_brine:block/soul_sparkling_foolglass"
+    },
+    "facing=down,soul=true": {
+      "model": "the_brine:block/soul_sparkling_foolglass",
+      "x": 180
+    },
+    "facing=north,soul=true": {
+      "model": "the_brine:block/soul_sparkling_foolglass",
+      "x": 90
+    },
+    "facing=east,soul=true": {
+      "model": "the_brine:block/soul_sparkling_foolglass",
+      "x": 90,
+      "y": 90
+    },
+    "facing=south,soul=true": {
+      "model": "the_brine:block/soul_sparkling_foolglass",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west,soul=true": {
+      "model": "the_brine:block/soul_sparkling_foolglass",
       "x": 90,
       "y": 270
     }

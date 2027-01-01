@@ -34,15 +34,26 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
 
 import java.util.EnumSet;
+import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.level.block.SoulFireBlock;
+import io.github.ashrielv.thebrine.pet.Soul;
+import io.github.ashrielv.thebrine.compat.SoulFire;
 
 /**
  * A spark that has come alive in a fire. It runs at players and sets fire to the ground under their feet, and that is the end of it.
  * Somebody who burns already is one of its own.
  * It likes {@link Scorchling scorchlings} even better: when it gets to one, that catches fire and is a {@link Kindle}.
+ * Those out of soul fire are blue, and so is what they light, see {@link SoulFire}.
  */
 public class Sparkling extends Monster {
     /** Two of them do not spawn this close to each other, and only if there is somebody around to see it. */
     private static final int SPACING = 24, WITNESS = 64;
+    /** What a soul sparkling looks like, and its hottest part. */
+    public static final int BLUE = 0x25A9DE, BLUE_CORE = 0xD2FFFF;
+    /** How long somebody burns who was in a fire, in seconds. */
+    private static final int BURN = 8;
+    /** A fire takes its turn after this many ticks on average, and a section of the world has this many blocks that wait for a random one. */
+    private static final double TURN = 34.5, SECTION = 4096;
     /** How close it has to get, from side to side. */
     private static final double TOUCH = 0.3;
 
@@ -58,16 +69,36 @@ public class Sparkling extends Monster {
         return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 2).add(Attributes.MOVEMENT_SPEED, 0.24).add(Attributes.FOLLOW_RANGE, 20);
     }
 
-    /** Called whenever a fire block takes its turn, which is every two seconds or so. */
-    public static void tryToSpawn(ServerLevel level, BlockPos fire, RandomSource random) {
-        if (random.nextInt(Config.SPARKLING_RARITY.get()) != 0 || level.getDifficulty() == Difficulty.PEACEFUL || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) return;
-        Vec3 at = fire.getBottomCenter();
-        if (!level.hasNearbyAlivePlayer(at.x, at.y, at.z, WITNESS) || !level.getEntitiesOfClass(Sparkling.class, new AABB(fire).inflate(SPACING)).isEmpty()) return;
-        spawn(level, at, random);
+    /** Whether it has come out of soul fire. */
+    public boolean isBlue() {
+        return this.getType() == Content.SOUL_SPARKLING.get();
     }
 
-    private static void spawn(ServerLevel level, Vec3 at, RandomSource random) {
-        Sparkling sparkling = Content.SPARKLING.get().create(level);
+    /** The same for one that has been caught. */
+    public static boolean isBlue(@Nullable Soul soul) {
+        return soul != null && soul.kind().filter(type -> type == Content.SOUL_SPARKLING.get()).isPresent();
+    }
+
+    /** Called whenever a fire block takes its turn, which is every two seconds or so. */
+    public static void tryToSpawn(ServerLevel level, BlockPos fire, RandomSource random) {
+        if (random.nextInt(Config.SPARKLING_RARITY.get()) == 0) tryToSpawn(Content.SPARKLING.get(), level, fire, random);
+    }
+
+    /** Called for random ticks of soul fire. Those are much rarer than the turns of a fire, so each has a better chance, and in the end both are the same. */
+    public static void tryToSpawnBlue(ServerLevel level, BlockPos fire, RandomSource random) {
+        int speed = Math.max(level.getGameRules().getInt(GameRules.RULE_RANDOMTICKING), 1);
+        if (random.nextDouble() * Config.SPARKLING_RARITY.get() * speed * TURN < SECTION) tryToSpawn(Content.SOUL_SPARKLING.get(), level, fire, random);
+    }
+
+    private static void tryToSpawn(EntityType<Sparkling> type, ServerLevel level, BlockPos fire, RandomSource random) {
+        if (level.getDifficulty() == Difficulty.PEACEFUL || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) return;
+        Vec3 at = fire.getBottomCenter();
+        if (!level.hasNearbyAlivePlayer(at.x, at.y, at.z, WITNESS) || !level.getEntitiesOfClass(Sparkling.class, new AABB(fire).inflate(SPACING)).isEmpty()) return;
+        spawn(type, level, at, random);
+    }
+
+    private static void spawn(EntityType<Sparkling> type, ServerLevel level, Vec3 at, RandomSource random) {
+        Sparkling sparkling = type.create(level);
         if (sparkling == null) return;
         sparkling.moveTo(at.x, at.y, at.z, random.nextFloat() * 360, 0);
         if (!EventHooks.checkSpawnPosition(sparkling, level, MobSpawnType.NATURAL)) return;
@@ -142,10 +173,19 @@ public class Sparkling extends Monster {
         if (!(this.level() instanceof ServerLevel level) || this.isRemoved()) return;
         if (target instanceof Scorchling scorchling) {
             if (Kindling.light(level, scorchling, null) == null) return;
-        } else if (!this.setFire(level, target.blockPosition()) && !this.setFire(level, this.blockPosition())) target.igniteForSeconds(3);
+        } else if (this.isBlue()) {
+            // Soul fire only stays on soul sand and soil, and never goes out there. Anywhere else there is only somebody who burns.
+            if (SoulFireBlock.canSurviveOnBlock(level.getBlockState(feet(target).below()))) this.setFire(level, feet(target));
+            SoulFire.ignite(target, BURN);
+        } else if (!this.setFire(level, feet(target)) && !this.setFire(level, feet(this))) target.igniteForSeconds(3);
         this.sparks(level, 12);
         this.playSound(Content.SPARKLING_IGNITE.get(), 1, 0.9F + this.random.nextFloat() * 0.2F);
         this.discard();
+    }
+
+    /** Right above what they stand on, also if that is a bit lower than a whole block, such as soul sand. */
+    private static BlockPos feet(LivingEntity somebody) {
+        return BlockPos.containing(somebody.getX(), somebody.getY() + 0.2, somebody.getZ());
     }
 
     private boolean setFire(ServerLevel level, BlockPos pos) {
@@ -154,7 +194,7 @@ public class Sparkling extends Monster {
     }
 
     private void sparks(ServerLevel level, int count) {
-        level.sendParticles(Kindling.spark(), this.getX(), this.getY(0.6), this.getZ(), count, 0.12, 0.1, 0.12, 0.03);
+        level.sendParticles(Kindling.spark(this.isBlue()), this.getX(), this.getY(0.6), this.getZ(), count, 0.12, 0.1, 0.12, 0.03);
     }
 
     // What it is like
@@ -178,7 +218,7 @@ public class Sparkling extends Monster {
     public void aiStep() {
         super.aiStep();
         if (this.level().isClientSide && this.random.nextInt(this.walkAnimation.speed() > 0.3F ? 9 : 22) == 0)
-            this.level().addParticle(Kindling.spark(), this.getRandomX(0.4), this.getY(0.8), this.getRandomZ(0.4), 0, 0.02 + this.random.nextFloat() * 0.015, 0);
+            this.level().addParticle(Kindling.spark(this.isBlue()), this.getRandomX(0.4), this.getY(0.8), this.getRandomZ(0.4), 0, 0.02 + this.random.nextFloat() * 0.015, 0);
     }
 
     @Override

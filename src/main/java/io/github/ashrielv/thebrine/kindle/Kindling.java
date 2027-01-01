@@ -35,6 +35,11 @@ public final class Kindling {
         return new Glint(Content.DRIFTING_SPARK.get(), 0xF0701A, 0xFFF0B0, 1);
     }
 
+    /** The same from soul fire, or from any other one. */
+    public static Glint spark(boolean blue) {
+        return blue ? new Glint(Content.DRIFTING_SPARK.get(), Sparkling.BLUE, Sparkling.BLUE_CORE, 1) : spark();
+    }
+
     /** A scorchling catches fire. It belongs to whoever lit it, or to nobody. */
     @Nullable
     public static Kindle light(ServerLevel level, Scorchling scorchling, @Nullable Player owner) {

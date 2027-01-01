@@ -121,7 +121,7 @@ public class LeadPin extends AbstractArrow {
                 Vec3 at = this.position().add(movement.scale(this.random.nextDouble()));
                 this.level().addParticle(Glint.flame(Metal.IRON, 0.5F + this.random.nextFloat() * 0.4F), at.x, at.y, at.z, movement.x * 0.1, movement.y * 0.1, movement.z * 0.1);
             }
-        } else if (!this.fell && this.tickCount > FLIGHT) this.discard();
+        } else if (!this.fell && this.tickCount > FLIGHT * this.might()) this.discard();
     }
 
     @Override

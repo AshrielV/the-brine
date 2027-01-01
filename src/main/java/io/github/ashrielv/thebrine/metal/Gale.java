@@ -106,7 +106,7 @@ public final class Gale extends PrismPower {
         float share = this.isSignaled() ? this.blocks / (float) RANGE * this.power / MOST : 0;
         if (share <= 0) return this.pause(level, true);
         float speed = SPEED * share * Air.pressure(level, this.ahead(level, 0));
-        float reach = (float) (RANGE * share * this.swell());
+        float reach = RANGE * share * this.might();
         int width = Math.min(odd((fueled ? WIDE : 1) * this.swell()), WIDEST);
         boolean hot = fueled && speed > 0 && this.burns(level);
         if (this.ticks < 0 || this.strong != fueled || this.hot != hot || this.reach != reach || this.width != width || Math.abs(this.speed - speed) > 2 || speed <= 0 != this.speed <= 0) {

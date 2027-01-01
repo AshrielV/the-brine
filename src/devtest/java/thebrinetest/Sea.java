@@ -200,7 +200,7 @@ final class Sea {
             try {
                 for (ServerPlayer player : this.players) {
                     if (player.isRemoved() || player.isDeadOrDying()) continue;
-                    player.moveTo(this.places.get(player));
+                    if (!player.isPassenger()) player.moveTo(this.places.get(player));
                     if (this.divingGear) player.setAirSupply(player.getMaxAirSupply());
                     player.doTick();
                 }
@@ -212,6 +212,7 @@ final class Sea {
                 }
             } catch (RuntimeException e) {
                 this.clear(done);
+                if (!(e instanceof net.minecraft.gametest.framework.GameTestAssertException)) DevTest.LOG.error("In tick {}", count[0] - 1, e);
                 throw e;
             }
         });

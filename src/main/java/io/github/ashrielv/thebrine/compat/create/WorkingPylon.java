@@ -304,11 +304,11 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
             case PlatinumDrill drill -> new Options<>(DropMode.class, Component.translatable("the_brine.prism.drops"), this);
             case ElectrumGate gate -> new Options<>(SwapMode.class, Component.translatable("the_brine.prism.takes"), this);
             case Bulwark bulwark -> this.shieldPanel();
-            case Gale gale -> new Slider(Component.translatable("the_brine.prism.wind"), this, () -> Gale.RANGE, false, 8, " m", Gale.RANGE);
-            case MithrilDash dash -> new Slider(Component.translatable("the_brine.prism.distance"), this, this.byFuel(MithrilDash.RANGE, MithrilDash.FUELED_RANGE), true, 16, " m", MithrilDash.FUELED_RANGE);
-            case ZincBeam beam -> new Slider(Component.translatable("the_brine.prism.distance"), this, () -> ZincBeam.FUELED_RANGE, true, 8, " m", 16);
+            case Gale gale -> new Slider(Component.translatable("the_brine.prism.wind"), this, () -> Gale.RANGE, gale::might, false, 8, " m", Gale.RANGE);
+            case MithrilDash dash -> new Slider(Component.translatable("the_brine.prism.distance"), this, this.byFuel(MithrilDash.RANGE, MithrilDash.FUELED_RANGE), dash::might, true, 16, " m", MithrilDash.FUELED_RANGE);
+            case ZincBeam beam -> new Slider(Component.translatable("the_brine.prism.distance"), this, () -> ZincBeam.FUELED_RANGE * beam.might(), () -> 1, true, 8, " m", 16);
             case InvarEtcher etcher -> new MasonPanel(Component.translatable("the_brine.prism.invar"), this, etcher::open);
-            case NickelTether tether -> new Slider(Component.translatable("the_brine.prism.distance"), this, this.byFuel(NickelTether.RANGE, NickelTether.FUELED_RANGE), true, 16, " m", 8);
+            case NickelTether tether -> new Slider(Component.translatable("the_brine.prism.distance"), this, () -> PrismOrders.most(tether, this.pylon.isFueled()), () -> 1, true, 16, " m", 8);
             case null, default -> null;
         };
     }
@@ -488,8 +488,9 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
     @Override
     public List<Tunable> tunables() {
         List<Tunable> all = new ArrayList<>(List.of(Dial.signal("pylon_signal", this.input)));
-        int most = PrismOrders.most(this.pylon.power(), this.pylon.isFueled());
-        if (most > 0) all.add(new Dial(TheBrine.id("prism_distance"), 0, most, this::prismSetting, this::setPrismSetting, this.input, () -> PrismOrders.distance(this.prismSetting(), PrismOrders.most(this.pylon.power(), this.pylon.isFueled()), this.input.get()), " m"));
+        int most = PrismOrders.most(this.pylon.power(), this.pylon.isFueled()), worth = PrismOrders.worth(this.pylon.power());
+        if (most > 0) all.add(new Dial(TheBrine.id("prism_distance"), 0, most * worth, () -> this.prismSetting() == Slider.REDSTONE ? Slider.REDSTONE : this.prismSetting() * worth, value -> this.setPrismSetting(value == Slider.REDSTONE ? value : value / worth), this.input,
+                () -> PrismOrders.distance(this.prismSetting(), PrismOrders.most(this.pylon.power(), this.pylon.isFueled()), this.input.get()) * worth, " m"));
         if (this.pylon.power() instanceof Gale) all.add(new Dial(TheBrine.id("prism_wind"), 0, Gale.RPM, () -> Gale.RPM, null, this.input, () -> Gale.RPM * this.input.get() / (double) Tunable.STRONGEST, " RPM"));
         if (this.pylon.job() instanceof Blower) all.add(new Dial(TheBrine.id("pylon_wind"), 0, Gale.RPM, () -> Gale.RPM, null, this.input, () -> Gale.RPM * this.input.get() / (double) Tunable.STRONGEST, " RPM"));
         if (this.pylon.job() instanceof LeadTurret turret) {

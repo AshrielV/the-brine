@@ -17,6 +17,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import org.joml.Quaternionf;
+import org.jetbrains.annotations.Nullable;
+import io.github.ashrielv.thebrine.pet.Soul;
 
 /** The cage of a helm with the Flicker in it. Once it is up, the rods stand out like the spokes of a ship's wheel, and turn with the eyes of whoever steers. */
 final class HelmRenderer implements BlockEntityRenderer<HelmEntity> {
@@ -81,8 +83,8 @@ final class HelmRenderer implements BlockEntityRenderer<HelmEntity> {
         poseStack.popPose();
     }
 
-    void carry(boolean full, float age, PoseStack poseStack, MultiBufferSource buffers, int light) {
-        this.draw(full, 0, 0, 0, age, poseStack, buffers, light);
+    void carry(@Nullable Soul soul, float age, PoseStack poseStack, MultiBufferSource buffers, int light) {
+        this.draw(soul != null, 0, 0, 0, age, poseStack, buffers, light);
     }
 
     @Override

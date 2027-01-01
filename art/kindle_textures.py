@@ -4,6 +4,7 @@ The kindle is the head of a Flicker, but black as the coal it comes from. Its gl
 kindle.png             flicker.png in the shades of the scorchling
 sparkling.png          four times the same spark, as it flickers, and its eyes
 sparkling_glow.png     what is added to that, so that it shines
+soul_sparkling*.png    both of them in soul fire, as well as flicker_soul*.png for the rods around one in a glass
 scorchling.png         coal: flat facets, each in one shade, with a few edges that catch the light
 scorchling_cracks.png  the edges between the facets, glowing, faded in as it gets warm
 scorchling_hot.png     all of it, just before it burns
@@ -17,6 +18,7 @@ from PIL import Image
 OUT = os.path.join(os.path.dirname(__file__), '../src/main/resources/assets/the_brine/textures/entity/kindle')
 COAL = ['101013', '1a1a1f', '24242a', '303037', '3f3f48', '53535f', '6d6d7b', '9090a0']
 EMBER = ['5c150b', '94260d', 'cb430f', 'f0701a', 'ffa632', 'ffdc72', 'fff6cc']
+SOUL = ['0a2c3d', '0e4f6b', '15799f', '25a9de', '52d3f2', '9df3fb', 'e2ffff']
 EYE, EYE_LOW, SPARK_EYE = 'fff4dc', 'e8c79a', '4a1206'
 
 
@@ -101,7 +103,30 @@ def sparkling():
     glow.save(os.path.join(OUT, 'sparkling_glow.png'))
 
 
+def soul():
+    """The same shades of fire, but blue."""
+    def light(c): return sum(c[:3]) / 765
+    ramp = [(light(rgb(a)), rgb(a), rgb(b)) for a, b in zip(EMBER, SOUL)]
+    def blue(p):
+        r, g, b, a = p
+        if not a or r - b < 30 or r - b < 40 and r < 2 * b: return p  # clear, charred or white
+        level = light(p)
+        for (l0, _, c0), (l1, _, c1) in zip(ramp, ramp[1:]):
+            if level <= l1: break
+        t = max(0, min(1, (level - l0) / (l1 - l0))) if level >= ramp[0][0] else 0
+        dim = min(1, level / ramp[0][0])
+        return tuple(round((c0[i] + (c1[i] - c0[i]) * t) * dim) for i in range(3)) + (a,)
+    for source, out in (('sparkling', 'soul_sparkling'), ('../flicker/flicker', '../flicker/flicker_soul'), ('../flicker/flicker_glow', '../flicker/flicker_soul_glow')):
+        image = Image.open(os.path.join(OUT, source + '.png')).convert('RGBA')
+        image.putdata([blue(p) for p in image.getdata()])
+        image.save(os.path.join(OUT, out + '.png'))
+    image = Image.open(os.path.join(OUT, 'soul_sparkling.png'))
+    image.putdata([(0, 0, 0, 0) if not p[3] else (0, 0, 0, 255) if i // image.width >= 8 else tuple(c * 2 // 5 for c in p[:3]) + (255,) for i, p in enumerate(image.getdata())])
+    image.save(os.path.join(OUT, 'soul_sparkling_glow.png'))
+
+
 os.makedirs(OUT, exist_ok=True)
 scorchling()
 sparkling()
 kindle()
+soul()

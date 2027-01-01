@@ -433,6 +433,19 @@ public final class Shots {
             this.add("cased_level", 10, "tp @s -1.8 64.4 -3.4 -40 20");
             this.add("cased_joined", 10, "setblock 0 64 0 create:brass_casing", "setblock 0 64 -1 create:brass_casing", "setblock 0 63 1 create:brass_casing", "setblock 0 64 1 create:brass_casing", "tp @s -3 64.4 -2.4 -60 14");
         }
+        // No rods around any prism that is encased. The last one is not.
+        if (has.test("cased_rods")) {
+            clean.run();
+            String[] metals = {"iron", "aluminum", "zinc", "nickel", "gold", "lead", "silver"};
+            for (int i = 0; i < metals.length; i++) {
+                int x = i * 3 - 9;
+                this.add(null, i == 0 ? 20 : 2, "setblock %d 62 0 redstone_block".formatted(x), "setblock %d 63 0 the_brine:blaze_pylon[face=floor,facing=north,occupied=true]{Soul:{id:\"the_brine:%s_blaze\"}}".formatted(x, metals[i]), "setblock %d 64 0 the_brine:blaze_prism[facing=up,part=chamber,axis=x]".formatted(x), "setblock %d 65 0 the_brine:blaze_prism[facing=up,part=burner,axis=x]".formatted(x), "setblock %d 64 1 redstone_block".formatted(x));
+            }
+            this.add(null, 10, level -> {
+                for (int i = 0; i < metals.length - 1; i++) io.github.ashrielv.thebrine.prism.BlazePrism.encase(level, new net.minecraft.core.BlockPos(i * 3 - 9, 64, 0), net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("create:brass_casing")));
+            });
+            this.add("cased_rods", 90, "tp @s 0.5 65.6 -9 0 10", "setblock -9 62 1 stone");
+        }
         // Hoods at work on pylons that look in every direction, also on a ceiling and on walls.
         if (has.test("hood_turned")) {
             clean.run();
@@ -592,6 +605,19 @@ public final class Shots {
                 this.add(null, 1, "setblock -4 65 1 redstone_block", "setblock 4 65 1 redstone_block", "fill -8 76 -4 8 77 4 dirt");
                 this.series("power_" + (one.startsWith("minecraft") ? "blaze" : one.replaceAll(".*:|_blaze", "")), 9, 7, nothing);
             }
+        }
+        // The glass with either of them, and empty, by day and by night, and in hands.
+        if (has.test("soul_glass")) {
+            clean.run();
+            String glass = "the_brine:sparkling_foolglass[facing=up,lit=true,soul=%s]{Soul:{id:\"the_brine:%s\"}}";
+            this.add(null, 20, "tp @s 0.5 64.1 -2.2 0 20", "setblock -1 63 0 the_brine:sparkling_foolglass", "setblock 0 63 0 " + glass.formatted(true, "soul_sparkling"), "setblock 1 63 0 " + glass.formatted(false, "sparkling"));
+            this.series("soul_glass", 4, 5, nothing);
+            this.add("soul_glass_night", 10, "time set 18000");
+            this.add(null, 10, "time set 6000", "summon item_display -0.5 65 0.5 {item:{id:\"the_brine:sparkling_foolglass\",components:{\"the_brine:soul\":{id:\"the_brine:soul_sparkling\"}}},item_display:\"gui\"}", "summon item_display 1.2 65 0.5 {item:{id:\"the_brine:soul_sparkling_spawn_egg\"},item_display:\"gui\"}");
+            this.add("soul_glass_items", 10, "tp @s 0.5 63.6 -2.2 0 0");
+            clean.run();
+            this.add(null, 10, "tp @s 0.5 61.85 -0.6 0 8", "summon the_brine:soul_sparkling 0.25 63 0.5 {NoAI:1b,Silent:1b,Rotation:[165f,0f]}", "summon the_brine:sparkling 0.8 63 0.5 {NoAI:1b,Silent:1b,Rotation:[195f,0f]}");
+            this.series("soul_mob", 4, 5, nothing);
         }
         if (has.test("deck_glass")) {
             clean.run();
@@ -1758,6 +1784,20 @@ public final class Shots {
             this.add(shot[0] + "_ready", 4, Ship::trigger);
             this.series(shot[0], 50, 1, nothing);
         }
+        // Somebody on a seat, as a real client sees it.
+        if (has.test("seat_leap")) {
+            clean.run();
+            List<String> blocks = new ArrayList<>(List.of("gamemode creative", "fill 8 63 -2 16 63 2 iron_block"));
+            blocks.addAll(prismHangs.apply("electrum", 1000));
+            blocks.add("setblock 13 64 0 create:red_seat");
+            blocks.replaceAll(command -> command.replace(" 65 ", " 71 ").replace(" 64 ", " 70 ").replace(" 63 ", " 69 "));
+            blocks.addAll(List.of("fill 10 63 -1 14 68 1 stone_bricks", "tp @s 13 75 0 90 20"));
+            this.add(null, 20, blocks.toArray(String[]::new));
+            this.add(null, 90, level -> Ship.assemble(level, new net.minecraft.core.BlockPos(5, 69, -2), new net.minecraft.core.BlockPos(16, 71, 2)));
+            this.add("seat_before", 30, level -> Ship.sit(level));
+            this.add(null, 1, Ship::trigger);
+            for (int i = 0; i < 12; i++) this.add("seat_leap_%02d".formatted(i), 10, level -> Ship.whereabouts(level));
+        }
         if (has.test("disc_idle")) {
             clean.run();
             this.add(null, 20, "tp @s 0.5 64.6 -2.6 0 22", "setblock 0 62 0 stone", "setblock 0 63 0 " + pylon.apply("brass", 0));
@@ -2286,6 +2326,19 @@ public final class Shots {
                 int in = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, pos, net.minecraft.core.Direction.DOWN).fill(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.core.registries.BuiltInRegistries.FLUID.get(net.minecraft.resources.ResourceLocation.parse(fluid)), 1000), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
                 DevTest.LOG.info("SHIP takes {} of {}, signal {}, above {}, open {}", in, fluid, level.hasNeighborSignal(pos), level.getBlockState(pos.above()), level.getBlockState(pos));
             }
+        }
+
+        static void sit(ServerLevel level) {
+            var box = ship.getPlot().getBoundingBox();
+            for (var pos : net.minecraft.core.BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()))
+                if (level.getBlockState(pos).getBlock() instanceof com.simibubi.create.content.contraptions.actors.seat.SeatBlock) com.simibubi.create.content.contraptions.actors.seat.SeatBlock.sitDown(level, pos.immutable(), level.players().get(0));
+            whereabouts(level);
+        }
+
+        static void whereabouts(ServerLevel level) {
+            var player = level.players().get(0);
+            DevTest.LOG.info("SEAT server: {} sits {}, the ship is at {}, gone {}", player.position(), player.isPassenger(), ship.logicalPose().position(), ship.isRemoved());
+            MC.execute(() -> DevTest.LOG.info("SEAT client: {} sits {}", MC.player.position(), MC.player.isPassenger()));
         }
 
         static void assemble(ServerLevel level, net.minecraft.core.BlockPos first, net.minecraft.core.BlockPos last) {

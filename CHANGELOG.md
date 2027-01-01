@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.8.3
+
+- **Soul sparklings** jump out of soul fire now and then. Their attack sets you on soul fire, which is the real one with [Soul Fire'd](https://modrinth.com/mod/soul-fire-d), and on soul sand and soul soil they leave soul fire behind.
+- A Sparkling Foolglass can catch them, too, and is a **Soul Sparkling Foolglass** then: its glass, its light and the rods around it turn blue.
+- Sparklings can set fire to soul sand now. They used to miss it, as it is not quite a whole block.
+- **All distances now grow with a Blaze Combinerator**, N times as far with N blazes. Iron, tin, platinum, aluminum and dawnstone prisms used to grow more slowly, and copper, constantan and invar ones, the shots of lead and silver, and what most tethers aim at did not reach any further at all.
+- The panels of aluminum, mithril, nickel and zinc prisms show the distances that they really have through a combinerator. Nickel and zinc ones can hold things that much further away.
+- **Teleports and dashes get as far as they should.** They used to stop where the world was no longer loaded, so that a combinerator often made no difference. Now they load what is ahead of them first, which may take a few seconds on a long way.
+- Teleports and dashes take along whatever is riveted or otherwise fixed to a sub-level, for example with Simulated Rivets, instead of leaving it behind.
+- Players and mobs on seats come along on teleports and dashes instead of being left behind.
+- No rods circle around a prism while it is encased. Only what has flown off, like the anchor of a nickel blaze, is still there to see.
+- Platinum prisms no longer look at all of their tunnel again after each block that they break.
+
 ## 1.8.2
 
 - **New way into a Blaze Combinerator.** A prism has to point directly into a side now. Hoods are only linked to that prism, and no longer to the combinerator. Each side takes the power of one pylon from a prism, and goggles say if there are more behind it. Combinerators from 1.8.1 have to be connected again.

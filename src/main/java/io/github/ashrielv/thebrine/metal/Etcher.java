@@ -254,7 +254,7 @@ public abstract class Etcher extends PrismPower {
 
     @Override
     public AABB extent() {
-        return this.mount().box(new AABB(-3, -3, -3, 4, 4 + RANGE, 4));
+        return this.mount().box(new AABB(-3, -3, -3, 4, 4 + RANGE * this.might(), 4));
     }
 
     // Saving

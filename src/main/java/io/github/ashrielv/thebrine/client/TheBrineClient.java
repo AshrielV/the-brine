@@ -149,6 +149,7 @@ public final class TheBrineClient {
         event.registerEntityRenderer(Content.WAVE.get(), WaveRenderer::new);
         event.registerEntityRenderer(Content.FLICKER.get(), FlickerRenderer::new);
         event.registerEntityRenderer(Content.SPARKLING.get(), SparklingRenderer::new);
+        event.registerEntityRenderer(Content.SOUL_SPARKLING.get(), SparklingRenderer::new);
         event.registerEntityRenderer(Content.SCORCHLING.get(), ScorchlingRenderer::new);
         event.registerEntityRenderer(Content.KINDLE.get(), KindleRenderer::new);
         event.registerEntityRenderer(Content.FLAME_WAVE.get(), FlameWaveRenderer::new);

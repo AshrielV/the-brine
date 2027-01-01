@@ -216,6 +216,8 @@ public final class Content {
     /** The three that come before a Flicker. Scorchlings have a category of their own, as bats would use up all the chances. */
     public static final DeferredHolder<EntityType<?>, EntityType<Sparkling>> SPARKLING = ENTITIES.register("sparkling", id ->
             EntityType.Builder.of(Sparkling::new, MobCategory.MONSTER).sized(0.25F, 0.25F).eyeHeight(0.12F).fireImmune().clientTrackingRange(6).build(id.toString()));
+    public static final DeferredHolder<EntityType<?>, EntityType<Sparkling>> SOUL_SPARKLING = ENTITIES.register("soul_sparkling", id ->
+            EntityType.Builder.of(Sparkling::new, MobCategory.MONSTER).sized(0.25F, 0.25F).eyeHeight(0.12F).fireImmune().clientTrackingRange(6).build(id.toString()));
     public static final DeferredHolder<EntityType<?>, EntityType<Scorchling>> SCORCHLING = ENTITIES.register("scorchling", id ->
             EntityType.Builder.of(Scorchling::new, MobCategory.valueOf("THE_BRINE_COAL")).sized(0.5F, 0.6F).eyeHeight(0.38F).fireImmune().clientTrackingRange(6).build(id.toString()));
     public static final DeferredHolder<EntityType<?>, EntityType<Kindle>> KINDLE = ENTITIES.register("kindle", id ->
@@ -315,6 +317,8 @@ public final class Content {
             new DeferredSpawnEggItem(FLICKER, 0x2A2220, 0xF0701A, new Item.Properties()));
     public static final DeferredItem<Item> SPARKLING_SPAWN_EGG = ITEMS.register("sparkling_spawn_egg", () ->
             new DeferredSpawnEggItem(SPARKLING, 0xFFA632, 0xFFF0B0, new Item.Properties()));
+    public static final DeferredItem<Item> SOUL_SPARKLING_SPAWN_EGG = ITEMS.register("soul_sparkling_spawn_egg", () ->
+            new DeferredSpawnEggItem(SOUL_SPARKLING, Sparkling.BLUE, Sparkling.BLUE_CORE, new Item.Properties()));
     public static final DeferredItem<Item> SCORCHLING_SPAWN_EGG = ITEMS.register("scorchling_spawn_egg", () ->
             new DeferredSpawnEggItem(SCORCHLING, 0x1F1F24, 0x6C6C78, new Item.Properties()));
     public static final DeferredItem<Item> KINDLE_SPAWN_EGG = ITEMS.register("kindle_spawn_egg", () ->
@@ -409,7 +413,7 @@ public final class Content {
     /** A lamp with a sparkling in it, which a blaze tether takes for a prism. */
     public static final DeferredBlock<Foolglass> FOOLGLASS = BLOCKS.registerBlock("sparkling_foolglass", Foolglass::new, BlockBehaviour.Properties.of()
             .mapColor(MapColor.METAL).strength(1.5F, 6).sound(SoundType.GLASS).noOcclusion().isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false)
-            .lightLevel(state -> state.getValue(Foolglass.LIT) ? Foolglass.LIGHT : 0));
+            .lightLevel(state -> !state.getValue(Foolglass.LIT) ? 0 : state.getValue(Foolglass.SOUL) ? Foolglass.SOUL_LIGHT : Foolglass.LIGHT));
     public static final DeferredItem<GlassItem> FOOLGLASS_ITEM = ITEMS.register("sparkling_foolglass", () -> new GlassItem(FOOLGLASS.get(), new Item.Properties().fireResistant()));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BlockEntity>> FOOLGLASS_ENTITY = BLOCK_ENTITIES.register("sparkling_foolglass", () ->
             BlockEntityType.Builder.of((pos, state) -> FOOLGLASS.get().newBlockEntity(pos, state), FOOLGLASS.get()).build(null));

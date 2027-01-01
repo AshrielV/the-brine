@@ -156,7 +156,7 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
     /** Where a blaze is on its way to, which decides how much one can see of it. */
     private enum Way {
         FREE,
-        /** Up into a prism that is cased. Whatever is in there is out of sight. */
+        /** Up into a prism that is cased. All of it is out of sight then, and so are the rods that would circle around it. */
         CASED,
         /** Into a hood, and there it gets smaller until it is gone. */
         HOOD,
@@ -165,20 +165,25 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
         /** The same into one that is cased. */
         CASED_PIPE;
 
+        private boolean isCased() {
+            return this == CASED || this == CASED_PIPE;
+        }
+
         /** How large something is there, that far above the floor of the pylon, in pixels. */
         private float size(float height) {
             float shrunk = this == HOOD ? 1 - Ease.smooth(height, 14, 25) : 1;
             if (this == PIPE || this == CASED_PIPE) shrunk = Ease.smooth(height, 13, 22);
-            if (this == CASED || this == CASED_PIPE) shrunk = Math.min(shrunk, 1 - Ease.smooth(height, 20, 28));
+            // Those that have left through the nozzle, such as an anchor, are far away from the casing.
+            if (this.isCased()) shrunk = Math.max(Math.min(shrunk, 1 - Ease.smooth(height, 20, 28)), Ease.smooth(height, 58, 74));
             return shrunk;
         }
 
         private void squeeze(Pose pose) {
             if (this == FREE) return;
             for (Pose.Part part : pose.parts) {
-                // Those that stay outside of the prism all the time are too far away from its axis for that.
-                if (this == CASED && Mth.length(part.at.x, part.at.z) > 10.8F) continue;
                 float size = this.size(-part.at.y);
+                // Nothing circles around a casing, not even around its foot.
+                if (this.isCased() && -part.at.y < 58 && Math.max(Math.abs(part.at.x), Math.abs(part.at.z)) > 7) size = Math.min(size, 1 - Ease.smooth(-part.at.y, 9, 15));
                 part.size *= size;
                 if (this != CASED) part.at.mul(Mth.lerp(size, 0.4F, 1), 1, Mth.lerp(size, 0.4F, 1));
             }
@@ -320,6 +325,7 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
         this.blaze(blaze, this.pose, age, partialTick, poseStack, buffers, light);
         if (power instanceof ZincBeam beam && ascent != null && ascent.isAway() && beam.more(partialTick) > 0) {
             PrismTethers.more(beam, scene, this.more);
+            if (way.isCased()) way.squeeze(this.more);
             this.blaze(blaze, this.more, age, partialTick, poseStack, buffers, light);
         }
     }

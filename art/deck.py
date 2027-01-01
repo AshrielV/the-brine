@@ -53,27 +53,32 @@ def item(name): dump(f'models/item/{name}.json', {"parent": "minecraft:builtin/e
 
 
 # The Sparkling Foolglass: a jar with a cap and a foot of steel.
-s = Sheet(11)
-# Its foot, 11 by 4, and from below, 11 by 11, with a dark field for what it is set to.
-s.rows(0, 0, ["65555555554", "43333333333", "42322232223", "32222122222"])
-s.worn(0, 8, 11, 11)
-for i in range(11): s.put(i, 8, STEEL[4]); s.put(0, 8 + i, STEEL[4]); s.put(i, 18, STEEL[1]); s.put(10, 8 + i, STEEL[1])
-s.rows(2, 10, ["4444443", "4000002", "4011112", "4011112", "4011112", "4011112", "3222221"])
-s.worn(12, 8, 11, 11)
-for i in range(11): s.put(12 + i, 8, STEEL[5]); s.put(12, 8 + i, STEEL[5]); s.put(12 + i, 18, STEEL[3]); s.put(22, 8 + i, STEEL[3])
-# The glass, 10 by 9: only its edges and two glints.
-PANE = ["hgggggghhi", "g.......hi", "g..g.....i", "g.g......i", "gg.....g.i", "g.....g..h", "g....g...h", "i........h", "ihhhhhhhhi"]
-s.rows(24, 0, PANE); s.rows(35, 0, PANE, 1)
-s.rows(24, 10, ["hggggggghh", "g........h", "g........h", "g........h", "g........h", "g........h", "g........h", "h........i", "h........i", "hhhhhhhiii"])
-# The cap, 8 by 3 with grooves to hold on to, and from above.
-s.rows(0, 21, ["65555554", "42424242", "32323231"])
-s.rows(0, 25, ["65555554", "54444443", "54333342", "543ddc42", "543dcb42", "54322242", "54444443", "43333332"])
-s.save('sparkling_foolglass')
+# With a soul sparkling in it, its glass is a bit blue, and so is the brass on its cap.
+SOUL = {'b': (21, 92, 122), 'c': (37, 148, 190), 'd': (110, 220, 240), 'g': (214, 250, 255), 'h': (150, 222, 240), 'i': (96, 178, 208)}
+for name, tint in (('sparkling_foolglass', {}), ('soul_sparkling_foolglass', SOUL)):
+    s = Sheet(11); s.colors.update(tint)
+    # Its foot, 11 by 4, and from below, 11 by 11, with a dark field for what it is set to.
+    s.rows(0, 0, ["65555555554", "43333333333", "42322232223", "32222122222"])
+    s.worn(0, 8, 11, 11)
+    for i in range(11): s.put(i, 8, STEEL[4]); s.put(0, 8 + i, STEEL[4]); s.put(i, 18, STEEL[1]); s.put(10, 8 + i, STEEL[1])
+    s.rows(2, 10, ["4444443", "4000002", "4011112", "4011112", "4011112", "4011112", "3222221"])
+    s.worn(12, 8, 11, 11)
+    for i in range(11): s.put(12 + i, 8, STEEL[5]); s.put(12, 8 + i, STEEL[5]); s.put(12 + i, 18, STEEL[3]); s.put(22, 8 + i, STEEL[3])
+    # The glass, 10 by 9: only its edges and two glints.
+    PANE = ["hgggggghhi", "g.......hi", "g..g.....i", "g.g......i", "gg.....g.i", "g.....g..h", "g....g...h", "i........h", "ihhhhhhhhi"]
+    s.rows(24, 0, PANE); s.rows(35, 0, PANE, 1)
+    s.rows(24, 10, ["hggggggghh", "g........h", "g........h", "g........h", "g........h", "g........h", "g........h", "h........i", "h........i", "hhhhhhhiii"])
+    # The cap, 8 by 3 with grooves to hold on to, and from above.
+    s.rows(0, 21, ["65555554", "42424242", "32323231"])
+    s.rows(0, 25, ["65555554", "54444443", "54333342", "543ddc42", "543dcb42", "54322242", "54444443", "43333332"])
+    s.save(name)
 FOOT, CAP = u(0, 0, 11, 4), u(0, 21, 8, 3)
 glass = [box([2.5, 0, 2.5], [13.5, 4, 13.5], '#all', up=u(12, 8, 11, 11), down=u(0, 8, 11, 11), **around(FOOT))]
 glass += lattice([3, 4, 3], [13, 13, 13], u(24, 0, 10, 9), u(35, 0, 10, 9), u(24, 10, 10, 10), u(24, 10, 10, 10))
 glass.append(box([4, 13, 4], [12, 16, 12], '#all', up=u(0, 25, 8, 8), down=u(0, 25, 8, 8), **around(CAP)))
-model('sparkling_foolglass', glass, "the_brine:block/sparkling_foolglass"); blockstate('sparkling_foolglass'); item('sparkling_foolglass')
+for name in ('sparkling_foolglass', 'soul_sparkling_foolglass'): model(name, glass, f"the_brine:block/{name}")
+dump('blockstates/sparkling_foolglass.json', {"variants": {f"facing={way},soul={soul}": dict({"model": f"the_brine:block/{name}"}, **turned) for soul, name in (('false', 'sparkling_foolglass'), ('true', 'soul_sparkling_foolglass')) for way, turned in WAYS.items()}})
+item('sparkling_foolglass')
 
 # The Flickering Helm. Its slab from above, 16 by 16: filigree around the place where the cage sits.
 s = Sheet(12)

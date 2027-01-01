@@ -30,6 +30,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.function.BiConsumer;
+import io.github.ashrielv.thebrine.compat.Road;
 
 /**
  * What a blaze does while it is up in a prism, instead of the usual job in its cage. A redstone signal into one of the two blocks of the prism sets it off.
@@ -140,7 +141,7 @@ public abstract class PrismPower extends CagedBlaze {
         return Mth.positiveCeilDiv(ticks, this.pace());
     }
 
-    /** How many blazes a combinerator has made into this one. Forces, damage and distances grow with that. */
+    /** How many blazes a combinerator has made into this one. Forces, damage and every distance grow with that. */
     public int might() {
         return this.pylon().magnitude();
     }
@@ -251,7 +252,7 @@ public abstract class PrismPower extends CagedBlaze {
     /** The first thing that is in the way of something without any width that leaves the nozzle. Only the position of that block is the one on its ship. It ends where the world is not loaded. */
     protected static BlockHitResult ray(Level level, Vec3 from, Vec3 aim, double range, ClipContext.Block shape) {
         double far = 0;
-        while (far < range && level.hasChunkAt(BlockPos.containing(from.add(aim.scale(Math.min(far + 8, range)))))) far = Math.min(far + 8, range);
+        while (far < range && Road.isThere(level, from.add(aim.scale(Math.min(far + 8, range))))) far = Math.min(far + 8, range);
         return SubLevels.clip(level, new ClipContext(from, from.add(aim.scale(Math.max(far, 0.1))), shape, ClipContext.Fluid.NONE, CollisionContext.empty()));
     }
 
@@ -260,7 +261,7 @@ public abstract class PrismPower extends CagedBlaze {
         Vec3 aim = this.aim(level);
         BlockHitResult best = BlockHitResult.miss(mouth, Direction.UP, BlockPos.ZERO);
         double least = Double.MAX_VALUE, far = 0;
-        while (far < range && level.hasChunkAt(BlockPos.containing(mouth.add(aim.scale(Math.min(far + 8, range)))))) far = Math.min(far + 8, range);
+        while (far < range && Road.isThere(level, mouth.add(aim.scale(Math.min(far + 8, range))))) far = Math.min(far + 8, range);
         for (Vec3[] way : SubLevels.ways(level, mouth, mouth.add(aim.scale(far)))) {
             BlockHitResult hit = touch(level, way[0], way[1]);
             if (hit == null || hit.getLocation().distanceTo(way[0]) >= least) continue;

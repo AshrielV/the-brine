@@ -1,0 +1,7 @@
+{
+  "name": "soul_fire",
+  "color": "#25A9DE",
+  "dried": "#123C4E",
+  "emissive": true,
+  "entities": ["the_brine:soul_sparkling"]
+}

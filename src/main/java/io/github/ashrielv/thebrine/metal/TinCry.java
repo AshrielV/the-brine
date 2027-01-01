@@ -31,7 +31,7 @@ public final class TinCry extends PrismPower {
 
     /** In blocks. */
     public double range() {
-        return (this.strong ? FUELED_RANGE : RANGE) * this.swell();
+        return (this.strong ? FUELED_RANGE : RANGE) * this.might();
     }
 
     /** How many levels more than usual its effects have: another one each time that there are twice as many of them. */

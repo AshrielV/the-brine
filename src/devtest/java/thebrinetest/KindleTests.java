@@ -5,6 +5,7 @@ import io.github.ashrielv.thebrine.Content;
 import io.github.ashrielv.thebrine.entity.Flicker;
 import io.github.ashrielv.thebrine.kindle.Kindle;
 import io.github.ashrielv.thebrine.kindle.Scorchling;
+import io.github.ashrielv.thebrine.deck.Foolglass;
 import io.github.ashrielv.thebrine.kindle.Sparkling;
 import io.github.ashrielv.thebrine.metal.Metal;
 import io.github.ashrielv.thebrine.pet.Bond;
@@ -121,6 +122,98 @@ public final class KindleTests {
             helper.assertTrue(all(sea, Sparkling.class).isEmpty() && all(sea, ItemEntity.class).isEmpty(), "there is something left of it");
             return true;
         });
+    }
+
+    /** Those come out of soul fire, although that never takes a turn of its own. */
+    @GameTest(template = "pad", timeoutTicks = 900, batch = "soul_fires")
+    public static void jumpOutOfSoulFires(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 10);
+        sea.yard(SIZE, 60, 60, 0, 0);
+        fill(sea, Blocks.SOUL_SAND.defaultBlockState(), -1, 1, -1, -1, 1);
+        for (BlockPos pos : BlockPos.betweenClosed(at(sea, -1, 0, -1), at(sea, 1, 0, 1))) sea.level.setBlock(pos, Blocks.SOUL_FIRE.defaultBlockState(), 3);
+        helper.assertTrue(Blocks.SOUL_FIRE.defaultBlockState().isRandomlyTicking(), "soul fire never gets a tick");
+        int rarity = Config.SPARKLING_RARITY.get();
+        GameRules.BooleanValue spawning = sea.level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
+        GameRules.IntegerValue speed = sea.level.getGameRules().getRule(GameRules.RULE_RANDOMTICKING);
+        int usual = speed.get();
+        int[] seen = {0};
+        ServerPlayer player = sea.player(18, YARD + 6, 0);
+        sea.run(800, tick -> {
+            // Chunks only get random ticks if there is a player nearby, and for this one nobody has told them.
+            sea.level.getChunkSource().move(player);
+            if (tick == 0) {
+                spawning.set(true, sea.level.getServer());
+                // As many ticks as there are, and a chance that is as good as at the usual speed.
+                speed.set(300, sea.level.getServer());
+                Config.SPARKLING_RARITY.set(1);
+            }
+            List<Sparkling> sparklings = all(sea, Sparkling.class);
+            helper.assertTrue(sparklings.size() <= 1, sparklings.size() + " at once");
+            for (Sparkling sparkling : sparklings) {
+                helper.assertTrue(sparkling.isBlue(), "an ordinary one");
+                seen[0]++;
+                sparkling.discard();
+            }
+            if (tick < 400) return false;
+            Config.SPARKLING_RARITY.set(rarity);
+            speed.set(usual, sea.level.getServer());
+            spawning.set(false, sea.level.getServer());
+            // The same nine fires in the same time give about one in every 34.5 ticks for each, if nothing gets in the way.
+            DevTest.LOG.info("{} soul sparklings from nine fires in 400 ticks, {} would be as many as from ordinary ones", seen[0], 9 * 400 / 34.5);
+            helper.assertTrue(seen[0] > 50 && seen[0] < 160, "not as many as from fire: " + seen[0]);
+            return true;
+        });
+    }
+
+    /** On any ground there is only somebody who burns, and on soul sand there is soul fire as well. */
+    @GameTest(template = "pad", timeoutTicks = 400)
+    public static void blueOnesSetFireToPlayers(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 11);
+        sea.yard(SIZE, 60, 60, 0, 0);
+        fill(sea, Blocks.SOUL_SAND.defaultBlockState(), 4, 10, -1, 5, 11);
+        ServerPlayer stone = sea.player(8.5, YARD, -7.5), sand = sea.player(7.5, YARD, 8.5);
+        Sparkling one = sea.add(Content.SOUL_SPARKLING.get(), 2, YARD, -7), two = sea.add(Content.SOUL_SPARKLING.get(), 2, YARD, 8);
+        int[] gone = {0};
+        sea.run(300, tick -> {
+            if (one.isAlive()) one.setTarget(stone);
+            if (two.isAlive()) two.setTarget(sand);
+            if (gone[0] == 0) {
+                if (one.isAlive() || two.isAlive()) return false;
+                gone[0] = tick;
+                return false;
+            }
+            if (tick < gone[0] + 3) return false;
+            DevTest.LOG.info("BLUE on stone: {} burns for {}, on sand: {} burns for {}", sea.level.getBlockState(stone.blockPosition()), stone.getRemainingFireTicks(), sea.level.getBlockState(at(sea, 7, 0, 8)), sand.getRemainingFireTicks());
+            helper.assertTrue(stone.getRemainingFireTicks() > 100 && sand.getRemainingFireTicks() > 100, "they do not burn");
+            helper.assertTrue(sea.level.getBlockState(stone.blockPosition()).isAir() && sea.level.getBlockState(at(sea, 7, 0, 8)).is(Blocks.SOUL_FIRE), "the wrong fire");
+            return true;
+        });
+    }
+
+    /** One glass takes either kind, and looks like what is in there, until that is let out. */
+    @GameTest(template = "pad", timeoutTicks = 60)
+    public static void glassesTakeBlueOnes(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 12);
+        sea.yard(SIZE, 60, 60, 0, 0);
+        ServerPlayer player = sea.player(0, YARD, 4);
+        for (boolean blue : new boolean[]{false, true}) {
+            BlockPos ground = at(sea, blue ? 2 : -2, -1, 4), there = ground.above();
+            ItemStack glass = MetalTests.use(player, sea.add(blue ? Content.SOUL_SPARKLING.get() : Content.SPARKLING.get(), blue ? 1 : -1, YARD, 3), Content.FOOLGLASS_ITEM.get());
+            helper.assertTrue(glass.has(Content.SOUL.get()) && Sparkling.isBlue(glass.get(Content.SOUL.get())) == blue && all(sea, Sparkling.class).isEmpty(), "not caught: " + glass);
+            helper.assertTrue(glass.getDescriptionId().equals("block.the_brine.sparkling_foolglass") && glass.getHoverName().equals(net.minecraft.network.chat.Component.translatable(blue ? "block.the_brine.soul_sparkling_foolglass" : "block.the_brine.sparkling_foolglass")), "is called " + glass.getHoverName());
+            PylonTests.useOn(player, glass, ground, net.minecraft.core.Direction.UP);
+            BlockState state = sea.level.getBlockState(there);
+            helper.assertTrue(state.is(Content.FOOLGLASS.get()) && state.getValue(Foolglass.LIT) && state.getValue(Foolglass.SOUL) == blue && state.getLightEmission(sea.level, there) == (blue ? 10 : 15), "looks wrong: " + state);
+            List<ItemStack> drops = net.minecraft.world.level.block.Block.getDrops(state, sea.level, there, sea.level.getBlockEntity(there));
+            helper.assertTrue(drops.size() == 1 && Sparkling.isBlue(drops.get(0).get(Content.SOUL.get())) == blue, "drops " + drops);
+            player.setShiftKeyDown(true);
+            PylonTests.useOn(player, drops.get(0), ground.south(2), net.minecraft.core.Direction.UP);
+            player.setShiftKeyDown(false);
+            List<Sparkling> out = all(sea, Sparkling.class);
+            helper.assertTrue(out.size() == 1 && out.get(0).isBlue() == blue && !player.getMainHandItem().has(Content.SOUL.get()), "not let out: " + out);
+            out.get(0).discard();
+        }
+        sea.run(5, tick -> true);
     }
 
     /** One block up is too much for it, and two slabs are not. */

@@ -37,6 +37,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.PriorityQueue;
 import java.util.Set;
+import io.github.ashrielv.thebrine.compat.Road;
 
 /**
  * With a signal it looks for water where the nozzle points, and takes a cube of it out of there. Its rods fetch that and bring it to the nozzle, where it goes into the chamber.
@@ -93,7 +94,7 @@ public final class CopperSiphon extends PrismPower {
         PrismEntity chamber = this.chamber(level);
         if (self == null || chamber == null) return this.pause(level, true);
         this.restore(level);
-        if (this.cube != null && (!this.cube.isHeldBy(this) || this.cube.position().distanceTo(mouth) > LOST)) this.release(level);
+        if (this.cube != null && (!this.cube.isHeldBy(this) || this.cube.position().distanceTo(mouth) > LOST * this.might())) this.release(level);
         if (this.cube == null) {
             if (this.back > 0) this.back--;
             else if (this.isSignaled()) this.grab(level, self, chamber, mouth, fueled);
@@ -111,13 +112,13 @@ public final class CopperSiphon extends PrismPower {
 
     // Taking it
 
-    @SuppressWarnings("deprecation")
     private void grab(ServerLevel level, CopperBlaze self, PrismEntity chamber, Vec3 mouth, boolean fueled) {
         // Without any room there is no use in it.
         FluidStack inside = chamber.tank().getFluid();
         if (chamber.tank().getSpace() < PrismEntity.BUCKET || !this.isStruck() && level.getGameTime() % 5 != 0) return;
-        Vec3 aim = this.aim(level), end = mouth.add(aim.scale(RANGE));
-        if (!level.hasChunksAt(Mth.floor(Math.min(mouth.x, end.x)), Mth.floor(Math.min(mouth.z, end.z)), Mth.floor(Math.max(mouth.x, end.x)), Mth.floor(Math.max(mouth.z, end.z)))) return;
+        Vec3 aim = this.aim(level), end = mouth;
+        double range = RANGE * this.might();
+        while (end.distanceTo(mouth) < range - 0.01 && Road.isThere(level, mouth.add(aim.scale(Math.min(end.distanceTo(mouth) + 8, range))))) end = mouth.add(aim.scale(Math.min(end.distanceTo(mouth) + 8, range)));
         BlockHitResult hit = level.clip(new ClipContext(mouth, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, self));
         if (hit.getType() == HitResult.Type.MISS) return;
         FluidState there = level.getFluidState(hit.getBlockPos());
@@ -177,7 +178,7 @@ public final class CopperSiphon extends PrismPower {
         double distance = way.length();
         // It keeps up with the ship once it is there.
         if (distance > NEAR) {
-            cube.pull(way.scale(Math.min(Math.max(distance * 0.14, Math.min(distance, 0.12)), SPEED * Math.min((this.since - FETCH) / 12.0, 1)) / distance));
+            cube.pull(way.scale(Math.min(Math.max(distance * 0.14, Math.min(distance, 0.12)), SPEED * this.swell() * Math.min((this.since - FETCH) / 12.0, 1)) / distance));
             if (distance > NEAR + 1) return;
         } else cube.pull(way);
         FluidStack some = new FluidStack(cube.fluid(), Math.min(FLOW * this.might(), cube.amount()));

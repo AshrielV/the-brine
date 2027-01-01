@@ -41,7 +41,7 @@ public final class Wanted implements IMixinConfigPlugin {
         if (isLoaded("sable") && isLoaded("create") && client) wanted.addAll(List.of("FlywheelCloakMixin", "ContraptionCloakMixin"));
         if (isLoaded("sable") && isLoaded("create")) wanted.addAll(List.of("BlazeTetherMixin", "MovedBlocksMixin", "ShotRangeMixin"));
         if (isLoaded("sable") && isLoaded("create") && client) wanted.addAll(List.of("ShotCameraMixin", "ShotMouseMixin"));
-        if (isLoaded("sable")) wanted.addAll(List.of("BubbleMassMixin", "BubbleKnockMixin"));
+        if (isLoaded("sable")) wanted.addAll(List.of("BubbleMassMixin", "BubbleKnockMixin", "JointMixin"));
         if (isLoaded("sable") && isLoaded("simulated")) wanted.addAll(List.of("AssemblerMixin", "DisassemblyMixin"));
         if (isLoaded("sable") && client) wanted.addAll(List.of("ShrinkingMixin", "ShrinkingBlocksMixin"));
         if (isLoaded("sable") && isLoaded("thick_air")) wanted.add("ThickAirMixin");

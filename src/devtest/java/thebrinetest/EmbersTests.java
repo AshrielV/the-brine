@@ -192,6 +192,31 @@ public final class EmbersTests {
         });
     }
 
+    /** And so is that of a soul sparkling, also where no soul fire could stay. */
+    @GameTest(template = "pad", timeoutTicks = 400)
+    public static void soulSparklings(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 75);
+        sea.yard(20, 60, 60, 0, 0);
+        var player = sea.player(7.5, YARD, 0.5);
+        // Too hungry to heal.
+        player.getFoodData().setFoodLevel(10);
+        var sparkling = sea.add(Content.SOUL_SPARKLING.get(), 0, YARD, 0);
+        float[] health = {0};
+        int[] lit = {0};
+        sea.run(380, tick -> {
+            if (sparkling.isAlive()) return false;
+            if (lit[0] == 0) {
+                lit[0] = tick;
+                health[0] = player.getHealth();
+                helper.assertTrue(player.isOnFire() && ((FireTyped) player).getFireType().equals(FireManager.SOUL_FIRE_TYPE), "burns with " + ((FireTyped) player).getFireType());
+            }
+            if (tick < lit[0] + 70) return false;
+            DevTest.LOG.info("SOUL SPARKLING: {} health lost in 70 ticks", health[0] - player.getHealth());
+            helper.assertTrue(health[0] - player.getHealth() >= 4, "hurts no more than ordinary fire: " + (health[0] - player.getHealth()));
+            return true;
+        });
+    }
+
     /** The stream burns like the molten metal in it, which is up to Embers. */
     @GameTest(template = "pad", timeoutTicks = 400)
     public static void moltenStream(GameTestHelper helper) {

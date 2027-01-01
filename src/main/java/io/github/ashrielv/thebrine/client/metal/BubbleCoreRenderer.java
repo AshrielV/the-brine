@@ -24,6 +24,8 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import org.jetbrains.annotations.Nullable;
+import io.github.ashrielv.thebrine.pet.Soul;
 
 /** The brine in a bubble core with its water and its rods, and the bubble around the ship. */
 final class BubbleCoreRenderer implements BlockEntityRenderer<BubbleCoreEntity> {
@@ -95,8 +97,8 @@ final class BubbleCoreRenderer implements BlockEntityRenderer<BubbleCoreEntity> 
         }
     }
 
-    static void carry(boolean full, float age, PoseStack poseStack, MultiBufferSource buffers, int light) {
-        inside(full, false, 0, 0, age, poseStack, buffers, light);
+    static void carry(@Nullable Soul soul, float age, PoseStack poseStack, MultiBufferSource buffers, int light) {
+        inside(soul != null, false, 0, 0, age, poseStack, buffers, light);
     }
 
     @Override

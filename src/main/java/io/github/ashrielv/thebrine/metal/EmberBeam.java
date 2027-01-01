@@ -29,6 +29,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import io.github.ashrielv.thebrine.compat.Road;
 
 /**
  * A standing beam like the shot of a beam cannon, which burns everybody who touches it and carries the ember of the machines next to the chamber to a receiver.
@@ -94,7 +95,7 @@ public final class EmberBeam extends PrismPower {
     }
 
     private double range(boolean fueled) {
-        return (fueled ? FUELED_RANGE : RANGE) * this.swell();
+        return (fueled ? FUELED_RANGE : RANGE) * (double) this.might();
     }
 
     /** The pylon is full after 12 seconds. */
@@ -133,7 +134,7 @@ public final class EmberBeam extends PrismPower {
         boolean middle = part == width * width / 2;
         Vec3 from = SubLevels.outside(level, this.pos(), Vec3.atLowerCornerOf(this.pos()).add(this.place(MUZZLE.add(part % width - half, 0.01, part / width - half)))), aim = this.bearing(level);
         double far = 0;
-        while (far < range && level.hasChunkAt(BlockPos.containing(from.add(aim.scale(Math.min(far + 8, range)))))) far = Math.min(far + 8, range);
+        while (far < range && Road.isThere(level, from.add(aim.scale(Math.min(far + 8, range))))) far = Math.min(far + 8, range);
         List<Goal> goals = new ArrayList<>();
         Lane first = new Lane(far, null, false, goals);
         if (far <= 0) return first;

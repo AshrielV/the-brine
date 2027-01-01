@@ -49,7 +49,7 @@ public final class PrismOrders {
             case ElectrumGate gate -> gate.setEveryone(of(SwapMode.class, value) == SwapMode.ALL);
             case Bulwark bulwark -> bulwark.setMode(Bastion.Mode.values()[of(ShieldMode.class, value).ordinal()]);
             case Gale gale -> gale.set(Math.min(value, Gale.RANGE), signal);
-            case MithrilDash dash -> dash.setDistance(distance(value, most(dash, fueled), signal));
+            case MithrilDash dash -> dash.setDistance(distance(value, most(dash, fueled), signal) * dash.might());
             case ZincBeam beam -> beam.setDistance(distance(value, most(beam, fueled), signal));
             case NickelTether tether -> tether.setDistance(distance(value, most(tether, fueled), signal));
             case null, default -> {
@@ -57,12 +57,17 @@ public final class PrismOrders {
         }
     }
 
+    /** How many blocks each of those that somebody has chosen stands for. Whatever goes as far as it can goes further through a combinerator, and whatever holds something keeps it where it is. */
+    static int worth(@Nullable PylonJob power) {
+        return power instanceof Gale || power instanceof MithrilDash ? ((PrismPower) power).might() : 1;
+    }
+
     /** The largest distance that this one knows, or 0 if there is none to choose. */
     static int most(@Nullable PylonJob power, boolean fueled) {
         return switch (power) {
             case MithrilDash dash -> fueled ? MithrilDash.FUELED_RANGE : MithrilDash.RANGE;
-            case ZincBeam beam -> ZincBeam.FUELED_RANGE;
-            case NickelTether tether -> fueled ? NickelTether.FUELED_RANGE : NickelTether.RANGE;
+            case ZincBeam beam -> ZincBeam.FUELED_RANGE * beam.might();
+            case NickelTether tether -> (fueled ? NickelTether.FUELED_RANGE : NickelTether.RANGE) * tether.might();
             case null, default -> 0;
         };
     }

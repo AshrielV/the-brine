@@ -15,7 +15,7 @@ final class PrismGusts {
     private static final float NOZZLE = 48;
     /** How many streaks a stream has for each block of its length, and at least. */
     private static final float DENSITY = 0.3F;
-    private static final int LEAST = 3;
+    private static final int LEAST = 3, MOST = 600;
 
     private PrismGusts() {
     }
@@ -45,7 +45,7 @@ final class PrismGusts {
             float length = lengths[i];
             if (length < 0.2F) continue;
             Vec3 foot = new Vec3(1 - width / 2.0 + i % width, 3.02, 1 - width / 2.0 + i / width);
-            int streaks = Math.max(LEAST, Math.round(length * DENSITY));
+            int streaks = Math.max(LEAST, Math.min(Math.round(length * DENSITY), MOST / lengths.length));
             for (int streak = 0; streak < streaks; streak++) {
                 float life = age * (0.03F + 0.02F * gale.force()) * (32 / (length + 8)) + streak * 0.618F + i * 0.377F, t = Mth.frac(life);
                 RandomSource random = RandomSource.create((long) Math.floor(life) * 131L + i * 7919L + streak * 104729L);

@@ -28,25 +28,19 @@ public final class Conversions {
         if (CreateMod.isLoaded() && ModList.get().isLoaded("jei")) modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() -> Inside.add()));
     }
 
-    private static ItemStack with(ItemStack stack, EntityType<?> kind) {
-        CompoundTag tag = new CompoundTag();
-        tag.putString("id", BuiltInRegistries.ENTITY_TYPE.getKey(kind).toString());
-        Soul.CODEC.parse(NbtOps.INSTANCE, tag).ifSuccess(soul -> stack.set(Content.SOUL.get(), soul));
-        return stack;
-    }
-
     /** Only ever loaded together with both mods. */
     private static final class Inside {
         static void add() {
             add(Content.BLAZE_PYLON_ITEM.get(), EntityType.BLAZE);
             add(Content.FOOLGLASS_ITEM.get(), Content.SPARKLING.get());
+            add(Content.FOOLGLASS_ITEM.get(), Content.SOUL_SPARKLING.get());
             add(Content.FLICKERING_HELM_ITEM.get(), Content.FLICKER.get());
             if (Tethers.isLoaded()) for (String name : new String[]{"blaze_tether", "blaze_seeker"}) add(BuiltInRegistries.ITEM.get(TheBrine.id(name)), Content.FLICKER.get());
             if (SubLevels.isLoaded()) add(Content.BUBBLE_CORE_ITEM.get(), Content.BRINE.get());
         }
 
         private static void add(Item item, EntityType<?> kind) {
-            MysteriousItemConversionCategory.RECIPES.add(ConversionRecipe.create(new ItemStack(item), with(new ItemStack(item), kind)));
+            MysteriousItemConversionCategory.RECIPES.add(ConversionRecipe.create(new ItemStack(item), Soul.fill(new ItemStack(item), kind)));
         }
     }
 }

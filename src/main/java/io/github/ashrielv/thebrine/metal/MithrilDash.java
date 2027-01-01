@@ -14,6 +14,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import io.github.ashrielv.thebrine.compat.Road;
 
 /** The sub-level that it is on is somewhere further ahead before anybody has seen it move, and needs the longer to do that again the more it weighs. */
 public final class MithrilDash extends PrismPower {
@@ -25,6 +26,9 @@ public final class MithrilDash extends PrismPower {
 
     private final Recharge rest = new Recharge();
     private int distance = RANGE, dashes;
+    /** It is about to go, as soon as the world is there. */
+    @Nullable
+    private Road road;
     // Only on clients.
     private int sinceDash = 100, sinceReady = 100;
     private final Fade fueled = new Fade(0.1F, 0);
@@ -72,12 +76,21 @@ public final class MithrilDash extends PrismPower {
             play(level, mouth, Content.MITHRIL_CLEANSE.get(), 0.7F, 1.4F);
             this.spread();
         }
-        if (!this.isStruck() || this.rest.left() > 0) return true;
-        double mass = Leap.mass(level, this.pos());
+        if (this.isStruck() && this.rest.left() <= 0 && this.road == null) this.road = new Road();
+        if (this.road == null) return true;
+        double mass = Leap.mass(level, this.pos()), range = Math.min(this.distance, (fueled ? FUELED_RANGE : RANGE) * this.might());
         // The ground does not go anywhere.
-        if (mass <= 0) return true;
+        if (mass <= 0) {
+            this.road = null;
+            return true;
+        }
         Vec3 aim = this.aim(level);
-        double far = Leap.reach(level, this.pos(), aim, Math.min(this.distance, fueled ? FUELED_RANGE : RANGE) * (double) this.might());
+        if (!this.road.isOpen(level, Leap.bounds(level, this.pos()), aim, range)) {
+            level.sendParticles(Glint.glow(Metal.MITHRIL, 0.8F), mouth.x, mouth.y, mouth.z, 2, 0.3, 0.3, 0.3, 0.05);
+            return true;
+        }
+        this.road = null;
+        double far = Leap.reach(level, this.pos(), aim, range);
         if (far < 0.5) {
             play(level, mouth, Content.MITHRIL_CLEANSE.get(), 0.8F, 0.6F);
             return true;
@@ -97,6 +110,7 @@ public final class MithrilDash extends PrismPower {
     @Override
     public boolean pause(ServerLevel level, boolean free) {
         this.rest.tick(this.pace());
+        this.road = null;
         return super.pause(level, free);
     }
 

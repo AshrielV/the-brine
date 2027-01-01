@@ -32,6 +32,7 @@ import java.util.Deque;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import net.minecraft.server.level.ServerPlayer;
 
 /** Puts a sub-level of Sable somewhere else at once, together with everything that it is attached to, and everybody on it. */
 public final class Leap {
@@ -96,7 +97,7 @@ public final class Leap {
             return fleet;
         }
 
-        /** Sable itself only knows what is mounted on something, and not the other way round. Null if some of it is held by the ground. */
+        /** Sable itself only knows what is mounted on something, and not the other way round, and nothing about what is riveted to it. Null if some of it is held by the ground. */
         @Nullable
         private static Set<ServerSubLevel> all(ServerLevel level, ServerSubLevel first) {
             Set<ServerSubLevel> all = new LinkedHashSet<>();
@@ -105,6 +106,7 @@ public final class Leap {
                 ServerSubLevel ship = open.poll();
                 if (!all.add(ship)) continue;
                 for (SubLevel one : SubLevelHelper.getConnectedChain(ship)) if (one instanceof ServerSubLevel next && !next.isRemoved()) open.add(next);
+                open.addAll(Joints.of(ship));
                 BlockPos tether = Tethers.holder(level, ship.getUniqueId());
                 if (tether == null) continue;
                 if (!(SableCompanion.INSTANCE.getContaining(level, tether) instanceof ServerSubLevel below) || below.isRemoved()) return null;
@@ -181,7 +183,8 @@ public final class Leap {
 
         static double reach(ServerLevel level, Set<ServerSubLevel> fleet, Vec3 aim, double most) {
             if (fleet.isEmpty()) return 0;
-            double best = loaded(level, fleet, aim, most);
+            // It does not go where nobody knows what is there.
+            double best = Road.loaded(level, fleet.stream().map(Sable::box).toList(), aim, most);
             Vec3 side = (Math.abs(aim.y) > 0.9 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).cross(aim).normalize(), up = side.cross(aim);
             for (ServerSubLevel ship : fleet) {
                 List<Vec3> front = blocks(level, ship, aim, true);
@@ -196,21 +199,6 @@ public final class Leap {
                 }
             }
             return best <= 0 ? 0 : free(level, fleet, aim, best);
-        }
-
-        /** It does not go where nobody knows what is there. */
-        @SuppressWarnings("deprecation")
-        private static double loaded(ServerLevel level, Set<ServerSubLevel> fleet, Vec3 aim, double most) {
-            double far = 0;
-            while (far < most) {
-                double next = Math.min(far + 8, most);
-                for (ServerSubLevel ship : fleet) {
-                    AABB box = box(ship).move(aim.scale(next)).inflate(2);
-                    if (!level.hasChunksAt(Mth.floor(box.minX), Mth.floor(box.minZ), Mth.floor(box.maxX), Mth.floor(box.maxZ))) return far;
-                }
-                far = next;
-            }
-            return far;
         }
 
         /** Goes back until it is not in another sub-level any more. */
@@ -248,10 +236,11 @@ public final class Leap {
         }
 
         static void go(ServerLevel level, Set<ServerSubLevel> fleet, Vec3 shift) {
-            Set<Entity> crew = new LinkedHashSet<>();
+            Set<Entity> crew = new LinkedHashSet<>(), seated = new LinkedHashSet<>();
             for (ServerSubLevel ship : fleet) {
                 // Those that are a part of it come along anyway, and whatever hangs on a wall stays there.
                 crew.addAll(level.getEntities((Entity) null, box(ship).inflate(0.5, 1, 0.5), one -> !one.isPassenger() && !one.isSpectator() && !(one instanceof BlockAttachedEntity) && !SubLevels.isOn(level, one.blockPosition())));
+                seated.addAll(level.getEntities((Entity) null, box(ship).inflate(1, 2, 1), one -> one.isPassenger() && SableCompanion.INSTANCE.getContaining(level, one.getRootVehicle().blockPosition()) instanceof ServerSubLevel home && fleet.contains(home)));
             }
             for (ServerSubLevel ship : fleet) {
                 RigidBodyHandle handle = RigidBodyHandle.of(ship);
@@ -261,6 +250,15 @@ public final class Leap {
             for (Entity one : crew) {
                 one.teleportTo(one.getX() + shift.x, one.getY() + shift.y, one.getZ() + shift.z);
                 one.fallDistance = 0;
+            }
+            // A seat is a part of the ship, but whoever sits on it is not there before the next tick. Until then there would be nobody on board, and Sable puts such ships away.
+            for (Entity one : seated) {
+                if (one.getVehicle() == null) continue;
+                one.getVehicle().positionRider(one);
+                one.fallDistance = 0;
+                if (!(one instanceof ServerPlayer player)) continue;
+                player.connection.resetPosition();
+                level.getChunkSource().move(player);
             }
         }
     }

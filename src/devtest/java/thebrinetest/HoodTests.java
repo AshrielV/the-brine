@@ -334,7 +334,7 @@ public final class HoodTests {
             pipe(sea, player, middle.above(), middle.above(2));
             for (BlockPos pos : new BlockPos[]{one, two}) PrismTests.Inside.wake(sea, pos, true);
             WorkingPylon own = (WorkingPylon) sea.level.getBlockEntity(one);
-            net.minecraft.world.entity.Mob husk = sea.still(net.minecraft.world.entity.EntityType.HUSK, 12, YARD, 0.5);
+            net.minecraft.world.entity.Mob husk = sea.still(net.minecraft.world.entity.EntityType.HUSK, 27, YARD, 0.5);
             java.util.function.DoubleSupplier walk = () -> {
                 net.minecraft.world.phys.Vec3 before = husk.position();
                 for (int i = 0; i < 30; i++) husk.move(net.minecraft.world.entity.MoverType.SELF, new net.minecraft.world.phys.Vec3(-0.5, 0, 0));
@@ -355,7 +355,7 @@ public final class HoodTests {
                 helper.assertTrue(shield.get().stands(Direction.EAST) && shield.get().health(Direction.EAST) == 60, "no wall: " + shield.get().health(Direction.EAST));
                 double y = end.getY() - sea.origin.y + 0.5;
                 // At its middle, at an edge that one alone would not reach, and past it.
-                for (int i = 0; i < 3; i++) shots[i] = PrismPowerTests.Inside.arrow(sea, player, new net.minecraft.world.phys.Vec3(13, y, 0.5 + new double[]{0, 5.8, 8}[i]), new net.minecraft.world.phys.Vec3(-2, 0, 0));
+                for (int i = 0; i < 3; i++) shots[i] = PrismPowerTests.Inside.arrow(sea, player, new net.minecraft.world.phys.Vec3(28, y, 0.5 + new double[]{0, 5.8, 8}[i]), new net.minecraft.world.phys.Vec3(-2, 0, 0));
             });
             plan.then(6, () -> {
                 DevTest.LOG.info("HOODED WALL has {} left, arrows {} {} {}", shield.get().health(Direction.EAST), shots[0].isRemoved(), shots[1].isRemoved(), shots[2].isRemoved());
