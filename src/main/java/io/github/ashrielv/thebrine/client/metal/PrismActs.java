@@ -203,7 +203,7 @@ final class PrismActs {
     }
 
     private static void iron(IronJet jet, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
-        float swell = jet.swell(partialTick), glow = jet.glow(partialTick), t = jet.ticks(partialTick), blast = t >= 0 ? Ease.smooth(t, 0, 4) : jet.fading(partialTick), since = jet.sinceBurst(partialTick);
+        float swell = jet.swell(partialTick) * (0.35F + 0.65F * jet.share()), glow = jet.glow(partialTick), t = jet.ticks(partialTick), blast = t >= 0 ? Ease.smooth(t, 0, 4) : jet.fading(partialTick), since = jet.sinceBurst(partialTick);
         fill(poseStack, buffers, Light.mix(0xC01808, 0xFF3A10, glow), 0xFFB070, glow, age * (1 + glow));
         Vec3 mouth = PrismPower.MUZZLE;
         Light.glow(poseStack, buffers, mouth.add(0, 0.2, 0), 2.2F * swell * blast * (1 + 0.08F * Mth.sin(age * 1.7F)), Metal.IRON.flame, 0.9F);

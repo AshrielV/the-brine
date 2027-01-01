@@ -484,6 +484,11 @@ public class CopperBlaze extends MetalBlaze implements CopperMob, Beamer {
     }
 
     @Override
+    public void scrape() {
+        this.patina.scrape();
+    }
+
+    @Override
     public boolean isTooBusyToFight() {
         return this.isStiff();
     }

@@ -546,7 +546,16 @@ public final class CopperTests {
             waxed.setPos(sea.origin.add(0, 38, 0));
             if (tick < 400) return false;
             DevTest.LOG.info("COPPER waxed, in the air: {}", waxed.oxidation());
-            helper.assertTrue(waxed.oxidation() < 0.48 && waxed.isWaxed(), "the green stays: " + waxed.oxidation());
+            helper.assertTrue(waxed.oxidation() == 0.5F && waxed.isWaxed(), "the green does not stay: " + waxed.oxidation());
+            // First the wax comes off, then a quarter at a time.
+            sea.put(player, 0, 38, 2);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_AXE));
+            float[] left = {0.5F, 0.25F, 0};
+            for (int i = 0; i < 3; i++) {
+                player.interactOn(waxed, InteractionHand.MAIN_HAND);
+                helper.assertTrue(!waxed.isWaxed() && Math.abs(waxed.oxidation() - left[i]) < 0.011, "after scraping %s times: %s".formatted(i + 1, waxed.oxidation()));
+            }
+            helper.assertTrue(player.getMainHandItem().getDamageValue() == 3 && Bond.of(waxed).order() == Bond.Order.FOLLOW, "the axe: " + player.getMainHandItem().getDamageValue());
             return true;
         });
     }

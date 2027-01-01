@@ -8,7 +8,8 @@
 - Sparklings can set fire to soul sand now. They used to miss it, as it is not quite a whole block.
 - **All distances now grow with a Blaze Combinerator**, N times as far with N blazes. Iron, tin, platinum, aluminum and dawnstone prisms used to grow more slowly, and copper, constantan and invar ones, the shots of lead and silver, and what most tethers aim at did not reach any further at all.
 - The spear of a silver prism gets less out of every further blaze: each adds half as much damage as the one before it, also against bosses.
-- **Wax your copper Flickers and blazes** with a honeycomb, and they do not turn green under water any more.
+- **Wax your copper Flickers and blazes** with a honeycomb, and they stay just as green as they are. An axe scrapes the wax off, or the green if there is no wax.
+- **The strength of an iron prism depends on its redstone signal.** A weaker one makes the jet shorter, and it burns and pushes less. A signal of 15 is as strong as before.
 - The panels of aluminum, mithril, nickel and zinc prisms show the distances that they really have through a combinerator. Nickel and zinc ones can hold things that much further away.
 - **Teleports and dashes get as far as they should.** They used to stop where the world was no longer loaded, so that a combinerator often made no difference. Now they load what is ahead of them first, which may take a few seconds on a long way.
 - Teleports and dashes take along whatever is riveted or otherwise fixed to a sub-level, for example with Simulated Rivets, instead of leaving it behind.

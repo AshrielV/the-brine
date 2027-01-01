@@ -205,6 +205,11 @@ public class CopperFlicker extends MetalFlicker implements CopperMob {
         this.patina.wax(waxed);
     }
 
+    @Override
+    public void scrape() {
+        this.patina.scrape();
+    }
+
     /** From the pile that is left of it, out cold. */
     void awaken() {
         this.setDoused(true);

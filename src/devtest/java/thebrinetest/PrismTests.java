@@ -420,13 +420,20 @@ public final class PrismTests {
                 }
                 // Held in place again, each of them only gets as fast as it does in a tick.
                 if (since > IronJet.BREATH + 4) for (int i = 0; i < 2; i++) sum[i] += speed[i].y;
+                if (since > IronJet.BREATH + 24) {
+                    if (since < IronJet.BREATH + 40) return false;
+                    Arrows.expect(sea, "weak jet", ship(sea, pylons[0]), "propulsion", Vec3.atLowerCornerOf(pylons[0]).add(io.github.ashrielv.thebrine.metal.PrismPower.MUZZLE).subtract(0, 0.5, 0), new Vec3(0, -Config.PRISM_THRUST.get() / 3.0, 0), 0.02);
+                    return true;
+                }
                 if (since < IronJet.BREATH + 24) return false;
                 double slow = sum[0], fast = sum[1];
                 DevTest.LOG.info("PRISM {} and {} m/s2, mass {}", slow, fast, mass);
                 // Both fall as well, so only the difference between them says something.
                 double more = (Config.PRISM_THRUST_FUELED.get() - Config.PRISM_THRUST.get()) / mass[0];
                 helper.assertTrue(Math.abs(slow - fast - more) < more * 0.4, "pushes with %s and %s, wanted a difference of %s".formatted(slow, fast, more));
-                return true;
+                // A third of the signal is a third of the force.
+                ((IronJet) pylon(sea, pylons[0]).power()).fire(5);
+                return false;
             });
         }
 

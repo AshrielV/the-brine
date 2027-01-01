@@ -51,7 +51,41 @@ public class RangeTests {
         Inside.silver(helper);
     }
 
+    /** With a third of the signal, an iron prism burns a third as much, and not as far. */
+    @GameTest(template = "pad", timeoutTicks = 500)
+    public static void ironFollowsItsSignal(GameTestHelper helper) {
+        Inside.iron(helper);
+    }
+
     static final class Inside {
+        static void iron(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 79, 28);
+            ServerPlayer player = sea.player(0, Sea.YARD, 22);
+            BlockPos[] places = new BlockPos[2];
+            Husk[] near = new Husk[2], far = new Husk[2];
+            for (int i = 0; i < 2; i++) {
+                places[i] = PrismTests.Inside.hanging(sea, player, Metal.IRON, -10, -8 + 16 * i);
+                near[i] = PrismTests.Inside.target(sea, -3.5, -7.5 + 16 * i, 900);
+                far[i] = PrismTests.Inside.target(sea, 2, -7.5 + 16 * i, 900);
+                PrismTests.Inside.wake(sea, places[i], true);
+            }
+            float[] first = new float[2];
+            sea.run(450, tick -> {
+                if (tick == PrismTests.Inside.UP) for (int i = 0; i < 2; i++) PrismPowerTests.Inside.strength(sea, places[i], i == 0 ? 15 : 5);
+                for (int i = 0; i < 2; i++) {
+                    near[i].clearFire();
+                    far[i].clearFire();
+                    if (tick == PrismTests.Inside.UP + 30) first[i] = PrismTests.Inside.lost(near[i]);
+                }
+                if (tick < PrismTests.Inside.UP + 130) return false;
+                float full = PrismTests.Inside.lost(near[0]) - first[0], weak = PrismTests.Inside.lost(near[1]) - first[1];
+                DevTest.LOG.info("IRON burns {} with 15 and {} with 5, further away {} and {}", full, weak, PrismTests.Inside.lost(far[0]), PrismTests.Inside.lost(far[1]));
+                helper.assertTrue(Math.abs(full - 20) <= 2 && Math.abs(weak * 3 - full) <= 2, "burns " + full + " and " + weak);
+                helper.assertTrue(PrismTests.Inside.lost(far[0]) > 0 && PrismTests.Inside.lost(far[1]) == 0, "reaches the wrong ones");
+                return true;
+            });
+        }
+
         static void silver(GameTestHelper helper) {
             Sea sea = CreateTests.Inside.sea(helper, 78, 28);
             ServerPlayer player = sea.player(0, Sea.YARD, 26);

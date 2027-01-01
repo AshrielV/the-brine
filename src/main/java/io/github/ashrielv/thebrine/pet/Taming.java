@@ -42,6 +42,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 import io.github.ashrielv.thebrine.metal.CopperMob;
+import net.neoforged.neoforge.common.ItemAbilities;
 
 /**
  * Water puts a Flicker out, lava lights it again and wins it over, and enough lava makes a blaze of it.
@@ -107,6 +108,11 @@ public final class Taming {
             if (mob.level() instanceof ServerLevel level) wax(level, mob, copper, player, stack);
             return true;
         }
+        // Nothing to scrape off means that it is an order, as with anything else in the hand.
+        if (owned && mob instanceof CopperMob copper && !copper.isStiff() && (copper.isWaxed() || copper.oxidation() > 0) && stack.canPerformAction(ItemAbilities.AXE_SCRAPE)) {
+            if (mob.level() instanceof ServerLevel level) scrape(level, mob, copper, player, stack, hand);
+            return true;
+        }
         if (owned && nourish(player, mob, stack, hand)) return true;
         if (owned && mob instanceof Blaze blaze && Outfit.interact(player, blaze, hand, stack)) return true;
         // Water turns a blaze into a Flicker. The owner of one that would drink it has to sneak for that.
@@ -158,6 +164,15 @@ public final class Taming {
             burst(level, mob, ParticleTypes.WAX_ON, 20);
         }
         player.displayClientMessage(Component.translatable("the_brine.waxed", mob.getDisplayName()), true);
+    }
+
+    /** As with a block of copper again: the wax comes off first, then the green, bit by bit. */
+    private static void scrape(ServerLevel level, Mob mob, CopperMob copper, Player player, ItemStack axe, InteractionHand hand) {
+        boolean waxed = copper.isWaxed();
+        copper.scrape();
+        mob.playSound(waxed ? SoundEvents.AXE_WAX_OFF : SoundEvents.AXE_SCRAPE, 1, 1);
+        burst(level, mob, waxed ? ParticleTypes.WAX_OFF : ParticleTypes.SCRAPE, 20);
+        axe.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
     }
 
     /** One that grows or shrinks keeps its wax. */

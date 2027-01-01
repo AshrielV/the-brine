@@ -18,6 +18,8 @@ final class Patina {
     static final int FULL = 6000;
     /** How much of it each tick in the air, and each tick in something molten, takes off. */
     private static final int BURNS_OFF = 2, MELTS_OFF = 40;
+    /** How much an axe takes off at once. */
+    private static final int SCRAPE = FULL / 4;
     private static final double SLOWEST = -0.7;
     /** Ticks after which it stops to wait for solid ground. */
     private static final int SINKS = 200;
@@ -27,7 +29,7 @@ final class Patina {
     /** In percent. */
     private final EntityDataAccessor<Integer> key;
     private int ticks;
-    /** Whether somebody has waxed it. Then no more green grows on it, and what is there can still burn off. */
+    /** Whether somebody has waxed it. Then it stays just as green as it is, in water, air and fire. */
     private boolean waxed;
 
     Patina(Mob mob, Moves moves, EntityDataAccessor<Integer> key) {
@@ -43,9 +45,9 @@ final class Patina {
     void tick(ServerLevel level, boolean bathing, boolean burning) {
         if (this.moves.is(Move.COLLAPSE)) this.collapse(level);
         else if (this.moves.is(Move.AWAKEN)) this.awaken();
-        else if (this.mob.isUnderWater()) {
-            if (!this.waxed) this.set(this.ticks + 1);
-        } else if (bathing) this.set(this.ticks - MELTS_OFF);
+        else if (this.waxed) return;
+        else if (this.mob.isUnderWater()) this.set(this.ticks + 1);
+        else if (bathing) this.set(this.ticks - MELTS_OFF);
         else if (burning) this.set(this.ticks - BURNS_OFF);
         if (this.ticks < FULL || this.moves.is(Move.COLLAPSE) || this.moves.is(Move.AWAKEN)) return;
         this.mob.setTarget(null);
@@ -61,6 +63,12 @@ final class Patina {
 
     void wax(boolean waxed) {
         this.waxed = waxed;
+    }
+
+    /** Takes off the wax first, and then some of the green. */
+    void scrape() {
+        if (this.waxed) this.waxed = false;
+        else this.set(this.ticks - SCRAPE);
     }
 
     void set(int ticks) {
