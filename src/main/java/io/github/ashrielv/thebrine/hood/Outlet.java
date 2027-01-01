@@ -12,26 +12,30 @@ final class Outlet {
     /** Ticks between two looks at where that is if nothing seems to have changed. */
     private static final int AGAIN = 40;
 
-    private List<BlockPos> ends = List.of();
+    private Pipes.Reach reach = Pipes.Reach.NOWHERE;
     private int seen = -1;
     private long looked;
 
-    void look(ServerLevel level, Pipes.Step start) {
+    void look(ServerLevel level, Pipes.Step start, CagedPipe kind) {
         long now = level.getGameTime();
         if (this.seen == Pipes.changes() && now < this.looked + AGAIN && now >= this.looked) return;
         this.seen = Pipes.changes();
         this.looked = now;
-        this.ends = Pipes.ends(level, start);
+        this.reach = Pipes.reach(level, start, kind);
     }
 
     boolean isEmpty() {
-        return this.ends.isEmpty();
+        return this.reach.ends().isEmpty();
+    }
+
+    Pipes.Reach reach() {
+        return this.reach;
     }
 
     /** The one of them that this is, or null if it does not lead there. */
     @Nullable
     Port find(ServerLevel level, @Nullable UUID goal) {
-        if (goal != null) for (BlockPos end : this.ends) if (at(level, end) instanceof Port port && port.id().equals(goal)) return port;
+        if (goal != null) for (BlockPos end : this.reach.ends()) if (at(level, end) instanceof Port port && port.id().equals(goal)) return port;
         return null;
     }
 

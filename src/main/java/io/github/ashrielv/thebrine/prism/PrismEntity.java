@@ -44,9 +44,12 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
 import io.github.ashrielv.thebrine.hood.Port;
+import io.github.ashrielv.thebrine.hood.BlazeCombinerator;
+import io.github.ashrielv.thebrine.hood.CombineratorEntity;
+import io.github.ashrielv.thebrine.hood.Cased;
 
 /** The chamber of a prism. It only holds what the blaze puts in there, and what that is comes out of the ports on its sides. */
-public class PrismEntity extends BlockEntity implements Clearable, Tunable.Holder, Prism, Port {
+public class PrismEntity extends BlockEntity implements Clearable, Tunable.Holder, Prism, Port, Cased {
     private static final String TANK = "Tank", ITEMS = "Items", POOLS = "Pools", ID = "Id", GUEST = "Guest", CASING = "Casing", HELD_BACK = "HeldBack";
     public static final int BUCKET = 1000, CAPACITY = 27 * BUCKET;
     /** Ticks between two messages about how much there is in it, and between two looks at whether the pylon is still there. */
@@ -104,17 +107,28 @@ public class PrismEntity extends BlockEntity implements Clearable, Tunable.Holde
 
     @Override
     public boolean isOpen(ServerLevel level, int depth) {
-        return true;
+        CombineratorEntity sink = this.sink();
+        return sink == null || depth < DEPTH && sink.isOpen(level, depth + 1);
     }
 
     @Override
     public boolean wants(ServerLevel level, int depth) {
-        return !this.guest.isThere() || this.guest.isReady();
+        CombineratorEntity sink = this.sink();
+        return sink != null ? depth < DEPTH && sink.wants(level, depth + 1) : !this.guest.isThere() || this.guest.isReady();
     }
 
     @Override
     public void support(ServerLevel level, Pylon pylon, int value, int signal, boolean active, boolean fueled, boolean combined, int depth) {
         this.guest.support(pylon, value, signal, active, fueled, combined);
+    }
+
+    /** The combinerator that it points into, or null. Then that gets all of its power, and nothing else happens in front of it. */
+    @Nullable
+    public CombineratorEntity sink() {
+        if (this.level == null || !(this.getBlockState().getBlock() instanceof BlazePrism)) return null;
+        Direction way = this.getBlockState().getValue(BlazePrism.FACING);
+        BlockPos pos = this.worldPosition.relative(way, 2);
+        return this.level.isLoaded(pos) && this.level.getBlockEntity(pos) instanceof CombineratorEntity combinerator && BlazeCombinerator.isInput(combinerator.getBlockState(), way) ? combinerator : null;
     }
 
     /** Somebody who makes a copy of a prism gets another one. */
@@ -134,6 +148,7 @@ public class PrismEntity extends BlockEntity implements Clearable, Tunable.Holde
         return this.guest;
     }
 
+    @Override
     @Nullable
     public Block casing() {
         return this.casing;

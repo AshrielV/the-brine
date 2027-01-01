@@ -2,6 +2,12 @@
 
 ## 1.8.2
 
+- **New way into a Blaze Combinerator.** A prism has to point directly into a side now. Hoods are only linked to that prism, and no longer to the combinerator. Each side takes the power of one pylon from a prism, and goggles say if there are more behind it. Combinerators from 1.8.1 have to be connected again.
+- **Coiled Network Pipes** are the only ones that fit the output of a combinerator. They lead to a prism, or with all of their power into another combinerator, and only the last one of those needs a link. Two outputs in the same pipes explode as soon as one of them is active.
+- Nothing sticks out of a prism that points into a combinerator: no spears, shots, beams or open crowns. Instead of the head of the blaze, its glass is full of light, so the only head is the one in the last prism.
+- Caged and Coiled Network Pipes can be put into casings of Create, like fluid pipes.
+- The Tether Link is called Flickering Link now. Using it in the air makes it forget what it is tuned to.
+- Fixed the sounds of charging silver and lead prisms piling up and going on after the prism has stopped. They play faster when several pylons make the prism faster, and so does the ticking of uranium.
 - Fixed the walls of constantan prisms behind a Blaze Hood, which were there to see but did not stop anything.
 - Fixed the sides of a Blaze Hood folding down the wrong way on pylons that face east or west. They always open where the cage below does now.
 - The sleeve that slides down over a blaze below a prism or a hood is made of layered metal shingles now, like the sides of a hood.

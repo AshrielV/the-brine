@@ -44,11 +44,12 @@ public abstract class PrismPower extends CagedBlaze {
      * Something that can be heard for as long as it goes on.
      *
      * @param since how many ticks ago it has begun if it is heard only once, or -1 if it comes round and round
+     * @param pitch how fast it goes, as several blazes do not need as long for the same thing
      * @param from  where it really comes from, that is from all of the way between these two
      */
-    public record Hum(SoundEvent sound, float volume, int since, Vec3 from, Vec3 to) {
+    public record Hum(SoundEvent sound, float volume, int since, float pitch, Vec3 from, Vec3 to) {
         Hum(SoundEvent sound, float volume, Vec3 from, Vec3 to) {
-            this(sound, volume, -1, from, to);
+            this(sound, volume, -1, 1, from, to);
         }
     }
 
@@ -122,6 +123,16 @@ public abstract class PrismPower extends CagedBlaze {
     /** How many times as fast as usual it gets ready, as several blazes may work for the same prism. */
     protected int pace() {
         return this.pylon().helpers();
+    }
+
+    /** How fast something has to play that can be heard while it gets ready. No sound goes faster than that, so some of them have to end early. */
+    protected float tempo() {
+        return Math.clamp(this.pace(), 1, 2);
+    }
+
+    /** On clients: where it all begins, for what can be heard of that. */
+    protected Vec3 core(Level level, Vec3 place) {
+        return SubLevels.outside(level, this.pos(), Vec3.atLowerCornerOf(this.pos()).add(this.place(place)));
     }
 
     /** How long this really takes. */

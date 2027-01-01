@@ -131,13 +131,16 @@ public class BlazeHood extends BaseEntityBlock {
             Player player = event.getEntity();
             BlockState state = event.getLevel().getBlockState(event.getPos());
             if (!(state.getBlock() instanceof BlazeHood || state.getBlock() instanceof CagedPipe || state.getBlock() instanceof BlazeCombinerator) || !event.getItemStack().is(Tags.Items.TOOLS_WRENCH) || !player.mayBuild()) return;
-            // The output of a combinerator is the only thing that one can turn.
-            boolean turns = !player.isShiftKeyDown();
-            if (turns && !(state.getBlock() instanceof BlazeCombinerator)) return;
+            // The output of a combinerator is the only thing that one can turn. A pipe loses its casing first.
+            boolean turns = !player.isShiftKeyDown(), cased = state.getBlock() instanceof CagedPipe && state.getValue(CagedPipe.CASED);
+            if (turns && !cased && !(state.getBlock() instanceof BlazeCombinerator)) return;
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide));
             if (event.getLevel() instanceof ServerLevel level) {
-                if (turns) BlazeCombinerator.turn(level, event.getPos(), state, event.getFace());
+                if (turns && cased) {
+                    CagedPipe.encase(level, event.getPos(), null);
+                    BuiltInRegistries.SOUND_EVENT.getOptional(WRENCH_SOUND).ifPresent(sound -> level.playSound(null, event.getPos(), sound, SoundSource.BLOCKS, 1, 0.9F));
+                } else if (turns) BlazeCombinerator.turn(level, event.getPos(), state, event.getFace());
                 else takeDown(level, event.getPos(), state, player);
             }
         });

@@ -42,6 +42,15 @@ public final class HoodNetworks extends SavedData {
             return this.kind;
         }
 
+        /** None of what it knows makes any sense for another kind. */
+        void setKind(String kind) {
+            if (this.kind.equals(kind)) return;
+            this.kind = kind;
+            this.value = -1;
+            this.wishes = null;
+            HoodNetworks.this.setDirty();
+        }
+
         /** How many hoods there are, also those that are not loaded. */
         public int size() {
             return this.hoods.size();
@@ -60,7 +69,6 @@ public final class HoodNetworks extends SavedData {
         public void setValue(int value) {
             if (this.value == value) return;
             this.value = value;
-            for (Network other : HoodNetworks.this.beside(this)) other.value = value;
             HoodNetworks.this.setDirty();
         }
 
@@ -70,8 +78,8 @@ public final class HoodNetworks extends SavedData {
         }
 
         public void setWishes(CompoundTag wishes) {
+            if (wishes.equals(this.wishes)) return;
             this.wishes = wishes;
-            for (Network other : HoodNetworks.this.beside(this)) other.wishes = wishes;
             HoodNetworks.this.setDirty();
         }
     }
@@ -96,34 +104,16 @@ public final class HoodNetworks extends SavedData {
         return network == null || network.hoods.isEmpty() || network.kind.equals(kind);
     }
 
-    /** A combinerator is a network of its own. Which kind that is depends on whoever is linked to it. */
+    /** A combinerator is a network of its own. Which kind that is depends on whoever comes in. */
     void host(UUID id) {
         if (this.all.computeIfAbsent(id, one -> new Network("")).hoods.add(id)) this.setDirty();
-    }
-
-    /** The last combinerator on its way, or itself if there is none. */
-    private Network last(Network network) {
-        for (int i = 0; i < Port.DEPTH && this.all.get(network.prism) instanceof Network next; i++) network = next;
-        return network;
-    }
-
-    /** All others whose blazes become one with those of this one. */
-    private List<Network> beside(Network network) {
-        Network last = this.last(network);
-        return this.all.values().stream().filter(other -> other != network && this.last(other) == last).toList();
     }
 
     /** Returns whether there was a place for it. */
     boolean join(UUID id, UUID hood, String kind) {
         if (!this.accepts(id, kind)) return false;
         Network network = this.all.computeIfAbsent(id, one -> new Network(kind));
-        if (!network.kind.equals(kind)) {
-            // None of that makes any sense for another kind.
-            network.kind = kind;
-            network.value = -1;
-            network.wishes = null;
-            this.setDirty();
-        }
+        network.setKind(kind);
         if (network.hoods.add(hood)) this.setDirty();
         return true;
     }
@@ -136,41 +126,25 @@ public final class HoodNetworks extends SavedData {
         this.setDirty();
     }
 
-    /** Every prism belongs to a single network, so any other one has to do without it from now on. Only those with the same kind of blaze can share a combinerator. Returns false if that is not possible. */
+    /** Every prism belongs to a single network, so any other one has to do without it from now on. Returns false if that is not possible. */
     public boolean link(UUID id, UUID prism) {
         Network network = this.all.get(id);
-        if (network == null || prism.equals(id) || this.isCombined(id, prism)) return false;
+        if (network == null || this.isHub(prism) || this.isCombined(id, prism)) return false;
         if (prism.equals(network.prism)) return true;
-        this.claim(network, prism, 0);
-        // Whoever comes later wants what the others want.
-        this.beside(network).stream().filter(other -> other.value >= 0 || other.wishes != null).findFirst().ifPresent(other -> {
-            if (other.value >= 0) network.value = other.value;
-            if (other.wishes != null) network.wishes = other.wishes;
-        });
+        for (Network other : this.all.values()) if (prism.equals(other.prism)) other.prism = null;
+        network.prism = prism;
         this.setDirty();
         return true;
     }
 
     /** Whether this one is a combinerator, and not a few hoods. */
-    private boolean isHub(UUID id) {
+    public boolean isHub(UUID id) {
         return this.all.get(id) instanceof Network network && network.hoods.contains(id);
     }
 
     /** Whether these are hoods, and the prism already belongs to a combinerator. Nobody gets a prism that is stronger and faster at once. */
     public boolean isCombined(UUID id, UUID prism) {
-        return !this.isHub(id) && !this.isHub(prism) && this.all.entrySet().stream().anyMatch(one -> prism.equals(one.getValue().prism) && this.isHub(one.getKey()));
-    }
-
-    /** Another kind of blaze takes all of the way with it. */
-    private void claim(Network network, UUID goal, int depth) {
-        for (Network other : this.all.values()) if (other != network && goal.equals(other.prism) && !this.agree(network, other)) other.prism = null;
-        network.prism = goal;
-        Network hub = this.all.get(goal);
-        if (hub == null || network.kind.isEmpty() || hub.kind.equals(network.kind)) return;
-        hub.kind = network.kind;
-        hub.value = -1;
-        hub.wishes = null;
-        if (hub.prism != null && depth < Port.DEPTH) this.claim(hub, hub.prism, depth + 1);
+        return !this.isHub(id) && this.all.entrySet().stream().anyMatch(one -> prism.equals(one.getValue().prism) && this.isHub(one.getKey()));
     }
 
     public void unlink(UUID id, UUID prism) {
@@ -180,15 +154,10 @@ public final class HoodNetworks extends SavedData {
         this.setDirty();
     }
 
-    /** Whether both of them may be linked to the combinerator that one of them is linked to. */
-    private boolean agree(Network network, Network other) {
-        return this.all.containsKey(other.prism) && (network.kind.equals(other.kind) || network.kind.isEmpty() || other.kind.isEmpty());
-    }
-
-    /** Whether some other network has this one already, and does not share it. */
+    /** Whether some other network has this one already. */
     public boolean isTaken(UUID id, UUID prism) {
         Network network = this.all.get(id);
-        return this.all.values().stream().anyMatch(one -> one != network && prism.equals(one.prism) && (network == null || !this.agree(network, one)));
+        return this.all.values().stream().anyMatch(one -> one != network && prism.equals(one.prism));
     }
 
     // Saving
@@ -205,6 +174,8 @@ public final class HoodNetworks extends SavedData {
             network.wishes = saved.contains(WISHES) ? saved.getCompound(WISHES) : null;
             networks.all.put(saved.getUUID(ID), network);
         }
+        // There was a time when one had to link them to combinerators.
+        for (Network network : networks.all.values()) if (network.prism != null && networks.isHub(network.prism)) network.prism = null;
         return networks;
     }
 

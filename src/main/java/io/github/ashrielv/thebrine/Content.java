@@ -187,6 +187,8 @@ import io.github.ashrielv.thebrine.metal.PylonCharge;
 import io.github.ashrielv.thebrine.hood.CombineratorEntity;
 import io.github.ashrielv.thebrine.hood.CombineratorItem;
 import io.github.ashrielv.thebrine.hood.BlazeCombinerator;
+import io.github.ashrielv.thebrine.hood.PipeEntity;
+import io.github.ashrielv.thebrine.hood.CoiledPipe;
 
 /** Everything the mod registers. */
 public final class Content {
@@ -389,6 +391,11 @@ public final class Content {
     public static final DeferredBlock<CagedPipe> CAGED_PIPE = BLOCKS.registerBlock("caged_network_pipe", CagedPipe::new, BlockBehaviour.Properties.of()
             .mapColor(MapColor.METAL).strength(2, 6).sound(SoundType.COPPER).noOcclusion().isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false));
     public static final DeferredItem<BlockItem> CAGED_PIPE_ITEM = ITEMS.registerSimpleBlockItem(CAGED_PIPE);
+    /** The same for what comes out of a combinerator. */
+    public static final DeferredBlock<CoiledPipe> COILED_PIPE = BLOCKS.registerBlock("coiled_network_pipe", CoiledPipe::new, BlockBehaviour.Properties.of()
+            .mapColor(MapColor.GOLD).strength(2, 6).sound(SoundType.COPPER).noOcclusion().isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false));
+    public static final DeferredItem<BlockItem> COILED_PIPE_ITEM = ITEMS.registerSimpleBlockItem(COILED_PIPE);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PipeEntity>> PIPE_ENTITY = BLOCK_ENTITIES.register("encased_network_pipe", () -> BlockEntityType.Builder.of(PipeEntity::new, CAGED_PIPE.get(), COILED_PIPE.get()).build(null));
     /** Makes all blazes that come in through its sides into a single stronger one. */
     public static final DeferredBlock<BlazeCombinerator> COMBINERATOR = BLOCKS.registerBlock("blaze_combinerator", BlazeCombinerator::new, BlockBehaviour.Properties.of()
             .mapColor(MapColor.METAL).strength(3, 12).sound(SoundType.NETHERITE_BLOCK).noOcclusion().isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false)

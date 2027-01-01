@@ -97,7 +97,8 @@ public final class IronJet extends PrismPower {
         if (this.charge / STEP != before / STEP) this.spread();
         // It gets louder in four steps.
         int quarter = this.charge * 4 / FULL;
-        if (fueled && quarter > before * 4 / FULL) play(level, mouth, quarter == 4 ? Content.IRON_CHARGE.get() : SoundEvents.RESPAWN_ANCHOR_CHARGE, 0.9F, 0.55F + quarter * 0.12F);
+        // With many of them there is no time for that.
+        if (fueled && quarter > before * 4 / FULL && (quarter == 4 || this.pace() < 3)) play(level, mouth, quarter == 4 ? Content.IRON_CHARGE.get() : SoundEvents.RESPAWN_ANCHOR_CHARGE, 0.9F, (0.55F + quarter * 0.12F) * this.tempo());
     }
 
     private void burst(ServerLevel level, IronBlaze self, Vec3 mouth, Vec3 aim) {

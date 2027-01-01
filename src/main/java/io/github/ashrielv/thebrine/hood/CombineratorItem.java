@@ -42,11 +42,11 @@ public class CombineratorItem extends BlockItem {
         Port port = level.getBlockEntity(pos) instanceof CombineratorEntity combinerator ? combinerator : PrismEntity.at(level, pos);
         if (port == null || known == null && port instanceof PrismEntity) return super.useOn(context);
         if (!(level instanceof ServerLevel server)) return InteractionResult.SUCCESS;
-        // The same one again changes nothing.
-        if (known == null || known.equals(port.id())) stack.set(Content.HOOD_NETWORK.get(), port.id());
+        boolean tunes = port instanceof CombineratorEntity;
+        if (tunes) stack.set(Content.HOOD_NETWORK.get(), port.id());
         else HoodNetworks.of(server).link(known, port.id());
         level.playSound(null, pos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 0.7F, 1.2F);
-        player.displayClientMessage(Component.translatable(known == null || known.equals(port.id()) ? "the_brine.combinerator.tuned" : port instanceof PrismEntity ? "the_brine.combinerator.prism" : "the_brine.combinerator.combinerator").withStyle(ChatFormatting.GREEN), true);
+        player.displayClientMessage(Component.translatable(tunes ? "the_brine.combinerator.tuned" : "the_brine.combinerator.prism").withStyle(ChatFormatting.GREEN), true);
         return InteractionResult.CONSUME;
     }
 

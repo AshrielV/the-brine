@@ -136,7 +136,7 @@ final class TetherScenes {
         stage.scene.overlay().showControls(util.vector().topOf(first), Pointing.DOWN, 60).withItem(AllItems.SUPER_GLUE.asStack());
         stage.say(70, util.vector().centerOf(first), "4. Glue the block on the tether to the rest");
         stage.click(side, 40).withItem(new ItemStack(TetherParts.TETHER_LINK_ITEM.get()));
-        stage.say(60, side, "5. Right-click the tether with a Tether Link");
+        stage.say(60, side, "5. Right-click the tether with a Flickering Link");
         stage.world().showSectionAndMerge(util.select().position(link), Direction.DOWN, section);
         stage.idle(15);
         stage.set(link, TetherLink.LINKED, true);
@@ -215,7 +215,7 @@ final class TetherScenes {
     }
 
     static void choosing(SceneBuilder builder, SceneBuildingUtil util) {
-        Stage stage = new Stage(builder, util, "tether_link_choosing", "Choosing Targets with a Tether Link", 9);
+        Stage stage = new Stage(builder, util, "tether_link_choosing", "Choosing Targets with a Flickering Link", 9);
         BlockPos tether = util.grid().at(4, 1, 6), lever = tether.north(), link = tether.above().north(3).above();
         Turret turret = ready(stage, util, tether);
         stage.world().showSection(util.select().position(lever), Direction.SOUTH);
@@ -336,7 +336,7 @@ final class TetherScenes {
         stage.world().configureCenterOfRotation(section, tower.pivot);
         stage.idle(20);
         stage.rise(tower.first.north(), WALL, true);
-        stage.say(70, util.vector().centerOf(tower.first.north(2)), "3. Finish the turret with its Tether Link, as on any tether");
+        stage.say(70, util.vector().centerOf(tower.first.north(2)), "3. Finish the turret with its Flickering Link, as on any tether");
         stage.click(tether, 50);
         stage.idle(10);
         stage.burst(ParticleTypes.FLAME, tether, 20, 0.35, 0.06);
@@ -347,7 +347,7 @@ final class TetherScenes {
         stage.burst(ParticleTypes.FLAME, util.vector().centerOf(tower.seeker), 20, 0.35, 0.06);
         stage.say(70, side, "5. Then do the same with the seeker. Always assemble the tether first");
         stage.click(tether, 50).withItem(new ItemStack(TetherParts.TETHER_LINK_ITEM.get()));
-        stage.say(70, tether, "6. Right-click the tether with another Tether Link");
+        stage.say(70, tether, "6. Right-click the tether with another Flickering Link");
         stage.world().showSection(util.select().position(tower.link), Direction.SOUTH);
         stage.idle(15);
         stage.set(tower.link, TetherLink.LINKED, true);

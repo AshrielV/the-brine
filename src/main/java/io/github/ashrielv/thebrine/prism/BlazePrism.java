@@ -291,6 +291,11 @@ public class BlazePrism extends BaseEntityBlock {
         BuiltInRegistries.SOUND_EVENT.getOptional(WRENCH_SOUND).ifPresent(sound -> level.playSound(null, pos, sound, SoundSource.BLOCKS, 1, 0.5F + level.random.nextFloat() * 0.5F));
     }
 
+    /** Whether a pipe that goes this way ends at the back of a prism there, where its pylon would be. */
+    public static boolean isBack(BlockState there, Direction way) {
+        return there.getBlock() instanceof BlazePrism && there.getValue(PART) == Part.CHAMBER && there.getValue(FACING) == way;
+    }
+
     /** Puts a casing around both halves, or takes it off again if that is null. As with the machines of Create, nobody loses or gets one for that. */
     public static boolean encase(ServerLevel level, BlockPos pos, @Nullable Block casing) {
         PrismEntity chamber = PrismEntity.at(level, pos);

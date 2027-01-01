@@ -70,6 +70,8 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
         CLAIMED,
         /** A combinerator has that prism, and no hoods can have it besides that. */
         COMBINED,
+        /** It is for a combinerator, and nobody needs a link to one of these any more. */
+        HUB,
         /** It is at one of the ends of a seeker. */
         SIDE,
         /** The hood that it is on has nobody below it, so it has no network. */
@@ -325,6 +327,7 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
         if (hood == null) return Trouble.PLACE;
         HoodNetworks.Network network = hood.agreement(level);
         if (network == null) return Trouble.HOOD;
+        if (HoodNetworks.of(level).isHub(this.prism)) return Trouble.HUB;
         if (HoodNetworks.of(level).isCombined(hood.network(), this.prism)) return Trouble.COMBINED;
         if (network.prism() == null) {
             // Another network has been linked to it since then. It may keep that, until that link is gone.

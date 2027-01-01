@@ -140,14 +140,16 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
         poseStack.translate(0.5F, 0.5F, 0.5F);
         poseStack.mulPose(mount.turn());
         poseStack.translate(-0.5F, -0.5F, -0.5F);
-        this.draw(pylon.soul(), job, hood ? null : pylon.power(), ascent, mount, open, chamber != null || hood, way, pylon.yaw(partialTick), pylon.pitch(partialTick), pylon.fire(partialTick), pylon.fit(partialTick), age, spin, partialTick, poseStack, buffers, light, overlay);
+        this.plugged = pylon.isPlugged();
+        this.draw(pylon.soul(), job, hood ? null : pylon.shown(), ascent, mount, open, chamber != null || hood, way, pylon.yaw(partialTick), pylon.pitch(partialTick), pylon.fire(partialTick), pylon.fit(partialTick), age, spin, partialTick, poseStack, buffers, light, overlay);
         if (entity.getBlockState().getBlock() instanceof LitPylon lit) {
             boolean free = entity.getLevel() == null || !BlazePylon.isCovered(entity.getLevel(), pos, entity.getBlockState());
             burn(lit, mount, free ? Mth.clamp(open, 0, 1) : 0, age, poseStack, buffers);
         }
         poseStack.popPose();
         if (job != null) LATER.add(poseStack, buffers, (turned, to) -> PylonActs.light(job, mount, age, partialTick, turned, to, pos, light));
-        if (!hood && pylon.power() != null && ascent.isAway()) LATER.add(poseStack, buffers, (turned, to) -> PrismActs.light(pylon.power(), mount, age, partialTick, turned, to));
+        PylonJob power = pylon.shown();
+        if (!hood && power != null && ascent.isAway()) LATER.add(poseStack, buffers, (turned, to) -> PrismActs.light(power, mount, age, partialTick, turned, to));
         if (CreateMod.isLoaded()) FilterSlot.render(entity, partialTick, poseStack, buffers, light, overlay);
     }
 
@@ -198,9 +200,11 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
         poseStack.mulPose(mount.turn());
         poseStack.translate(0, -0.5F, 0);
         current.arrange(mount, 1, pylon.yaw(partialTick), pylon.pitch(partialTick), age, spin);
-        current.creature(blaze, null, pylon.power(), ascent, mount, cased ? Way.CASED_PIPE : Way.PIPE, pylon.fire(partialTick), age, spin, partialTick, poseStack, buffers, light);
+        PylonJob power = pylon.shown();
+        current.plugged = pylon.isPlugged();
+        current.creature(blaze, null, power, ascent, mount, cased ? Way.CASED_PIPE : Way.PIPE, pylon.fire(partialTick), age, spin, partialTick, poseStack, buffers, light);
         poseStack.popPose();
-        if (pylon.power() != null) LATER.add(poseStack, buffers, (turned, to) -> PrismActs.light(pylon.power(), mount, age, partialTick, turned, to));
+        if (power != null) LATER.add(poseStack, buffers, (turned, to) -> PrismActs.light(power, mount, age, partialTick, turned, to));
         poseStack.popPose();
     }
 
@@ -298,6 +302,9 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
     }
 
     /** Whoever is in there, wherever they are right now. After that, whatever comes next is upside down like they are. */
+    /** Whether the one that is painted right now only feeds a combinerator. */
+    private boolean plugged;
+
     private void creature(Blaze blaze, @Nullable PylonJob job, @Nullable PylonJob power, @Nullable Ascent ascent, Mount mount, Way way, float fire, float age, float spin, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light) {
         PylonActs.Scene scene = new PylonActs.Scene(this.pose, mount, age, partialTick, fire, spin);
         if (job != null) PylonActs.pose(job, scene);
@@ -307,6 +314,8 @@ public final class PylonRenderer implements BlockEntityRenderer<BlockEntity> {
             if (power != null) PrismActs.pose(power, scene);
         }
         way.squeeze(this.pose);
+        // Its head only shows up in the last prism. In all others before that there is nothing but light.
+        if (this.plugged) this.pose.head().size *= way == Way.PIPE || way == Way.CASED_PIPE ? 0 : 1 - Ease.smooth(-this.pose.head().at.y, 16, 23);
         poseStack.scale(-1, -1, 1);
         this.blaze(blaze, this.pose, age, partialTick, poseStack, buffers, light);
         if (power instanceof ZincBeam beam && ascent != null && ascent.isAway() && beam.more(partialTick) > 0) {

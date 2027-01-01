@@ -43,7 +43,7 @@ public class HoodEntity extends BlockEntity implements Member {
         UNLINKED,
         /** It is linked to one, but its pipe leads to others only. */
         UNREACHABLE,
-        /** It leads to the right combinerator, but that one does not lead to a prism. */
+        /** The right prism points into a combinerator, or this is one that leads to another, and that one does not lead to a prism. */
         BEYOND,
         /** All is well. */
         LINKED;
@@ -143,10 +143,10 @@ public class HoodEntity extends BlockEntity implements Member {
         player.displayClientMessage(Component.translatable(nobody ? "the_brine.hood.nobody_below" : network != null && network.equals(this.network) ? "the_brine.hood.connected" : "the_brine.hood.new_network").withStyle(nobody ? ChatFormatting.GOLD : ChatFormatting.WHITE), true);
     }
 
-    /** The prism that its blaze goes to, or the combinerator on the way there, or null if there is no way. */
+    /** The prism that its blaze goes to, or null if there is no way. */
     @Nullable
     public Port route(ServerLevel level) {
-        this.outlet.look(level, new Pipes.Step(this.worldPosition.relative(this.top()), this.top()));
+        this.outlet.look(level, new Pipes.Step(this.worldPosition.relative(this.top()), this.top()), Content.CAGED_PIPE.get());
         HoodNetworks.Network network = this.agreement(level);
         Port goal = network == null ? null : this.outlet.find(level, network.prism());
         Status status = this.kind.isEmpty() ? this.pylon() == null ? Status.NO_PYLON : Status.NOBODY : this.outlet.isEmpty() ? Status.NO_OUTPUT : network == null || network.prism() == null ? Status.UNLINKED : goal == null ? Status.UNREACHABLE : goal.isOpen(level, 0) ? Status.LINKED : Status.BEYOND;

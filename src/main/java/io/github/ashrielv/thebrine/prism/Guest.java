@@ -15,13 +15,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import io.github.ashrielv.thebrine.Config;
+import io.github.ashrielv.thebrine.hood.CombineratorEntity;
 
 /**
  * Whoever comes to a prism through a caged pipe. For everybody who deals with the prism there is a pylon at the end of that pipe, and all that somebody needs in there comes from the real ones, which are below their hoods.
  * One of these leads: it is the one that everybody sees. The others make it faster, or larger if they have come through a combinerator.
  */
 public final class Guest implements Pylon.Holder {
-    private static final String POWER = "Power", SHOWN = "Shown", BEFORE = "Before";
+    private static final String POWER = "Power", SHOWN = "Shown", BEFORE = "Before", CROWD = "Crowd";
     /** For how many ticks it waits for somebody before it is gone. Their part of the world may only not be loaded yet. */
     private static final int PATIENCE = 40, PACE = 5;
 
@@ -67,6 +68,8 @@ public final class Guest implements Pylon.Holder {
     @Nullable
     private Pylon lead;
     private int alone;
+    /** How many pylons there are behind it. On both sides. */
+    private int crowd;
     private Job job = Job.NONE;
     /** For how many ticks it goes on with what it has been doing when the world was saved. Its pylons may come back later than the prism, and nothing that hangs on it should fall down until then. */
     private int waiting;
@@ -83,6 +86,11 @@ public final class Guest implements Pylon.Holder {
 
     public boolean isThere() {
         return this.pylon.soul() != null;
+    }
+
+    /** How many pylons have a way here, no matter what they are doing. On both sides. */
+    public int crowd() {
+        return this.crowd;
     }
 
     /** Whether there is a reason for anybody to come. */
@@ -104,6 +112,7 @@ public final class Guest implements Pylon.Holder {
 
     @Override
     public void tick() {
+        this.pylon.plug(this.prism.sink() != null);
         if (this.pylon.level() instanceof ServerLevel server) this.work(server);
         else if (this.isThere()) this.pylon.watch();
     }
@@ -119,6 +128,10 @@ public final class Guest implements Pylon.Holder {
             this.prism.tell();
         }
         if (this.lead != null && this.lead.placer() != null && !Objects.equals(this.lead.placer(), this.pylon.placer())) this.pylon.setPlacer(this.lead.placer());
+        if (this.crowd != this.supports.size()) {
+            this.crowd = this.supports.size();
+            this.prism.tell();
+        }
         if (!this.isThere()) return;
         Ascent ascent = this.pylon.ascent();
         if (this.alone > PATIENCE && !ascent.isAway()) {
@@ -137,11 +150,26 @@ public final class Guest implements Pylon.Holder {
         PylonJob power = this.pylon.power();
         if (this.lead != null || this.waiting > 0) CreateMod.instruct(power, this.job.value, this.job.signal, fueled);
         if (this.lead != null && now % PACE == 0 && power instanceof Etcher own && this.lead.power() instanceof Etcher other) own.adopt(other);
-        if (power instanceof PrismPower one) one.look(level, this.prism.getBlockPos());
-        boolean acts = power != null && (wanted && ascent.isThere() ? power.work(level, fueled) : power.pause(level, true));
+        CombineratorEntity sink = this.prism.sink();
+        if (power instanceof PrismPower one) one.look(level, sink != null ? null : this.prism.getBlockPos());
+        boolean acts = power != null && (sink == null && wanted && ascent.isThere() ? power.work(level, fueled) : power.pause(level, true));
         ascent.go(wanted || acts);
         BlazePrism.light(level, this.prism.getBlockPos(), ascent.isLit());
         this.pylon.announce(fueled);
+        // Two of them may point at each other.
+        if (sink != null && sink.isOpen(level, 0) && this.best() instanceof Support one) sink.support(level, one.pylon, one.value, one.signal, one.active && ascent.isThere(), one.fueled, true, 0);
+    }
+
+    /** No side of a combinerator takes more than one of them, so that had better be one with a signal, and with fuel. */
+    @Nullable
+    private Support best() {
+        Support best = this.lead == null ? null : this.supports.get(this.lead);
+        for (Support one : this.supports.values()) if (best == null || worth(one) > worth(best)) best = one;
+        return best;
+    }
+
+    private static int worth(Support one) {
+        return one.signal <= 0 ? 0 : 1 + (one.active ? 1 : 0) + (one.fueled || one.pylon.hasFire() ? 2 : 0);
     }
 
     /** With fuel, only those that burn some of it count, so that one of them cannot do that for all others. */
@@ -191,6 +219,7 @@ public final class Guest implements Pylon.Holder {
         CompoundTag tag = new CompoundTag();
         this.pylon.save(tag);
         tag.putBoolean(SHOWN, shown);
+        if (shown) tag.putInt(CROWD, this.crowd);
         if (shown) this.pylon.saveLook(tag);
         else if (this.job.wanted) tag.put(BEFORE, this.job.save());
         if (this.pylon.power() == null) return tag;
@@ -205,6 +234,7 @@ public final class Guest implements Pylon.Holder {
         this.pylon.load(tag);
         if (this.pylon.power() != null) this.pylon.power().load(tag.getCompound(POWER), registries);
         if (tag.getBoolean(SHOWN)) this.pylon.loadLook(tag);
+        this.crowd = tag.getInt(CROWD);
         this.job = tag.contains(BEFORE) ? Job.load(tag.getCompound(BEFORE)) : Job.NONE;
         this.waiting = this.job.wanted ? PATIENCE : 0;
     }

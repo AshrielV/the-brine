@@ -66,7 +66,7 @@ final class DeckScenes {
         stage.world().showSectionAndMerge(util.select().position(link), Direction.DOWN, section);
         stage.idle(15);
         stage.set(link, TetherLink.LINKED, true);
-        stage.say(70, util.vector().centerOf(link), "Right-click the tether with a Tether Link, and put that on the glass");
+        stage.say(70, util.vector().centerOf(link), "Right-click the tether with a Flickering Link, and put that on the glass");
         stage.scene.overlay().showOutline(PonderPalette.GREEN, "glue", util.select().fromTo(first, weapon).add(util.select().position(glass)), 60);
         stage.click(side, 50);
         stage.idle(10);
@@ -151,7 +151,7 @@ final class DeckScenes {
         stage.say(60, util.vector().centerOf(left.above()), "It steers Blaze Tethers that already hold their turrets");
         ItemStack item = new ItemStack(TetherParts.TETHER_LINK_ITEM.get());
         stage.click(top, 50).withItem(item);
-        stage.say(60, middle, "Right-click the helm with a Tether Link");
+        stage.say(60, middle, "Right-click the helm with a Flickering Link");
         // The barrel is in the way of the side below it.
         stage.scene.rotateCameraY(TURN);
         stage.idle(15);

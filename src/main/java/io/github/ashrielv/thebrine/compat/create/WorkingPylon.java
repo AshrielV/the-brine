@@ -91,6 +91,7 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.function.IntSupplier;
 import io.github.ashrielv.thebrine.hood.Port;
+import io.github.ashrielv.thebrine.hood.CombineratorEntity;
 
 /** A pylon whose blaze works while there is a redstone signal, and gets more done if there is molten metal of its kind, or lava, coming in from below. */
 public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, TransformableBlockEntity, Clearable, Thrift.Own, IHaveGoggleInformation, Tunable.Holder {
@@ -342,6 +343,8 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
     @Override
     public void tick() {
         super.tick();
+        BlockPos chamber = this.level == null ? null : BlazePrism.on(this.level, this.worldPosition, this.getBlockState());
+        this.pylon.plug(chamber != null && this.level.getBlockEntity(chamber) instanceof PrismEntity prism && prism.sink() != null);
         if (this.level instanceof ServerLevel server) this.work(server);
         else if (this.level != null) this.pylon.watch();
     }
@@ -353,7 +356,9 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         BlockPos chamber = BlazePrism.on(level, this.worldPosition, this.getBlockState());
         HoodEntity hood = chamber != null ? null : BlazeHood.at(level, this.worldPosition, this.getBlockState());
         Port goal = hood == null ? null : hood.route(level);
-        boolean ready = hood != null ? goal != null && goal.wants(level, 0) : chamber == null || !(this.pylon.power() instanceof PrismPower power) || power.isReady();
+        // Where the prism points to, whether that is right up here or at the end of a pipe.
+        CombineratorEntity sink = chamber != null ? level.getBlockEntity(chamber) instanceof PrismEntity own ? own.sink() : null : goal instanceof PrismEntity other ? other.sink() : null;
+        boolean ready = sink != null && !sink.accepts(HoodEntity.kind(this.pylon.soul())) ? false : chamber != null && sink != null ? sink.wants(level, 0) : hood != null ? goal != null && goal.wants(level, 0) : chamber == null || !(this.pylon.power() instanceof PrismPower power) || power.isReady();
         boolean free = !this.pylon.lookUp(level), signal = this.input.get() > 0, active = free && signal && ready, fueled = active && this.burn(), busy = active;
         if (signal && !this.signaled && !free) this.pylon.complain(level);
         this.signaled = signal;
@@ -375,11 +380,18 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
             this.setPrism(!this.prism);
             this.notifyUpdate();
         }
-        if (hood != null) this.agree(level, hood);
+        if (sink != null && sink.accepts(HoodEntity.kind(this.pylon.soul())) && sink.council(level, 0) instanceof CombineratorEntity council) {
+            this.agree(level, council.agreement(level), council.network());
+            // So that it is still the same without that.
+            if (hood != null && hood.agreement(level) instanceof HoodNetworks.Network own && council.agreement(level) instanceof HoodNetworks.Network all) {
+                if (all.value() >= 0) own.setValue(all.value());
+                if (all.wishes() != null) own.setWishes(all.wishes());
+            }
+        } else if (hood != null) this.agree(level, hood.agreement(level), hood.network());
         if (!free) chamber = null;
         PrismOrders.instruct(this.pylon.power(), this.value(true), this.input.get(), fueled);
         if (hood != null) busy = this.sink(level, hood, goal, free, active, fueled);
-        else if (chamber != null || this.pylon.ascent().isAway()) busy = this.ascend(level, chamber, free, active, fueled);
+        else if (chamber != null || this.pylon.ascent().isAway()) busy = this.ascend(level, chamber, sink, free, active, fueled);
         else {
             if (this.pylon.power() != null) this.pylon.power().pause(level, free);
             if (job != null) busy = active ? job.work(level, fueled) : job.pause(level, free) && free;
@@ -396,25 +408,27 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
      * Up into the prism instead of its usual job, and back down when it is done there.
      *
      * @param chamber where that prism is, or null if it is gone
+     * @param sink    the combinerator that it points into, or null. Then that gets all of it
      */
-    private boolean ascend(ServerLevel level, @Nullable BlockPos chamber, boolean free, boolean active, boolean fueled) {
+    private boolean ascend(ServerLevel level, @Nullable BlockPos chamber, @Nullable CombineratorEntity sink, boolean free, boolean active, boolean fueled) {
         PylonJob job = this.pylon.job(), power = this.pylon.power();
         Ascent ascent = this.pylon.ascent();
         if (!free) ascent.cancel();
         // Whatever it has begun down here comes to an end first.
         boolean ending = job != null && job.pause(level, free) && free, wanted = chamber != null && active, acts = false;
-        if (power instanceof PrismPower one) one.look(level, chamber);
-        if (power != null) acts = wanted && ascent.isThere() ? power.work(level, fueled) : power.pause(level, free) && chamber != null;
+        if (power instanceof PrismPower one) one.look(level, sink != null ? null : chamber);
+        if (power != null) acts = sink == null && wanted && ascent.isThere() ? power.work(level, fueled) : power.pause(level, free) && chamber != null;
         // Its cage has to be open.
         ascent.go((wanted && !ending || acts) && (this.getBlockState().getValue(BlazePylon.OPEN) || this.pylon.staysHome()) && free);
         if (chamber != null) BlazePrism.light(level, chamber, ascent.isLit());
+        if (chamber != null && sink != null) sink.support(level, this.pylon, this.value(true), this.input.get(), active && ascent.isThere(), fueled, true, 0);
         return ending || wanted || acts || ascent.isAway();
     }
 
     /**
      * Into a hood instead of its usual job. What it does in the prism is up to {@link Guest}.
      *
-     * @param goal the prism or the combinerator that the pipe leads to, or null if there is none
+     * @param goal the prism that the pipe leads to, or null if there is none
      */
     private boolean sink(ServerLevel level, HoodEntity hood, @Nullable Port goal, boolean free, boolean active, boolean fueled) {
         PylonJob job = this.pylon.job(), power = this.pylon.power();
@@ -429,13 +443,12 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         return ending || active || ascent.isAway();
     }
 
-    /** All panels in the network of a hood say the same. Whoever has touched one of them the last is right. */
-    private void agree(ServerLevel level, HoodEntity hood) {
-        HoodNetworks.Network network = hood.agreement(level);
-        if (network == null || !Objects.equals(this.agreedWith, hood.network())) {
+    /** All panels in the network of a hood, or behind a combinerator, say the same. Whoever has touched one of them the last is right. */
+    private void agree(ServerLevel level, @Nullable HoodNetworks.Network network, @Nullable UUID id) {
+        if (network == null || !Objects.equals(this.agreedWith, id)) {
             this.agreed = UNTOUCHED;
             this.agreedWishes = null;
-            this.agreedWith = network == null ? null : hood.network();
+            this.agreedWith = network == null ? null : id;
             if (network == null) return;
         }
         ScrollValueBehaviour panel = this.getBehaviour(ScrollValueBehaviour.TYPE);
@@ -539,7 +552,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
     }
 
     private boolean explain(List<Component> tooltip) {
-        if (this.level != null && BlazePrism.on(this.level, this.worldPosition, this.getBlockState()) != null) return PrismNotes.add(this.level, this.pylon.power(), tooltip);
+        if (this.level != null && BlazePrism.on(this.level, this.worldPosition, this.getBlockState()) instanceof BlockPos chamber) return this.level.getBlockEntity(chamber) instanceof PrismEntity prism && prism.sink() != null ? PrismNotes.feeds(prism, prism.sink(), tooltip) : PrismNotes.add(this.level, this.pylon.power(), tooltip);
         HoodEntity hood = this.level == null ? null : BlazeHood.at(this.level, this.worldPosition, this.getBlockState());
         if (hood != null) return SeenHood.add(hood, tooltip);
         if (this.pylon.job() instanceof LeadTurret turret) return GyroNotes.add(turret, tooltip);

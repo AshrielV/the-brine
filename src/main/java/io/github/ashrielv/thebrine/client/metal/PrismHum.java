@@ -34,6 +34,7 @@ public final class PrismHum extends AbstractTickableSoundInstance {
         super(hum.sound(), SoundSource.BLOCKS, SoundInstance.createUnseededRandom());
         this.hum = hum;
         this.looping = hum.since() < 0;
+        this.pitch = hum.pitch();
         this.volume = this.looping ? hum.volume() * 0.1F : hum.volume();
         this.follow();
     }
@@ -90,6 +91,7 @@ public final class PrismHum extends AbstractTickableSoundInstance {
     public void tick() {
         boolean goesOn = --this.left >= 0;
         this.volume = Mth.approach(this.volume, goesOn ? this.hum.volume() : 0, Math.max(this.hum.volume(), 0.3F) * 0.15F);
+        if (goesOn) this.pitch = this.hum.pitch();
         if (goesOn) this.follow();
         else if (this.volume <= 0) this.stop();
     }

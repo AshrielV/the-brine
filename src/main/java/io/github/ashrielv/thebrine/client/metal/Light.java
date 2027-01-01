@@ -53,6 +53,14 @@ final class Light extends RenderStateShard {
         });
     }
 
+    /** It covers what is behind it, and nobody sees its other side through it. */
+    static final RenderType PLASMA = RenderType.create("the_brine_plasma", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1536, false, false, RenderType.CompositeState.builder()
+            .setShaderState(RENDERTYPE_LIGHTNING_SHADER)
+            .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+            .setCullState(NO_CULL)
+            .setWriteMaskState(COLOR_DEPTH_WRITE)
+            .createCompositeState(false));
+
     private static RenderType create(String name, TransparencyStateShard transparency) {
         return RenderType.create(name, DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1536, false, true, RenderType.CompositeState.builder()
                 .setShaderState(RENDERTYPE_LIGHTNING_SHADER)

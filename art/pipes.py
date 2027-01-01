@@ -49,23 +49,74 @@ rows(0, 10, ["dccbba", "cbbaaa"]); rows(8, 10, ["eddccbba", "dccbbbaa"])
 rows(0, 14, ["eeddddcccb", "cbbbbbbbaa"])
 rows(0, 18, ["eeeddddddc", "edccccccbb", "dc222222bb", "dc200002bb", "dc200002bb", "dc200002bb", "dc200002bb", "dc222222ba", "dbbbbbbbaa", "cbbbbaaaaa"])
 rows(12, 18, ["dddddddddc", "dccccccccb", "dccccccccb", "dccccccccb", "dccccccccb", "dccccccccb", "dccccccccb", "dccccccccb", "dccccccccb", "cbbbbbbbba"])
+# What one sees of it in a casing: the rim of the cage, and the tube further in.
+def rim(x0, y0, light, mid, dark):
+    for y in range(8):
+        for x in range(8):
+            edge = x in (0, 7) or y in (0, 7)
+            if edge: c = light if y == 0 or x == 0 else dark if y == 7 or x == 7 else mid
+            else: c = STEEL[0] + (255,) if x in (1, 6) or y in (1, 6) else BRASS['dcba'[min(3, (x + y - 4) // 2)]] + (255,) if x in (2, 5) or y in (2, 5) else (24, 15, 14, 255)
+            sheet.putpixel((x0 + x, y0 + y), c)
+rim(24, 18, STEEL[6] + (255,), STEEL[5] + (255,), STEEL[3] + (255,))
 sheet.save(B + 'caged_network_pipe.png', optimize=True)
+# The other kind is the same, with wide ribbons of brass wound around it. They go on from one block to the next: a turn takes 8 pixels, and whoever turns a pipe upside down gets the same again.
+rim(24, 18, BRASS['e'] + (255,), BRASS['c'] + (255,), BRASS['b'] + (255,))
+RIBBON = {-2: 'b', -1: 'c', 0: 'd', 1: 'e'}
+for k in range(4):
+    for x in range(8):
+        across = x + .5 + 8 * k - 4; rise = math.floor(abs(across) / 4 + .5) * (1 if across > 0 else -1)
+        for y in range(16):
+            row = math.floor((15.5 - y - rise + 4) % 8 - 4)
+            if row not in RIBBON: continue
+            # A bit of wear, and a seam every now and then.
+            c = RIBBON[row]
+            if row in (-1, 0) and (x * 5 + y * 3 + k * 7) % 11 == 0: c = chr(ord(c) - 1)
+            sheet.putpixel((k * 8 + x, 40 + y), BRASS[c] + (255,))
+            sheet.putpixel((32 + k * 8 + x, 40 + y), tuple(int(v * .5) for v in BRASS[c]) + (255,))
+sheet.save(B + 'coiled_network_pipe.png', optimize=True)
+def coil(y1, y2):
+    """The ribbons between two heights. Seen from outside, they go on to the right from each side to the next."""
+    a, b = 3.7, 12.3; out = []
+    for k, (d, back, f, t) in enumerate((('east', 'west', [b, y1, a], [b, y2, b]), ('north', 'south', [a, y1, a], [b, y2, a]), ('west', 'east', [a, y1, a], [a, y2, b]), ('south', 'north', [a, y1, b], [b, y2, b]))):
+        x1, v1, x2, v2 = u(k * 8, 56 - y2, 8, y2 - y1)
+        out.append(box(f, t, **{d: [x1, v1, x2, v2], back: [x2 + 8, v1, x1 + 8, v2]}))
+    return out
 def cage(y1, y2):
     """Four walls from one height to another, seen from both sides."""
     h = y2 - y1; out, back = u(0, 0, 8, h), u(9, 0, 8, h)
     return [box([4, y1, 4], [12, y2, 4], north=out, south=back), box([4, y1, 12], [12, y2, 12], south=out, north=back), box([4, y1, 4], [4, y2, 12], west=out, east=back), box([12, y1, 4], [12, y2, 12], east=out, west=back)]
-model('caged_network_pipe/core', [box([6, 6, 6], [10, 10, 10], up=u(23, 0, 4, 4), down=u(23, 0, 4, 4), **around(u(23, 0, 4, 4)))], "the_brine:block/caged_network_pipe")
-model('caged_network_pipe/wall', [box([4, 12, 4], [12, 12, 12], up=u(0, 0, 8, 8), down=u(9, 0, 8, 8))], "the_brine:block/caged_network_pipe")
-model('caged_network_pipe/arm', cage(12, 16) + [box([6, 10, 6], [10, 16, 10], **around(u(18, 0, 4, 6)))], "the_brine:block/caged_network_pipe")
 END = [box([6, 10, 6], [10, 12, 10], **around(u(18, 0, 4, 2))),
        box([5, 12, 5], [11, 13, 11], down=u(13, 19, 6, 6), **around(u(0, 10, 6, 1))),
        box([4, 13, 4], [12, 14, 12], down=u(13, 19, 8, 8), **around(u(8, 10, 8, 1))),
        box([3, 14, 3], [13, 16, 13], up=u(0, 18, 10, 10), down=u(12, 18, 10, 10), **around(u(0, 14, 10, 2)))]
-model('caged_network_pipe/end', END, "the_brine:block/caged_network_pipe")
-parts = [{"apply": {"model": "the_brine:block/caged_network_pipe/core"}}]
-for way, turned in WAYS.items():
-    for value, name in (('none', 'wall'), ('pipe', 'arm'), ('end', 'end')): parts.append({"when": {way: value}, "apply": dict({"model": f"the_brine:block/caged_network_pipe/{name}"}, **turned)})
-dump('blockstates/caged_network_pipe.json', {"multipart": parts})
+# In a casing: a side is either a whole one, or has the pipe in it. See CasedModel for what is on it.
+def plain(a, b, uv): return {"from": a, "to": b, "faces": {"up": {"uv": uv, "texture": "#casing", "cullface": "up"}}}
+WHOLE = [plain([0, 16, 0], [16, 16, 16], [0, 0, 16, 16])]
+MOUTH = [plain([x1, 16, z1], [x2, 16, z2], [x1, z1, x2, z2]) for x1, z1, x2, z2 in ((0, 0, 16, 4), (0, 12, 16, 16), (0, 4, 4, 12), (12, 4, 16, 12))]
+RIM = [box([x1, 16, z1], [x2, 16, z2], up=u(20 + x1, 14 + z1, x2 - x1, z2 - z1)) for x1, z1, x2, z2 in ((4, 4, 12, 5), (4, 11, 12, 12), (4, 5, 5, 11), (11, 5, 12, 11))]
+DEEP = u(18, 21, 1, 1)
+RIM += [box([5, 15, 5], [11, 15, 11], up=u(25, 19, 6, 6)), box([5, 15, 5], [11, 16, 5], south=DEEP), box([5, 15, 11], [11, 16, 11], north=DEEP), box([5, 15, 5], [5, 16, 11], east=DEEP), box([11, 15, 5], [11, 16, 11], west=DEEP)]
+for e in RIM: e["faces"] = {d: dict(f, cullface="up") for d, f in e["faces"].items()}
+# The ribbons only fit together if the opposite side is turned around the other axis.
+OPPOSITE = dict(WAYS, south={"x": 270}, west={"x": 270, "y": 90})
+for pipe in ('caged_network_pipe', 'coiled_network_pipe'):
+    texture = "the_brine:block/" + pipe; coiled = pipe.startswith('coiled')
+    model(pipe + '/core', [box([6, 6, 6], [10, 10, 10], up=u(23, 0, 4, 4), down=u(23, 0, 4, 4), **around(u(23, 0, 4, 4)))], texture)
+    model(pipe + '/wall', [box([4, 12, 4], [12, 12, 12], up=u(0, 0, 8, 8), down=u(9, 0, 8, 8))], texture)
+    model(pipe + '/arm', cage(12, 16) + [box([6, 10, 6], [10, 16, 10], **around(u(18, 0, 4, 6)))], texture)
+    model(pipe + '/end', END, texture)
+    for name, elements in (('whole', WHOLE), ('mouth', MOUTH + RIM)): dump(f'models/block/{pipe}/{name}.json', {"parent": "minecraft:block/block", "render_type": "minecraft:cutout", "textures": {"particle": "the_brine:block/prism_casing", "casing": "the_brine:block/prism_casing", "all": texture}, "elements": elements})
+    parts = [{"when": {"cased": "false"}, "apply": {"model": f"the_brine:block/{pipe}/core"}}]
+    for way, turned in WAYS.items():
+        for value, name in (('none', 'wall'), ('pipe', 'arm'), ('end', 'end')): parts.append({"when": {way: value, "cased": "false"}, "apply": dict({"model": f"the_brine:block/{pipe}/{name}"}, **turned)})
+        for value, name in (('none', 'whole'), ('pipe|end', 'mouth')): parts.append({"when": {way: value, "cased": "true"}, "apply": dict({"model": f"the_brine:block/{pipe}/{name}"}, **turned)})
+    if coiled:
+        model(pipe + '/coil_arm', coil(12, 16), texture); model(pipe + '/coil', coil(4, 12), texture)
+        for way, turned in OPPOSITE.items(): parts.append({"when": {way: "pipe", "cased": "false"}, "apply": dict({"model": f"the_brine:block/{pipe}/coil_arm"}, **turned)})
+        for one, other in (('up', 'down'), ('north', 'south'), ('east', 'west')):
+            straight = {w: "pipe|end" if w in (one, other) else "none" for w in WAYS}
+            parts.append({"when": dict(straight, cased="false"), "apply": dict({"model": f"the_brine:block/{pipe}/coil"}, **WAYS[one])})
+    dump(f'blockstates/{pipe}.json', {"multipart": parts})
 
 # In somebody's hand: upright, with an end at the top and one at the bottom.
 def flip(e):
@@ -76,6 +127,7 @@ DISPLAY = json.load(open(A + '/models/item/blaze_prism.json'))["display"]
 DISPLAY = dict(DISPLAY, gui={"rotation": [30, 225, 0], "translation": [0, 0, 0], "scale": [.72] * 3})
 def item(name, elements, texture, scale=.72): dump(f'models/item/{name}.json', {"parent": "minecraft:block/block", "render_type": "minecraft:cutout", "textures": {"particle": "the_brine:block/blaze_prism_dust", "all": texture}, "elements": elements, "display": dict(DISPLAY, gui=dict(DISPLAY["gui"], scale=[scale] * 3))})
 item('caged_network_pipe', cage(4, 12) + [box([6, 4, 6], [10, 12, 10], **around(u(18, 0, 4, 8)))] + END + [flip(e) for e in END], "the_brine:block/caged_network_pipe", .8)
+item('coiled_network_pipe', cage(4, 12) + [box([6, 4, 6], [10, 12, 10], **around(u(18, 0, 4, 8)))] + coil(4, 12) + END + [flip(e) for e in END], "the_brine:block/coiled_network_pipe", .8)
 
 # The hood. While nobody uses it, it is a whole block: riveted plates between two rails, a grate in the front, and the end of a pipe on top. Its flaps are not in here, see HoodRenderer.
 new()

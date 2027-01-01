@@ -773,6 +773,8 @@ public final class PylonTests {
             ItemStack made = found.size() == 1 ? found.getFirst().value().assemble(grid, helper.getLevel().registryAccess()) : no;
             helper.assertTrue(made.is(Content.BLAZE_HOOD_ITEM.get()) && made.getCount() == 1 || made.is(Content.CAGED_PIPE_ITEM.get()) && made.getCount() == 10, "makes " + made);
         }
+        CraftingInput coil = CraftingInput.of(2, 1, java.util.List.of(new ItemStack(Content.CAGED_PIPE_ITEM.get()), gold));
+        helper.assertTrue(helper.getLevel().getRecipeManager().getRecipesFor(RecipeType.CRAFTING, coil, helper.getLevel()).stream().filter(recipe -> recipe.value().assemble(coil, helper.getLevel().registryAccess()).is(Content.COILED_PIPE_ITEM.get())).count() == 1, "no coiled pipe out of that");
         sea.run(150, tick -> {
             if (tick < 80) return false;
             helper.assertTrue(hood.status() == io.github.ashrielv.thebrine.hood.HoodEntity.Status.LINKED && cell(sea, pos).soul() != null && !cell(sea, pos).ascent().isAway(), "not just sitting there: " + hood.status());

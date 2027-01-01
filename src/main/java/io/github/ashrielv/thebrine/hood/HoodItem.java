@@ -61,7 +61,7 @@ public class HoodItem extends BlockItem {
             return InteractionResult.CONSUME;
         }
         // Without Sable there are no tether links, so this has to do.
-        Port port = level.getBlockEntity(pos) instanceof CombineratorEntity combinerator ? combinerator : PrismEntity.at(level, pos);
+        PrismEntity port = PrismEntity.at(level, pos);
         if (network(stack) != null && !Tethers.isLoaded() && port != null) {
             if (level instanceof ServerLevel server) {
                 if (!HoodNetworks.of(server).link(network(stack), port.id())) {
@@ -69,7 +69,7 @@ public class HoodItem extends BlockItem {
                     return InteractionResult.CONSUME;
                 }
                 level.playSound(null, pos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 0.7F, 1.2F);
-                player.displayClientMessage(Component.translatable(port instanceof PrismEntity ? "the_brine.hood.prism" : "the_brine.hood.combinerator").withStyle(ChatFormatting.GREEN), true);
+                player.displayClientMessage(Component.translatable("the_brine.hood.prism").withStyle(ChatFormatting.GREEN), true);
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }

@@ -20,6 +20,9 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import io.github.ashrielv.thebrine.hood.CombineratorEntity;
+import io.github.ashrielv.thebrine.hood.HoodEntity;
+import io.github.ashrielv.thebrine.prism.PrismEntity;
 
 /** What goggles say about a prism and the pylon below that. */
 public final class PrismNotes {
@@ -33,6 +36,22 @@ public final class PrismNotes {
         List<Component> lines = lines(level, power);
         for (int i = 0; i < lines.size(); i++) CreateLang.builder().add(lines.get(i).copy()).forGoggles(tooltip, Math.min(i, 1));
         return !lines.isEmpty();
+    }
+
+    /** The same for one that points into a combinerator, and does nothing else. */
+    static boolean feeds(PrismEntity prism, CombineratorEntity sink, List<Component> tooltip) {
+        List<Component> lines = feeds(prism, sink);
+        for (int i = 0; i < lines.size(); i++) CreateLang.builder().add(lines.get(i).copy()).forGoggles(tooltip, Math.min(i, 1));
+        return true;
+    }
+
+    public static List<Component> feeds(PrismEntity prism, CombineratorEntity sink) {
+        List<Component> lines = new ArrayList<>(List.of(Component.translatable("the_brine.prism.piped").withStyle(ChatFormatting.WHITE)));
+        Pylon pylon = prism.pylon();
+        boolean fits = pylon == null || pylon.soul() == null || sink.accepts(HoodEntity.kind(pylon.soul()));
+        lines.add(Component.translatable(KEY + (!fits ? "feeds.other" : sink.status().isGood() ? "feeds" : "feeds.nowhere")).withStyle(fits && sink.status().isGood() ? ChatFormatting.GREEN : ChatFormatting.GOLD));
+        if (pylon != null && pylon.isGuest() && prism.guest().crowd() > 1) lines.add(Component.translatable(KEY + "feeds.wasted", prism.guest().crowd()).withStyle(ChatFormatting.GOLD));
+        return lines;
     }
 
     /** The first one is the title. */

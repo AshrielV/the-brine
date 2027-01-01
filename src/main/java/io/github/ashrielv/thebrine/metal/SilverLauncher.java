@@ -9,6 +9,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.world.level.Level;
 
 /** Shoots a long spear of silver when there is a signal, and needs a while to grow the next one. While it is fueled and nobody lets it shoot, moonlight gathers in the chamber, and makes the spear stronger. */
 public final class SilverLauncher extends PrismPower {
@@ -23,11 +26,13 @@ public final class SilverLauncher extends PrismPower {
     public static final int BOSS_STEPS = 3;
 
     /** How long one can hear it grow, in ticks. It rings when it is done. */
-    private static final int GROWS = 57;
+    private static final int GROWS = 57, RINGS = 26;
+    /** The same for the moonlight. */
+    private static final int CHIMES = 60;
 
     private int loading = RELOAD, waited, shots;
     // Only on clients.
-    private int sinceShot = 100, sinceFull, sinceLoaded;
+    private int sinceShot = 100, sinceFull, sinceLoaded, sinceStep = CHIMES, step;
     private boolean known;
     private float glow, glowO;
 
@@ -62,9 +67,7 @@ public final class SilverLauncher extends PrismPower {
         SilverBlaze self = this.self(level, SilverBlaze.class, mouth);
         if (self == null) return false;
         if (this.loading > 0) {
-            int left = this.loading;
-            this.loading = Math.max(left - this.pace(), 0);
-            if (left > GROWS && this.loading <= GROWS) play(level, mouth, Content.PRISM_FROST.get(), 1, 1);
+            this.loading = Math.max(this.loading - this.pace(), 0);
             if (this.loading > 0) return true;
             this.spread();
         }
@@ -76,7 +79,6 @@ public final class SilverLauncher extends PrismPower {
         this.waited = fueled ? Math.min(this.waited + this.pace(), STEP * BOSS_STEPS) : 0;
         if (this.waited / STEP != before / STEP || this.waited == 0 && before > 0) {
             this.spread();
-            if (this.waited > 0) play(level, mouth, SoundEvents.AMETHYST_BLOCK_RESONATE, 1, 0.7F + this.waited / STEP * 0.2F);
         }
         return true;
     }
@@ -98,6 +100,18 @@ public final class SilverLauncher extends PrismPower {
         if (this.waited > 0) this.spread();
         this.waited = 0;
         return super.pause(level, free);
+    }
+
+    /** One hears it grow, and then each time that it gets stronger. As soon as it is off all of that is over. */
+    @Override
+    protected List<Hum> hums(Level level, boolean fueled) {
+        if (!this.pylon().ascent().isThere()) return List.of();
+        List<Hum> hums = new ArrayList<>();
+        Vec3 mouth = this.core(level, MUZZLE);
+        float tempo = this.tempo(), since = this.loading > 0 ? GROWS / tempo - this.loading / (float) this.pace() : GROWS / tempo + this.sinceLoaded;
+        if (since >= 0 && since < (GROWS + RINGS) / tempo) hums.add(new Hum(Content.PRISM_FROST.get(), 1, (int) since, tempo, mouth, mouth));
+        if (this.step > 0 && this.sinceStep < CHIMES) hums.add(new Hum(SoundEvents.AMETHYST_BLOCK_RESONATE, 1, this.sinceStep, 0.7F + this.step * 0.2F, mouth, mouth));
+        return hums;
     }
 
     // Looks
@@ -151,6 +165,8 @@ public final class SilverLauncher extends PrismPower {
         boolean there = this.pylon().ascent().isThere();
         if (there && this.loading > 0) this.loading = Math.max(this.loading - this.pace(), 0);
         else if (there && fueled && this.waited < STEP * BOSS_STEPS) this.waited = Math.min(this.waited + this.pace(), STEP * BOSS_STEPS);
+        this.sinceStep = this.waited / STEP > this.step ? 0 : this.sinceStep + 1;
+        this.step = this.waited / STEP;
         this.sinceLoaded = there && this.loading == 0 ? this.sinceLoaded + 1 : 0;
         this.sinceFull = there && fueled && this.loading == 0 && this.waited >= STEP * BOSS_STEPS ? this.sinceFull + 1 : 0;
         this.glow = Mth.approach(this.glow, there && fueled ? this.waited / (float) (STEP * BOSS_STEPS) : 0, this.waited == 0 ? 0.2F : 0.02F);

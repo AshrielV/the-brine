@@ -1,0 +1,79 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "the_brine:block/blaze_prism_dust",
+    "all": "the_brine:block/coiled_network_pipe"
+  },
+  "elements": [
+    {
+      "from": [
+        6,
+        6,
+        6
+      ],
+      "to": [
+        10,
+        10,
+        10
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            5.75,
+            0.0,
+            6.75,
+            1.0
+          ],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [
+            5.75,
+            0.0,
+            6.75,
+            1.0
+          ],
+          "texture": "#all"
+        },
+        "north": {
+          "uv": [
+            5.75,
+            0.0,
+            6.75,
+            1.0
+          ],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [
+            5.75,
+            0.0,
+            6.75,
+            1.0
+          ],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [
+            5.75,
+            0.0,
+            6.75,
+            1.0
+          ],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [
+            5.75,
+            0.0,
+            6.75,
+            1.0
+          ],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}

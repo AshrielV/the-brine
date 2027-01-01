@@ -15,11 +15,14 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
+import org.jetbrains.annotations.Nullable;
 
 /** With a signal its rods weld a large one in front of the nozzle, which flies off as soon as it glows. One that is fueled does not take that much care, and shoots small ones as fast as it can for as long as there is a signal. */
 public final class LeadForge extends PrismPower {
     private static final String REST = "Rest";
     /** In ticks: when the rods are where they weld, when they are done with that, when it flies off, and when the rods are back. */
+    /** For how long one can hear it, in ticks. */
+    private static final int HEARD = 42;
     public static final int GATHERED = 10, WELDED = 34, SHOT = 40, END = 54;
     /** Ticks between two of the large ones, and how many small ones there are in a second. */
     private static final int RELOAD = 160, RATE = 3;
@@ -30,7 +33,7 @@ public final class LeadForge extends PrismPower {
     // Only on servers: how much of the next small one there is.
     private int feed;
     // Only on clients.
-    private int sinceShot = 100;
+    private int sinceShot = 100, sinceWeld = 100, welded = -1;
     private boolean known;
 
     public LeadForge(Pylon pylon) {
@@ -75,8 +78,6 @@ public final class LeadForge extends PrismPower {
         else if (this.isSignaled() && this.rest <= 0) {
             this.ticks = 0;
             this.spread();
-            // The sparks, the last blow and all of that are in there already.
-            play(level, mouth, Content.PRISM_WELD.get(), 1.3F, 1);
         }
         return true;
     }
@@ -110,6 +111,15 @@ public final class LeadForge extends PrismPower {
         this.spread();
     }
 
+    /** The sparks, the last blow and all of that are in there already. */
+    @Override
+    @Nullable
+    protected Hum hum(Level level, boolean fueled) {
+        if (!this.pylon().ascent().isThere() || fueled || this.sinceWeld * this.tempo() > HEARD) return null;
+        Vec3 core = this.core(level, MUZZLE);
+        return new Hum(Content.PRISM_WELD.get(), 1.3F, this.sinceWeld, this.tempo(), core, core);
+    }
+
     // Looks
 
     /** Ticks since it has shot a small one, and which of its rods it was. */
@@ -138,6 +148,9 @@ public final class LeadForge extends PrismPower {
 
     @Override
     public void watch(boolean fueled) {
+        // It is always heard from its beginning, and never any longer than the next one takes.
+        this.sinceWeld = this.ticks >= 0 && (this.welded < 0 || this.ticks < this.welded) ? 0 : this.sinceWeld + 1;
+        this.welded = this.ticks;
         super.watch(fueled);
         if (this.sinceShot < 100) this.sinceShot++;
         if (this.ticks < 0) return;

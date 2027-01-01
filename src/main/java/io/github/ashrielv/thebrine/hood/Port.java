@@ -5,7 +5,7 @@ import net.minecraft.server.level.ServerLevel;
 
 import java.util.UUID;
 
-/** Where a caged pipe may lead: the back of a prism, or a combinerator on the way to one. */
+/** Where blazes may go: into the back of a prism, or into a combinerator on the way to one. */
 public interface Port {
     /** How many combinerators there may be one after the other. This is only there as two of them could lead to each other. */
     int DEPTH = 16;

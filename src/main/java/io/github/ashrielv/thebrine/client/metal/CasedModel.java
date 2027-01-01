@@ -27,9 +27,11 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import io.github.ashrielv.thebrine.hood.CagedPipe;
+import io.github.ashrielv.thebrine.hood.Cased;
 
 /**
- * A prism in a casing. Its model has a picture of its own wherever that casing is, and this puts the real one there, whatever mod it is from.
+ * A prism or a pipe in a casing. Its model has a picture of its own wherever that casing is, and this puts the real one there, whatever mod it is from.
  * The model of the casing says what it would look like at this place, so it also connects to its other half and to the casings around it like any other block of that, see {@link BlazePrism#getAppearance}.
  */
 final class CasedModel extends BakedModelWrapper<BakedModel> {
@@ -44,17 +46,17 @@ final class CasedModel extends BakedModelWrapper<BakedModel> {
     }
 
     static void replace(ModelEvent.ModifyBakingResult event) {
-        for (BlockState state : Content.BLAZE_PRISM.get().getStateDefinition().getPossibleStates()) {
-            if (state.getValue(BlazePrism.CASED)) event.getModels().computeIfPresent(BlockModelShaper.stateToModelLocation(state), (id, model) -> new CasedModel(model));
+        for (Block block : List.of(Content.BLAZE_PRISM.get(), Content.CAGED_PIPE.get(), Content.COILED_PIPE.get())) for (BlockState state : block.getStateDefinition().getPossibleStates()) {
+            if (state.getValue(block instanceof CagedPipe ? CagedPipe.CASED : BlazePrism.CASED)) event.getModels().computeIfPresent(BlockModelShaper.stateToModelLocation(state), (id, model) -> new CasedModel(model));
         }
     }
 
     @Override
     public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData data) {
-        PrismEntity prism = PrismEntity.at(level, pos);
-        if (prism == null || prism.casing() == null) return data;
-        BlockState wanted = prism.casing().defaultBlockState();
-        return data.derive().with(CASING, prism.casing()).with(AROUND, model(wanted).getModelData(level, pos, wanted, ModelData.EMPTY)).build();
+        Block casing = Cased.at(level, pos);
+        if (casing == null) return data;
+        BlockState wanted = casing.defaultBlockState();
+        return data.derive().with(CASING, casing).with(AROUND, model(wanted).getModelData(level, pos, wanted, ModelData.EMPTY)).build();
     }
 
     @Override

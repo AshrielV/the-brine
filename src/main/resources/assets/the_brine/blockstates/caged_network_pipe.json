@@ -1,13 +1,17 @@
 {
   "multipart": [
     {
+      "when": {
+        "cased": "false"
+      },
       "apply": {
         "model": "the_brine:block/caged_network_pipe/core"
       }
     },
     {
       "when": {
-        "up": "none"
+        "up": "none",
+        "cased": "false"
       },
       "apply": {
         "model": "the_brine:block/caged_network_pipe/wall"
@@ -15,7 +19,8 @@
     },
     {
       "when": {
-        "up": "pipe"
+        "up": "pipe",
+        "cased": "false"
       },
       "apply": {
         "model": "the_brine:block/caged_network_pipe/arm"
@@ -23,7 +28,8 @@
     },
     {
       "when": {
-        "up": "end"
+        "up": "end",
+        "cased": "false"
       },
       "apply": {
         "model": "the_brine:block/caged_network_pipe/end"
@@ -31,7 +37,26 @@
     },
     {
       "when": {
-        "down": "none"
+        "up": "none",
+        "cased": "true"
+      },
+      "apply": {
+        "model": "the_brine:block/caged_network_pipe/whole"
+      }
+    },
+    {
+      "when": {
+        "up": "pipe|end",
+        "cased": "true"
+      },
+      "apply": {
+        "model": "the_brine:block/caged_network_pipe/mouth"
+      }
+    },
+    {
+      "when": {
+        "down": "none",
+        "cased": "false"
       },
       "apply": {
         "model": "the_brine:block/caged_network_pipe/wall",
@@ -40,7 +65,8 @@
     },
     {
       "when": {
-        "down": "pipe"
+        "down": "pipe",
+        "cased": "false"
       },
       "apply": {
         "model": "the_brine:block/caged_network_pipe/arm",
@@ -49,7 +75,8 @@
     },
     {
       "when": {
-        "down": "end"
+        "down": "end",
+        "cased": "false"
       },
       "apply": {
         "model": "the_brine:block/caged_network_pipe/end",
@@ -58,7 +85,28 @@
     },
     {
       "when": {
-        "north": "none"
+        "down": "none",
+        "cased": "true"
+      },
+      "apply": {
+        "model": "the_brine:block/caged_network_pipe/whole",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "down": "pipe|end",
+        "cased": "true"
+      },
+      "apply": {
+        "model": "the_brine:block/caged_network_pipe/mouth",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "north": "none",
+        "cased": "false"
       },
       "apply": {
         "model": "the_brine:block/caged_network_pipe/wall",
@@ -67,7 +115,8 @@
     },
     {
       "when": {
-        "north": "pipe"
+        "north": "pipe",
+        "cased": "false"
       },
       "apply": {
         "model": "the_brine:block/caged_network_pipe/arm",
@@ -76,7 +125,8 @@
     },
     {
       "when": {
-        "north": "end"
+        "north": "end",
+        "cased": "false"
       },
       "apply": {
         "model": "the_brine:block/caged_network_pipe/end",
@@ -85,7 +135,28 @@
     },
     {
       "when": {
-        "east": "none"
+        "north": "none",
+        "cased": "true"
+      },
+      "apply": {
+        "model": "the_brine:block/caged_network_pipe/whole",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "north": "pipe|end",
+        "cased": "true"
+      },
+      "apply": {
+        "model": "the_brine:block/caged_network_pipe/mouth",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "east": "none",
+        "cased": "false"
       },
       "apply": {
         "model": "the_brine:block/caged_network_pipe/wall",
@@ -95,7 +166,8 @@
     },
     {
       "when": {
-        "east": "pipe"
+        "east": "pipe",
+        "cased": "false"
       },
       "apply": {
         "model": "the_brine:block/caged_network_pipe/arm",
@@ -105,7 +177,8 @@
     },
     {
       "when": {
-        "east": "end"
+        "east": "end",
+        "cased": "false"
       },
       "apply": {
         "model": "the_brine:block/caged_network_pipe/end",
@@ -115,7 +188,30 @@
     },
     {
       "when": {
-        "south": "none"
+        "east": "none",
+        "cased": "true"
+      },
+      "apply": {
+        "model": "the_brine:block/caged_network_pipe/whole",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "pipe|end",
+        "cased": "true"
+      },
+      "apply": {
+        "model": "the_brine:block/caged_network_pipe/mouth",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "none",
+        "cased": "false"
       },
       "apply": {
         "model": "the_brine:block/caged_network_pipe/wall",
@@ -125,7 +221,8 @@
     },
     {
       "when": {
-        "south": "pipe"
+        "south": "pipe",
+        "cased": "false"
       },
       "apply": {
         "model": "the_brine:block/caged_network_pipe/arm",
@@ -135,7 +232,8 @@
     },
     {
       "when": {
-        "south": "end"
+        "south": "end",
+        "cased": "false"
       },
       "apply": {
         "model": "the_brine:block/caged_network_pipe/end",
@@ -145,7 +243,30 @@
     },
     {
       "when": {
-        "west": "none"
+        "south": "none",
+        "cased": "true"
+      },
+      "apply": {
+        "model": "the_brine:block/caged_network_pipe/whole",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "pipe|end",
+        "cased": "true"
+      },
+      "apply": {
+        "model": "the_brine:block/caged_network_pipe/mouth",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "none",
+        "cased": "false"
       },
       "apply": {
         "model": "the_brine:block/caged_network_pipe/wall",
@@ -155,7 +276,8 @@
     },
     {
       "when": {
-        "west": "pipe"
+        "west": "pipe",
+        "cased": "false"
       },
       "apply": {
         "model": "the_brine:block/caged_network_pipe/arm",
@@ -165,10 +287,33 @@
     },
     {
       "when": {
-        "west": "end"
+        "west": "end",
+        "cased": "false"
       },
       "apply": {
         "model": "the_brine:block/caged_network_pipe/end",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "none",
+        "cased": "true"
+      },
+      "apply": {
+        "model": "the_brine:block/caged_network_pipe/whole",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "pipe|end",
+        "cased": "true"
+      },
+      "apply": {
+        "model": "the_brine:block/caged_network_pipe/mouth",
         "x": 90,
         "y": 270
       }

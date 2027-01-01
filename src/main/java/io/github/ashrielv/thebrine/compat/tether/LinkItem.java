@@ -30,6 +30,8 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.UUID;
 import io.github.ashrielv.thebrine.hood.CombineratorEntity;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionHand;
 
 /** A click on a tether, and it knows that one from then on. The same goes for a seeker, but one that already knows something else goes onto that. */
 public class LinkItem extends BlockItem {
@@ -48,12 +50,7 @@ public class LinkItem extends BlockItem {
             if (blank && (player == null || !player.isSecondaryUseActive()) && PrismEntity.at(level, pos) instanceof PrismEntity prism) return tune(level, pos, player, context.getItemInHand(), TetherParts.PRISM.get(), prism.id(), "the_brine.link.now_tuned_prism");
             return super.useOn(beside(context, level.getBlockState(pos)));
         }
-        if (level.getBlockEntity(pos) instanceof CombineratorEntity combinerator) {
-            // The same, for the hoods that lead there.
-            boolean blank = !this.isFoil(context.getItemInHand());
-            if (blank && (player == null || !player.isSecondaryUseActive())) return tune(level, pos, player, context.getItemInHand(), TetherParts.PRISM.get(), combinerator.id(), "the_brine.link.now_tuned_combinerator");
-            return super.useOn(context);
-        }
+        if (level.getBlockEntity(pos) instanceof CombineratorEntity) return super.useOn(context);
         if (level.getBlockState(pos).getBlock() instanceof BlazeHood) return super.useOn(beside(context, BlazeHood.top(level.getBlockState(pos)).getAxis()));
         if (level.getBlockState(pos).getBlock() instanceof Foolglass) return super.useOn(beside(context, level.getBlockState(pos).getValue(Foolglass.FACING).getAxis()));
         ItemStack stack = context.getItemInHand();
@@ -68,12 +65,33 @@ public class LinkItem extends BlockItem {
         return tune(level, pos, player, stack, TetherParts.TUNED.get(), tether.id(), tether instanceof SeekerEntity ? "the_brine.link.now_tuned_seeker" : "the_brine.link.now_tuned");
     }
 
-    /** All of them in the hand, as with whatever else one tunes. It only knows one thing at a time. */
-    private static InteractionResult tune(Level level, BlockPos pos, @Nullable Player player, ItemStack stack, DataComponentType<UUID> what, UUID id, String message) {
-        if (level.isClientSide) return InteractionResult.SUCCESS;
+    /** Used in the air, it forgets whatever it has been tuned to. */
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (!knows(stack)) return super.use(level, player, hand);
+        if (level.isClientSide) level.playSound(player, player.blockPosition(), SoundEvents.ITEM_FRAME_REMOVE_ITEM, SoundSource.BLOCKS, 0.75F, 1);
+        else {
+            forget(stack);
+            player.displayClientMessage(Component.translatable("the_brine.link.cleared"), true);
+        }
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    }
+
+    private static boolean knows(ItemStack stack) {
+        return stack.has(TetherParts.TUNED.get()) || stack.has(TetherParts.HELM.get()) || stack.has(TetherParts.PRISM.get());
+    }
+
+    private static void forget(ItemStack stack) {
         stack.remove(TetherParts.TUNED.get());
         stack.remove(TetherParts.HELM.get());
         stack.remove(TetherParts.PRISM.get());
+    }
+
+    /** All of them in the hand, as with whatever else one tunes. It only knows one thing at a time. */
+    private static InteractionResult tune(Level level, BlockPos pos, @Nullable Player player, ItemStack stack, DataComponentType<UUID> what, UUID id, String message) {
+        if (level.isClientSide) return InteractionResult.SUCCESS;
+        forget(stack);
         stack.set(what, id);
         level.playSound(null, pos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 0.7F, 1.2F);
         if (player != null) player.displayClientMessage(Component.translatable(message).withStyle(ChatFormatting.GREEN), true);
@@ -95,11 +113,12 @@ public class LinkItem extends BlockItem {
     /** It shimmers as long as it knows one. */
     @Override
     public boolean isFoil(ItemStack stack) {
-        return super.isFoil(stack) || stack.has(TetherParts.TUNED.get()) || stack.has(TetherParts.HELM.get()) || stack.has(TetherParts.PRISM.get());
+        return super.isFoil(stack) || knows(stack);
     }
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.translatable(stack.has(TetherParts.PRISM.get()) ? "the_brine.link.is_tuned_prism" : stack.has(TetherParts.HELM.get()) ? "the_brine.link.is_tuned_helm" : stack.has(TetherParts.TUNED.get()) ? "the_brine.link.is_tuned" : "the_brine.link.not_tuned").withStyle(ChatFormatting.DARK_GRAY));
+        if (knows(stack)) lines.add(Component.translatable("the_brine.link.clear").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

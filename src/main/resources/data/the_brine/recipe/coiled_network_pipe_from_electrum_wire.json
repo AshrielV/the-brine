@@ -1,0 +1,26 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:item_exists",
+      "item": "createaddition:electrum_wire"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "group": "coiled_network_pipe",
+  "pattern": [
+    "wpw"
+  ],
+  "key": {
+    "w": {
+      "item": "createaddition:electrum_wire"
+    },
+    "p": {
+      "item": "the_brine:caged_network_pipe"
+    }
+  },
+  "result": {
+    "id": "the_brine:coiled_network_pipe",
+    "count": 1
+  }
+}

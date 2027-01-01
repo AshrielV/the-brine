@@ -1,0 +1,428 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "cased": "false"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/core"
+      }
+    },
+    {
+      "when": {
+        "up": "none",
+        "cased": "false"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/wall"
+      }
+    },
+    {
+      "when": {
+        "up": "pipe",
+        "cased": "false"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/arm"
+      }
+    },
+    {
+      "when": {
+        "up": "end",
+        "cased": "false"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/end"
+      }
+    },
+    {
+      "when": {
+        "up": "none",
+        "cased": "true"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/whole"
+      }
+    },
+    {
+      "when": {
+        "up": "pipe|end",
+        "cased": "true"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/mouth"
+      }
+    },
+    {
+      "when": {
+        "down": "none",
+        "cased": "false"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/wall",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "down": "pipe",
+        "cased": "false"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/arm",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "down": "end",
+        "cased": "false"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/end",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "down": "none",
+        "cased": "true"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/whole",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "down": "pipe|end",
+        "cased": "true"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/mouth",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "north": "none",
+        "cased": "false"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/wall",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "north": "pipe",
+        "cased": "false"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/arm",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "north": "end",
+        "cased": "false"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/end",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "north": "none",
+        "cased": "true"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/whole",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "north": "pipe|end",
+        "cased": "true"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/mouth",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "east": "none",
+        "cased": "false"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/wall",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "pipe",
+        "cased": "false"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/arm",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "end",
+        "cased": "false"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/end",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "none",
+        "cased": "true"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/whole",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "pipe|end",
+        "cased": "true"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/mouth",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "none",
+        "cased": "false"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/wall",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "pipe",
+        "cased": "false"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/arm",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "end",
+        "cased": "false"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/end",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "none",
+        "cased": "true"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/whole",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "pipe|end",
+        "cased": "true"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/mouth",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "none",
+        "cased": "false"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/wall",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "pipe",
+        "cased": "false"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/arm",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "end",
+        "cased": "false"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/end",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "none",
+        "cased": "true"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/whole",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "pipe|end",
+        "cased": "true"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/mouth",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "pipe",
+        "cased": "false"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/coil_arm"
+      }
+    },
+    {
+      "when": {
+        "down": "pipe",
+        "cased": "false"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/coil_arm",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "north": "pipe",
+        "cased": "false"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/coil_arm",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "east": "pipe",
+        "cased": "false"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/coil_arm",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "pipe",
+        "cased": "false"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/coil_arm",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "west": "pipe",
+        "cased": "false"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/coil_arm",
+        "x": 270,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "up": "pipe|end",
+        "down": "pipe|end",
+        "north": "none",
+        "east": "none",
+        "south": "none",
+        "west": "none",
+        "cased": "false"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/coil"
+      }
+    },
+    {
+      "when": {
+        "up": "none",
+        "down": "none",
+        "north": "pipe|end",
+        "east": "none",
+        "south": "pipe|end",
+        "west": "none",
+        "cased": "false"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/coil",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "up": "none",
+        "down": "none",
+        "north": "none",
+        "east": "pipe|end",
+        "south": "none",
+        "west": "pipe|end",
+        "cased": "false"
+      },
+      "apply": {
+        "model": "the_brine:block/coiled_network_pipe/coil",
+        "x": 90,
+        "y": 90
+      }
+    }
+  ]
+}

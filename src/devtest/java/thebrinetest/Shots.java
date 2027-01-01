@@ -472,19 +472,22 @@ public final class Shots {
             clean.run();
             String stand = "the_brine:blaze_pylon[face=floor,facing=north,occupied=true]{Soul:{id:\"the_brine:%s_blaze\"}}", prism = "the_brine:blaze_prism[facing=%s,part=%s,axis=x]", pipe = "the_brine:caged_network_pipe", hood = "the_brine:blaze_hood[face=floor,facing=north]";
             this.add(null, 30, "tp @s 0.5 67 -5.5 0 24", "setblock 0 65 0 the_brine:blaze_combinerator", "setblock -4 63 -2 the_brine:blaze_combinerator");
-            for (int x : new int[]{-3, 3}) {
-                this.add(null, 4, "setblock " + x + " 62 0 redstone_block", "setblock " + x + " 63 0 " + stand.formatted("lead"), "setblock " + x + " 64 0 " + hood, "setblock " + x + " 65 0 " + pipe);
-                for (int i = 2; i > 0; i--) this.add(null, 1, "setblock " + (x > 0 ? i : -i) + " 65 0 " + pipe);
+            String coil = "the_brine:coiled_network_pipe";
+            for (int x : new int[]{-4, 4}) {
+                String way = x < 0 ? "east" : "west";
+                int in = x < 0 ? 1 : -1;
+                this.add(null, 4, "setblock " + x + " 62 0 redstone_block", "setblock " + x + " 63 0 " + stand.formatted("lead"), "setblock " + x + " 64 0 " + hood, "setblock " + (x + 2 * in) + " 65 0 " + prism.formatted(way, "chamber").replace("axis=x", "axis=z"), "setblock " + (x + 3 * in) + " 65 0 " + prism.formatted(way, "burner").replace("axis=x", "axis=z"));
+                this.add(null, 2, "setblock " + x + " 65 0 " + pipe, "setblock " + (x + in) + " 65 0 " + pipe);
             }
-            this.add(null, 10, "setblock 0 66 0 " + pipe, "setblock 0 67 0 " + prism.formatted("up", "chamber"), "setblock 0 68 0 " + prism.formatted("up", "burner"));
+            this.add(null, 10, "setblock 0 66 0 " + coil, "setblock 0 67 0 " + prism.formatted("up", "chamber"), "setblock 0 68 0 " + prism.formatted("up", "burner"));
             this.add(null, 10, level -> {
-                net.minecraft.core.BlockPos middle = new net.minecraft.core.BlockPos(0, 65, 0);
-                Decks.link(level, middle, new net.minecraft.core.BlockPos(0, 67, 0));
-                Decks.link(level, new net.minecraft.core.BlockPos(-3, 64, 0), middle);
-                Decks.link(level, new net.minecraft.core.BlockPos(3, 64, 0), middle);
+                Decks.link(level, new net.minecraft.core.BlockPos(0, 65, 0), new net.minecraft.core.BlockPos(0, 67, 0));
+                for (int x : new int[]{-1, 1}) Decks.link(level, new net.minecraft.core.BlockPos(4 * x, 64, 0), new net.minecraft.core.BlockPos(2 * x, 65, 0));
             });
             this.add("comb_all", 90, "time set 5000");
-            this.add("comb_docs", 4, "tp @s 0.5 66.3 -4.6 0 12");
+            this.add("comb_glow", 4, "tp @s -1.2 66.0 -2.6 8 10");
+            this.add("comb_docs", 6, "tp @s 0.5 66.3 -6.6 0 8", "setblock -4 63 -2 air");
+            this.add(null, 2, "setblock -4 63 -2 the_brine:blaze_combinerator");
             this.add("comb_near", 4, "tp @s -1.3 66.2 -2.0 -32 22");
             this.add("comb_low", 4, "tp @s 1.6 64.4 -1.9 35 -2");
             this.add("comb_rest", 4, "tp @s -5.0 64.6 -4.4 -25 28");
@@ -493,6 +496,70 @@ public final class Shots {
             this.add("prism_notes_outline", 30, "gamemode creative", "effect give @s night_vision 9 0 true", "tp @s -2.6 63.0 -3.6 42 31");
             this.add("prism_notes_outline_west", 10, "tp @s -5.0 63.0 -3.8 15 33");
             this.add("prism_notes_held", 10, "item replace entity @s weapon.mainhand with the_brine:blaze_combinerator", "tp @s -4 63.0 -5.5 180 0");
+        }
+        // Both kinds of pipes next to each other, straight and around corners, and in casings.
+        if (has.test("coil_looks")) {
+            clean.run();
+            this.add(null, 20, "tp @s 0.5 66 -4.6 0 26");
+            int row = 0;
+            for (String kind : new String[]{"caged", "coiled"}) {
+                int x = row++ * 6 - 5;
+                String pipe = "the_brine:" + kind + "_network_pipe";
+                for (int[] at : new int[][]{{0, 0, 0}, {0, 1, 0}, {0, 2, 0}, {1, 2, 0}, {2, 2, 0}, {3, 2, 0}, {3, 1, 0}, {1, 0, 0}, {2, 0, 0}, {2, 0, -1}, {2, 0, -2}}) this.add(null, 1, "setblock %d %d %d ".formatted(x + at[0], 63 + at[1], at[2]) + pipe);
+                this.add(null, 2, level -> {
+                    net.minecraft.world.level.block.Block brass = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("create:brass_casing")), copper = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("create:copper_casing"));
+                    io.github.ashrielv.thebrine.hood.CagedPipe.encase(level, new net.minecraft.core.BlockPos(x + 1, 65, 0), brass);
+                    io.github.ashrielv.thebrine.hood.CagedPipe.encase(level, new net.minecraft.core.BlockPos(x + 2, 65, 0), brass);
+                    io.github.ashrielv.thebrine.hood.CagedPipe.encase(level, new net.minecraft.core.BlockPos(x + 2, 63, -2), copper);
+                });
+            }
+            this.add(null, 4, "setblock 1 63 2 the_brine:blaze_combinerator", "setblock 1 64 2 the_brine:coiled_network_pipe");
+            this.add("coil_all", 30, "time set 5000", "item replace entity @s weapon.mainhand with the_brine:coiled_network_pipe");
+            this.add("coil_near", 6, "tp @s 1.6 64.2 -2.4 2 8");
+            this.add("coil_cased", 6, "tp @s 1.2 64.6 -3.2 -28 12");
+            this.add("coil_top", 6, "tp @s 0.2 66.4 -2.2 -32 42");
+            this.add("caged_cased", 6, "tp @s -5 64.6 -3.4 -28 12");
+            this.add("prism_notes_items", 10, "gamemode creative", "item replace entity @s hotbar.0 with the_brine:coiled_network_pipe", "item replace entity @s hotbar.1 with the_brine:caged_network_pipe", "tp @s 1.5 63 -5.5 0 10");
+        }
+        // All of them in prisms that point into something. Nothing may stick out of those, and they are full of light.
+        if (has.test("comb_plugged")) {
+            clean.run();
+            String prism = "the_brine:blaze_prism[facing=up,part=%s,axis=z]";
+            List<String> kinds = List.of("silver", "lead", "iron", "gold", "platinum", "uranium", "mithril", "nickel", "zinc", "tin", "constantan", "dawnstone");
+            this.add(null, 10, "tp @s 0.5 67.5 -8.5 0 14", "fill -16 62 -8 16 62 12 smooth_stone");
+            for (int i = 0; i < kinds.size(); i++) {
+                int x = i % 6 * 3 - 8, z = i / 6 * 6;
+                this.add(null, 2, "setblock %d 63 %d the_brine:blaze_pylon[face=floor,facing=north,occupied=true]{Soul:{id:\"the_brine:%s_blaze\"}}".formatted(x, z, kinds.get(i)), "setblock %d 64 %d ".formatted(x, z) + prism.formatted("chamber"), "setblock %d 65 %d ".formatted(x, z) + prism.formatted("burner"), "setblock %d 66 %d the_brine:blaze_combinerator[facing=south]".formatted(x, z),
+                        "setblock %d 66 %d the_brine:blaze_prism[facing=south,part=chamber,axis=x]".formatted(x, z + 2), "setblock %d 66 %d the_brine:blaze_prism[facing=south,part=burner,axis=x]".formatted(x, z + 3), "setblock %d 66 %d the_brine:coiled_network_pipe[north=end,south=end]".formatted(x, z + 1));
+                this.add(null, 1, level -> io.github.ashrielv.thebrine.pet.Pylon.at(level, new net.minecraft.core.BlockPos(x, 63, z)).setPlacer(java.util.UUID.randomUUID()));
+                this.add(null, 1, "setblock %d 62 %d redstone_block".formatted(x, z));
+            }
+            this.add(null, 20);
+            this.add(null, 20, level -> {
+                for (int i = 0; i < kinds.size(); i++) Decks.link(level, new net.minecraft.core.BlockPos(i % 6 * 3 - 8, 66, i / 6 * 6), new net.minecraft.core.BlockPos(i % 6 * 3 - 8, 66, i / 6 * 6 + 2));
+            });
+            this.add("comb_plugged", 160, "time set 5000");
+            this.add("comb_plugged_near", 5, "tp @s -3.5 67.2 -3.6 0 24");
+            this.add("comb_plugged_night", 20, "time set 18000");
+        }
+        // What goggles say about a prism with two pylons that points into a side.
+        if (has.test("comb_waste")) {
+            clean.run();
+            String stand = "the_brine:blaze_pylon[face=floor,facing=north,occupied=true]{Soul:{id:\"the_brine:lead_blaze\"}}", prism = "the_brine:blaze_prism[facing=west,part=%s,axis=z]", pipe = "the_brine:caged_network_pipe", hood = "the_brine:blaze_hood[face=floor,facing=north]";
+            this.add(null, 30, "tp @s 0.5 67 -5.5 0 24", "setblock 0 65 0 the_brine:blaze_combinerator", "setblock 1 65 0 " + prism.formatted("burner"), "setblock 2 65 0 " + prism.formatted("chamber"), "setblock 4 62 0 redstone_block", "setblock 6 62 0 redstone_block", "setblock 4 63 0 " + stand, "setblock 6 63 0 " + stand, "setblock 4 64 0 " + hood, "setblock 6 64 0 " + hood);
+            for (int x = 3; x < 7; x++) this.add(null, 1, "setblock " + x + " 65 0 " + pipe);
+            this.add(null, 5, "setblock 0 66 0 the_brine:coiled_network_pipe", "setblock 0 67 0 the_brine:blaze_prism[facing=up,part=chamber,axis=x]", "setblock 0 68 0 the_brine:blaze_prism[facing=up,part=burner,axis=x]");
+            this.add(null, 20);
+            this.add(null, 10, level -> {
+                Decks.link(level, new net.minecraft.core.BlockPos(0, 65, 0), new net.minecraft.core.BlockPos(0, 67, 0));
+                Decks.link(level, new net.minecraft.core.BlockPos(4, 64, 0), new net.minecraft.core.BlockPos(2, 65, 0));
+                io.github.ashrielv.thebrine.hood.HoodEntity one = (io.github.ashrielv.thebrine.hood.HoodEntity) level.getBlockEntity(new net.minecraft.core.BlockPos(4, 64, 0)), two = (io.github.ashrielv.thebrine.hood.HoodEntity) level.getBlockEntity(new net.minecraft.core.BlockPos(6, 64, 0));
+                net.minecraft.nbt.CompoundTag tag = two.saveWithFullMetadata(level.registryAccess());
+                tag.putUUID("Network", one.network());
+                two.loadWithComponents(tag, level.registryAccess());
+            });
+            this.add("prism_notes_waste", 90, "gamemode creative", "item replace entity @s armor.head with create:goggles", "tp @s 2.5 64 -3 0 0");
+            this.add("prism_notes_waste_hub", 10, "tp @s 0.5 64 -3 0 0");
         }
         if (has.test("comb_powers")) {
             clean.run();

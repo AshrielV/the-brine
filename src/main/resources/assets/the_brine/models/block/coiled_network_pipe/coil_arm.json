@@ -1,0 +1,139 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "the_brine:block/blaze_prism_dust",
+    "all": "the_brine:block/coiled_network_pipe"
+  },
+  "elements": [
+    {
+      "from": [
+        12.3,
+        12,
+        3.7
+      ],
+      "to": [
+        12.3,
+        16,
+        12.3
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            0.0,
+            10.0,
+            2.0,
+            11.0
+          ],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [
+            10.0,
+            10.0,
+            8.0,
+            11.0
+          ],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [
+        3.7,
+        12,
+        3.7
+      ],
+      "to": [
+        12.3,
+        16,
+        3.7
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            2.0,
+            10.0,
+            4.0,
+            11.0
+          ],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [
+            12.0,
+            10.0,
+            10.0,
+            11.0
+          ],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [
+        3.7,
+        12,
+        3.7
+      ],
+      "to": [
+        3.7,
+        16,
+        12.3
+      ],
+      "faces": {
+        "west": {
+          "uv": [
+            4.0,
+            10.0,
+            6.0,
+            11.0
+          ],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [
+            14.0,
+            10.0,
+            12.0,
+            11.0
+          ],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [
+        3.7,
+        12,
+        12.3
+      ],
+      "to": [
+        12.3,
+        16,
+        12.3
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            6.0,
+            10.0,
+            8.0,
+            11.0
+          ],
+          "texture": "#all"
+        },
+        "north": {
+          "uv": [
+            16.0,
+            10.0,
+            14.0,
+            11.0
+          ],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}

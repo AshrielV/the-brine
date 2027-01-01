@@ -96,6 +96,8 @@ public final class Pylon {
     private final Holder holder;
     /** Whether it is not a pylon at all, but what comes out of a caged pipe below a prism. See {@link io.github.ashrielv.thebrine.prism.Guest}. */
     private final boolean guest;
+    /** Whether its prism points into a combinerator. */
+    private boolean plugged;
     /** How many blazes there are for this at once. Whatever takes some time takes that many times less. */
     private int helpers = 1;
     /** How many of them have been made into one by a combinerator. Whatever that does is that much larger instead. */
@@ -159,6 +161,22 @@ public final class Pylon {
 
     public boolean isGuest() {
         return this.guest;
+    }
+
+    /** On both sides, every tick: whether its prism points into a combinerator. Then nothing may come out of that. */
+    public void plug(boolean plugged) {
+        this.plugged = plugged;
+    }
+
+    /** Whether its prism points into a combinerator. */
+    public boolean isPlugged() {
+        return this.plugged;
+    }
+
+    /** On both sides: its power for as long as something may come out of its prism, and null if there is none. */
+    @Nullable
+    public PylonJob shown() {
+        return this.plugged ? null : this.power;
     }
 
     /** At least 1, on both sides. */
@@ -272,7 +290,7 @@ public final class Pylon {
 
     /** Whether nothing but its rods goes up into a prism. */
     public boolean staysHome() {
-        return this.power instanceof PrismPower power && power.staysHome();
+        return !this.plugged && this.power instanceof PrismPower power && power.staysHome();
     }
 
     public Ascent ascent() {
@@ -501,8 +519,8 @@ public final class Pylon {
         this.fireO = this.fire;
         this.fire = Mth.approach(this.fire, this.fueled && this.soul != null ? 1 : 0, 0.07F);
         if (this.job != null) this.job.watch(this.fueled);
-        if (this.power != null) this.power.watch(this.fueled);
-        this.ascent.watch(this.power instanceof PrismPower power && power.holdsStill(), spin(level, pos, 0), SPIN);
+        if (this.shown() != null) this.shown().watch(this.fueled);
+        this.ascent.watch(this.shown() instanceof PrismPower power && power.holdsStill(), spin(level, pos, 0), SPIN);
         if (!this.guest) this.rage(level, pos);
         if (state.getBlock() instanceof LitPylon lit) lit.burn(level, pos, state);
         if (this.soul == null) return;

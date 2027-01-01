@@ -31,6 +31,7 @@ public final class PylonSummary {
         describe(Content.BLAZE_HOOD_ITEM.get(), Tethers.isLoaded() ? "the_brine.hood.summary" : "the_brine.hood.bare");
         describe(Content.COMBINERATOR_ITEM.get(), Tethers.isLoaded() ? "the_brine.combinerator.summary" : "the_brine.combinerator.bare");
         describe(Content.CAGED_PIPE_ITEM.get(), "the_brine.pipe.summary");
+        describe(Content.COILED_PIPE_ITEM.get(), "the_brine.coil.summary");
         describe(Content.FOOLGLASS_ITEM.get(), Tethers.isLoaded() ? "the_brine.foolglass.summary" : "the_brine.foolglass.lamp");
         describe(Content.FLICKERING_HELM_ITEM.get(), Tethers.isLoaded() ? "the_brine.helm.summary" : "the_brine.helm.lamp");
         describe(Content.BUBBLE_PYLON_ITEM.get(), "the_brine.bubble_pylon.summary");

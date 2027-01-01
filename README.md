@@ -87,7 +87,7 @@ Killed by a player, it drops up to one Flickering Rod, more with Looting. The ro
 
 ### Taming one
 
-With Create, hold W over a Flickering Rod in your inventory to ponder about all of this. Pylons, prisms, tethers, seekers and Tether Links have such scenes, too, and a pylon with a lead blaze in it has one more about [how it holds a ship](#working-pylons).
+With Create, hold W over a Flickering Rod in your inventory to ponder about all of this. Pylons, prisms, tethers, seekers and Flickering Links have such scenes, too, and a pylon with a lead blaze in it has one more about [how it holds a ship](#working-pylons).
 
 1. **Put it out** with a bucket of water. It turns to charred wood, shivers, barely moves and cannot attack. Three seconds in lava or molten metal light it again, and a wild one stays wild then, so lure it out of its pool first, or be quick.
 2. **Light it** with a bucket of lava. Now it is yours, follows you and fights at your side. If it is of some [metal](#metal-flickers-and-blazes), it stays that way.
@@ -455,7 +455,7 @@ With these, a prism can be anywhere, and several pylons can share one. A hood go
 
 1. Put a hood on a pylon with a blaze. That starts a network.
 2. Right-click this hood with other hoods and put them on other pylons with the same kind of blaze. They join the network, and all of them share the settings for the prism.
-3. Right-click a prism with a new Tether Link, and place that on any hood of the network. Without Sable there are no Tether Links: right-click the prism with a hood of the network instead.
+3. Right-click a prism with a new Flickering Link, and place that on any hood of the network. Without Sable there are no Flickering Links: right-click the prism with a hood of the network instead.
 
 Embers smolder behind the grate of a hood as long as it has a way to its prism. If it stays dark, goggles say what is missing. With a signal at its pylon the hood unfolds over the open cage, and the blaze shows up in the prism as if that was right on top of it. Two pylons at work make a prism charge and reload twice as fast, three of them three times as fast, and so on. Powers that never wait for anything gain nothing from that. Each pylon burns its own fuel, and one of them with fuel is enough for the stronger power. A pylon that loses its blaze, or gets one of another kind, leaves the network.
 
@@ -477,19 +477,27 @@ And a hood:
 
 Without Create, iron and gold ingots take the place of the industrial iron and the brass, and a furnace that of the propeller.
 
+Right-click a pipe with a casing of Create to put it around that, as with fluid pipes. It then stays open only where it is connected at that moment. A wrench takes the casing off again. This works for both kinds of pipes.
+
 ### Blaze Combinerator
 
-![Two hoods whose pipes lead into the sides of a Blaze Combinerator, with a prism above it](docs/blaze_combinerator.png)
+![Two prisms with hoods and pipes that point into the sides of a Blaze Combinerator, and a Coiled Network Pipe from there to a prism above it](docs/blaze_combinerator.png)
 
 More hoods in a network make a prism faster. Through a combinerator, they make its power larger instead. All blazes of the same kind that come in through its four sides leave it at the top as a single one, and that is as strong as all of them. It recharges as slowly as one alone.
 
-1. Lead pipes from the hoods into its sides, and one from the brass pipe on top to the prism.
-2. Right-click the prism with a new Tether Link, and place that anywhere on the combinerator. If all four sides are in use, the bottom is still free.
-3. Right-click the combinerator with another new link, and place that on a hood. Do this once for each network.
+1. Point a prism directly into a side. It can sit on its own pylon, or have hoods and pipes of its own. It no longer uses its power then, needs no signal, and sends its blaze into the combinerator as soon as the pylon has a signal. Hoods are only linked to this prism.
+2. Lead Coiled Network Pipes from the crystal to the back of the prism that should get all of it.
+3. Right-click that prism with a new Flickering Link, and place the link anywhere on the combinerator. If all four sides are in use, the bottom is still free.
 
-One combinerator can lead into another one: right-click the second one with a new link, and place that on the first. A prism belongs either to a combinerator or directly to hoods. Linking a combinerator to it takes it away from all hoods, and as long as that link is there, no hood gets it back. All pylons that lead to a combinerator share their settings for the prism. If a network with another kind of blaze is linked to it, that takes the place of the others.
+A side only takes the power of one pylon from a prism. If there are more pylons behind that, the others are wasted, and goggles say so. It is fine to have a second one there in case the first one runs out of fuel. The first kind of blaze that comes in keeps any other kind out.
 
-A wrench turns the output to the side that you click on, and takes the combinerator down while you crouch. Without Sable there are no Tether Links: right-click the combinerator with another one and then the prism with that, and right-click the combinerator with a hood of each network.
+**Coiled Network Pipes** only connect to each other, to combinerators and to the back of a prism, and go through Blaze Tethers and Blaze Seekers like the other ones. They can also lead into a side of another combinerator. Then all of their power goes in there, no matter how many blazes that is, but never twice if they reach several sides. Combinerators in such a chain need no links to each other, only the last one needs the link to its prism. Never connect the outputs of two combinerators: as soon as there is a blaze in one of them, the pipes blow up where they meet.
+
+With Create Crafts & Additions, a Caged Network Pipe between two Electrum Wires makes one of them. Otherwise it takes a Caged Network Pipe and a Brass Sheet, or a Gold Ingot without Create.
+
+A prism belongs either to a combinerator or directly to hoods. Linking a combinerator to it takes it away from all hoods, and as long as that link is there, no hood gets it back. All pylons that lead to the same combinerator share their settings for the prism.
+
+A wrench turns the output to the side that you click on, and takes the combinerator down while you crouch. Without Sable there are no Flickering Links: right-click the combinerator with another one and then the prism with that.
 
 What becomes larger with N blazes:
 
@@ -527,7 +535,7 @@ Without Create, iron ingots take the place of the industrial iron.
 
 With [Create](https://www.curseforge.com/minecraft/mc-mods/create) and [Sable](https://www.curseforge.com/minecraft/mc-mods/sable) installed, a tether turns a prism into a turret. Without both of them there is no such block.
 
-![A turret on a Blaze Tether next to a cogwheel leans down and shoots a large fireball, with lava from a pipe on top of the tether and a Tether Link on its prism, and the two panels at the base of the tether](docs/blaze_tether.png)
+![A turret on a Blaze Tether next to a cogwheel leans down and shoots a large fireball, with lava from a pipe on top of the tether and a Flickering Link on its prism, and the two panels at the base of the tether](docs/blaze_tether.png)
 
 The tether, in a crafting table:
 
@@ -549,7 +557,7 @@ And its link:
 
 Right-click an ordinary Flicker with the empty tether to catch it. Put that down, on the ground, a wall or a ceiling, build the turret on top of it, and right-click it with an empty hand. The Flicker sighs, fire bursts out of its cage, and the tether takes the block above it, and everything glued or attached to that, as a sub-level of its own: up to 1024 blocks, or as many as a Swivel Bearing takes with Create Aeronautics, and then also whatever its honey glue holds together. Crouch and right-click it, and everything goes back to where you built it. Blocks that are in the way by then drop as items. If one of them cannot be broken, the turret stays up, and goggles say why. Without a Flicker, and with one, it passes fluids between its bottom and whatever is on top of it, also into pipes, so you can fuel the pylon of the turret from below. Break the tether, and the turret is a sub-level like any other: nothing holds it any more.
 
-**Aiming.** Right-click the tether with a Tether Link, and put that link on the prism of the turret, on any side of the glass or of the nozzle. It lines up with the prism. Once both have found each other, its antenna smolders like a match and throws sparks. The pylon of the turret also needs a redstone signal of its own, like any pylon, for example from a block of redstone next to it. Then the tether needs two things:
+**Aiming.** Right-click the tether with a Flickering Link, and put that link on the prism of the turret, on any side of the glass or of the nozzle. It lines up with the prism. Once both have found each other, its antenna smolders like a match and throws sparks. The pylon of the turret also needs a redstone signal of its own, like any pylon, for example from a block of redstone next to it. Then the tether needs two things:
 
 - A strong redstone signal, for example from a lever on one of its four sides. Buttons, and repeaters that point at it, also work. Redstone dust and blocks of redstone are too weak, and it ignores every signal from above or below. Then the rods of the Flicker come out like the teeth of a cogwheel.
 - A cogwheel next to it. The faster that is, the faster the turret turns. It takes 4 SU per rpm, and more for each kpg that it carries.
@@ -600,7 +608,7 @@ It never shoots through a sub-level that it is on, or that is connected to that 
 
 A seeker is the base for a turret that turns all the way round. It holds what is on top of it like a tether does, but it does not aim a prism, but a Blaze Tether. It turns to the side as far as it has to, so that the tether mostly takes care of the height.
 
-![A Blaze Seeker with a Tether Link at its side has turned a column with a Blaze Tether on it, and the turret of that shoots](docs/blaze_seeker.png)
+![A Blaze Seeker with a Flickering Link at its side has turned a column with a Blaze Tether on it, and the turret of that shoots](docs/blaze_seeker.png)
 
 Put an empty Blaze Tether into any crafting table, by itself, to get one. One with a Flicker in it does not work. A seeker needs a Flicker as well, and you catch it, let it out, assemble what is on top and put that back in the same way. It also passes fluids through, right into a tether on top of it.
 
@@ -608,7 +616,7 @@ A turret with both of them works like this:
 
 1. Put down the seeker, a block or two on top of it, and a Blaze Tether on the side of those, so that it hangs like on a wall. Glue the blocks, the tether, and whatever turns the cogwheel of the tether together: all of that goes round with the seeker, so the tether cannot get its power from the ground.
 2. Give the tether its lever and its turret as usual, and assemble that. Then assemble what is on the seeker.
-3. Right-click the tether with a Tether Link, and put the link on one of the four sides of the seeker. The rods of the seeker come out, and it needs a cogwheel next to it.
+3. Right-click the tether with a Flickering Link, and put the link on one of the four sides of the seeker. The rods of the seeker come out, and it needs a cogwheel next to it.
 
 The seeker looks for targets by itself, anywhere within 45 degrees to the left and right of the side with the link, no matter how high they are. Strong redstone signals on its other sides add those directions, and the weaker they are, the narrower, as with a tether. The side with the link always counts as a signal of 15. It turns until the middle of a powered side of the tether is in front of the target. If a block on the seeker hides the target from the turret, or is in the way of that, the seeker turns up to 40 degrees further, so that the tether can point past it. If that does not help, or the target is too high, the seeker also leans over with all that it holds, by up to 45 degrees and no more than it has to. It needs room for that: a wide platform right above the ground cannot lean far. If several sides of that are powered, it takes the one that gets there first from where it is. If all four are, there is nothing to line up: it does nothing, and says so if you look at it through goggles. If the tether only has a signal from above or below, it turns the tether so that this only has to turn and not to tip over. Without a target it goes back to how you built it after three seconds, like the tether. It leaves out everything that the tether could not point at from there, and it never looks further than the prism on the tether reaches. If you aim with the tether by hand, the seeker follows your eyes as well.
 
@@ -629,7 +637,7 @@ Seekers go on walls and ceilings, too, and on top of each other: right-click a s
 
 A jar with a dark cap and four flickering rods around it. Right-click a [sparkling](#sparklings-scorchlings-and-kindles) with it to catch that, and it lights up. It is made from a jar of [Supplementaries](https://modrinth.com/mod/supplementaries), or from a block of glass without that mod. It goes on the ground, on walls and on ceilings.
 
-On a turret it takes the place of a powered prism. It needs no pylon and no signal: the Blaze Tether points its cap at the target. Put a Tether Link on it as on a prism. That gives its signal as soon as the glass points at the target, so it can set off any other weapon next to it.
+On a turret it takes the place of a powered prism. It needs no pylon and no signal: the Blaze Tether points its cap at the target. Put a Flickering Link on it as on a prism. That gives its signal as soon as the glass points at the target, so it can set off any other weapon next to it.
 
 The panel around its base sets an arc of up to 80 degrees. The tether then aims so far above its target, for weapons whose shots drop. How much of that it uses depends on the redstone signal into the bottom of the glass: nothing without one, and all of it at 15. Set to 15 degrees, every step of the signal is one degree. If the glass sits right on top of a tether, a signal into the bottom of that does the same. "Above" always means away from gravity, no matter how the ship lies.
 
@@ -639,7 +647,7 @@ Without Sable or Create it is a lamp.
 
 A cage for an ordinary Flicker on a slab with brass filigree. It also heats a cooking pot of [Farmer's Delight](https://modrinth.com/mod/farmers-delight).
 
-1. Right-click it with a Tether Link.
+1. Right-click it with a Flickering Link.
 2. Put that link on the side of a Blaze Tether where that should aim. This also sets the tether to aim by hand, which you can change on its panel. Power other sides of the tether to add those directions.
 3. Do the same with as many tethers as you like.
 4. Right-click the helm with an empty hand. Its cage rises into the block above, which has to be free, and all of its tethers aim at the spot that you look at. The rods stand out like the spokes of a ship's wheel and turn with your view.
@@ -1151,7 +1159,7 @@ There are a few more interfaces in the same package, each with a static `at(leve
 
 | Block | Interface | Set or read |
 |---|---|---|
-| Tether Link | `TargetLink` | which ships to spare, or the only one to go after, the kind of target, the filter, and whether the tether fires or only aims |
+| Flickering Link | `TargetLink` | which ships to spare, or the only one to go after, the kind of target, the filter, and whether the tether fires or only aims |
 | Blaze Tether and Blaze Seeker | `ShipHolder` | take hold, let go, and which ship it holds |
 | Blaze Tether | `Turret` | where it points, and a place to point at instead of its own targets |
 | Blaze Pylon | `Tunable`, `the_brine:pylon_signal` | the strength of its signal |

@@ -49,6 +49,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import io.github.ashrielv.thebrine.hood.BlazeCombinerator;
+import io.github.ashrielv.thebrine.Content;
 
 /** What a tether holds: a sub-level that it has made out of the block above it, and the joint between the two. That turns around the middle of that block. */
 final class Rig {
@@ -218,11 +219,13 @@ final class Rig {
     private static boolean belongs(BlockGetter level, BlockPos pos, BlockState state, BlockPos near, BlockState there) {
         if (state.getBlock() instanceof BlazePylon) return near.equals(BlazePrism.on(level, pos, state)) || near.equals(BlazeHood.on(level, pos, state));
         // Pipes come along with all that they lead to up there.
-        if (state.getBlock() instanceof CagedPipe) for (Direction side : Direction.values()) if (pos.relative(side).equals(near)) return CagedPipe.isOpen(state, side) && CagedPipe.fits(there, side);
+        if (state.getBlock() instanceof CagedPipe) for (Direction side : Direction.values()) if (pos.relative(side).equals(near)) return CagedPipe.leads(state, there, side);
         if (state.getBlock() instanceof BlazeCombinerator) {
             BlockPos end = pos.relative(BlazeCombinerator.top(state));
-            return end.equals(near) && CagedPipe.fits(there, BlazeCombinerator.top(state));
+            return end.equals(near) && there.is(Content.COILED_PIPE);
         }
+        // The same goes for whatever it points into.
+        if (state.getBlock() instanceof BlazePrism && state.getValue(BlazePrism.PART) == BlazePrism.Part.BURNER && there.getBlock() instanceof BlazeCombinerator && pos.relative(state.getValue(BlazePrism.FACING)).equals(near)) return BlazeCombinerator.isInput(there, state.getValue(BlazePrism.FACING));
         return state.getBlock() instanceof BlazePrism && there.getBlock() instanceof BlazePrism && BlazePrism.other(pos, state).equals(near);
     }
 

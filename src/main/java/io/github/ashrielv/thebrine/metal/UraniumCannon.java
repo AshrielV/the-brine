@@ -300,7 +300,7 @@ public final class UraniumCannon extends PrismPower {
     protected Hum hum(Level level, boolean fueled) {
         if (this.ticks >= 0 || this.charge <= 0 || this.charge >= FULL) return null;
         Vec3 core = SubLevels.outside(level, this.pos(), Vec3.atLowerCornerOf(this.pos()).add(this.place(CHAMBER)));
-        return new Hum(Content.PRISM_GEIGER.get(), 1, this.charge, core, core);
+        return new Hum(Content.PRISM_GEIGER.get(), 1, this.charge / this.pace(), this.tempo(), core, core);
     }
 
     /** From 0 to 1. */

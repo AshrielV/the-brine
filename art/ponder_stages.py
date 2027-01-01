@@ -129,9 +129,9 @@ stage('flickering_helm/turrets', 9, 5, {
 HOOD = 'the_brine:blaze_hood[face=floor,facing=north,lit=false]'
 
 
-def pipe(**sides):
+def pipe(kind='caged', **sides):
     every = {side: sides.get(side, 'none') for side in ('down', 'east', 'north', 'south', 'up', 'west')}
-    return 'the_brine:caged_network_pipe[' + ','.join(f'{side}={end}' for side, end in every.items()) + ',waterlogged=false]'
+    return f'the_brine:{kind}_network_pipe[cased=false,' + ','.join(f'{side}={end}' for side, end in every.items()) + ',waterlogged=false]'
 
 
 stage('blaze_hood/network', 9, 5, {
@@ -140,9 +140,11 @@ stage('blaze_hood/network', 9, 5, {
     (2, 3, 4): prism('chamber', 'west', 'z'), (1, 3, 4): prism('burner', 'west', 'z'), (1, 3, 3): 'lever[face=wall,facing=north,powered=false]',
 })
 stage('blaze_hood/combinerator', 9, 7, {
-    (6, 1, 4): pylon(), (2, 1, 4): pylon(), (6, 2, 4): HOOD, (2, 2, 4): HOOD, (5, 1, 4): LEVER, (3, 1, 4): LEVER, (6, 2, 3): 'the_brine:tether_link[facing=north]', (2, 2, 3): 'the_brine:tether_link[facing=north]',
-    (6, 3, 4): pipe(down='end', west='pipe'), (5, 3, 4): pipe(east='pipe', west='end'), (4, 3, 4): 'the_brine:blaze_combinerator[facing=up,lit=false]', (3, 3, 4): pipe(east='end', west='pipe'), (2, 3, 4): pipe(down='end', east='pipe'),
-    (4, 2, 4): 'the_brine:tether_link[facing=down]', (4, 4, 4): pipe(down='end', up='end'), (4, 5, 4): prism('chamber', 'up', 'z'), (4, 6, 4): prism('burner', 'up', 'z'), (4, 6, 3): 'lever[face=wall,facing=north,powered=false]',
+    **{(x, y, 4): 'polished_andesite' for x in (0, 8) for y in (1, 2, 3)}, (8, 3, 3): 'lever[face=wall,facing=north,powered=false]', (0, 3, 3): 'lever[face=wall,facing=north,powered=false]',
+    (7, 3, 4): pylon('wall', 'west'), (6, 3, 4): prism('chamber', 'west', 'z'), (5, 3, 4): prism('burner', 'west', 'z'),
+    (1, 3, 4): pylon('wall', 'east'), (2, 3, 4): prism('chamber', 'east', 'z'), (3, 3, 4): prism('burner', 'east', 'z'),
+    (4, 3, 4): 'the_brine:blaze_combinerator[facing=up,lit=false]', (4, 2, 4): 'the_brine:tether_link[facing=down]',
+    (4, 4, 4): pipe('coiled', down='end', up='end'), (4, 5, 4): prism('chamber', 'up', 'z'), (4, 6, 4): prism('burner', 'up', 'z'), (4, 6, 3): 'lever[face=wall,facing=north,powered=false]',
 })
 stage('blaze_hood/turret', 9, 7, {
     (4, 1, 6): pylon(), (3, 1, 6): LEVER, (4, 2, 6): HOOD, (4, 3, 6): pipe(down='end', up='end'), (4, 4, 6): holder('blaze_tether'), (5, 4, 6): 'create:cogwheel[axis=y]', (4, 4, 5): 'lever[face=wall,facing=north,powered=false]',

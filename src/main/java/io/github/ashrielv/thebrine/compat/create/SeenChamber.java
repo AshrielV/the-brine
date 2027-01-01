@@ -32,6 +32,7 @@ public class SeenChamber extends PrismEntity implements IHaveGoggleInformation {
 
     private boolean explain(List<Component> tooltip) {
         Pylon pylon = this.pylon();
+        if (pylon != null && this.sink() != null) return PrismNotes.feeds(this, this.sink(), tooltip);
         if (this.level == null || pylon == null || !pylon.isGuest()) return false;
         if (!PrismNotes.add(this.level, pylon.power(), tooltip)) CreateLang.builder().add(Component.translatable("the_brine.prism.piped").withStyle(ChatFormatting.WHITE)).forGoggles(tooltip);
         int helpers = pylon.helpers();

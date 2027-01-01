@@ -21,6 +21,9 @@
     "recipes": [
       "the_brine:caged_network_pipe_from_industrial_iron",
       "the_brine:caged_network_pipe_from_iron",
+      "the_brine:coiled_network_pipe_from_electrum_wire",
+      "the_brine:coiled_network_pipe_from_brass",
+      "the_brine:coiled_network_pipe_from_gold",
       "the_brine:blaze_hood_from_industrial_iron",
       "the_brine:blaze_hood_from_iron",
       "the_brine:blaze_combinerator_from_industrial_iron",
