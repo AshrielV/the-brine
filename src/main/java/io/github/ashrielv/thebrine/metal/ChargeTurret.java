@@ -52,7 +52,7 @@ public final class ChargeTurret extends Volley {
 
     @Override
     protected void launch(ServerLevel level, Blaze self, LivingEntity target, Vec3 from, int charge) {
-        level.addFreshEntity(new PylonCharge(self, from, this.ahead(level, from, target, PylonCharge::flight).subtract(from).normalize()));
+        level.addFreshEntity(new PylonCharge(self, from, this.ahead(level, from, target, PylonCharge::flight).subtract(from).normalize(), 1));
         play(level, from, SoundEvents.BLAZE_SHOOT, 1.6F, 0.9F + level.random.nextFloat() * 0.2F);
     }
 

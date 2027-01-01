@@ -28,10 +28,10 @@ import java.util.Locale;
 import java.util.UUID;
 
 /** What a hood knows: its network, and with that the prism that its blaze belongs to. */
-public class HoodEntity extends BlockEntity {
+public class HoodEntity extends BlockEntity implements Member {
     private static final String ID = "Id", NETWORK = "Network", KIND = "Kind", STATUS = "Status", SIZE = "Size";
-    /** Ticks between two looks at its pylon, and at where its pipe leads if nothing seems to have changed. */
-    private static final int PACE = 5, AGAIN = 40;
+    /** Ticks between two looks at its pylon. */
+    private static final int PACE = 5;
 
     /** What there is to say about it. */
     public enum Status {
@@ -43,6 +43,8 @@ public class HoodEntity extends BlockEntity {
         UNLINKED,
         /** It is linked to one, but its pipe leads to others only. */
         UNREACHABLE,
+        /** It leads to the right combinerator, but that one does not lead to a prism. */
+        BEYOND,
         /** All is well. */
         LINKED;
 
@@ -60,9 +62,7 @@ public class HoodEntity extends BlockEntity {
     /** How many hoods there are in its network. */
     private int size;
     // Only on servers: where its pipe leads.
-    private List<BlockPos> ends = List.of();
-    private int seen = -1;
-    private long looked;
+    private final Outlet outlet = new Outlet();
 
     public HoodEntity(BlockPos pos, BlockState state) {
         super(Content.HOOD_ENTITY.get(), pos, state);
@@ -86,6 +86,7 @@ public class HoodEntity extends BlockEntity {
     }
 
     /** Null as long as there is no blaze below it. */
+    @Override
     @Nullable
     public UUID network() {
         return this.network;
@@ -142,27 +143,13 @@ public class HoodEntity extends BlockEntity {
         player.displayClientMessage(Component.translatable(nobody ? "the_brine.hood.nobody_below" : network != null && network.equals(this.network) ? "the_brine.hood.connected" : "the_brine.hood.new_network").withStyle(nobody ? ChatFormatting.GOLD : ChatFormatting.WHITE), true);
     }
 
-    /** What its network has agreed on, or null if it has none. */
+    /** The prism that its blaze goes to, or the combinerator on the way there, or null if there is no way. */
     @Nullable
-    public HoodNetworks.Network agreement(ServerLevel level) {
-        return HoodNetworks.of(level).get(this.network);
-    }
-
-    /** The prism that its blaze goes to, or null if there is no way. */
-    @Nullable
-    public PrismEntity route(ServerLevel level) {
-        long now = level.getGameTime();
-        if (this.seen != Pipes.changes() || now >= this.looked + AGAIN || now < this.looked) {
-            this.seen = Pipes.changes();
-            this.looked = now;
-            this.ends = Pipes.prisms(level, new Pipes.Step(this.worldPosition.relative(this.top()), this.top()));
-        }
+    public Port route(ServerLevel level) {
+        this.outlet.look(level, new Pipes.Step(this.worldPosition.relative(this.top()), this.top()));
         HoodNetworks.Network network = this.agreement(level);
-        PrismEntity goal = null;
-        if (network != null && network.prism() != null) for (BlockPos end : this.ends) {
-            if (level.isLoaded(end) && level.getBlockEntity(end) instanceof PrismEntity prism && prism.id().equals(network.prism())) goal = prism;
-        }
-        Status status = this.kind.isEmpty() ? this.pylon() == null ? Status.NO_PYLON : Status.NOBODY : this.ends.isEmpty() ? Status.NO_OUTPUT : network == null || network.prism() == null ? Status.UNLINKED : goal == null ? Status.UNREACHABLE : Status.LINKED;
+        Port goal = network == null ? null : this.outlet.find(level, network.prism());
+        Status status = this.kind.isEmpty() ? this.pylon() == null ? Status.NO_PYLON : Status.NOBODY : this.outlet.isEmpty() ? Status.NO_OUTPUT : network == null || network.prism() == null ? Status.UNLINKED : goal == null ? Status.UNREACHABLE : goal.isOpen(level, 0) ? Status.LINKED : Status.BEYOND;
         int size = network == null ? 0 : network.size();
         if (status != this.status || size != this.size) {
             this.status = status;

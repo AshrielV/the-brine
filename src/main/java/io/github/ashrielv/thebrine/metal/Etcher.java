@@ -249,7 +249,7 @@ public abstract class Etcher extends PrismPower {
     @Override
     public void watch(boolean fueled) {
         super.watch(fueled);
-        if (this.ticks >= 0) this.ticks++;
+        if (this.ticks >= 0) this.ticks += this.pace();
     }
 
     @Override

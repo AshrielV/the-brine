@@ -108,6 +108,7 @@ public final class TheBrine {
                 event.accept(Content.BLAZE_PYLON_ITEM.get());
                 event.accept(Content.BLAZE_PRISM_ITEM.get());
                 event.accept(Content.BLAZE_HOOD_ITEM.get());
+                event.accept(Content.COMBINERATOR_ITEM.get());
                 event.accept(Content.CAGED_PIPE_ITEM.get());
                 event.accept(Content.FOOLGLASS_ITEM.get());
                 event.accept(Content.FLICKERING_HELM_ITEM.get());

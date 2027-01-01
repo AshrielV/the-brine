@@ -22,6 +22,9 @@ import net.neoforged.neoforge.event.EventHooks;
 
 import java.util.HashSet;
 import java.util.Set;
+import net.minecraft.util.Mth;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.EntityDataAccessor;
 
 /** A rod as long as a block and a half that still glows from being welded. It goes through everybody and through several blocks, the fewer the harder they are, until it is melted away. */
 public class LeadBolt extends Projectile {
@@ -31,6 +34,9 @@ public class LeadBolt extends Projectile {
     static final float HARDNESS = 12;
     private static final float LEAST = 0.4F, FLESH = 3;
     private static final int LIFE = 90, MOST = 24;
+    /** How wide its hole is to each side of its axis, compared to how large it looks, if it is larger than usual. */
+    private static final double BORE = 0.7;
+    private static final EntityDataAccessor<Integer> MIGHT = SynchedEntityData.defineId(LeadBolt.class, EntityDataSerializers.INT);
 
     private float left = HARDNESS;
     private final Set<Integer> struck = new HashSet<>();
@@ -39,10 +45,13 @@ public class LeadBolt extends Projectile {
         super(type, level);
     }
 
-    LeadBolt(LeadBlaze owner, Vec3 from, Vec3 direction) {
+    /** @param might how many of them it is worth */
+    LeadBolt(LeadBlaze owner, Vec3 from, Vec3 direction, int might) {
         this(Content.LEAD_BOLT.get(), owner.level());
         this.setOwner(owner);
         Bond.lend(owner, this);
+        this.entityData.set(MIGHT, might);
+        this.left = HARDNESS * might;
         this.setPos(from);
         this.setDeltaMovement(direction.scale(SPEED));
         this.setYRot((float) (Math.atan2(direction.x, direction.z) * 180 / Math.PI));
@@ -53,6 +62,16 @@ public class LeadBolt extends Projectile {
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(MIGHT, 1);
+    }
+
+    private int might() {
+        return this.entityData.get(MIGHT);
+    }
+
+    /** How much larger than usual it is. */
+    public float bulk() {
+        return (float) PrismPower.bulk(this.might());
     }
 
     @Override
@@ -62,7 +81,7 @@ public class LeadBolt extends Projectile {
         if (this.level() instanceof ServerLevel level) {
             // Several things may be in its way in one tick.
             for (int i = 0; i < MOST && !this.isRemoved(); i++) {
-                HitResult hit = SubLevels.getHitResultOnMoveVector(this, this::canHitEntity);
+                HitResult hit = SubLevels.getHitResultOnMoveVector(this, this::canHitEntity, this.bulk());
                 if (hit.getType() == HitResult.Type.MISS) break;
                 if (EventHooks.onProjectileImpact(this, hit)) break;
                 if (hit instanceof EntityHitResult entity) this.strike(level, entity.getEntity());
@@ -71,10 +90,11 @@ public class LeadBolt extends Projectile {
             if (this.isRemoved()) return;
             if (this.tickCount > LIFE) this.melt(level, this.position());
         } else {
-            for (int i = 0; i < 10; i++) {
+            float bulk = this.bulk();
+            for (int i = 0; i < 10 * bulk; i++) {
                 Vec3 at = this.position().add(movement.scale(this.random.nextDouble()));
-                this.level().addParticle(Glint.flame(Metal.IRON, 1 + this.random.nextFloat() * 0.7F), at.x + this.random.nextGaussian() * 0.15, at.y + this.random.nextGaussian() * 0.15,
-                        at.z + this.random.nextGaussian() * 0.15, movement.x * 0.1, movement.y * 0.1, movement.z * 0.1);
+                this.level().addParticle(Glint.flame(Metal.IRON, (1 + this.random.nextFloat() * 0.7F) * (float) Math.sqrt(bulk)), at.x + this.random.nextGaussian() * 0.15 * bulk, at.y + this.random.nextGaussian() * 0.15 * bulk,
+                        at.z + this.random.nextGaussian() * 0.15 * bulk, movement.x * 0.1, movement.y * 0.1, movement.z * 0.1);
             }
         }
         this.setPos(this.position().add(movement));
@@ -84,7 +104,7 @@ public class LeadBolt extends Projectile {
         this.struck.add(victim.getId());
         this.left -= FLESH;
         LivingEntity owner = this.getOwner() instanceof LivingEntity living ? living : null;
-        victim.hurt(this.damageSources().mobProjectile(this, owner), DAMAGE);
+        victim.hurt(this.damageSources().mobProjectile(this, owner), DAMAGE * this.might());
         this.playSound(Content.LEAD_SMACK.get(), 1.6F, 0.6F);
         if (this.left <= 0) this.melt(level, this.position());
     }
@@ -96,8 +116,26 @@ public class LeadBolt extends Projectile {
         if (hardness < 0 || hardness > this.left || !EventHooks.canEntityGrief(level, this.getOwner())) return false;
         this.left -= Math.max(hardness, LEAST);
         level.destroyBlock(pos, true, this.getOwner());
+        if (this.might() > 1) this.widen(level, pos);
         // Whatever is still there after that, it does not get through.
         return level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
+    }
+
+    /** A large one also takes what is around its axis there. Whatever is too hard for it stays. */
+    private void widen(ServerLevel level, BlockPos middle) {
+        double wide = this.bulk() * BORE;
+        int reach = Mth.floor(wide);
+        // On a ship, ahead is somewhere else.
+        Vec3 ahead = SubLevels.turnInside(level, middle, this.getDeltaMovement().normalize());
+        for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-reach, -reach, -reach), middle.offset(reach, reach, reach))) {
+            Vec3 off = Vec3.atLowerCornerOf(pos.subtract(middle));
+            double along = off.dot(ahead);
+            if (Math.abs(along) > 0.9 || off.subtract(ahead.scale(along)).length() > wide || !level.isLoaded(pos)) continue;
+            BlockState state = level.getBlockState(pos);
+            float hardness = state.getDestroySpeed(level, pos);
+            if (state.isAir() || hardness < 0 || hardness > this.left || Breakage.prevent(level, pos)) continue;
+            level.destroyBlock(pos.immutable(), true, this.getOwner());
+        }
     }
 
     /** All that is left of it are a few drops. */

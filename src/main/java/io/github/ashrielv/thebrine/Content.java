@@ -182,6 +182,11 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
 import java.util.stream.LongStream;
+import io.github.ashrielv.thebrine.metal.GreatCharge;
+import io.github.ashrielv.thebrine.metal.PylonCharge;
+import io.github.ashrielv.thebrine.hood.CombineratorEntity;
+import io.github.ashrielv.thebrine.hood.CombineratorItem;
+import io.github.ashrielv.thebrine.hood.BlazeCombinerator;
 
 /** Everything the mod registers. */
 public final class Content {
@@ -249,6 +254,9 @@ public final class Content {
     public static final DeferredHolder<EntityType<?>, EntityType<SilverSpike>> SILVER_SPIKE = projectile("silver_spike", SilverSpike::new, 0.3F);
     /** What comes out of the prisms on top of pylons. The small one of lead is an arrow, and is saved as one. */
     public static final DeferredHolder<EntityType<?>, EntityType<SilverSpear>> SILVER_SPEAR = projectile("silver_spear", SilverSpear::new, 0.3F);
+    /** Those of an ordinary blaze, but only the larger ones. All others are those of the game. */
+    public static final DeferredHolder<EntityType<?>, EntityType<PylonCharge>> PYLON_CHARGE = projectile("pylon_charge", PylonCharge::new, 0.3125F);
+    public static final DeferredHolder<EntityType<?>, EntityType<GreatCharge>> GREAT_CHARGE = projectile("great_charge", GreatCharge::new, 1);
     public static final DeferredHolder<EntityType<?>, EntityType<LeadBolt>> LEAD_BOLT = projectile("lead_bolt", LeadBolt::new, 0.6F);
     public static final DeferredHolder<EntityType<?>, EntityType<LeadPin>> LEAD_PIN = projectile("lead_pin", LeadPin::new, 0.3F);
     /** Its pylon knows what is in it, and it is gone when nobody is there to see it. */
@@ -381,6 +389,13 @@ public final class Content {
     public static final DeferredBlock<CagedPipe> CAGED_PIPE = BLOCKS.registerBlock("caged_network_pipe", CagedPipe::new, BlockBehaviour.Properties.of()
             .mapColor(MapColor.METAL).strength(2, 6).sound(SoundType.COPPER).noOcclusion().isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false));
     public static final DeferredItem<BlockItem> CAGED_PIPE_ITEM = ITEMS.registerSimpleBlockItem(CAGED_PIPE);
+    /** Makes all blazes that come in through its sides into a single stronger one. */
+    public static final DeferredBlock<BlazeCombinerator> COMBINERATOR = BLOCKS.registerBlock("blaze_combinerator", BlazeCombinerator::new, BlockBehaviour.Properties.of()
+            .mapColor(MapColor.METAL).strength(3, 12).sound(SoundType.NETHERITE_BLOCK).noOcclusion().isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false)
+            .lightLevel(state -> state.getValue(BlazeCombinerator.LIT) ? BlazeCombinerator.LIGHT : 0));
+    public static final DeferredItem<CombineratorItem> COMBINERATOR_ITEM = ITEMS.register("blaze_combinerator", () -> new CombineratorItem(COMBINERATOR.get(), new Item.Properties()));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CombineratorEntity>> COMBINERATOR_ENTITY = BLOCK_ENTITIES.register("blaze_combinerator", () ->
+            BlockEntityType.Builder.of((pos, state) -> CreateMod.isLoaded() ? (CombineratorEntity) CreateMod.newCombinerator(pos, state) : new CombineratorEntity(pos, state), COMBINERATOR.get()).build(null));
     /** On the item of a hood: the network that it is going to be a part of. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<UUID>> HOOD_NETWORK = COMPONENTS.registerComponentType("hood_network", builder ->
             builder.persistent(UUIDUtil.CODEC).networkSynchronized(UUIDUtil.STREAM_CODEC));

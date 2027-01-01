@@ -27,6 +27,7 @@ import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import org.jetbrains.annotations.Nullable;
+import io.github.ashrielv.thebrine.compat.create.SeenCombinerator;
 
 /** Blazes only work in their pylons if there is Create. All that needs it is in the package next to this, which nobody touches without asking here first. */
 public final class CreateMod {
@@ -62,6 +63,10 @@ public final class CreateMod {
     /** The same for a hood on top of one, and for the chamber of a prism. */
     public static BlockEntity newHood(BlockPos pos, BlockState state) {
         return SeenHood.create(pos, state);
+    }
+
+    public static BlockEntity newCombinerator(BlockPos pos, BlockState state) {
+        return SeenCombinerator.create(pos, state);
     }
 
     public static BlockEntity newChamber(BlockPos pos, BlockState state) {

@@ -333,7 +333,7 @@ public final class Bastion extends CagedBlaze {
 
     /** How much one of its walls can take. */
     public float strength() {
-        return this.pane ? this.fueled ? LARGE_PANE_HEALTH : PANE_HEALTH : HEALTH + BUFF * (this.joined.size() - 1);
+        return this.pane ? (this.fueled ? LARGE_PANE_HEALTH : PANE_HEALTH) * this.pylon().magnitude() : HEALTH + BUFF * (this.joined.size() - 1);
     }
 
     /** How many cubes are one, with this one. */
@@ -433,7 +433,8 @@ public final class Bastion extends CagedBlaze {
     private void grow(boolean fueled) {
         this.fueled = fueled;
         this.halfO = this.half;
-        double goal = this.pane ? fueled ? LARGE_PANE : PANE : fueled ? LARGE : SMALL;
+        // Whole pixels, and a block in the middle.
+        double goal = this.pane ? Math.round((fueled ? LARGE_PANE : PANE) * Math.sqrt(this.pylon().magnitude()) - 0.5) + 0.5 : fueled ? LARGE : SMALL;
         this.half = this.half < goal ? Math.min(this.half + GROWTH, goal) : Math.max(this.half - GROWTH, goal);
         this.farO = this.far;
         this.far = this.far < this.distance ? Math.min(this.far + PACE, this.distance) : Math.max(this.far - PACE, this.distance);

@@ -156,7 +156,7 @@ public final class ZincBeam extends PrismPower {
             return;
         }
         Mob guest = this.guest;
-        if (!guest.isAlive() || guest.isRemoved() || guest.level() != level || !level.getBlockState(this.perch).is(ZINC) || ++this.since > PATIENCE) {
+        if (!guest.isAlive() || guest.isRemoved() || guest.level() != level || !level.getBlockState(this.perch).is(ZINC) || ++this.since > PATIENCE * this.swell()) {
             this.release(level, false);
             return;
         }
@@ -166,20 +166,21 @@ public final class ZincBeam extends PrismPower {
             return;
         }
         // Up first, and down only when it is right above that.
-        Vec3 way = left.horizontalDistance() > 0.8 ? left.add(0, 1.6, 0) : left, step = way.normalize().scale(Math.min(PACE * Math.min(1, 0.25 + this.since * 0.05), way.length()));
+        double pace = PACE * this.swell();
+        Vec3 way = left.horizontalDistance() > 0.8 ? left.add(0, 1.6, 0) : left, step = way.normalize().scale(Math.min(pace * Math.min(1, 0.25 + this.since * 0.05), way.length()));
         guest.getNavigation().stop();
         guest.stopRiding();
         guest.setDeltaMovement(Vec3.ZERO);
         guest.resetFallDistance();
         guest.move(MoverType.SELF, step);
         // Over whatever is in its way.
-        if (guest.position().distanceTo(at) < step.length() * 0.4) guest.move(MoverType.SELF, new Vec3(0, PACE, 0));
+        if (guest.position().distanceTo(at) < step.length() * 0.4) guest.move(MoverType.SELF, new Vec3(0, pace, 0));
         guest.hasImpulse = true;
     }
 
     private void catchOne(ServerLevel level, Vec3 mouth) {
         if (this.wait > 0) return;
-        Vec3 end = ray(level, mouth, this.aim(level), RANGE, ClipContext.Block.COLLIDER).getLocation();
+        Vec3 end = ray(level, mouth, this.aim(level), RANGE * this.might(), ClipContext.Block.COLLIDER).getLocation();
         Mob best = null;
         double least = Double.MAX_VALUE;
         for (Mob mob : level.getEntitiesOfClass(Mob.class, new AABB(mouth, end).inflate(1), mob -> mob.isAlive() && !mob.getType().is(Tags.EntityTypes.BOSSES) && !this.moved.containsKey(mob.getUUID()))) {
@@ -219,7 +220,7 @@ public final class ZincBeam extends PrismPower {
             this.catchShip(level, mouth);
             return;
         }
-        this.length = Mth.approach((float) this.length, this.distance, (float) DRIFT);
+        this.length = Mth.approach((float) this.length, this.distance, (float) (DRIFT * this.swell()));
         double mass = this.hold.mass(level, this.pos());
         this.thirst += mass / SHIP_PER_MB / 20 * (1 + this.hold.haste() / WEIGHT);
         int sips = (int) this.thirst;
@@ -234,7 +235,7 @@ public final class ZincBeam extends PrismPower {
     private void catchShip(ServerLevel level, Vec3 mouth) {
         if (this.wait > 0 || !SubLevels.isLoaded()) return;
         // What is hit is where the blocks see it.
-        var hit = this.meet(level, mouth, FUELED_RANGE);
+        var hit = this.meet(level, mouth, FUELED_RANGE * this.might());
         if (hit.getType() == HitResult.Type.MISS) return;
         Pull.Spot spot = new Pull.Spot(hit.getBlockPos(), hit.getLocation());
         Hold hold = Hold.take(level, this.pos(), spot);
@@ -341,6 +342,6 @@ public final class ZincBeam extends PrismPower {
 
     @Override
     public AABB extent() {
-        return this.out.get(1) <= 0 && this.beam.get(1) <= 0 ? super.extent() : this.mount().box(new AABB(-5, -4, -5, 6, 5 + FUELED_RANGE, 6));
+        return this.out.get(1) <= 0 && this.beam.get(1) <= 0 ? super.extent() : this.mount().box(new AABB(-5, -4, -5, 6, 5 + FUELED_RANGE * this.might(), 6));
     }
 }

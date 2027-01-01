@@ -38,6 +38,17 @@ public abstract class Aura extends PrismPower {
         this.friends.set(circle);
     }
 
+    /** One of them, this many times as large. It always starts right in front of the nozzle. */
+    public static AABB box(AABB usual, double swell) {
+        double half = usual.getXsize() / 2 * swell;
+        return new AABB(0.5 - half, usual.minY, 0.5 - half, 0.5 + half, usual.minY + usual.getYsize() * swell, 0.5 + half);
+    }
+
+    /** What it really fills. */
+    private AABB field(boolean fueled) {
+        return box(fueled ? LARGE : SMALL, this.swell());
+    }
+
     /** It begins to glow. */
     protected void begin(ServerLevel level, Vec3 middle) {
     }
@@ -54,17 +65,17 @@ public abstract class Aura extends PrismPower {
         Blaze self = this.self(level, Blaze.class, middle);
         // Without an owner it is nobody's friend.
         if (self == null || Bond.of(self) == null) return false;
-        if ((level.getGameTime() + this.pos().hashCode()) % LOOK == 0) this.friends.learn(level, self, middle, RANGE);
+        if ((level.getGameTime() + this.pos().hashCode()) % LOOK == 0) this.friends.learn(level, self, middle, RANGE * this.swell());
         if (!this.isSignaled()) return this.pause(level, true);
         if (this.ticks < 0) {
             this.spread();
             this.begin(level, middle);
         }
         this.ticks++;
-        AABB aura = fueled ? LARGE : SMALL;
+        AABB aura = this.field(fueled);
         Set<UUID> before = this.inside;
         this.inside = new HashSet<>();
-        for (LivingEntity one : level.getEntitiesOfClass(LivingEntity.class, new AABB(middle, middle).inflate(4), one -> this.friends.include(self, one))) {
+        for (LivingEntity one : level.getEntitiesOfClass(LivingEntity.class, new AABB(middle, middle).inflate(4 * this.swell()), one -> this.friends.include(self, one))) {
             Vec3 at = this.mount().placeBack(this.inside(level, Combat.center(one)));
             // A ship may be tilted, so this is not exact, but nobody can see that.
             if (!aura.inflate(one.getBbWidth() / 2, one.getBbHeight() / 2, one.getBbWidth() / 2).contains(at)) continue;
@@ -111,8 +122,8 @@ public abstract class Aura extends PrismPower {
         if (this.ticks < 0 || level == null) return;
         this.ticks++;
         RandomSource random = level.random;
-        AABB aura = fueled ? LARGE : SMALL;
-        for (int i = 0; i < (fueled ? 3 : 1); i++) {
+        AABB aura = this.field(fueled);
+        for (int i = 0; i < (fueled ? 3 : 1) * this.might(); i++) {
             Vec3 at = this.place(new Vec3(aura.minX + random.nextDouble() * aura.getXsize(), aura.minY + random.nextDouble() * aura.getYsize(), aura.minZ + random.nextDouble() * aura.getZsize())), way = this.way().scale(0.015);
             Vec3 real = SubLevels.outside(level, this.pos(), Vec3.atLowerCornerOf(this.pos()).add(at));
             ParticleOptions mote = this.mote(random);
@@ -124,6 +135,6 @@ public abstract class Aura extends PrismPower {
 
     @Override
     public AABB extent() {
-        return this.mount().box(LARGE.minmax(super.extent()));
+        return this.mount().box(this.field(true).minmax(super.extent()));
     }
 }

@@ -70,6 +70,11 @@ public class SilverSpike extends Projectile {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
     }
 
+    /** How much larger than usual it is. */
+    public float bulk() {
+        return 1;
+    }
+
     private void point() {
         Vec3 movement = this.getDeltaMovement();
         this.setYRot((float) (Math.atan2(movement.x, movement.z) * 180 / Math.PI));
@@ -80,7 +85,7 @@ public class SilverSpike extends Projectile {
     public void tick() {
         super.tick();
         this.point();
-        HitResult hit = SubLevels.getHitResultOnMoveVector(this, this::canHitEntity);
+        HitResult hit = SubLevels.getHitResultOnMoveVector(this, this::canHitEntity, this.bulk());
         if (hit.getType() != HitResult.Type.MISS && !EventHooks.onProjectileImpact(this, hit)) this.hitTargetOrDeflectSelf(hit);
         Vec3 movement = this.getDeltaMovement();
         if (this.level().isClientSide) {

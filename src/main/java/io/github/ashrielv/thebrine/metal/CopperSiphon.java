@@ -124,11 +124,11 @@ public final class CopperSiphon extends PrismPower {
         if (there.isEmpty() || !(level.getBlockState(hit.getBlockPos()).getBlock() instanceof LiquidBlock) || !fueled && !there.is(FluidTags.WATER)) return;
         Fluid fluid = there.getType();
         if (!inside.isEmpty() && !fluid.isSame(inside.getFluid())) return;
-        int half = fueled ? FUELED_HALF : HALF;
+        int usual = (fueled ? FUELED_HALF : HALF) * 2 + 1, most = usual * usual * usual * this.might(), half = (int) Math.cbrt(most + 0.5) / 2;
         // On a ship, down is somewhere else.
         Vec3 way = SubLevels.turnInside(level, hit.getBlockPos(), aim);
         Direction in = Direction.getNearest(way.x, way.y, way.z);
-        List<BlockPos> cells = section(level, hit.getBlockPos(), hit.getBlockPos().relative(in, half), fluid, half);
+        List<BlockPos> cells = section(level, hit.getBlockPos(), hit.getBlockPos().relative(in, half), fluid, most, this.might());
         if (cells.isEmpty()) return;
         BlockState source = level.getBlockState(cells.getFirst());
         Vec3 sum = Vec3.ZERO;
@@ -142,20 +142,20 @@ public final class CopperSiphon extends PrismPower {
     }
 
     /** As much of the pool as there is of it around this place, the nearest blocks first. All of it hangs together with where it has been hit. */
-    private static List<BlockPos> section(ServerLevel level, BlockPos start, BlockPos middle, Fluid fluid, int half) {
-        int most = Mth.square(half * 2 + 1) * (half * 2 + 1);
+    private static List<BlockPos> section(ServerLevel level, BlockPos start, BlockPos middle, Fluid fluid, int most, int might) {
+        double widest = WIDEST * Math.sqrt(might);
         PriorityQueue<BlockPos> open = new PriorityQueue<>(FluidCube.around(middle));
         Set<BlockPos> known = new HashSet<>(Set.of(start));
-        List<BlockPos> found = new ArrayList<>(most);
+        List<BlockPos> found = new ArrayList<>();
         open.add(start);
-        for (int looks = 0; looks < LOOKS && !open.isEmpty() && found.size() < most; looks++) {
+        for (int looks = 0; looks < LOOKS * might && !open.isEmpty() && found.size() < most; looks++) {
             BlockPos pos = open.poll();
             FluidState there = level.getFluidState(pos);
             if (there.isEmpty() || !there.getType().isSame(fluid)) continue;
             if (there.isSource() && level.getBlockState(pos).getBlock() instanceof LiquidBlock) found.add(pos);
             for (Direction side : Direction.values()) {
                 BlockPos next = pos.relative(side);
-                if (Math.max(Math.abs(next.getX() - middle.getX()), Math.abs(next.getZ() - middle.getZ())) <= WIDEST && level.isLoaded(next) && known.add(next)) open.add(next);
+                if (Math.max(Math.abs(next.getX() - middle.getX()), Math.abs(next.getZ() - middle.getZ())) <= widest && level.isLoaded(next) && known.add(next)) open.add(next);
             }
         }
         return found;
@@ -180,7 +180,7 @@ public final class CopperSiphon extends PrismPower {
             cube.pull(way.scale(Math.min(Math.max(distance * 0.14, Math.min(distance, 0.12)), SPEED * Math.min((this.since - FETCH) / 12.0, 1)) / distance));
             if (distance > NEAR + 1) return;
         } else cube.pull(way);
-        FluidStack some = new FluidStack(cube.fluid(), Math.min(FLOW, cube.amount()));
+        FluidStack some = new FluidStack(cube.fluid(), Math.min(FLOW * this.might(), cube.amount()));
         int poured = chamber.tank().fill(some, IFluidHandler.FluidAction.EXECUTE);
         if (poured <= 0) return;
         cube.setAmount(cube.amount() - poured);
@@ -277,7 +277,7 @@ public final class CopperSiphon extends PrismPower {
     @Override
     public AABB extent() {
         AABB near = super.extent();
-        return this.out(1) <= 0 ? near : near.minmax(AABB.ofSize(this.seen, 8, 8, 8));
+        return this.out(1) <= 0 ? near : near.minmax(AABB.ofSize(this.seen, this.seenSize + 3, this.seenSize + 3, this.seenSize + 3));
     }
 
     // Saving

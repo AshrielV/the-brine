@@ -59,7 +59,7 @@ public final class ChargeThrower extends PrismPower {
 
     @Override
     public boolean breaks(Level level, BlockPos pos, BlockState state) {
-        return super.breaks(level, pos, state) && bursts(state, GreatCharge.POWER);
+        return super.breaks(level, pos, state) && bursts(state, GreatCharge.power(this.might()));
     }
 
     @Override
@@ -82,7 +82,7 @@ public final class ChargeThrower extends PrismPower {
 
     private void toss(ServerLevel level, Blaze self, Vec3 mouth) {
         this.rest = RATE;
-        level.addFreshEntity(new PylonCharge(self, mouth, this.aim(level)));
+        level.addFreshEntity(new PylonCharge(self, mouth, this.aim(level), this.might()));
         play(level, mouth, SoundEvents.BLAZE_SHOOT, 1.4F, 0.9F + level.random.nextFloat() * 0.25F);
         this.shots++;
         this.spread();
@@ -93,7 +93,7 @@ public final class ChargeThrower extends PrismPower {
         this.ticks += this.pace();
         if (before < SHOT && this.ticks >= SHOT) {
             Vec3 at = this.ahead(level, PLACE.y - MUZZLE.y);
-            level.addFreshEntity(new GreatCharge(self, at, this.aim(level)));
+            level.addFreshEntity(new GreatCharge(self, at, this.aim(level), this.might()));
             play(level, at, SoundEvents.GHAST_SHOOT, 2, 0.8F + level.random.nextFloat() * 0.15F);
         }
         if (this.ticks < END) return;
@@ -154,7 +154,7 @@ public final class ChargeThrower extends PrismPower {
 
     @Override
     public AABB extent() {
-        return this.mount().box(new AABB(-1, 0, -1, 2, 6, 2));
+        return this.mount().box(new AABB(-1, 0, -1, 2, 6, 2).inflate(bulk(this.might()) - 1));
     }
 
     @Override

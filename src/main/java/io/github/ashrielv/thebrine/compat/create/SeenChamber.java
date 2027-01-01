@@ -29,6 +29,8 @@ public class SeenChamber extends PrismEntity implements IHaveGoggleInformation {
         if (!PrismNotes.add(this.level, pylon.power(), tooltip)) CreateLang.builder().add(Component.translatable("the_brine.prism.piped").withStyle(ChatFormatting.WHITE)).forGoggles(tooltip);
         int helpers = pylon.helpers();
         CreateLang.builder().add(Component.translatable(helpers == 1 ? "the_brine.prism.piped.one" : "the_brine.prism.piped.many", helpers).withStyle(ChatFormatting.GRAY)).forGoggles(tooltip, 1);
+        int might = pylon.magnitude();
+        if (might > 1) CreateLang.builder().add(Component.translatable("the_brine.prism.piped.might", might).withStyle(ChatFormatting.GOLD)).forGoggles(tooltip, 1);
         return true;
     }
 }

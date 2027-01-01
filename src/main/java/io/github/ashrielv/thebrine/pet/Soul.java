@@ -32,7 +32,7 @@ public final class Soul {
     /** What is only true for the moment and the place in which it was taken. */
     private static final String[] PASSING = {"Pos", "Motion", "Rotation", "Passengers", "leash", "OnGround", "FallDistance", "HurtTime", "HurtByTimestamp", "DeathTime", "Fire", "Air", "TicksFrozen", "PortalCooldown", "Refuge"};
     /** The fire of the ordinary ones: like that of a metal, the hottest part of it, and what it looks like when it is cold. */
-    private static final int FLAME = 0xFF8A1F, CORE = 0xFFF2B8, DARK = 0x6A2C10;
+    public static final int FLAME = 0xFF8A1F, CORE = 0xFFF2B8, DARK = 0x6A2C10;
 
     public static final Codec<Soul> CODEC = CompoundTag.CODEC.xmap(Soul::new, soul -> soul.blaze);
     public static final StreamCodec<ByteBuf, Soul> STREAM_CODEC = ByteBufCodecs.TRUSTED_COMPOUND_TAG.map(Soul::new, soul -> soul.blaze);

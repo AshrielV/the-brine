@@ -215,7 +215,8 @@ public class FluidCube extends Entity {
         Set<BlockPos> known = new HashSet<>(Set.of(start));
         BlockState source = this.source().getBlock().defaultBlockState();
         open.add(start);
-        for (int looks = 0; looks < LOOKS && !open.isEmpty() && buckets > 0; looks++) {
+        int looked = Math.max(LOOKS, buckets * 24);
+        for (int looks = 0; looks < looked && !open.isEmpty() && buckets > 0; looks++) {
             BlockPos pos = open.poll();
             BlockState there = level.getBlockState(pos);
             boolean same = there.getBlock() instanceof LiquidBlock && there.getFluidState().getType().isSame(this.fluid());

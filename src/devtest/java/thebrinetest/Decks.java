@@ -35,6 +35,12 @@ final class Decks {
         else DevTest.LOG.info("HOOD cannot be linked: {} {}", level.getBlockEntity(hood), level.getBlockEntity(prism));
     }
 
+    /** The same for a hood or a combinerator, and for whatever it should lead to. */
+    static void link(ServerLevel level, BlockPos from, BlockPos to) {
+        if (level.getBlockEntity(from) instanceof io.github.ashrielv.thebrine.hood.Member one && level.getBlockEntity(to) instanceof io.github.ashrielv.thebrine.hood.Port goal && one.network() != null) io.github.ashrielv.thebrine.hood.HoodNetworks.of(level).link(one.network(), goal.id());
+        else DevTest.LOG.info("HOOD cannot be linked: {} {}", level.getBlockEntity(from), level.getBlockEntity(to));
+    }
+
     static void steer(ServerLevel level, BlockPos pos) {
         Player player = level.players().getFirst();
         Minecraft.getInstance().execute(() -> {

@@ -83,7 +83,7 @@ public final class SilverLauncher extends PrismPower {
 
     private void shoot(ServerLevel level, SilverBlaze self, Vec3 mouth, boolean fueled) {
         int steps = fueled ? this.waited / STEP : 0;
-        level.addFreshEntity(new SilverSpear(self, mouth, this.aim(level), SHARE + MORE * Math.min(steps, STEPS), fueled ? BOSS_SHARE * (1 + steps) : 0, LEAST));
+        level.addFreshEntity(new SilverSpear(self, mouth, this.aim(level), SHARE + MORE * Math.min(steps, STEPS), fueled ? BOSS_SHARE * (1 + steps) : 0, LEAST, this.might()));
         play(level, mouth, Content.SILVER_SHOOT.get(), 1.4F, 0.7F);
         play(level, mouth, SoundEvents.TRIDENT_THROW.value(), 1, 0.8F + steps * 0.1F);
         this.loading = RELOAD;

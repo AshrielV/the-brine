@@ -58,6 +58,20 @@ public final class PlatinumDrill extends PrismPower {
         super(pylon);
     }
 
+    /** Whether that is the tunnel of a fueled one. */
+    public boolean isWide() {
+        return this.pylon().isFueled();
+    }
+
+    /** How many blocks its tunnel is wide. */
+    private int width(boolean fueled) {
+        return odd((fueled ? FUELED_WIDTH : WIDTH) * this.swell());
+    }
+
+    private float range(boolean fueled) {
+        return (float) ((fueled ? FUELED_RANGE : RANGE) * this.swell());
+    }
+
     public void setDrops(boolean drops) {
         this.drops = drops;
     }
@@ -86,13 +100,13 @@ public final class PlatinumDrill extends PrismPower {
 
     /** Whoever touches the beam gets what that of a free one deals, and so does whoever stands where the shocks go. It passes by the same friends. */
     private void burn(ServerLevel level, PlatinumBlaze self, boolean fueled) {
-        double thin = fueled ? FUELED_THIN : THIN, half = (fueled ? FUELED_WIDTH : WIDTH) / 2.0, low = MUZZLE.y;
+        double thin = (fueled ? FUELED_THIN : THIN) * this.swell(), half = this.width(fueled) / 2.0, low = MUZZLE.y;
         AABB beam = new AABB(MUZZLE.x - thin, low, MUZZLE.z - thin, MUZZLE.x + thin, low + this.reach, MUZZLE.z + thin);
         AABB shock = this.impact < 0 ? beam : new AABB(MUZZLE.x - half, low + Math.max(this.impact - half, 0), MUZZLE.z - half, MUZZLE.x + half, low + this.impact + half, MUZZLE.z + half);
         Vec3 source = this.ahead(level, Math.max(this.impact - 0.1, 0));
         for (LivingEntity one : level.getEntitiesOfClass(LivingEntity.class, around(beam.minmax(shock), at -> this.outside(level, this.place(at))), one -> one != self && one.isAlive() && one.isPickable() && !Combat.spares(self, one))) {
             AABB box = around(one.getBoundingBox(), at -> this.mount().placeBack(this.inside(level, at)));
-            if (box.intersects(beam) || box.intersects(shock) && isOpen(level, source, one)) one.hurt(level.damageSources().source(Content.LIGHT, self), PlatinumBlaze.DAMAGE);
+            if (box.intersects(beam) || box.intersects(shock) && isOpen(level, source, one)) one.hurt(level.damageSources().source(Content.LIGHT, self), PlatinumBlaze.DAMAGE * this.might());
         }
     }
 
@@ -135,8 +149,9 @@ public final class PlatinumDrill extends PrismPower {
 
     /** On both sides. */
     private void look(Level level, boolean fueled) {
-        int width = fueled ? FUELED_WIDTH : WIDTH, middle = width * width / 2;
-        float range = fueled ? FUELED_RANGE : RANGE;
+        // A large one has too many parts to look at all of them that often.
+        int width = this.width(fueled), middle = width * width / 2, pace = Math.max(PACE, width * width / 64);
+        float range = this.range(fueled);
         boolean fresh = this.targets.length != width * width;
         if (fresh) {
             this.targets = new BlockPos[width * width];
@@ -144,7 +159,7 @@ public final class PlatinumDrill extends PrismPower {
         }
         for (int i = 0; i < this.targets.length; i++) {
             BlockPos target = this.targets[i];
-            if (fresh || (this.ticks + i) % PACE == 0 || target != null && level.getBlockState(target).isAir()) this.trace(level, i, width, range);
+            if (fresh || (this.ticks + i) % pace == 0 || target != null && level.getBlockState(target).isAir()) this.trace(level, i, width, range);
         }
         this.reach = this.lengths[middle] < 0 ? range : this.lengths[middle];
         // If there is a hole in the middle, it is about whatever is closest to that.
@@ -252,6 +267,6 @@ public final class PlatinumDrill extends PrismPower {
 
     @Override
     public AABB extent() {
-        return this.ticks < 0 && this.shown.get(1) <= 0 ? super.extent() : this.mount().box(new AABB(-4, 0, -4, 5, 8 + FUELED_RANGE, 5));
+        return this.ticks < 0 && this.shown.get(1) <= 0 ? super.extent() : this.mount().box(new AABB(0, 0, 0, 1, 8 + this.range(true), 1).inflate(this.width(true) / 2.0, 0, this.width(true) / 2.0));
     }
 }

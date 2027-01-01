@@ -89,9 +89,10 @@ public class CagedPipe extends Block implements SimpleWaterloggedBlock {
         return fits(there, side) || Tethers.isEnd(there, side) || level instanceof ServerLevel server && Tethers.isAbove(server, pos, side) ? PipeEnd.END : PipeEnd.NONE;
     }
 
-    /** Whether one of them that goes this way fits onto that, which may be another one, a hood or a prism. */
+    /** Whether one of them that goes this way fits onto that, which may be another one, a hood, a combinerator or a prism. */
     public static boolean fits(BlockState there, Direction way) {
         return there.getBlock() instanceof CagedPipe || there.getBlock() instanceof BlazeHood && BlazeHood.top(there) == way.getOpposite()
+                || there.getBlock() instanceof BlazeCombinerator && (BlazeCombinerator.top(there) == way.getOpposite() || BlazeCombinerator.isInput(there, way))
                 || there.getBlock() instanceof BlazePrism && there.getValue(BlazePrism.PART) == BlazePrism.Part.CHAMBER && there.getValue(BlazePrism.FACING) == way;
     }
 

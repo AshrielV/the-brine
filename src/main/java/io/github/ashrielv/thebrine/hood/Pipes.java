@@ -41,8 +41,8 @@ public final class Pipes {
         return changes;
     }
 
-    /** The chambers of all prisms that somebody gets to from there. They always come in through the back, where the pylon would be. */
-    static List<BlockPos> prisms(ServerLevel level, Step start) {
+    /** The chambers of all prisms that somebody gets to from there, and all combinerators. They always come into a prism through the back, where the pylon would be, and into the others through their sides. */
+    static List<BlockPos> ends(ServerLevel level, Step start) {
         List<BlockPos> found = new ArrayList<>();
         Set<BlockPos> pipes = new HashSet<>();
         Set<Step> passed = new HashSet<>();
@@ -61,6 +61,8 @@ public final class Pipes {
                 }
             } else if (state.getBlock() instanceof BlazePrism) {
                 if (state.getValue(BlazePrism.PART) == BlazePrism.Part.CHAMBER && state.getValue(BlazePrism.FACING) == step.way && !found.contains(step.pos)) found.add(step.pos);
+            } else if (state.getBlock() instanceof BlazeCombinerator) {
+                if (BlazeCombinerator.isInput(state, step.way) && !found.contains(step.pos)) found.add(step.pos);
             } else if (passed.add(step)) {
                 Step next = Tethers.through(level, step);
                 if (next != null) open.add(next);

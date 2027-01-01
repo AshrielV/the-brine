@@ -62,6 +62,8 @@ public abstract class PrismPower extends CagedBlaze {
     private int strength, sides, real;
     /** The sides that another mod has chosen, in the same way, or -1. */
     private int chosen = -1;
+    // Only on clients.
+    private float swollen, swollenO;
     private final RedstoneInput input = new RedstoneInput(() -> this.real);
 
     protected PrismPower(Pylon pylon) {
@@ -125,6 +127,31 @@ public abstract class PrismPower extends CagedBlaze {
     /** How long this really takes. */
     protected int soon(int ticks) {
         return Mth.positiveCeilDiv(ticks, this.pace());
+    }
+
+    /** How many blazes a combinerator has made into this one. Forces, damage and distances grow with that. */
+    public int might() {
+        return this.pylon().magnitude();
+    }
+
+    /** How much larger that makes something that fills an area. */
+    public double swell() {
+        return Math.sqrt(this.might());
+    }
+
+    /** The same for something that it shoots, which should look like it. */
+    public static double bulk(int might) {
+        return Math.cbrt(might * might);
+    }
+
+    /** The odd number of blocks that comes closest to this width. */
+    protected static int odd(double wide) {
+        return (int) Math.round((wide - 1) / 2) * 2 + 1;
+    }
+
+    /** On clients: {@link #swell}, but it takes a moment to get there. */
+    public float swell(float partialTick) {
+        return Mth.lerp(partialTick, this.swollenO, this.swollen);
     }
 
     /** The signal into either half of its prism. */
@@ -350,6 +377,9 @@ public abstract class PrismPower extends CagedBlaze {
     @Override
     public void watch(boolean fueled) {
         super.watch(fueled);
+        this.swollenO = this.swollen;
+        this.swollen = this.swollen == 0 ? (float) this.swell() : Mth.approach(this.swollen, (float) this.swell(), 0.08F);
+        if (this.swollenO == 0) this.swollenO = this.swollen;
         Level level = this.pylonLevel();
         if (listener != null && level != null) listener.accept(this, this.hums(level, fueled));
     }

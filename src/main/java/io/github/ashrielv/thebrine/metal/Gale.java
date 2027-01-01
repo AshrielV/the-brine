@@ -63,13 +63,16 @@ public final class Gale extends PrismPower {
     /** How many of those fans a single stream is worth. */
     private static final int ALONE = 2;
 
+    /** More streams next to each other than that would be too much for most computers. */
+    private static final int WIDEST = 7;
+
     private final Wind wind;
     /** What the panel says, and how much of that the signal into the pylon allows. */
     private int blocks = RANGE, power = (int) MOST;
     /** How far it blows, and how hard that is with the air that there is. */
     private float reach, speed;
     private boolean strong, hot;
-    private int heat;
+    private int heat, width = 1;
     // Only on clients.
     private final Spinner fan = new Spinner(0.04F, 1.2F);
     private final Fade shown = new Fade(0.08F, 0), warmth = new Fade(0.1F, 0);
@@ -103,12 +106,15 @@ public final class Gale extends PrismPower {
         float share = this.isSignaled() ? this.blocks / (float) RANGE * this.power / MOST : 0;
         if (share <= 0) return this.pause(level, true);
         float speed = SPEED * share * Air.pressure(level, this.ahead(level, 0));
+        float reach = (float) (RANGE * share * this.swell());
+        int width = Math.min(odd((fueled ? WIDE : 1) * this.swell()), WIDEST);
         boolean hot = fueled && speed > 0 && this.burns(level);
-        if (this.ticks < 0 || this.strong != fueled || this.hot != hot || this.reach != RANGE * share || Math.abs(this.speed - speed) > 2 || speed <= 0 != this.speed <= 0) {
+        if (this.ticks < 0 || this.strong != fueled || this.hot != hot || this.reach != reach || this.width != width || Math.abs(this.speed - speed) > 2 || speed <= 0 != this.speed <= 0) {
             this.ticks = Math.max(this.ticks, 0);
             this.strong = fueled;
             this.hot = hot;
-            this.reach = RANGE * share;
+            this.reach = reach;
+            this.width = width;
             this.speed = speed;
             this.spread();
         }
@@ -136,7 +142,7 @@ public final class Gale extends PrismPower {
 
     /** The blocks level with the burner that the wind comes out of: that one itself, and the ones around it. */
     private List<BlockPos> streams() {
-        int half = this.strong ? WIDE / 2 : 0;
+        int half = this.width / 2;
         List<BlockPos> streams = new ArrayList<>();
         for (int row = -half; row <= half; row++) for (int column = -half; column <= half; column++) streams.add(BlockPos.containing(Vec3.atLowerCornerOf(this.pos()).add(this.place(new Vec3(0.5 + column, 2.5, 0.5 + row)))));
         return streams;
@@ -154,7 +160,9 @@ public final class Gale extends PrismPower {
             sum = sum.add(Vec3.atCenterOf(front));
         }
         if (free == 0) return;
-        double force = THRUST * this.speed / SPEED * free * (this.strong ? this.hot ? 2 : 1 : ALONE);
+        // No matter how many streams there are, all of them together are worth as much as the blazes.
+        double usual = (this.strong ? WIDE * WIDE : 1) * this.might() / (double) (this.width * this.width);
+        double force = THRUST * this.speed / SPEED * free * usual * (this.strong ? this.hot ? 2 : 1 : ALONE);
         Thrust.blow(level, this.pos(), sum.scale(1.0 / free), way.scale(-force), FLOW * this.speed / SPEED);
     }
 
@@ -184,6 +192,7 @@ public final class Gale extends PrismPower {
         buffer.writeBoolean(this.strong);
         buffer.writeBoolean(this.hot);
         buffer.writeFloat(this.reach);
+        buffer.writeVarInt(this.width);
         buffer.writeFloat(this.speed);
     }
 
@@ -193,6 +202,7 @@ public final class Gale extends PrismPower {
         this.strong = buffer.readBoolean();
         this.hot = buffer.readBoolean();
         this.reach = buffer.readFloat();
+        this.width = buffer.readVarInt();
         this.speed = buffer.readFloat();
     }
 
@@ -242,7 +252,7 @@ public final class Gale extends PrismPower {
 
     @Override
     public AABB extent() {
-        double wide = this.strong ? WIDE / 2 : 0;
+        double wide = this.width / 2;
         return super.extent().minmax(this.mount().box(new AABB(-wide, 0, -wide, 1 + wide, 3 + this.reach, 1 + wide)));
     }
 }

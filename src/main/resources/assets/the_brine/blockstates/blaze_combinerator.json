@@ -1,0 +1,56 @@
+{
+  "variants": {
+    "facing=up,lit=false": {
+      "model": "the_brine:block/blaze_combinerator"
+    },
+    "facing=up,lit=true": {
+      "model": "the_brine:block/blaze_combinerator_lit"
+    },
+    "facing=down,lit=false": {
+      "model": "the_brine:block/blaze_combinerator",
+      "x": 180
+    },
+    "facing=down,lit=true": {
+      "model": "the_brine:block/blaze_combinerator_lit",
+      "x": 180
+    },
+    "facing=north,lit=false": {
+      "model": "the_brine:block/blaze_combinerator",
+      "x": 90
+    },
+    "facing=north,lit=true": {
+      "model": "the_brine:block/blaze_combinerator_lit",
+      "x": 90
+    },
+    "facing=east,lit=false": {
+      "model": "the_brine:block/blaze_combinerator",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,lit=true": {
+      "model": "the_brine:block/blaze_combinerator_lit",
+      "x": 90,
+      "y": 90
+    },
+    "facing=south,lit=false": {
+      "model": "the_brine:block/blaze_combinerator",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,lit=true": {
+      "model": "the_brine:block/blaze_combinerator_lit",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west,lit=false": {
+      "model": "the_brine:block/blaze_combinerator",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,lit=true": {
+      "model": "the_brine:block/blaze_combinerator_lit",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

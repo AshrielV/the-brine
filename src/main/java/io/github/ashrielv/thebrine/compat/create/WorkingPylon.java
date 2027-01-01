@@ -90,6 +90,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.IntSupplier;
+import io.github.ashrielv.thebrine.hood.Port;
 
 /** A pylon whose blaze works while there is a redstone signal, and gets more done if there is molten metal of its kind, or lava, coming in from below. */
 public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, TransformableBlockEntity, Clearable, Thrift.Own, IHaveGoggleInformation, Tunable.Holder {
@@ -351,8 +352,8 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         // It needs some room to work, and a redstone signal. While it is idle it burns nothing.
         BlockPos chamber = BlazePrism.on(level, this.worldPosition, this.getBlockState());
         HoodEntity hood = chamber != null ? null : BlazeHood.at(level, this.worldPosition, this.getBlockState());
-        PrismEntity goal = hood == null ? null : hood.route(level);
-        boolean ready = hood != null ? goal != null && (!goal.guest().isThere() || goal.guest().isReady()) : chamber == null || !(this.pylon.power() instanceof PrismPower power) || power.isReady();
+        Port goal = hood == null ? null : hood.route(level);
+        boolean ready = hood != null ? goal != null && goal.wants(level, 0) : chamber == null || !(this.pylon.power() instanceof PrismPower power) || power.isReady();
         boolean free = !this.pylon.lookUp(level), signal = this.input.get() > 0, active = free && signal && ready, fueled = active && this.burn(), busy = active;
         if (signal && !this.signaled && !free) this.pylon.complain(level);
         this.signaled = signal;
@@ -413,9 +414,9 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
     /**
      * Into a hood instead of its usual job. What it does in the prism is up to {@link Guest}.
      *
-     * @param goal the prism that the pipe leads to, or null if there is none
+     * @param goal the prism or the combinerator that the pipe leads to, or null if there is none
      */
-    private boolean sink(ServerLevel level, HoodEntity hood, @Nullable PrismEntity goal, boolean free, boolean active, boolean fueled) {
+    private boolean sink(ServerLevel level, HoodEntity hood, @Nullable Port goal, boolean free, boolean active, boolean fueled) {
         PylonJob job = this.pylon.job(), power = this.pylon.power();
         Ascent ascent = this.pylon.ascent();
         if (!free) ascent.cancel();
@@ -424,7 +425,7 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
         if (power != null) power.pause(level, free);
         ascent.go(active && !ending && this.getBlockState().getValue(BlazePylon.OPEN) && free);
         boolean gone = active && ascent.ticks() >= Ascent.HEAD;
-        if (goal != null) goal.guest().support(this.pylon, this.value(true), this.input.get(), gone, fueled);
+        if (goal != null) goal.support(level, this.pylon, this.value(true), this.input.get(), gone, fueled, false, 0);
         return ending || active || ascent.isAway();
     }
 

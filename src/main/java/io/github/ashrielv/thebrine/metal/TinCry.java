@@ -29,6 +29,16 @@ public final class TinCry extends PrismPower {
         super(pylon);
     }
 
+    /** In blocks. */
+    public double range() {
+        return (this.strong ? FUELED_RANGE : RANGE) * this.swell();
+    }
+
+    /** How many levels more than usual its effects have: another one each time that there are twice as many of them. */
+    private int more() {
+        return Math.min(Mth.log2(this.might()), 3);
+    }
+
     /** @param everyone whether it is not only for monsters */
     public void setEveryone(boolean everyone) {
         this.everyone = everyone;
@@ -68,14 +78,14 @@ public final class TinCry extends PrismPower {
     private void weaken(ServerLevel level, TinBlaze self, Vec3 mouth) {
         Vec3 aim = this.aim(level);
         // It needs a moment to get to the end.
-        double range = (this.strong ? FUELED_RANGE : RANGE) * Math.min((this.ticks + STEP) / (LENGTH - 2.0 * STEP), 1), wide = range * SPREAD + 1;
+        double range = this.range() * Math.min((this.ticks + STEP) / (LENGTH - 2.0 * STEP), 1), wide = range * SPREAD + 1;
         for (LivingEntity one : level.getEntitiesOfClass(LivingEntity.class, new AABB(mouth, mouth.add(aim.scale(range))).inflate(wide))) {
             if (!this.isAfter(self, one)) continue;
             Vec3 way = Combat.center(one).subtract(mouth);
             double along = way.dot(aim), off = way.subtract(aim.scale(along)).length();
             if (along < -1 || along > range || off > Math.max(along, 0) * SPREAD + 0.7 + one.getBbWidth() / 2) continue;
-            one.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, LASTING, this.strong ? 1 : 0), self);
-            if (this.strong) one.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, LASTING, 1), self);
+            one.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, LASTING, (this.strong ? 1 : 0) + this.more()), self);
+            if (this.strong) one.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, LASTING, 1 + this.more()), self);
         }
     }
 
@@ -128,7 +138,7 @@ public final class TinCry extends PrismPower {
     @Override
     public AABB extent() {
         if (this.shown < 0) return super.extent();
-        double range = this.strong ? FUELED_RANGE : RANGE, wide = range * SPREAD + 1;
+        double range = this.range(), wide = range * SPREAD + 1;
         return this.mount().box(new AABB(0.5 - wide, 0, 0.5 - wide, 0.5 + wide, 3 + range, 0.5 + wide));
     }
 

@@ -101,10 +101,15 @@ public final class SubLevels {
 
     /** Like the method with this name in {@link ProjectileUtil}, which would look for entities on the way to a place far away. What it hits is for the game, so a block is where it is on the sub-level. */
     public static HitResult getHitResultOnMoveVector(Projectile shot, Predicate<Entity> filter) {
-        if (!LOADED) return ProjectileUtil.getHitResultOnMoveVector(shot, filter);
+        return getHitResultOnMoveVector(shot, filter, 1);
+    }
+
+    /** @param bulk how much larger than usual it is, so that it also touches those next to its way */
+    public static HitResult getHitResultOnMoveVector(Projectile shot, Predicate<Entity> filter, float bulk) {
+        if (!LOADED && bulk <= 1) return ProjectileUtil.getHitResultOnMoveVector(shot, filter);
         Vec3 from = shot.position(), movement = shot.getDeltaMovement();
         BlockHitResult wall = shot.level().clip(new ClipContext(from, from.add(movement), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, shot));
-        EntityHitResult entity = ProjectileUtil.getEntityHitResult(shot.level(), shot, from, real(shot.level(), wall).getLocation(), shot.getBoundingBox().expandTowards(movement).inflate(1), filter, 0.3F);
+        EntityHitResult entity = ProjectileUtil.getEntityHitResult(shot.level(), shot, from, real(shot.level(), wall).getLocation(), shot.getBoundingBox().expandTowards(movement).inflate(bulk), filter, 0.3F * bulk);
         return entity != null ? entity : wall;
     }
 

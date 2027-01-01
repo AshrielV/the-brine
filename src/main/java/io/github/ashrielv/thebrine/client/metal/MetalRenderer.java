@@ -105,6 +105,8 @@ public class MetalRenderer<T extends Mob & MetalMob> extends MobRenderer<T, Meta
         event.registerEntityRenderer(Content.MOTE.get(), MoteRenderer::new);
         event.registerEntityRenderer(Content.SILVER_SPIKE.get(), context -> new SilverSpikeRenderer(context, SilverShape.SPIKE, 0.9F, 0));
         event.registerEntityRenderer(Content.SILVER_SPEAR.get(), context -> new SilverSpikeRenderer(context, SilverShape.SPEAR, 1.8F, 1.2F));
+        event.registerEntityRenderer(Content.PYLON_CHARGE.get(), context -> new ChargeRenderer<>(context, 0.75F));
+        event.registerEntityRenderer(Content.GREAT_CHARGE.get(), context -> new ChargeRenderer<>(context, 3));
         event.registerEntityRenderer(Content.LEAD_BOLT.get(), LeadBoltRenderer::new);
         event.registerEntityRenderer(Content.LEAD_PIN.get(), LeadBoltRenderer::new);
         event.registerEntityRenderer(Content.FLUID_CUBE.get(), FluidCubeRenderer::new);

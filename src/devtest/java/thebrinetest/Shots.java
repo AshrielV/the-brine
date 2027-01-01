@@ -433,6 +433,43 @@ public final class Shots {
             this.add("cased_level", 10, "tp @s -1.8 64.4 -3.4 -40 20");
             this.add("cased_joined", 10, "setblock 0 64 0 create:brass_casing", "setblock 0 64 -1 create:brass_casing", "setblock 0 63 1 create:brass_casing", "setblock 0 64 1 create:brass_casing", "tp @s -3 64.4 -2.4 -60 14");
         }
+        if (has.test("comb_looks")) {
+            clean.run();
+            String stand = "the_brine:blaze_pylon[face=floor,facing=north,occupied=true]{Soul:{id:\"the_brine:%s_blaze\"}}", prism = "the_brine:blaze_prism[facing=%s,part=%s,axis=x]", pipe = "the_brine:caged_network_pipe", hood = "the_brine:blaze_hood[face=floor,facing=north]";
+            this.add(null, 30, "tp @s 0.5 67 -5.5 0 24", "setblock 0 65 0 the_brine:blaze_combinerator", "setblock -4 63 -2 the_brine:blaze_combinerator");
+            for (int x : new int[]{-3, 3}) {
+                this.add(null, 4, "setblock " + x + " 62 0 redstone_block", "setblock " + x + " 63 0 " + stand.formatted("lead"), "setblock " + x + " 64 0 " + hood, "setblock " + x + " 65 0 " + pipe);
+                for (int i = 2; i > 0; i--) this.add(null, 1, "setblock " + (x > 0 ? i : -i) + " 65 0 " + pipe);
+            }
+            this.add(null, 10, "setblock 0 66 0 " + pipe, "setblock 0 67 0 " + prism.formatted("up", "chamber"), "setblock 0 68 0 " + prism.formatted("up", "burner"));
+            this.add(null, 10, level -> {
+                net.minecraft.core.BlockPos middle = new net.minecraft.core.BlockPos(0, 65, 0);
+                Decks.link(level, middle, new net.minecraft.core.BlockPos(0, 67, 0));
+                Decks.link(level, new net.minecraft.core.BlockPos(-3, 64, 0), middle);
+                Decks.link(level, new net.minecraft.core.BlockPos(3, 64, 0), middle);
+            });
+            this.add("comb_all", 90, "time set 5000");
+            this.add("comb_docs", 4, "tp @s 0.5 66.3 -4.6 0 12");
+            this.add("comb_near", 4, "tp @s -1.3 66.2 -2.0 -32 22");
+            this.add("comb_low", 4, "tp @s 1.6 64.4 -1.9 35 -2");
+            this.add("comb_rest", 4, "tp @s -5.0 64.6 -4.4 -25 28");
+        }
+        if (has.test("comb_powers")) {
+            clean.run();
+            String stand = "the_brine:blaze_pylon[face=floor,facing=north,occupied=true]{Soul:{id:\"%s\"}}", prism = "the_brine:blaze_prism[facing=up,part=%s,axis=z]";
+            // The same one alone, and with a combinerator that has four of them.
+            for (String one : new String[]{"the_brine:lead_blaze", "minecraft:blaze", "the_brine:gold_blaze", "the_brine:platinum_blaze", "the_brine:electrum_blaze", "the_brine:iron_blaze", "the_brine:dawnstone_blaze", "the_brine:silver_blaze"}) {
+                this.add(null, 6, "fill -12 62 -8 12 62 8 smooth_stone", "fill -12 63 -8 12 80 8 air", "tp @s 0.5 67.5 -12.5 0 -4");
+                for (int x : new int[]{-4, 4}) this.add(null, 2, "setblock " + x + " 63 0 " + stand.formatted(one), "setblock " + x + " 64 0 " + prism.formatted("chamber"), "setblock " + x + " 65 0 " + prism.formatted("burner"));
+                this.add(null, 4, level -> {
+                    for (int x : new int[]{-4, 4}) io.github.ashrielv.thebrine.pet.Pylon.at(level, new net.minecraft.core.BlockPos(x, 63, 0)).setPlacer(level.players().getFirst().getUUID());
+                    io.github.ashrielv.thebrine.pet.Pylon.at(level, new net.minecraft.core.BlockPos(-4, 63, 0)).setMagnitude(4);
+                });
+                this.add(null, 90, "setblock -4 62 0 redstone_block", "setblock 4 62 0 redstone_block");
+                this.add(null, 1, "setblock -4 65 1 redstone_block", "setblock 4 65 1 redstone_block", "fill -8 76 -4 8 77 4 dirt");
+                this.series("power_" + (one.startsWith("minecraft") ? "blaze" : one.replaceAll(".*:|_blaze", "")), 9, 7, nothing);
+            }
+        }
         if (has.test("deck_glass")) {
             clean.run();
             String glass = "the_brine:sparkling_foolglass[facing=%s,lit=true]{Soul:{id:\"the_brine:sparkling\"}}", helm = "the_brine:flickering_helm[facing=%s,lit=true]{Soul:{id:\"the_brine:flicker\"}}";
@@ -4033,7 +4070,7 @@ String shown = "summon item_display %s 64.6 0.5 {item:{id:\"the_brine:%s\",count
 
     /** The scenes that Create shows if one ponders. Only this knows its classes. */
     private static final class Ponder {
-        static final java.util.List<String> SCENES = java.util.List.of("pylon0", "pylon1", "pylon2", "prism0", "prism1", "tether0", "tether1", "link0", "seeker0", "seeker1", "rod0", "rod1", "rod2", "glass0", "helm0", "hood0", "hood1");
+        static final java.util.List<String> SCENES = java.util.List.of("pylon0", "pylon1", "pylon2", "prism0", "prism1", "tether0", "tether1", "link0", "seeker0", "seeker1", "rod0", "rod1", "rod2", "glass0", "helm0", "hood0", "hood1", "combi0");
 
         /** Whatever they say, for the language file. */
         static void texts() {
@@ -4051,6 +4088,7 @@ String shown = "summon item_display %s 64.6 0.5 {item:{id:\"the_brine:%s\",count
                 case "seeker" -> new net.minecraft.world.item.ItemStack(io.github.ashrielv.thebrine.compat.tether.TetherParts.BLAZE_SEEKER_ITEM.get());
                 case "glass" -> new net.minecraft.world.item.ItemStack(io.github.ashrielv.thebrine.Content.FOOLGLASS_ITEM.get());
                 case "hood" -> new net.minecraft.world.item.ItemStack(io.github.ashrielv.thebrine.Content.BLAZE_HOOD_ITEM.get());
+                case "combi" -> new net.minecraft.world.item.ItemStack(io.github.ashrielv.thebrine.Content.COMBINERATOR_ITEM.get());
                 case "helm" -> new net.minecraft.world.item.ItemStack(io.github.ashrielv.thebrine.Content.FLICKERING_HELM_ITEM.get());
                 default -> new net.minecraft.world.item.ItemStack(io.github.ashrielv.thebrine.Content.FLICKERING_ROD.get());
             };

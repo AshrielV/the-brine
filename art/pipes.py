@@ -177,3 +177,56 @@ for face, x in (('floor', 0), ('wall', 90), ('ceiling', 180)):
 dump('blockstates/blaze_hood.json', {"variants": variants})
 item('blaze_hood', hood + [behind('#ash'), flap(0), flap(15)], "the_brine:block/blaze_hood", .625)
 held = json.load(open(A + '/models/item/blaze_hood.json')); held["textures"].update(MORE); dump('models/item/blaze_hood.json', held)
+
+# The plates of its bellows, see HoodRenderer: a strip that is four wide at its tip and two at the hinge, from the front, and below that the same from outside, sixteen long. The lower edge of each is in the shade of whatever is above it.
+sheet = Image.new('RGBA', (16, 16))
+rows(0, 0, ["2111", "6543", "5432", "4432", "4321", ".43.", ".32.", ".32.", ".21."])
+rows(0, 10, ["3222232222322221", "4333343333433332", "5444454444544443", "1111211111121111"])
+sheet.save(A + '/textures/entity/hood_bellows.png', optimize=True)
+
+# The combinerator. A case of steel on a foot with brass rails, a dark mouth with a ring of brass on each side for a pipe, and a large brass pipe on top.
+new()
+plates(0, 0, 12, 11); dots(0, 0, ((1, 1), (10, 1), (1, 9), (10, 9)), 'c')
+plates(0, 12, 12, 12)
+plates(13, 12, 14, 14, 5, 2); dots(13, 12, ((1, 1), (12, 1), (1, 12), (12, 12)), 'd')
+rows(13, 27, ["eddddccccccbbb", "baaaaaaaaaaaaa"])
+# A mouth from the front, ten wide, and the edge of its ring.
+rows(28, 0, ["eeeddddddc", "edccccccbb", "dc......bb", "dc......bb", "dc......bb", "dc......bb", "dc......bb", "dc......ba", "dbbbbbbbaa", "cbbbbaaaaa"])
+rows(28, 11, ["dddccccbbb", "baaaaaaaaa"]); rows(28, 14, ["db", "da", "ca", "ca", "ca", "ca", "ba", "ba", "ba", "ba"])
+# The pipe: its neck, its wrap, and what one sees from above.
+rows(40, 0, ["eddccbba", "dccbbbaa"]); rows(40, 3, ["eeddddcccb", "dccccccbbb", "cbbbbbbbaa"])
+rows(40, 8, ["eeeddddddc", "edccccccbb", "dc......bb", "dc......bb", "dc......bb", "dc......bb", "dc......bb", "dc......ba", "dbbbbbbbaa", "cbbbbaaaaa"])
+for x in (40, 46):
+    for y in range(4):
+        for i in range(6): sheet.putpixel((x + i, 20 + y), STEEL[1 if y < 2 else 0] + (255,))
+sheet.save(B + 'blaze_combinerator.png', optimize=True)
+SHADE = u(40, 20, 6, 2)
+def mouth(side):
+    """A ring that stands out from the case on this side, and what is behind it."""
+    def put(a, b, **faces):
+        # Written down for the north side.
+        (x1, y1, z1), (x2, y2, z2) = a, b; turns = SIDES.index(side)
+        for _ in range(turns): x1, z1, x2, z2 = 16 - z2, x1, 16 - z1, x2
+        return box([x1, y1, z1], [x2, y2, z2], **{d if d in ('up', 'down') else SIDES[(SIDES.index(d) + turns) % 4]: uv for d, uv in faces.items()})
+    edge = u(28, 11, 10, 2)
+    return [put([3, 3, 0], [13, 13, 2], north=u(28, 0, 10, 10), up=edge, down=edge, east=u(28, 14, 2, 10), west=u(28, 14, 2, 10)),
+            put([5, 5, .01], [11, 5, 2], up=SHADE), put([5, 11, .01], [11, 11, 2], down=SHADE), put([5, 5, .01], [5, 11, 2], east=SHADE), put([11, 5, .01], [11, 11, 2], west=SHADE)]
+def coals(side, texture, **more):
+    a, b = {'north': ([5, 5, 1.9], [11, 11, 1.9]), 'south': ([5, 5, 14.1], [11, 11, 14.1]), 'west': ([1.9, 5, 5], [1.9, 11, 11]), 'east': ([14.1, 5, 5], [14.1, 11, 11])}[side]
+    return {"from": a, "to": b, "faces": {side: dict({"uv": [0, 0, 6, 6], "texture": texture}, **more)}}
+def body(lit):
+    embers = (lambda e: dict(e, shade=False, neoforge_data={"block_light": 15, "sky_light": 15})) if lit else (lambda e: e)
+    more = dict(tintindex=0) if lit else {}; texture = '#embers' if lit else '#ash'
+    out = [box([1, 0, 1], [15, 2, 15], up=u(13, 12, 14, 14), down=u(13, 12, 14, 14), **around(u(13, 27, 14, 2))),
+           box([2, 2, 2], [14, 13, 14], up=u(0, 12, 12, 12), **around(u(0, 0, 12, 11))),
+           box([4, 13, 4], [12, 14, 12], **around(u(40, 0, 8, 1))),
+           box([3, 14, 3], [13, 16, 13], up=u(40, 8, 10, 10), down=u(13, 12, 10, 10), **around(u(40, 3, 10, 2))),
+           box([5, 13, 5], [11, 16, 5], south=SHADE), box([5, 13, 11], [11, 16, 11], north=SHADE), box([5, 13, 5], [5, 16, 11], east=SHADE), box([11, 13, 5], [11, 16, 11], west=SHADE),
+           embers({"from": [5, 13.1, 5], "to": [11, 13.1, 11], "faces": {"up": dict({"uv": [0, 0, 6, 6], "texture": texture}, **more)}})]
+    for side in SIDES: out += mouth(side) + [embers(coals(side, texture, **more))]
+    return out
+def machine(name, elements): dump(f'models/block/{name}.json', {"parent": "minecraft:block/block", "render_type": "minecraft:cutout", "ambientocclusion": False, "textures": dict({"particle": "the_brine:block/blaze_prism_dust", "all": "the_brine:block/blaze_combinerator"}, **MORE), "elements": elements})
+machine('blaze_combinerator', body(False)); machine('blaze_combinerator_lit', body(True))
+dump('blockstates/blaze_combinerator.json', {"variants": {f"facing={way},lit={lit}": dict({"model": "the_brine:block/blaze_combinerator" + ('_lit' if lit == 'true' else '')}, **turned) for way, turned in WAYS.items() for lit in ('false', 'true')}})
+item('blaze_combinerator', body(False), "the_brine:block/blaze_combinerator", .625)
+held = json.load(open(A + '/models/item/blaze_combinerator.json')); held["textures"].update(MORE); dump('models/item/blaze_combinerator.json', held)

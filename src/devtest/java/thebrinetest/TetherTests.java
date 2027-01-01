@@ -962,7 +962,7 @@ public final class TetherTests {
                 click(player, tether);
             });
             plan.then(120, () -> {
-                io.github.ashrielv.thebrine.prism.PrismEntity goal = hood.route(sea.level);
+                io.github.ashrielv.thebrine.prism.PrismEntity goal = (io.github.ashrielv.thebrine.prism.PrismEntity) hood.route(sea.level);
                 DevTest.LOG.info("TETHER hood after: {}, {} at {}", hood.status(), goal, goal == null ? null : goal.getBlockPos());
                 helper.assertTrue(sea.level.getBlockState(prism).isAir() && hood.status() == io.github.ashrielv.thebrine.hood.HoodEntity.Status.LINKED && goal != null && goal.id().equals(id), "not onto the sub-level: " + hood.status());
                 helper.assertTrue(goal.pylon() != null && goal.pylon().ascent().isThere(), "nobody is up there");

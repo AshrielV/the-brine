@@ -29,6 +29,8 @@ record Purpose(List<AttackMode> attacks, List<ReachMode> reaches, double range, 
     static final Purpose GLASS = new Purpose(BREAKS, List.of(), 128, List.of(Filter.BLOCK, Filter.MOB), true, false);
     /** How far a seeker looks if there is no prism. */
     private static final double BLIND = 64;
+    /** Nobody looks any further than this, as there is not much of the world that is loaded beyond that. */
+    private static final double FARTHEST = 192;
 
     /**
      * What a seeker looks for. It finds as much as the prism at the end of all that it turns could point at.
@@ -41,8 +43,22 @@ record Purpose(List<AttackMode> attacks, List<ReachMode> reaches, double range, 
         return new Purpose(SEEKS, List.of(), (end.isNothing() ? BLIND : end.range) + arm, filter, end.isNothing() || end.walls, end.digs);
     }
 
+    /** @param might how many blazes a combinerator has made into one, see {@link PrismPower#might} */
+    static Purpose of(@Nullable Metal metal, boolean fueled, int might) {
+        Purpose one = of(metal, fueled);
+        if (might <= 1 || one.isNothing()) return one;
+        double more = switch (metal) {
+            // These do not get any further, only more of it.
+            case null -> 1;
+            case LEAD, SILVER, COPPER -> 1;
+            case URANIUM, ZINC, NICKEL -> might;
+            default -> Math.sqrt(might);
+        };
+        return new Purpose(one.attacks, one.reaches, Math.min(one.range * more, FARTHEST), one.filter, one.walls, one.digs);
+    }
+
     /** @param metal null for an ordinary blaze */
-    static Purpose of(@Nullable Metal metal, boolean fueled) {
+    private static Purpose of(@Nullable Metal metal, boolean fueled) {
         // The small charges go out at every wall, and only the large ones blow it up.
         if (metal == null) return fueled ? attack(BREAKS, 48, true) : attack(SHOTS, 48, false);
         return switch (metal) {

@@ -51,7 +51,7 @@ public final class LeadForge extends PrismPower {
 
     @Override
     public boolean breaks(Level level, BlockPos pos, BlockState state) {
-        return super.breaks(level, pos, state) && state.getDestroySpeed(level, pos) <= LeadBolt.HARDNESS;
+        return super.breaks(level, pos, state) && state.getDestroySpeed(level, pos) <= LeadBolt.HARDNESS * this.might();
     }
 
     @Override
@@ -86,7 +86,7 @@ public final class LeadForge extends PrismPower {
         this.ticks += this.pace();
         Vec3 at = this.ahead(level, ANVIL.y - MUZZLE.y);
         if (before < SHOT && this.ticks >= SHOT) {
-            level.addFreshEntity(new LeadBolt(self, at, this.aim(level)));
+            level.addFreshEntity(new LeadBolt(self, at, this.aim(level), this.might()));
             play(level, at, Content.LEAD_HURL.get(), 1.8F, 0.6F);
             play(level, at, SoundEvents.FIRECHARGE_USE, 1.2F, 0.5F);
             this.rest = RELOAD - SHOT;
@@ -104,7 +104,7 @@ public final class LeadForge extends PrismPower {
         this.feed += RATE;
         if (this.feed < 20) return;
         this.feed -= 20;
-        level.addFreshEntity(new LeadPin(self, mouth, this.aim(level)));
+        level.addFreshEntity(new LeadPin(self, mouth, this.aim(level), this.might()));
         play(level, mouth, Content.LEAD_SPIT.get(), 1, 1.1F + level.random.nextFloat() * 0.2F);
         this.shots++;
         this.spread();
@@ -153,7 +153,7 @@ public final class LeadForge extends PrismPower {
 
     @Override
     public AABB extent() {
-        return this.mount().box(new AABB(-1, 0, -1, 2, 6, 2));
+        return this.mount().box(new AABB(-1, 0, -1, 2, 6, 2).inflate(bulk(this.might()) - 1));
     }
 
     @Override

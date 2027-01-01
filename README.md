@@ -477,6 +477,52 @@ And a hood:
 
 Without Create, iron and gold ingots take the place of the industrial iron and the brass, and a furnace that of the propeller.
 
+### Blaze Combinerator
+
+![Two hoods whose pipes lead into the sides of a Blaze Combinerator, with a prism above it](docs/blaze_combinerator.png)
+
+More hoods in a network make a prism faster. Through a combinerator, they make its power larger instead. All blazes of the same kind that come in through its four sides leave it at the top as a single one, and that is as strong as all of them. It recharges as slowly as one alone.
+
+1. Lead pipes from the hoods into its sides, and one from the brass pipe on top to the prism.
+2. Right-click the prism with a new Tether Link, and place that anywhere on the combinerator. If all four sides are in use, the bottom is still free.
+3. Right-click the combinerator with another new link, and place that on a hood. Do this once for each network.
+
+One combinerator can lead into another one: right-click the second one with a new link, and place that on the first. A prism belongs either to a combinerator or directly to hoods. Linking a combinerator to it takes it away from all hoods, and as long as that link is there, no hood gets it back. All pylons that lead to a combinerator share their settings for the prism. If a network with another kind of blaze is linked to it, that takes the place of the others.
+
+A wrench turns the output to the side that you click on, and takes the combinerator down while you crouch. Without Sable there are no Tether Links: right-click the combinerator with another one and then the prism with that, and right-click the combinerator with a hood of each network.
+
+What becomes larger with N blazes:
+
+| Blaze | |
+|-|-|
+| Ordinary | Size and damage of its fireballs, and the explosion |
+| Lead | Size and damage of its shots, and the hole they make, but not how fast it fires |
+| Silver | The spear and what it takes away |
+| Iron | Range, damage and thrust of the jet and of the pulse |
+| Gold, Bronze, Brass | The field |
+| Platinum | Width and length of the tunnel, and the damage |
+| Uranium | N times the range, a wider beam and a larger blast |
+| Electrum | The cube that it takes along, and N times the distance |
+| Mithril | N times the distance |
+| Nickel | N times the reach and the force of the tether |
+| Zinc | N times the range, and its speed |
+| Tin | Range and strength of its cry |
+| Copper | N times the fluid |
+| Aluminum | Width, reach and thrust of the wind |
+| Constantan | The shield, and how much it takes |
+| Dawnstone | Range, damage and width of the beam, and N times the ember |
+| Invar | N times the room in the glass, and N items at once |
+
+With up to 16 blazes, or whatever `combineratorMost` in the config says.
+
+| | | |
+|:-:|:-:|:-:|
+| Block of Industrial Iron | Smooth Quartz Block | Block of Industrial Iron |
+| Tinted Glass | Beacon | Tinted Glass |
+| Block of Industrial Iron | Tinted Glass | Block of Industrial Iron |
+
+Without Create, iron ingots take the place of the industrial iron.
+
 ### Blaze Tether
 
 With [Create](https://www.curseforge.com/minecraft/mc-mods/create) and [Sable](https://www.curseforge.com/minecraft/mc-mods/sable) installed, a tether turns a prism into a turret. Without both of them there is no such block.

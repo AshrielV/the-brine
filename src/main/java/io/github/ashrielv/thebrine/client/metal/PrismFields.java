@@ -42,7 +42,8 @@ final class PrismFields {
     static void aura(Aura aura, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
         float shown = Ease.smooth(aura.shown(partialTick)), wide = Ease.smooth(aura.wide(partialTick));
         if (shown <= 0) return;
-        AABB small = Aura.SMALL, large = Aura.LARGE;
+        float swell = aura.swell(partialTick);
+        AABB small = Aura.box(Aura.SMALL, swell), large = Aura.box(Aura.LARGE, swell);
         double half = Mth.lerp(wide, small.getXsize(), large.getXsize()) / 2, low = small.minY + 0.04, high = low + Mth.lerp(wide, small.getYsize(), large.getYsize()) * shown;
         boolean soul = aura instanceof SoulAura, chime = aura instanceof ChimeAura;
         Metal metal = chime ? Metal.BRASS : Metal.GOLD;
@@ -158,7 +159,7 @@ final class PrismFields {
     static void cry(TinCry cry, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
         float t = cry.shown(partialTick);
         if (t < 0) return;
-        double range = cry.isStrong() ? TinCry.FUELED_RANGE : TinCry.RANGE, pace = range / 14;
+        double range = cry.range(), pace = range / 14;
         int color = Metal.TIN.flame, core = Metal.TIN.core, waves = 9;
         for (int wave = 0; wave < waves; wave++) {
             double far = (t - wave * 2.6F) * pace;

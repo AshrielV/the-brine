@@ -26,6 +26,9 @@ public interface Prism {
     /** The signal that counts right now, from 0 to 15. */
     int strength();
 
+    /** How many blazes a combinerator has made into the one in there, or 1. All that it does is about that much larger. */
+    int magnitude();
+
     /** From which sides that comes, without the two ends of the prism. */
     Set<Direction> sides();
 

@@ -125,15 +125,21 @@ public class BlazeHood extends BaseEntityBlock {
         super.onRemove(state, level, pos, next, moving);
     }
 
-    /** Any wrench takes hoods and caged pipes down while its owner sneaks. */
+    /** Any wrench takes hoods, caged pipes and combinerators down while its owner sneaks. */
     public static void listen(IEventBus bus) {
         bus.addListener((PlayerInteractEvent.RightClickBlock event) -> {
             Player player = event.getEntity();
             BlockState state = event.getLevel().getBlockState(event.getPos());
-            if (!(state.getBlock() instanceof BlazeHood || state.getBlock() instanceof CagedPipe) || !event.getItemStack().is(Tags.Items.TOOLS_WRENCH) || !player.isShiftKeyDown() || !player.mayBuild()) return;
+            if (!(state.getBlock() instanceof BlazeHood || state.getBlock() instanceof CagedPipe || state.getBlock() instanceof BlazeCombinerator) || !event.getItemStack().is(Tags.Items.TOOLS_WRENCH) || !player.mayBuild()) return;
+            // The output of a combinerator is the only thing that one can turn.
+            boolean turns = !player.isShiftKeyDown();
+            if (turns && !(state.getBlock() instanceof BlazeCombinerator)) return;
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide));
-            if (event.getLevel() instanceof ServerLevel level) takeDown(level, event.getPos(), state, player);
+            if (event.getLevel() instanceof ServerLevel level) {
+                if (turns) BlazeCombinerator.turn(level, event.getPos(), state, event.getFace());
+                else takeDown(level, event.getPos(), state, player);
+            }
         });
     }
 

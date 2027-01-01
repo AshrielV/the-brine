@@ -8,11 +8,16 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.Tags;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.EntityDataAccessor;
 
 /** Long and fast. It takes away a part of all the health that somebody can have, no matter how much of that is left. For bosses that part is a small one. */
 public class SilverSpear extends SilverSpike {
     private static final String SHARE = "SpearShare", BOSS_SHARE = "SpearBossShare", LEAST = "SpearLeast";
     static final double SPEED = 2.6;
+
+    private static final EntityDataAccessor<Integer> MIGHT = SynchedEntityData.defineId(SilverSpear.class, EntityDataSerializers.INT);
 
     private float share, bossShare, least;
 
@@ -20,12 +25,27 @@ public class SilverSpear extends SilverSpike {
         super(type, level);
     }
 
-    /** @param least the damage that bosses take in any case */
-    SilverSpear(SilverBlaze owner, Vec3 from, Vec3 direction, float share, float bossShare, float least) {
+    /**
+     * @param least the damage that bosses take in any case
+     * @param might how many of them it is worth: it takes as much as they would one after the other, each of what the others have left
+     */
+    SilverSpear(SilverBlaze owner, Vec3 from, Vec3 direction, float share, float bossShare, float least, int might) {
         super(Content.SILVER_SPEAR.get(), owner, from, direction, SPEED);
-        this.share = share;
-        this.bossShare = bossShare;
-        this.least = least;
+        this.share = (float) (1 - Math.pow(1 - share, might));
+        this.bossShare = bossShare * might;
+        this.least = least * might;
+        this.entityData.set(MIGHT, might);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(MIGHT, 1);
+    }
+
+    @Override
+    public float bulk() {
+        return (float) PrismPower.bulk(this.entityData.get(MIGHT));
     }
 
     @Override

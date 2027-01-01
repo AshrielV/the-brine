@@ -88,9 +88,13 @@ public final class EmberBeam extends PrismPower {
         this.burn(level, mouth, limit);
         if (fueled) this.dig(level, self, limit);
         else this.digs.clear(level);
-        this.carry(level, limit, fueled ? FUELED_RATE : RATE);
+        this.carry(level, limit, (fueled ? FUELED_RATE : RATE) * this.might());
         this.ticks++;
         return true;
+    }
+
+    private double range(boolean fueled) {
+        return (fueled ? FUELED_RANGE : RANGE) * this.swell();
     }
 
     /** The pylon is full after 12 seconds. */
@@ -104,12 +108,12 @@ public final class EmberBeam extends PrismPower {
 
     /** On both sides. */
     private void look(Level level, boolean fueled) {
-        int width = fueled ? WIDTH : 1;
+        int width = fueled ? odd(WIDTH * this.swell()) : 1;
         boolean fresh = this.lanes.length != width * width;
         if (fresh) this.lanes = new Lane[width * width];
         for (int i = 0; i < this.lanes.length; i++) {
             Lane lane = this.lanes[i];
-            if (fresh || (this.ticks + i) % PACE == 0 || lane.block != null && level.getBlockState(lane.block).isAir()) this.lanes[i] = this.trace(level, i, width, fueled ? FUELED_RANGE : RANGE);
+            if (fresh || (this.ticks + i) % PACE == 0 || lane.block != null && level.getBlockState(lane.block).isAir()) this.lanes[i] = this.trace(level, i, width, this.range(fueled));
         }
     }
 
@@ -163,7 +167,7 @@ public final class EmberBeam extends PrismPower {
     private void burn(ServerLevel level, Vec3 mouth, double limit) {
         DamageSource source = EmberGrid.scorch(level, mouth);
         Vec3 aim = this.bearing(level);
-        int width = this.lanes.length > 1 ? WIDTH : 1;
+        int width = (int) Math.round(Math.sqrt(this.lanes.length));
         AABB all = null;
         Vec3[] feet = new Vec3[this.lanes.length];
         for (int i = 0; i < this.lanes.length; i++) {
@@ -171,13 +175,13 @@ public final class EmberBeam extends PrismPower {
             AABB lane = new AABB(feet[i], feet[i].add(aim.scale(this.length(i, limit))));
             all = all == null ? lane : all.minmax(lane);
         }
-        double near = width > 1 ? 0.5 : 0.35;
+        double near = width > 1 ? 0.5 : 0.35 * this.swell();
         for (LivingEntity one : level.getEntitiesOfClass(LivingEntity.class, all.inflate(1), one -> one.isAlive() && !one.isSpectator())) {
             AABB box = one.getBoundingBox().inflate(near);
             for (int i = 0; i < feet.length; i++) {
                 Vec3 end = feet[i].add(aim.scale(this.length(i, limit)));
                 if (!box.contains(feet[i]) && box.clip(feet[i], end).isEmpty()) continue;
-                one.hurt(source, DAMAGE);
+                one.hurt(source, DAMAGE * this.might());
                 break;
             }
         }
@@ -189,7 +193,7 @@ public final class EmberBeam extends PrismPower {
         this.digs.keep(level, now);
         for (BlockPos pos : now) {
             float hardness = level.getBlockState(pos).getDestroySpeed(level, pos);
-            if (hardness < 0 || !this.digs.dig(level, pos, 1 / Math.max(hardness * WORK, 1)) || Breakage.prevent(level, pos)) continue;
+            if (hardness < 0 || !this.digs.dig(level, pos, Math.min(this.might() / Math.max(hardness * WORK, 1), 1)) || Breakage.prevent(level, pos)) continue;
             level.destroyBlock(pos, true, self);
         }
     }
@@ -330,6 +334,6 @@ public final class EmberBeam extends PrismPower {
 
     @Override
     public AABB extent() {
-        return this.ticks < 0 && this.shown.get(1) <= 0 ? super.extent() : this.mount().box(new AABB(-1.5, 0, -1.5, 2.5, 4 + FUELED_RANGE, 2.5));
+        return this.ticks < 0 && this.shown.get(1) <= 0 ? super.extent() : this.mount().box(new AABB(-1.5, 0, -1.5, 2.5, 4 + this.range(true), 2.5).inflate(WIDTH * (this.swell() - 1), 0, WIDTH * (this.swell() - 1)));
     }
 }

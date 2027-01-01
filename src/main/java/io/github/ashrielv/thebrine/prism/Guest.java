@@ -14,10 +14,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import io.github.ashrielv.thebrine.Config;
 
 /**
  * Whoever comes to a prism through a caged pipe. For everybody who deals with the prism there is a pylon at the end of that pipe, and all that somebody needs in there comes from the real ones, which are below their hoods.
- * One of these leads: it is the one that everybody sees. The others make it faster.
+ * One of these leads: it is the one that everybody sees. The others make it faster, or larger if they have come through a combinerator.
  */
 public final class Guest implements Pylon.Holder {
     private static final String POWER = "Power", SHOWN = "Shown";
@@ -30,9 +31,10 @@ public final class Guest implements Pylon.Holder {
      * @param value  what the panel for the prism says
      * @param signal the redstone signal into the pylon
      * @param active whether its blaze is in the pipe
+     * @param combined whether that one has come through a combinerator
      * @param at     when that was
      */
-    private record Support(Pylon pylon, int value, int signal, boolean active, boolean fueled, long at) {
+    private record Support(Pylon pylon, int value, int signal, boolean active, boolean fueled, boolean combined, long at) {
     }
 
     private final PrismEntity prism;
@@ -62,8 +64,8 @@ public final class Guest implements Pylon.Holder {
     }
 
     /** Every tick, from all pylons that have a way here. */
-    public void support(Pylon pylon, int value, int signal, boolean active, boolean fueled) {
-        if (pylon.level() != null) this.supports.put(pylon, new Support(pylon, value, signal, active, fueled, pylon.level().getGameTime()));
+    public void support(Pylon pylon, int value, int signal, boolean active, boolean fueled, boolean combined) {
+        if (pylon.level() != null) this.supports.put(pylon, new Support(pylon, value, signal, active, fueled, combined, pylon.level().getGameTime()));
     }
 
     /** There is somebody else, so there is something else to do. */
@@ -95,13 +97,16 @@ public final class Guest implements Pylon.Holder {
         if (this.alone > PATIENCE && !ascent.isAway()) {
             this.pylon.take(null);
             this.pylon.setHelpers(1);
+            this.pylon.setMagnitude(1);
             this.prism.tell();
             BlazePrism.light(level, this.prism.getBlockPos(), false);
             return;
         }
         List<Support> active = this.supports.values().stream().filter(Support::active).toList();
         boolean wanted = !active.isEmpty(), fueled = active.stream().anyMatch(Support::fueled);
-        this.pylon.setHelpers(active.size());
+        // Those that a combinerator has made into one count as one. Whoever has a signal is a part of that, as some only come once there is something to do.
+        this.pylon.setHelpers((int) active.stream().filter(one -> !one.combined).count() + (active.stream().anyMatch(Support::combined) ? 1 : 0));
+        this.pylon.setMagnitude(Math.min((int) this.supports.values().stream().filter(one -> one.combined && one.signal > 0).count(), Config.COMBINERATOR.get()));
         PylonJob power = this.pylon.power();
         if (this.lead != null) {
             CreateMod.instruct(power, this.supports.get(this.lead).value, active.stream().mapToInt(Support::signal).max().orElse(0), fueled);

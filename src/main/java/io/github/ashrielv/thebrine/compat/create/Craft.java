@@ -62,9 +62,9 @@ final class Craft {
             return this.use == Use.SPENT ? this.count : 1;
         }
 
-        /** The room for them: a slot for each place in the grid and for each round of an assembly line, and in each of these a whole stack. */
-        PrismStore.Shelf shelf() {
-            return new PrismStore.Shelf(this.what, this.least(), this.use == Use.SPENT ? Arrays.stream(this.what.getItems()).mapToInt(ItemStack::getMaxStackSize).reduce(1, Math::max) : 1);
+        /** @param might how many times as much as usual fits in there. The room for them: a slot for each place in the grid and for each round of an assembly line, and in each of these a whole stack. */
+        PrismStore.Shelf shelf(int might) {
+            return new PrismStore.Shelf(this.what, this.use == Use.SPENT ? this.least() * might : this.least(), this.use == Use.SPENT ? Arrays.stream(this.what.getItems()).mapToInt(ItemStack::getMaxStackSize).reduce(1, Math::max) : 1);
         }
     }
 

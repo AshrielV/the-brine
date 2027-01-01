@@ -48,6 +48,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import io.github.ashrielv.thebrine.hood.BlazeCombinerator;
 
 /** What a tether holds: a sub-level that it has made out of the block above it, and the joint between the two. That turns around the middle of that block. */
 final class Rig {
@@ -218,6 +219,10 @@ final class Rig {
         if (state.getBlock() instanceof BlazePylon) return near.equals(BlazePrism.on(level, pos, state)) || near.equals(BlazeHood.on(level, pos, state));
         // Pipes come along with all that they lead to up there.
         if (state.getBlock() instanceof CagedPipe) for (Direction side : Direction.values()) if (pos.relative(side).equals(near)) return CagedPipe.isOpen(state, side) && CagedPipe.fits(there, side);
+        if (state.getBlock() instanceof BlazeCombinerator) {
+            BlockPos end = pos.relative(BlazeCombinerator.top(state));
+            return end.equals(near) && CagedPipe.fits(there, BlazeCombinerator.top(state));
+        }
         return state.getBlock() instanceof BlazePrism && there.getBlock() instanceof BlazePrism && BlazePrism.other(pos, state).equals(near);
     }
 

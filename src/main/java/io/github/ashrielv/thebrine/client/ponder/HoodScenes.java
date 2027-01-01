@@ -20,6 +20,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import io.github.ashrielv.thebrine.hood.BlazeCombinerator;
 
 /** How blazes get from their pylons to a prism that is somewhere else. */
 final class HoodScenes {
@@ -67,6 +68,49 @@ final class HoodScenes {
         stage.say(80, util.vector().blockSurface(second, Direction.NORTH), "Each further pylon with a signal makes the prism charge and reload faster: two of them take half the time");
         stage.scene.overlay().showControls(util.vector().blockSurface(first, Direction.UP), Pointing.DOWN, 60).withItem(AllItems.GOGGLES.asStack());
         stage.say(70, util.vector().blockSurface(first, Direction.NORTH), "If a grate stays dark, goggles tell you what is missing");
+        stage.scene.markAsFinished();
+    }
+
+    /** Two networks that become a single blaze. */
+    static void combining(SceneBuilder builder, SceneBuildingUtil util) {
+        Stage stage = new Stage(builder, util, "blaze_combinerator", "Combining Blazes", 9);
+        stage.scene.scaleSceneView(0.8F);
+        stage.scene.setSceneOffsetY(-1);
+        BlockPos one = util.grid().at(6, 1, 4), two = util.grid().at(2, 1, 4), first = one.above(), second = two.above(), lever = one.west(), other = two.east(), middle = util.grid().at(4, 3, 4), glass = middle.above(2), low = middle.below();
+        stage.world().showSection(util.select().position(middle), Direction.DOWN);
+        stage.idle(15);
+        stage.say(80, util.vector().blockSurface(middle, Direction.NORTH), "A Blaze Combinerator has an input on each of its four sides. The brass pipe on top is its output");
+        for (BlockPos pylon : new BlockPos[]{one, two}) stage.world().showSection(util.select().fromTo(pylon, pylon.above(2)), Direction.DOWN);
+        stage.world().showSection(util.select().position(lever).add(util.select().position(other)), Direction.DOWN);
+        stage.idle(8);
+        stage.world().showSection(util.select().position(5, 3, 4), Direction.DOWN);
+        stage.world().showSection(util.select().position(3, 3, 4), Direction.DOWN);
+        stage.idle(8);
+        stage.world().showSection(util.select().fromTo(middle.above(), glass.above()).add(util.select().position(glass.above().north())), Direction.DOWN);
+        stage.idle(15);
+        stage.say(70, util.vector().centerOf(5, 3, 4), "Caged Network Pipes lead from the hoods into it, and from there to the end of a prism");
+        stage.click(util.vector().blockSurface(glass, Direction.WEST), 50).withItem(new ItemStack(TetherParts.TETHER_LINK_ITEM.get()));
+        stage.say(60, util.vector().blockSurface(glass, Direction.WEST), "Right-click the prism with a new Tether Link");
+        stage.world().showSection(util.select().position(low), Direction.UP);
+        stage.idle(12);
+        stage.set(low, TetherLink.LINKED, true);
+        stage.say(70, util.vector().centerOf(low), "Then place it on the combinerator. Any side will do, also the bottom");
+        stage.click(util.vector().blockSurface(middle, Direction.NORTH), 50).withItem(new ItemStack(TetherParts.TETHER_LINK_ITEM.get()));
+        stage.say(70, util.vector().blockSurface(middle, Direction.NORTH), "Right-click the combinerator with another new link for each network that leads there");
+        for (BlockPos hood : new BlockPos[]{first, second}) {
+            stage.world().showSection(util.select().position(hood.north()), Direction.SOUTH);
+            stage.idle(12);
+            stage.set(hood.north(), TetherLink.LINKED, true);
+            stage.set(hood, BlazeHood.LIT, true);
+        }
+        stage.say(70, util.vector().centerOf(first.north()), "Place that on a hood. All networks need the same kind of blaze");
+        stage.lever(lever, true);
+        stage.lever(other, true);
+        stage.set(middle, BlazeCombinerator.LIT, true);
+        stage.visit(glass, EntityType.BLAZE, true, one, two);
+        stage.say(90, util.vector().centerOf(glass), "Two blazes in one network would make the prism faster. Out of a combinerator comes a single one, and its power is twice as large instead");
+        stage.say(70, util.vector().centerOf(glass), "No hood can be linked to this prism directly as long as a combinerator is");
+        stage.say(80, util.vector().blockSurface(middle, Direction.NORTH), "A combinerator can also lead into another one. Right-click that with a new link, and place it on the first one");
         stage.scene.markAsFinished();
     }
 

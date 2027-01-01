@@ -110,6 +110,11 @@ public final class NickelTether extends PrismPower {
         super(pylon);
     }
 
+    /** How far away the anchor may be. */
+    private int range(boolean fueled) {
+        return (fueled ? FUELED_RANGE : RANGE) * this.might();
+    }
+
     /** How long the link should be, in blocks. */
     public void setDistance(int distance) {
         this.distance = distance;
@@ -140,7 +145,7 @@ public final class NickelTether extends PrismPower {
                     play(level, mouth, Content.NICKEL_CHARGE.get(), 1.2F, 0.7F);
                 }
             }
-            case OUT -> this.fly(level, mouth, fueled ? FUELED_RANGE : RANGE);
+            case OUT -> this.fly(level, mouth, this.range(fueled));
             case HELD -> {
                 if (this.follow(level)) this.hold(level, mouth, fueled);
                 else this.letGo(level);
@@ -279,11 +284,11 @@ public final class NickelTether extends PrismPower {
     // The link
 
     private void hold(ServerLevel level, Vec3 mouth, boolean fueled) {
-        double most = (fueled ? Config.PRISM_TETHER_FUELED : Config.PRISM_TETHER).get(), fastest = fueled ? FUELED_FASTEST : FASTEST;
+        double most = (fueled ? Config.PRISM_TETHER_FUELED : Config.PRISM_TETHER).get() * this.might(), fastest = fueled ? FUELED_FASTEST : FASTEST;
         Pull.Spot nozzle = new Pull.Spot(this.pos(), this.mouth());
         Vec3 there = SubLevels.outside(level, this.block, this.at), line = mouth.subtract(there);
         double length = line.length();
-        double over = (length - (fueled ? FUELED_RANGE : RANGE)) / SLACK;
+        double over = (length - this.range(fueled)) / SLACK;
         if (over > 1) {
             this.letGo(level);
             return;
@@ -482,7 +487,7 @@ public final class NickelTether extends PrismPower {
         if (this.phase != Phase.REST) this.ticks++;
         if (this.phase == Phase.OUT && this.ticks >= GATHER) {
             Vec3 mouth = this.nozzle(level);
-            double far = Math.min(this.reach + FLIGHT, fueled ? FUELED_RANGE : RANGE);
+            double far = Math.min(this.reach + FLIGHT, this.range(fueled));
             this.reach = Math.min(far, ray(level, mouth, this.bearing(level), far, ClipContext.Block.COLLIDER).getLocation().distanceTo(mouth));
         }
         if (this.phase == Phase.HELD) this.follow(level);
@@ -490,7 +495,7 @@ public final class NickelTether extends PrismPower {
 
     @Override
     public AABB extent() {
-        return this.phase == Phase.REST ? super.extent() : this.mount().box(new AABB(-4, 0, -4, 5, 4 + FUELED_RANGE, 5));
+        return this.phase == Phase.REST ? super.extent() : this.mount().box(new AABB(-4, 0, -4, 5, 4 + this.range(true), 5));
     }
 
     // Saving

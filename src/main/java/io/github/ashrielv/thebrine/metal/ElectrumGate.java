@@ -55,6 +55,15 @@ public final class ElectrumGate extends PrismPower {
         super(pylon);
     }
 
+    /** Where one really has to stand. */
+    private AABB gate() {
+        return Aura.box(GATE, this.swell());
+    }
+
+    private double range() {
+        return RANGE * this.might();
+    }
+
     /** @param everyone whether it also takes those along who are no friends of its owner, and things */
     public void setEveryone(boolean everyone) {
         this.everyone = everyone;
@@ -77,7 +86,7 @@ public final class ElectrumGate extends PrismPower {
 
     /** A block of each sub-level that it takes along with fuel: the one that it is on itself, or else all that are in front of it. */
     private List<BlockPos> ships(ServerLevel level) {
-        return SubLevels.isOn(level, this.pos()) ? List.of(this.pos()) : Leap.touching(level, this.mount().box(GATE).move(this.pos()));
+        return SubLevels.isOn(level, this.pos()) ? List.of(this.pos()) : Leap.touching(level, this.mount().box(this.gate()).move(this.pos()));
     }
 
     @Override
@@ -113,7 +122,7 @@ public final class ElectrumGate extends PrismPower {
         if (!this.isSignaled() || !ready) return true;
         List<BlockPos> ships = fueled ? this.ships(level) : List.of();
         boolean leaps = !ships.isEmpty();
-        if (leaps && Leap.reach(level, ships, this.aim(level), RANGE) < 1) {
+        if (leaps && Leap.reach(level, ships, this.aim(level), this.range()) < 1) {
             // There is something right in front of them.
             play(level, mouth, Content.ELECTRUM_CRACKLE.get(), 1.4F, 0.7F);
             level.sendParticles(Glint.spark(Metal.ELECTRUM, 1), mouth.x, mouth.y, mouth.z, 20, 0.3, 0.3, 0.3, 0.3);
@@ -148,7 +157,7 @@ public final class ElectrumGate extends PrismPower {
     /** Returns for how many ticks it has to rest. */
     private int shoot(ServerLevel level, ElectrumBlaze self, Vec3 mouth) {
         Vec3 aim = this.aim(level);
-        HitResult hit = ray(level, mouth, aim, RANGE, ClipContext.Block.COLLIDER);
+        HitResult hit = ray(level, mouth, aim, this.range(), ClipContext.Block.COLLIDER);
         Vec3 end = hit.getLocation();
         // Not into the ground, and not back through the prism either.
         double far = end.distanceTo(mouth);
@@ -159,7 +168,7 @@ public final class ElectrumGate extends PrismPower {
     }
 
     private List<Entity> crew(ServerLevel level, ElectrumBlaze self) {
-        return level.getEntities((Entity) null, new AABB(this.ahead(level, 1.5), this.ahead(level, 1.5)).inflate(4), one -> this.takes(level, self, one));
+        return level.getEntities((Entity) null, new AABB(this.ahead(level, 1.5), this.ahead(level, 1.5)).inflate(4 * this.swell()), one -> this.takes(level, self, one));
     }
 
     /** @param from where the way begins */
@@ -176,7 +185,7 @@ public final class ElectrumGate extends PrismPower {
         if (one.isPassenger() || one.isSpectator() || !one.isAlive() || one instanceof BlockAttachedEntity || one instanceof Barrier || SubLevels.isOn(level, one.blockPosition())) return false;
         if (!this.everyone && !(one instanceof LivingEntity living && Bond.of(self) != null && this.friends.include(self, living))) return false;
         Vec3 at = this.mount().placeBack(this.inside(level, one.position().add(0, one.getBbHeight() / 2, 0)));
-        return GATE.inflate(one.getBbWidth() / 2, one.getBbHeight() / 2, one.getBbWidth() / 2).contains(at);
+        return this.gate().inflate(one.getBbWidth() / 2, one.getBbHeight() / 2, one.getBbWidth() / 2).contains(at);
     }
 
     /** Where this one fits at the end of the way, or null if there is nothing beyond the place in front of the nozzle. */
@@ -194,7 +203,7 @@ public final class ElectrumGate extends PrismPower {
 
     private int leap(ServerLevel level, ElectrumBlaze self, Vec3 mouth, List<BlockPos> ships) {
         Vec3 aim = this.aim(level);
-        double far = Leap.reach(level, ships, aim, RANGE);
+        double far = Leap.reach(level, ships, aim, this.range());
         int rest = rest(Leap.mass(level, ships));
         // Something may have got in its way at the last moment.
         if (far < 1) return LEAST * 2;
@@ -279,6 +288,6 @@ public final class ElectrumGate extends PrismPower {
 
     @Override
     public AABB extent() {
-        return this.mount().box(GATE.minmax(super.extent()).inflate(0.5));
+        return this.mount().box(this.gate().minmax(super.extent()).inflate(0.5));
     }
 }

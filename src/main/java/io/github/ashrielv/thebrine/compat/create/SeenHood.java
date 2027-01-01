@@ -21,7 +21,11 @@ public class SeenHood extends HoodEntity implements IHaveGoggleInformation {
     }
 
     static boolean add(HoodEntity hood, List<Component> tooltip) {
-        List<Component> lines = hood.lines();
+        return add(hood.lines(), tooltip);
+    }
+
+    /** The first one is the title. */
+    static boolean add(List<Component> lines, List<Component> tooltip) {
         for (int i = 0; i < lines.size(); i++) CreateLang.builder().add(lines.get(i).copy()).forGoggles(tooltip, Math.min(i, 1));
         return true;
     }

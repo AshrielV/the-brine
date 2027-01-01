@@ -29,6 +29,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.UUID;
+import io.github.ashrielv.thebrine.hood.CombineratorEntity;
 
 /** A click on a tether, and it knows that one from then on. The same goes for a seeker, but one that already knows something else goes onto that. */
 public class LinkItem extends BlockItem {
@@ -46,6 +47,12 @@ public class LinkItem extends BlockItem {
             boolean blank = !context.getItemInHand().has(TetherParts.TUNED.get()) && !context.getItemInHand().has(TetherParts.HELM.get());
             if (blank && (player == null || !player.isSecondaryUseActive()) && PrismEntity.at(level, pos) instanceof PrismEntity prism) return tune(level, pos, player, context.getItemInHand(), TetherParts.PRISM.get(), prism.id(), "the_brine.link.now_tuned_prism");
             return super.useOn(beside(context, level.getBlockState(pos)));
+        }
+        if (level.getBlockEntity(pos) instanceof CombineratorEntity combinerator) {
+            // The same, for the hoods that lead there.
+            boolean blank = !this.isFoil(context.getItemInHand());
+            if (blank && (player == null || !player.isSecondaryUseActive())) return tune(level, pos, player, context.getItemInHand(), TetherParts.PRISM.get(), combinerator.id(), "the_brine.link.now_tuned_combinerator");
+            return super.useOn(context);
         }
         if (level.getBlockState(pos).getBlock() instanceof BlazeHood) return super.useOn(beside(context, BlazeHood.top(level.getBlockState(pos)).getAxis()));
         if (level.getBlockState(pos).getBlock() instanceof Foolglass) return super.useOn(beside(context, level.getBlockState(pos).getValue(Foolglass.FACING).getAxis()));

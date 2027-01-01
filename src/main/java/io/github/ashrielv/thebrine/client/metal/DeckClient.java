@@ -34,6 +34,7 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
 import net.neoforged.neoforge.client.model.data.ModelData;
 
 import java.util.function.Function;
+import io.github.ashrielv.thebrine.hood.CombineratorEntity;
 
 /** The renderers of the blocks for ships, also in somebody's hand. */
 public final class DeckClient {
@@ -56,6 +57,7 @@ public final class DeckClient {
         // What smolders in a hood is that of its blaze.
         modBus.addListener((RegisterColorHandlersEvent.Block event) -> event.register((state, level, pos, tint) ->
                 level != null && pos != null && level.getBlockEntity(pos) instanceof HoodEntity hood && hood.pylon() instanceof Pylon pylon && pylon.soul() != null ? FastColor.ARGB32.opaque(pylon.soul().flame()) : -1, Content.BLAZE_HOOD.get()));
+        modBus.addListener((RegisterColorHandlersEvent.Block event) -> event.register((state, level, pos, tint) -> level != null && pos != null && level.getBlockEntity(pos) instanceof CombineratorEntity combinerator ? FastColor.ARGB32.opaque(combinerator.color()) : -1, Content.COMBINERATOR.get()));
         modBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> {
             event.registerBlockEntityRenderer(Content.FOOLGLASS_ENTITY.get(), context -> new GlassRenderer(context.getModelSet()));
             event.registerBlockEntityRenderer(Content.BUBBLE_PYLON_ENTITY.get(), context -> new BubblePylonRenderer());

@@ -20,10 +20,14 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.EntityDataAccessor;
 
 /** A small rod that nails people to the wall behind them. It is an arrow, so it sticks to whatever it hits, also to the sub-levels of Sable, which it weighs down for as long as it is there. */
 public class LeadPin extends AbstractArrow {
-    private static final String REST = "PinRest", FELL = "PinFell";
+    private static final String REST = "PinRest", FELL = "PinFell", MIGHT = "PinMight";
+    private static final EntityDataAccessor<Integer> SIZE = SynchedEntityData.defineId(LeadPin.class, EntityDataSerializers.INT);
     static final double SPEED = 2.2;
     private static final double FORCE = 1.1;
     private static final float DAMAGE = 3, WALL_DAMAGE = 1;
@@ -51,13 +55,30 @@ public class LeadPin extends AbstractArrow {
         this.setSoundEvent(Content.LEAD_IMPACT.get());
     }
 
-    LeadPin(LeadBlaze owner, Vec3 from, Vec3 direction) {
+    /** @param might how many of them it is worth */
+    LeadPin(LeadBlaze owner, Vec3 from, Vec3 direction, int might) {
         this(Content.LEAD_PIN.get(), owner.level());
         this.setOwner(owner);
         Bond.lend(owner, this);
         this.setPos(from);
+        this.entityData.set(SIZE, might);
         this.direction = direction;
         this.shoot(direction.x, direction.y, direction.z, (float) SPEED, 0.4F);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(SIZE, 1);
+    }
+
+    private int might() {
+        return this.entityData.get(SIZE);
+    }
+
+    /** How much larger than usual it is. */
+    public float bulk() {
+        return (float) PrismPower.bulk(this.might());
     }
 
     /** Whether it is in a wall. */
@@ -85,7 +106,7 @@ public class LeadPin extends AbstractArrow {
         if (this.isRemoved()) return;
         if (this.inGround) {
             this.fell = true;
-            if (this.level() instanceof ServerLevel level) Thrust.weigh(level, this.blockPosition(), this.position(), WEIGHT);
+            if (this.level() instanceof ServerLevel level) Thrust.weigh(level, this.blockPosition(), this.position(), WEIGHT * this.might());
             return;
         }
         this.rest = 0;
@@ -128,7 +149,7 @@ public class LeadPin extends AbstractArrow {
         victim.hurtMarked = true;
         victim.addEffect(new MobEffectInstance(Content.PINNED, PIN, 0, false, false, true), this.getOwner());
         victim.invulnerableTime = 0;
-        victim.hurt(this.damageSources().mobProjectile(this, this.getOwner() instanceof LivingEntity owner ? owner : null), WALL_DAMAGE);
+        victim.hurt(this.damageSources().mobProjectile(this, this.getOwner() instanceof LivingEntity owner ? owner : null), WALL_DAMAGE * this.might());
         this.victim = null;
         // Into the wall behind them, if it is right there.
         BlockHitResult wall = level.clip(new ClipContext(center, center.add(this.direction.scale(2)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
@@ -174,12 +195,12 @@ public class LeadPin extends AbstractArrow {
         LivingEntity owner = this.getOwner() instanceof LivingEntity living ? living : null;
         // They come faster than people get used to it.
         hit.getEntity().invulnerableTime = 0;
-        if (!hit.getEntity().hurt(this.damageSources().mobProjectile(this, owner), DAMAGE) || !(hit.getEntity() instanceof LivingEntity victim) || !victim.isAlive()) {
+        if (!hit.getEntity().hurt(this.damageSources().mobProjectile(this, owner), DAMAGE * this.might()) || !(hit.getEntity() instanceof LivingEntity victim) || !victim.isAlive()) {
             this.discard();
             return;
         }
         this.playSound(Content.LEAD_SMACK.get(), 1, 1);
-        double force = FORCE * Math.max(0, 1 - victim.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
+        double force = FORCE * Math.sqrt(this.might()) * Math.max(0, 1 - victim.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
         if (force <= 0) {
             this.discard();
             return;
@@ -202,6 +223,7 @@ public class LeadPin extends AbstractArrow {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt(REST, this.rest);
+        tag.putInt(MIGHT, this.might());
         tag.putBoolean(FELL, this.fell);
     }
 
@@ -209,6 +231,7 @@ public class LeadPin extends AbstractArrow {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         this.rest = tag.getInt(REST);
+        this.entityData.set(SIZE, Math.max(tag.getInt(MIGHT), 1));
         this.fell = tag.getBoolean(FELL);
     }
 

@@ -45,10 +45,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
+import io.github.ashrielv.thebrine.hood.Member;
 
 /** What a link knows: its tether, the prism that it is on, and what that should be pointed at. Or it is on a seeker, and says what that should look for, and for which tether. */
 public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformation, TargetLink {
-    private static final String TETHER = "Tether", METAL = "Metal", FUELED = "Fueled", ATTACK = "Attack", REACH = "Reach", WHY = "Why", SEEKING = "Seeking", ARM = "Arm", HELM = "Helm", PRISM = "Prism", SPARED = "Spared", ONLY = "Only";
+    private static final String TETHER = "Tether", METAL = "Metal", FUELED = "Fueled", MIGHT = "Might", ATTACK = "Attack", REACH = "Reach", WHY = "Why", SEEKING = "Seeking", ARM = "Arm", HELM = "Helm", PRISM = "Prism", SPARED = "Spared", ONLY = "Only";
     /** Nobody that a tether could do something with is in the pylon. */
     private static final int NOBODY = -2, ORDINARY = -1;
     /** There is no prism at all, but a foolglass. */
@@ -66,6 +67,8 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
         TAKEN,
         /** The prism of its network belongs to another one by now. */
         CLAIMED,
+        /** A combinerator has that prism, and no hoods can have it besides that. */
+        COMBINED,
         /** It is at one of the ends of a seeker. */
         SIDE,
         /** The hood that it is on has nobody below it, so it has no network. */
@@ -82,6 +85,8 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
     private UUID prism;
     private Trouble trouble = Trouble.LOST;
     private int metal = NOBODY;
+    /** How many blazes a combinerator has made into that one. */
+    private int might = 1;
     private boolean fueled;
     /** Whether it is on a seeker, and how far away from that the prism is at the end, in blocks. */
     private boolean seeking;
@@ -156,7 +161,7 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
     }
 
     private void arrange() {
-        Purpose now = this.metal == NOBODY ? Purpose.NONE : this.metal == GLASS ? Purpose.GLASS : Purpose.of(this.metal == ORDINARY ? null : Metal.values()[this.metal], this.fueled);
+        Purpose now = this.metal == NOBODY ? Purpose.NONE : this.metal == GLASS ? Purpose.GLASS : Purpose.of(this.metal == ORDINARY ? null : Metal.values()[this.metal], this.fueled, this.might);
         if (this.seeking) now = this.trouble == Trouble.NONE ? Purpose.seeking(now, this.arm) : Purpose.NONE;
         if (now.equals(this.purpose)) return;
         this.purpose = now;
@@ -307,21 +312,22 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
         return pylon == null ? null : Barrel.of(pylon);
     }
 
-    /** The hood that it is on, or null. */
+    /** The hood or the combinerator that it is on, or null. */
     @Nullable
-    private HoodEntity hood() {
-        return this.level != null && this.level.getBlockEntity(TetherLink.behind(this.worldPosition, this.getBlockState())) instanceof HoodEntity hood ? hood : null;
+    private Member hood() {
+        return this.level != null && this.level.getBlockEntity(TetherLink.behind(this.worldPosition, this.getBlockState())) instanceof Member hood ? hood : null;
     }
 
     /** Tells the network of its hood which prism is the right one, for as long as it is there. */
     private Trouble join(ServerLevel level) {
-        HoodEntity hood = this.hood();
+        Member hood = this.hood();
         if (hood == null) return Trouble.PLACE;
         HoodNetworks.Network network = hood.agreement(level);
         if (network == null) return Trouble.HOOD;
+        if (HoodNetworks.of(level).isCombined(hood.network(), this.prism)) return Trouble.COMBINED;
         if (network.prism() == null) {
             // Another network has been linked to it since then. It may keep that, until that link is gone.
-            if (HoodNetworks.of(level).isTaken(this.prism)) return Trouble.CLAIMED;
+            if (HoodNetworks.of(level).isTaken(hood.network(), this.prism)) return Trouble.CLAIMED;
             HoodNetworks.of(level).link(hood.network(), this.prism);
         }
         return this.prism.equals(network.prism()) ? Trouble.NONE : Trouble.TAKEN;
@@ -329,7 +335,7 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
 
     /** Somebody has taken it down. */
     void part(ServerLevel level) {
-        if (this.prism != null && this.hood() instanceof HoodEntity hood && hood.network() != null) HoodNetworks.of(level).unlink(hood.network(), this.prism);
+        if (this.prism != null && this.hood() instanceof Member hood && hood.network() != null) HoodNetworks.of(level).unlink(hood.network(), this.prism);
     }
 
     /** The tether that it is on, or null. That is only good for one that belongs to a helm. */
@@ -379,10 +385,12 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
         int metal = trouble == Trouble.NONE && barrel != null && barrel.isGlass() ? GLASS : trouble != Trouble.NONE || soul == null || !(pylon.power() instanceof PrismPower) ? NOBODY : soul.metal() == null ? ORDINARY : soul.metal().ordinal();
         boolean fueled = metal != NOBODY && metal != GLASS && (pylon.isFueled() || pylon.hasFuel());
         int arm = seeker == null || trouble != Trouble.NONE ? 0 : (int) Math.ceil(tether.arm(level));
-        boolean news = trouble != this.trouble || metal != this.metal || fueled != this.fueled || seeker != null != this.seeking || arm != this.arm;
+        int might = metal == NOBODY || pylon == null ? 1 : pylon.magnitude();
+        boolean news = might != this.might || trouble != this.trouble || metal != this.metal || fueled != this.fueled || seeker != null != this.seeking || arm != this.arm;
         this.trouble = trouble;
         this.metal = metal;
         this.fueled = fueled;
+        this.might = might;
         this.seeking = seeker != null;
         this.arm = arm;
         if (news) {
@@ -415,7 +423,7 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
         this.fresh = true;
         this.locks = false;
         // The last one that somebody puts down is right.
-        if (this.prism != null && this.hood() instanceof HoodEntity hood && hood.network() != null) HoodNetworks.of(server).link(hood.network(), this.prism);
+        if (this.prism != null && this.hood() instanceof Member hood && hood.network() != null) HoodNetworks.of(server).link(hood.network(), this.prism);
         this.look(server);
         this.fresh = false;
         if (this.prism != null && this.trouble == Trouble.NONE && placer instanceof Player player) player.displayClientMessage(Component.translatable("the_brine.link.prism").withStyle(ChatFormatting.GREEN), true);
@@ -472,6 +480,7 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
         if (this.prism != null) tag.putUUID(PRISM, this.prism);
         tag.putInt(METAL, this.metal);
         tag.putBoolean(FUELED, this.fueled);
+        tag.putInt(MIGHT, this.might);
         tag.putBoolean(SEEKING, this.seeking);
         tag.putInt(ARM, this.arm);
         tag.putString(ATTACK, this.attack.name());
@@ -492,6 +501,7 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
         this.prism = tag.hasUUID(PRISM) ? tag.getUUID(PRISM) : null;
         this.metal = tag.contains(METAL) ? Math.clamp(tag.getInt(METAL), GLASS, Metal.values().length - 1) : NOBODY;
         this.fueled = tag.getBoolean(FUELED);
+        this.might = Math.max(tag.getInt(MIGHT), 1);
         Set<UUID> spared = new HashSet<>();
         for (Tag ship : tag.getList(SPARED, Tag.TAG_INT_ARRAY)) spared.add(NbtUtils.loadUUID(ship));
         this.bans = new Bans(Set.copyOf(spared), tag.hasUUID(ONLY) ? tag.getUUID(ONLY) : null);

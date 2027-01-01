@@ -77,7 +77,7 @@ public final class MithrilDash extends PrismPower {
         // The ground does not go anywhere.
         if (mass <= 0) return true;
         Vec3 aim = this.aim(level);
-        double far = Leap.reach(level, this.pos(), aim, Math.min(this.distance, fueled ? FUELED_RANGE : RANGE));
+        double far = Leap.reach(level, this.pos(), aim, Math.min(this.distance, fueled ? FUELED_RANGE : RANGE) * (double) this.might());
         if (far < 0.5) {
             play(level, mouth, Content.MITHRIL_CLEANSE.get(), 0.8F, 0.6F);
             return true;

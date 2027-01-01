@@ -173,11 +173,13 @@ final class PrismActs {
         Light.glow(poseStack, buffers, thrower.place(PrismPower.MUZZLE.add(0, 0.2, 0)), 4 * flash, flame, flash);
         if (t < 0 || t >= ChargeThrower.SHOT) return;
         float grown = Ease.over(t, 0, ChargeThrower.GROWN), hot = Ease.smooth(t, ChargeThrower.GROWN - 4, ChargeThrower.SHOT), shake = hot * 0.03F;
-        Vec3 at = thrower.place(PrismPower.MUZZLE.add(0, 0.1, 0).lerp(ChargeThrower.PLACE.add(0, -hot * 0.18, 0), Ease.smooth(t, 0, ChargeThrower.GROWN))).add(Mth.sin(age * 4.9F) * shake, Mth.sin(age * 6.1F) * shake, Mth.cos(age * 5.3F) * shake);
-        Light.glow(poseStack, buffers, at, (2.2F + hot) * grown, flame, 0.5F + hot * 0.4F);
+        // A larger one needs more room in front of the nozzle.
+        float bulk = (float) PrismPower.bulk(thrower.might());
+        Vec3 at = thrower.place(PrismPower.MUZZLE.add(0, 0.1, 0).lerp(ChargeThrower.PLACE.add(0, (bulk - 1) * 0.5 - hot * 0.18, 0), Ease.smooth(t, 0, ChargeThrower.GROWN))).add(Mth.sin(age * 4.9F) * shake, Mth.sin(age * 6.1F) * shake, Mth.cos(age * 5.3F) * shake);
+        Light.glow(poseStack, buffers, at, (2.2F + hot) * grown * bulk, flame, 0.5F + hot * 0.4F);
         // The game draws that of a ghast three times as large as an item.
-        PylonActs.charge(poseStack, buffers, at.add(0, -0.25 * grown, 0), 3 * grown * (1 + hot * 0.08F));
-        Light.glow(poseStack, buffers, at, 1.1F * grown, core, hot * 0.6F);
+        PylonActs.charge(poseStack, buffers, at.add(0, -0.25 * grown * bulk, 0), 3 * bulk * grown * (1 + hot * 0.08F));
+        Light.glow(poseStack, buffers, at, 1.1F * grown * bulk, core, hot * 0.6F);
     }
 
     // Iron
@@ -201,15 +203,15 @@ final class PrismActs {
     }
 
     private static void iron(IronJet jet, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
-        float glow = jet.glow(partialTick), t = jet.ticks(partialTick), blast = t >= 0 ? Ease.smooth(t, 0, 4) : jet.fading(partialTick), since = jet.sinceBurst(partialTick);
+        float swell = jet.swell(partialTick), glow = jet.glow(partialTick), t = jet.ticks(partialTick), blast = t >= 0 ? Ease.smooth(t, 0, 4) : jet.fading(partialTick), since = jet.sinceBurst(partialTick);
         fill(poseStack, buffers, Light.mix(0xC01808, 0xFF3A10, glow), 0xFFB070, glow, age * (1 + glow));
         Vec3 mouth = PrismPower.MUZZLE;
-        Light.glow(poseStack, buffers, mouth.add(0, 0.2, 0), 2.2F * blast * (1 + 0.08F * Mth.sin(age * 1.7F)), Metal.IRON.flame, 0.9F);
-        Light.glow(poseStack, buffers, mouth, 1.1F * blast, 0xFFF0D0, 0.9F);
+        Light.glow(poseStack, buffers, mouth.add(0, 0.2, 0), 2.2F * swell * blast * (1 + 0.08F * Mth.sin(age * 1.7F)), Metal.IRON.flame, 0.9F);
+        Light.glow(poseStack, buffers, mouth, 1.1F * swell * blast, 0xFFF0D0, 0.9F);
         if (since < 0 || since > 14) return;
         float left = 1 - since / 14, strength = 0.4F + 0.6F * jet.strength();
-        Light.glow(poseStack, buffers, mouth.add(0, 0.4, 0), 7 * strength * left, 0xFFC080, left);
-        for (int i = 0; i < 2; i++) Light.pixelRing(poseStack, buffers, mouth.add(0, 0.1 + i * 0.5 * since / 14, 0), 0.4F + (float) Math.sqrt(since) * (0.75F - i * 0.25F) * strength, 1.6F, Metal.IRON.flame, 0xFFF0D0, left * left);
+        Light.glow(poseStack, buffers, mouth.add(0, 0.4, 0), 7 * swell * strength * left, 0xFFC080, left);
+        for (int i = 0; i < 2; i++) Light.pixelRing(poseStack, buffers, mouth.add(0, 0.1 + i * 0.5 * since / 14, 0), 0.4F + (float) Math.sqrt(since) * (0.75F - i * 0.25F) * strength * swell, 1.6F, Metal.IRON.flame, 0xFFF0D0, left * left);
     }
 
     // Copper
@@ -260,9 +262,10 @@ final class PrismActs {
         Light.glow(poseStack, buffers, PrismPower.MUZZLE.add(0, 0.1, 0), 1.5F * kick, Metal.IRON.flame, 0.9F);
         if (t < LeadForge.GATHERED || t > LeadForge.SHOT + 1) return;
         float grown = Ease.smooth(t, LeadForge.GATHERED, LeadForge.WELDED), hot = Ease.part(t, LeadForge.WELDED - 6, LeadForge.SHOT), shake = hot * hot * 0.03F;
-        Vec3 at = LeadForge.ANVIL.add(Mth.sin(age * 4.9F) * shake, -hot * 0.12, Mth.cos(age * 5.3F) * shake);
-        LeadBoltRenderer.draw(poseStack, buffers, at, new Vec3(0, 1, 0), grown, 0.65F + 0.35F * hot);
-        Light.glow(poseStack, buffers, at, 1.4F * grown + hot, Metal.IRON.flame, 0.55F + 0.35F * hot);
+        float bulk = (float) PrismPower.bulk(forge.might());
+        Vec3 at = LeadForge.ANVIL.add(0, (bulk - 1) * 0.5, 0).add(Mth.sin(age * 4.9F) * shake, -hot * 0.12, Mth.cos(age * 5.3F) * shake);
+        LeadBoltRenderer.draw(poseStack, buffers, at, new Vec3(0, 1, 0), grown, 0.65F + 0.35F * hot, bulk);
+        Light.glow(poseStack, buffers, at, (1.4F * grown + hot) * bulk, Metal.IRON.flame, 0.55F + 0.35F * hot);
         // A star wherever one of the rods strikes.
         if (t < LeadForge.WELDED) for (int i = 0; i < 2; i++) {
             float beat = Ease.hit((t + i * 4) % 8, 0, 4);
@@ -290,7 +293,7 @@ final class PrismActs {
         if (grown > 0) {
             float full = launcher.sinceFull(partialTick), hop = full < 0 ? 0 : Ease.hit(full, 0, 12);
             Vec3 at = mouth.add(0, 0.7 * grown - 0.2 + Mth.sin(age * 0.11F) * 0.015 + 0.2 * hop, 0);
-            SilverShape.SPEAR.draw(poseStack, Overwater.of(buffers).getBuffer(Extras.spikes()), at, new Vec3(0, 1, 0), grown, Math.min(grown * 1.5F, 1));
+            SilverShape.SPEAR.draw(poseStack, Overwater.of(buffers).getBuffer(Extras.spikes()), at, new Vec3(0, 1, 0), grown * (float) PrismPower.bulk(launcher.might()), Math.min(grown * 1.5F, 1));
             Light.glow(poseStack, buffers, at.add(0, 0.9 * grown, 0), 1.1F * grown + 0.6F * glow, MOONLIGHT, 0.22F + 0.2F * glow);
             if (full >= 0) full(at, full, age, poseStack, buffers);
             else glint(at, launcher.sinceLoaded(partialTick), GLINT * 2, 3, poseStack, buffers);

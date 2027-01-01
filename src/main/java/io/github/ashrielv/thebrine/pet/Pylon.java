@@ -98,6 +98,8 @@ public final class Pylon {
     private final boolean guest;
     /** How many blazes there are for this at once. Whatever takes some time takes that many times less. */
     private int helpers = 1;
+    /** How many of them have been made into one by a combinerator. Whatever that does is that much larger instead. */
+    private int magnitude = 1;
     @Nullable
     private Soul soul;
     /** Who has put it there. Wild blazes listen to them as well once they are in a pylon. */
@@ -168,6 +170,18 @@ public final class Pylon {
     public void setHelpers(int helpers) {
         if (this.helpers == Math.max(helpers, 1)) return;
         this.helpers = Math.max(helpers, 1);
+        this.fresh = true;
+    }
+
+    /** At least 1, on both sides. */
+    public int magnitude() {
+        return this.magnitude;
+    }
+
+    /** Only on servers. */
+    public void setMagnitude(int magnitude) {
+        if (this.magnitude == Math.max(magnitude, 1)) return;
+        this.magnitude = Math.max(magnitude, 1);
         this.fresh = true;
     }
 
@@ -381,6 +395,7 @@ public final class Pylon {
         RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(look), level.registryAccess(), ConnectionType.NEOFORGE);
         this.ascent.read(buffer);
         this.helpers = Math.max(buffer.readVarInt(), 1);
+        this.magnitude = Math.max(buffer.readVarInt(), 1);
         read(this.job, buffer);
         read(this.power, buffer);
     }
@@ -394,6 +409,7 @@ public final class Pylon {
         return this.soul == null ? NOTHING : bytes(registries, buffer -> {
             this.ascent.write(buffer);
             buffer.writeVarInt(this.helpers);
+            buffer.writeVarInt(this.magnitude);
             buffer.writeByteArray(this.job == null ? NOTHING : bytes(registries, this.job::write));
             buffer.writeByteArray(this.power == null ? NOTHING : bytes(registries, this.power::write));
         });

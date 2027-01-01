@@ -2,7 +2,9 @@
 
 ## 1.8.1
 
-- When the sides of a Blaze Hood fold down, a curved bellows of metal now unfolds between them and the hood.
+- **Blaze Combinerator.** Lead up to four Caged Network Pipes into its sides and one from its top to a prism. All blazes of the same kind that come in become a single one that is that much stronger: larger shots and fields, longer teleports and dashes, a stronger pulse, more room in the prism of an invar blaze, and so on for every power. It does not recharge any faster than a single one. Combinerators can lead into each other. A prism belongs either to a combinerator or directly to a network of hoods, so nothing gets larger and faster at once.
+- Several invar blazes in a network now etch that many times as fast.
+- When the sides of a Blaze Hood fold down, a curved bellows of metal shingles now unfolds between them and the hood.
 - Fixed two hood networks with Tether Links to the same prism taking it from each other over and over. The one that was linked last keeps it, and the other link says so. If that link is taken down, the other network gets the prism back.
 
 ## 1.8.0

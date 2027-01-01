@@ -19,6 +19,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import io.github.ashrielv.thebrine.metal.LeadBolt;
 
 /** The rods of lead that come out of a prism: large ones that still glow, and small ones that cool down in the wall. */
 public class LeadBoltRenderer<T extends Entity> extends EntityRenderer<T> {
@@ -35,8 +36,8 @@ public class LeadBoltRenderer<T extends Entity> extends EntityRenderer<T> {
     }
 
     /** A large one around this place that points this way. */
-    static void draw(PoseStack poseStack, MultiBufferSource buffers, Vec3 at, Vec3 way, float grown, float heat) {
-        if (grown > 0.01F) draw(poseStack, buffers, at, way.toVector3f(), LARGE * (0.55F + 0.45F * grown), grown, heat, LightTexture.FULL_BRIGHT);
+    static void draw(PoseStack poseStack, MultiBufferSource buffers, Vec3 at, Vec3 way, float grown, float heat, float bulk) {
+        if (grown > 0.01F) draw(poseStack, buffers, at, way.toVector3f(), LARGE * bulk * (0.55F + 0.45F * grown), grown, heat, LightTexture.FULL_BRIGHT);
     }
 
     /** @param length how much of its length there is */
@@ -59,9 +60,10 @@ public class LeadBoltRenderer<T extends Entity> extends EntityRenderer<T> {
         float yRot = Mth.rotLerp(partialTick, entity.yRotO, entity.getYRot()) * Mth.DEG_TO_RAD, xRot = Mth.lerp(partialTick, entity.xRotO, entity.getXRot()) * Mth.DEG_TO_RAD;
         Vector3f way = new Vector3f(Mth.sin(yRot) * Mth.cos(xRot), Mth.sin(xRot), Mth.cos(yRot) * Mth.cos(xRot));
         boolean small = entity instanceof LeadPin;
+        float bulk = entity instanceof LeadPin pin ? pin.bulk() : entity instanceof LeadBolt bolt ? bolt.bulk() : 1;
         if (entity instanceof LeadPin pin && pin.isCold()) {
             // All of these are drawn together at once, so there can be hundreds.
-            draw(poseStack, buffers, Vec3.ZERO, way, SMALL, 1, 0, light);
+            draw(poseStack, buffers, Vec3.ZERO, way, SMALL * bulk, 1, 0, light);
             super.render(entity, yaw, partialTick, poseStack, buffers, light);
             return;
         }
@@ -70,11 +72,11 @@ public class LeadBoltRenderer<T extends Entity> extends EntityRenderer<T> {
         int most = small ? 9 : 24, tail = stuck < 0 ? Math.min(most, (int) ((entity.tickCount + partialTick) * entity.getDeltaMovement().length() / GAP)) : 0;
         for (int i = 0; i < tail; i++) {
             float share = i / (float) most;
-            Light.glow(poseStack, buffers, new Vec3(way).scale(0.3 - i * GAP), (small ? 0.6F : 2) * (1 - share * 0.7F), Light.mix(0xFFD08A, 0xD02A10, share * 1.6F), 0.7F * (1 - share));
+            Light.glow(poseStack, buffers, new Vec3(way).scale(0.3 - i * GAP), (small ? 0.6F : 2) * bulk * (1 - share * 0.7F), Light.mix(0xFFD08A, 0xD02A10, share * 1.6F), 0.7F * (1 - share));
         }
-        if (!small) Light.glow(poseStack, buffers, Vec3.ZERO, 2.6F, Metal.IRON.flame, 0.8F);
+        if (!small) Light.glow(poseStack, buffers, Vec3.ZERO, 2.6F * bulk, Metal.IRON.flame, 0.8F);
         Vector3f turned = quiver == 0 ? way : new Quaternionf().rotationXYZ(quiver, 0, quiver * 0.6F).transform(new Vector3f(way));
-        draw(poseStack, buffers, new Vec3(way).scale(stuck < 0 ? 0 : -0.12), turned, small ? SMALL : LARGE, 1, heat, stuck < COOLING ? LightTexture.pack(Math.max(LightTexture.block(light), (int) (15 * heat)), LightTexture.sky(light)) : light);
+        draw(poseStack, buffers, new Vec3(way).scale(stuck < 0 ? 0 : -0.12), turned, (small ? SMALL : LARGE) * bulk, 1, heat, stuck < COOLING ? LightTexture.pack(Math.max(LightTexture.block(light), (int) (15 * heat)), LightTexture.sky(light)) : light);
         super.render(entity, yaw, partialTick, poseStack, buffers, light);
     }
 

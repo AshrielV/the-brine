@@ -82,6 +82,8 @@ final class InvarEtcher extends Etcher {
     /** Where all that they need goes, or null if that may have changed. */
     @Nullable
     private List<PrismStore.Shelf> shelves;
+    /** For how many blazes those are. */
+    private int shared;
     @Nullable
     private RecipeManager recipes;
     private long found;
@@ -190,6 +192,11 @@ final class InvarEtcher extends Etcher {
         kinds.add(stack.copy());
     }
 
+    /** How many it makes at once, and how many of these there is room for. */
+    private int batch() {
+        return BATCH * this.might();
+    }
+
     private static Shares share(List<ItemStack> kinds, List<Craft.Need> needs, int[] counts) {
         return new Shares(kinds.stream().mapToInt(ItemStack::getCount).toArray(), counts, (kind, need) -> needs.get(need).what().test(kinds.get(kind)));
     }
@@ -201,7 +208,10 @@ final class InvarEtcher extends Etcher {
     @Override
     public List<PrismStore.Shelf> shelves() {
         List<Craft> crafts = this.crafts();
-        if (this.shelves == null) this.shelves = crafts.stream().flatMap(craft -> craft.needs.stream()).map(Craft.Need::shelf).toList();
+        if (this.shelves == null || this.shared != this.might()) {
+            this.shared = this.might();
+            this.shelves = crafts.stream().flatMap(craft -> craft.needs.stream()).map(need -> need.shelf(this.shared)).toList();
+        }
         return this.shelves;
     }
 
@@ -221,9 +231,9 @@ final class InvarEtcher extends Etcher {
         List<Craft.Drink> drinks = this.crafts().stream().flatMap(craft -> craft.drinks.stream()).toList();
         if (drinks.stream().noneMatch(drink -> drink.what().test(fluid))) return 0;
         List<FluidStack> kinds = new ArrayList<>(pools.all());
-        int before = pour(kinds, drinks, BATCH).total();
+        int before = pour(kinds, drinks, this.batch()).total();
         kinds.add(fluid);
-        return pour(kinds, drinks, BATCH).total() - before;
+        return pour(kinds, drinks, this.batch()).total() - before;
     }
 
     /** What is in there although nobody needs it, as somebody has changed their mind. */
@@ -307,10 +317,10 @@ final class InvarEtcher extends Etcher {
     }
 
     /** Everything that it could drink: from the chamber, and from those tanks. */
-    private static List<FluidStack> drinks(Craft craft, PrismPools pools, List<Well> wells) {
+    private List<FluidStack> drinks(Craft craft, PrismPools pools, List<Well> wells) {
         List<FluidStack> all = new ArrayList<>(pools.all());
         for (Craft.Drink drink : craft.drinks) for (Well well : wells) {
-            FluidStack some = draw(well, drink, drink.amount() * BATCH, IFluidHandler.FluidAction.SIMULATE);
+            FluidStack some = draw(well, drink, drink.amount() * this.batch(), IFluidHandler.FluidAction.SIMULATE);
             if (!some.isEmpty()) all.add(some);
         }
         return all;
@@ -332,7 +342,7 @@ final class InvarEtcher extends Etcher {
                 there += kind.getCount();
                 if (need.use() == Craft.Use.WORN) lasts = Math.max(lasts, (kind.getMaxDamage() - kind.getDamageValue()) / need.count());
             }
-            most = Math.min(most, there / need.least() * (need.use() == Craft.Use.SPENT ? 1 : BATCH));
+            most = Math.min(most, there / need.least() * (need.use() == Craft.Use.SPENT ? 1 : limit));
             // One that is almost worn off still does for a last one.
             if (need.use() == Craft.Use.WORN) most = Math.min(most, Math.max(lasts, 1));
         }
@@ -344,7 +354,7 @@ final class InvarEtcher extends Etcher {
 
     /** How many it could make at once with what there is, no matter whether there is a place for them. */
     private int possible(ServerLevel level, Craft craft, PrismEntity chamber) {
-        return most(craft, kinds(chamber.store().all()), drinks(craft, chamber.pools(), craft.drinks.isEmpty() ? List.of() : this.wells(level)), BATCH);
+        return most(craft, kinds(chamber.store().all()), drinks(craft, chamber.pools(), craft.drinks.isEmpty() ? List.of() : this.wells(level)), this.batch());
     }
 
     // What there is to say
@@ -409,7 +419,7 @@ final class InvarEtcher extends Etcher {
         List<Well> wells = craft.drinks.isEmpty() ? List.of() : this.wells(level);
         List<ItemStack> kinds = kinds(chamber.store().all());
         List<FluidStack> fluids = drinks(craft, chamber.pools(), wells);
-        int most = most(craft, kinds, fluids, BATCH);
+        int most = most(craft, kinds, fluids, this.batch());
         if (most > 0) {
             if (goal != null && goal.items != null && this.fresh.isEmpty() && space(goal.items, craft.product, craft.product.getCount()) < craft.product.getCount()) trouble(lines, line("full", goal.state.getBlock().getName()));
             lines.add(line("ready", most * craft.product.getCount(), craft.product.getHoverName()).withStyle(ChatFormatting.GREEN));
@@ -458,7 +468,8 @@ final class InvarEtcher extends Etcher {
         if (this.isStruck()) for (Craft craft : this.crafts()) if (fueled || !craft.fueled) this.due.put(craft.id(), this.possible(level, craft, chamber));
         this.due.values().removeIf(left -> left <= 0);
         if (this.ticks >= 0) {
-            this.etch(level, chamber, fueled);
+            // Several blazes in a network work that many times as fast.
+            for (int i = 0; i < this.pace() && this.ticks >= 0; i++) this.etch(level, chamber, fueled);
             return true;
         }
         if (!this.fresh.isEmpty()) {
@@ -478,7 +489,7 @@ final class InvarEtcher extends Etcher {
             int which = Math.floorMod(this.turn + i, crafts.size());
             Craft craft = crafts.get(which);
             if (craft.fueled && !fueled) continue;
-            int limit = this.isSignaled() ? BATCH : this.due.getOrDefault(craft.id(), 0);
+            int limit = this.isSignaled() ? this.batch() : this.due.getOrDefault(craft.id(), 0);
             limit = Math.min(limit, space(goal.items, craft.product, craft.product.getCount() * limit) / craft.product.getCount());
             if (limit <= 0) continue;
             int times = Math.min(limit, this.possible(level, craft, chamber));

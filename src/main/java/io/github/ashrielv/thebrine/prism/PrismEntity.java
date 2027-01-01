@@ -43,9 +43,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
+import io.github.ashrielv.thebrine.hood.Port;
 
 /** The chamber of a prism. It only holds what the blaze puts in there, and what that is comes out of the ports on its sides. */
-public class PrismEntity extends BlockEntity implements Clearable, Tunable.Holder, Prism {
+public class PrismEntity extends BlockEntity implements Clearable, Tunable.Holder, Prism, Port {
     private static final String TANK = "Tank", ITEMS = "Items", POOLS = "Pools", ID = "Id", GUEST = "Guest", CASING = "Casing", HELD_BACK = "HeldBack";
     public static final int BUCKET = 1000, CAPACITY = 27 * BUCKET;
     /** Ticks between two messages about how much there is in it, and between two looks at whether the pylon is still there. */
@@ -96,8 +97,24 @@ public class PrismEntity extends BlockEntity implements Clearable, Tunable.Holde
         return level.getBlockEntity(state.getValue(BlazePrism.PART) == BlazePrism.Part.CHAMBER ? pos : BlazePrism.other(pos, state)) instanceof PrismEntity prism ? prism : null;
     }
 
+    @Override
     public UUID id() {
         return this.id;
+    }
+
+    @Override
+    public boolean isOpen(ServerLevel level, int depth) {
+        return true;
+    }
+
+    @Override
+    public boolean wants(ServerLevel level, int depth) {
+        return !this.guest.isThere() || this.guest.isReady();
+    }
+
+    @Override
+    public void support(ServerLevel level, Pylon pylon, int value, int signal, boolean active, boolean fueled, boolean combined, int depth) {
+        this.guest.support(pylon, value, signal, active, fueled, combined);
     }
 
     /** Somebody who makes a copy of a prism gets another one. */
@@ -160,6 +177,11 @@ public class PrismEntity extends BlockEntity implements Clearable, Tunable.Holde
     public int strength() {
         PrismPower power = this.power();
         return power == null ? 0 : power.signal();
+    }
+
+    @Override
+    public int magnitude() {
+        return this.pylon() instanceof Pylon pylon ? pylon.magnitude() : 1;
     }
 
     @Override

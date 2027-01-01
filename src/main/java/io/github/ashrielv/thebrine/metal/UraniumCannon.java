@@ -110,6 +110,10 @@ public final class UraniumCannon extends PrismPower {
         });
     }
 
+    private double range(boolean fueled) {
+        return (fueled ? FUELED_RANGE : RANGE) * this.might();
+    }
+
     /** Players do not lose everything they carry. */
     private static boolean burnsUp(LivingEntity one) {
         return one == ashes && !(one instanceof Player);
@@ -134,7 +138,7 @@ public final class UraniumCannon extends PrismPower {
 
     @Override
     public boolean breaks(Level level, BlockPos pos, BlockState state) {
-        return super.breaks(level, pos, state) && bursts(state, BLAST + FULL / 10F * MORE);
+        return super.breaks(level, pos, state) && bursts(state, (float) (BLAST + FULL / 10F * MORE * this.swell()));
     }
 
     @Override
@@ -147,7 +151,7 @@ public final class UraniumCannon extends PrismPower {
             if (this.isStruck() && this.charge >= LEAST) {
                 this.blink = BLINK;
                 this.spent = this.charge;
-                Vec3 end = ray(level, mouth, this.aim(level), fueled ? FUELED_RANGE : RANGE, ClipContext.Block.COLLIDER).getLocation();
+                Vec3 end = ray(level, mouth, this.aim(level), this.range(fueled), ClipContext.Block.COLLIDER).getLocation();
                 playAlong(level, mouth, end, Content.PRISM_FLASH.get(), 2 + this.spent * 4F / FULL);
             }
             // Whatever has not become a shot is gone.
@@ -170,19 +174,19 @@ public final class UraniumCannon extends PrismPower {
 
     private void shoot(ServerLevel level, UraniumBlaze self, Vec3 mouth, boolean fueled) {
         Vec3 aim = this.aim(level);
-        double range = fueled ? FUELED_RANGE : RANGE;
+        double range = this.range(fueled);
         HitResult hit = ray(level, mouth, aim, range, ClipContext.Block.COLLIDER);
         Vec3 end = hit.getLocation();
         EntityHitResult first = ProjectileUtil.getEntityHitResult(level, self, mouth, end, new AABB(mouth, end).inflate(1), one -> one instanceof LivingEntity living && this.isVictim(self, living), 0.3F);
         if (first != null) end = first.getLocation();
-        float seconds = this.spent / 20F * (fueled ? 2 : 1), share = this.spent / (float) FULL;
+        float damage = this.spent / 20F * (fueled ? 2 : 1) * DAMAGE * this.might(), seconds = (float) (this.spent / 20F * (fueled ? 2 : 1) * this.swell()), share = this.spent / (float) FULL;
         // First the hole, so that the stains lie in it.
         if (fueled) this.explode(level, self, end.subtract(aim.scale(0.5)), BLAST + seconds * MORE, first == null && hit instanceof BlockHitResult block && hit.getType() != HitResult.Type.MISS && SubLevels.isOn(level, block.getBlockPos()) ? block.getBlockPos() : null);
         int dead = 0;
         for (LivingEntity one : level.getEntitiesOfClass(LivingEntity.class, new AABB(end, end).inflate(seconds + 0.5), one -> this.isVictim(self, one))) {
             // Whoever is hit by the beam itself is close enough, no matter how small that is.
             if (one.getBoundingBox().distanceToSqr(end) > seconds * seconds && (first == null || first.getEntity() != one)) continue;
-            if (this.burn(level, self, one, seconds * DAMAGE)) Stain.vaporize(level, one, dead++ < LOUD);
+            if (this.burn(level, self, one, damage)) Stain.vaporize(level, one, dead++ < LOUD);
             else Radiation.contaminate(level, one, fueled ? 2 : 1, 600, 1);
         }
         this.dazzle(level, end, seconds, share);

@@ -14,6 +14,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import io.github.ashrielv.thebrine.metal.Aura;
 
 /** What leaves a prism in a straight line: the light that digs, the shot of uranium, and the lightning and the dashes that take somebody along. */
 final class PrismBeams {
@@ -43,18 +44,19 @@ final class PrismBeams {
     }
 
     private static boolean isWide(PlatinumDrill drill) {
-        return drill.lengths().length > PlatinumDrill.WIDTH * PlatinumDrill.WIDTH;
+        return drill.isWide();
     }
 
     static void drill(PlatinumDrill drill, float age, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
         float shown = Ease.smooth(drill.shown(partialTick));
         int color = Metal.PLATINUM.flame, core = Metal.PLATINUM.core;
         boolean wide = isWide(drill);
-        double half = (wide ? PlatinumDrill.FUELED_WIDTH : PlatinumDrill.WIDTH) / 2.0;
+        double half = Math.round(Math.sqrt(drill.lengths().length)) / 2.0;
+        float swell = drill.swell(partialTick);
         for (PlatinumDrill.Shock shock : drill.shocks()) shock(poseStack, buffers, drill, shock, drill.age(shock, partialTick), half, color, core);
         if (shown <= 0) return;
         Vec3 mouth = PrismPower.MUZZLE;
-        float thick = Light.PIXEL * (wide ? 6 : 3) * shown * (1 + 0.12F * Mth.sin(age * 2.3F)), reach = drill.reach() * Ease.part(shown, 0.4F, 1);
+        float thick = Light.PIXEL * (wide ? 6 : 3) * swell * shown * (1 + 0.12F * Mth.sin(age * 2.3F)), reach = drill.reach() * Ease.part(shown, 0.4F, 1);
         if (reach > 0.05F) {
             Vec3 end = mouth.add(0, reach, 0);
             Light.bar(poseStack, buffers, mouth, end, thick, color, 0.45F * shown, false);
@@ -63,7 +65,7 @@ final class PrismBeams {
             float charged = drill.charged(partialTick);
             double far = mouth.y + charged * reach;
             PrismFields.square(poseStack, buffers, far, thick * 0.5 + (wide ? 5 : 3) * Light.PIXEL, color, core, shown * Math.min(charged * 4, 1));
-            Light.glow(poseStack, buffers, end, (wide ? 2.6F : 1.4F) * shown, core, 0.55F);
+            Light.glow(poseStack, buffers, end, (wide ? 2.6F : 1.4F) * swell * shown, core, 0.55F);
         }
         Light.glow(poseStack, buffers, mouth.add(0, 0.1, 0), (wide ? 1.6F : 1.1F) * shown, core, 0.7F);
     }
@@ -171,20 +173,20 @@ final class PrismBeams {
             PrismFields.square(poseStack, buffers, ground, half * shown, color, core, shown);
         }
         // A bright core with ragged edges, in pieces that run along it.
-        float thick = wide ? 1.1F : 0.34F, step = wide ? 1 : 0.5F;
+        float swell = beam.swell(partialTick), thick = (wide ? 1.1F : 0.34F) * swell, step = (wide ? 1 : 0.5F) * swell;
         Light.bar(poseStack, buffers, mouth, mouth.add(0, longest, 0), thick, color, 0.55F * shown, false);
         Light.bar(poseStack, buffers, mouth, mouth.add(0, longest, 0), thick * 0.5F, core, 0.95F * shown, false);
         for (float at = Mth.frac(age * 0.35F) * step; at < longest; at += step) {
-            float shake = dice(Math.round(at / step - age * 0.35F)) - 0.5F, size = (wide ? 3.4F : 1.15F) * (0.8F + 0.4F * Math.abs(shake) + 0.25F * flow);
+            float shake = dice(Math.round(at / step - age * 0.35F)) - 0.5F, size = (wide ? 3.4F : 1.15F) * swell * (0.8F + 0.4F * Math.abs(shake) + 0.25F * flow);
             Light.glow(poseStack, buffers, mouth.add(shake * thick * 0.6, at, -shake * thick * 0.4), size, color, 0.34F * shown);
         }
         // What it carries: rings of ember on their way out.
         if (flow > 0.05F) for (float at = Mth.frac(age * 0.06F) * 3; at < longest; at += 3) {
             float near = Math.min(1, Math.min(at, longest - at));
-            PrismFields.square(poseStack, buffers, ground + Math.round(at * 16) / 16.0, wide ? half + 0.12 : 0.36, core, 0xFFFFFF, near * flow * shown * 0.9F);
+            PrismFields.square(poseStack, buffers, ground + Math.round(at * 16) / 16.0, wide ? half + 0.12 : 0.36 * swell, core, 0xFFFFFF, near * flow * shown * 0.9F);
         }
-        Light.glow(poseStack, buffers, mouth.add(0, longest, 0), (wide ? 5.5F : 2.4F) * shown * (0.9F + 0.1F * Mth.sin(age * 1.9F)), color, 0.9F);
-        Light.glow(poseStack, buffers, mouth.add(0, longest, 0), (wide ? 2.6F : 1.1F) * shown, core, 0.9F);
+        Light.glow(poseStack, buffers, mouth.add(0, longest, 0), (wide ? 5.5F : 2.4F) * swell * shown * (0.9F + 0.1F * Mth.sin(age * 1.9F)), color, 0.9F);
+        Light.glow(poseStack, buffers, mouth.add(0, longest, 0), (wide ? 2.6F : 1.1F) * swell * shown, core, 0.9F);
     }
 
     // Uranium
@@ -247,7 +249,7 @@ final class PrismBeams {
         float shown = Ease.smooth(gate.shown(partialTick)), ready = gate.ready(partialTick), since = gate.sinceShot(partialTick), flash = since > 10 ? 0 : 1 - since / 10;
         if (shown <= 0) return;
         int color = Metal.ELECTRUM.flame, core = Metal.ELECTRUM.core;
-        AABB box = ElectrumGate.GATE;
+        AABB box = Aura.box(ElectrumGate.GATE, gate.swell(partialTick));
         PrismActs.fill(poseStack, buffers, color, core, shown * ready * 0.55F, age);
         // Sparks from one corner to another, or right through it. While it recovers there are only a few.
         for (int i = 0; i < 5; i++) {

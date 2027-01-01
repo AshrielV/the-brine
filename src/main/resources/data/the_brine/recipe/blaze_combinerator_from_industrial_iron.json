@@ -1,0 +1,34 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:item_exists",
+      "item": "create:industrial_iron_block"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "group": "blaze_combinerator",
+  "pattern": [
+    "iqi",
+    "tbt",
+    "iti"
+  ],
+  "key": {
+    "i": {
+      "item": "create:industrial_iron_block"
+    },
+    "q": {
+      "item": "minecraft:smooth_quartz"
+    },
+    "b": {
+      "item": "minecraft:beacon"
+    },
+    "t": {
+      "item": "minecraft:tinted_glass"
+    }
+  },
+  "result": {
+    "id": "the_brine:blaze_combinerator",
+    "count": 1
+  }
+}
