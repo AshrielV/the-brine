@@ -2,6 +2,7 @@
 
 ## 1.8.1
 
+- When the sides of a Blaze Hood fold down, a curved bellows of metal now unfolds between them and the hood.
 - Fixed two hood networks with Tether Links to the same prism taking it from each other over and over. The one that was linked last keeps it, and the other link says so. If that link is taken down, the other network gets the prism back.
 
 ## 1.8.0

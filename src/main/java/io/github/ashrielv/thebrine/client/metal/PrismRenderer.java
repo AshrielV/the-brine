@@ -32,7 +32,8 @@ import org.joml.Vector3f;
 
 /** All of a prism that moves, except for the blaze, which belongs to the pylon: the sleeve that comes down over that, the fire and the fluid in the chamber, the crown around the nozzle, and the light in the crystal. */
 public final class PrismRenderer implements BlockEntityRenderer<PrismEntity> {
-    private static final RenderType SLEEVE = RenderType.entityCutoutNoCull(TheBrine.id("textures/entity/prism_sleeve.png")), LENS = RenderType.entityTranslucent(TheBrine.id("textures/entity/prism_lens.png"));
+    static final RenderType SLEEVE = RenderType.entityCutoutNoCull(TheBrine.id("textures/entity/prism_sleeve.png"));
+    private static final RenderType LENS = RenderType.entityTranslucent(TheBrine.id("textures/entity/prism_lens.png"));
     /** The ribs of the sleeve: how many there are, how high one is while they are folded up and while they are not, and how far out they are at the edges and in between, all in pixels. */
     private static final int RIBS = 6;
     private static final float FOLDED = 0.28F, UNFOLDED = 2.25F, OUTER = 6.95F, INNER = 6.55F, TOP = 17.6F - 16;
