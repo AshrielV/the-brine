@@ -57,7 +57,39 @@ public class RangeTests {
         Inside.iron(helper);
     }
 
+    /** The weaker the signal, the narrower the tunnel, also while it digs. */
+    @GameTest(template = "pad", timeoutTicks = 500)
+    public static void platinumFollowsItsSignal(GameTestHelper helper) {
+        Inside.platinum(helper);
+    }
+
     static final class Inside {
+        static void platinum(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 80, 28);
+            ServerPlayer player = sea.player(-20, Sea.YARD, 0);
+            BlockPos cold = PrismTests.Inside.hanging(sea, player, Metal.PLATINUM, -12, 6, -14), hot = PrismTests.Inside.hanging(sea, player, Metal.PLATINUM, -12, 6, 8);
+            PrismTests.Inside.wake(sea, cold, true);
+            PrismTests.Inside.wake(sea, hot, true);
+            int[] signals = {1, 2, 5, 6, 7, 8, 9, 10, 13, 14, 15}, before = new int[2], thin = {1, 1, 1, 1, 1, 9, 9, 9, 9, 9, 9}, wide = {1, 9, 9, 25, 25, 25, 25, 49, 49, 81, 81};
+            BlockPos[] walls = {cold.east(8), hot.east(8)};
+            sea.run(480, tick -> {
+                if (tick == PrismTests.Inside.UP - 30) PrismTests.Inside.fuel(sea, hot, "platinum");
+                int since = tick - PrismTests.Inside.UP, step = since / 20;
+                if (since < 0) return false;
+                if (since % 20 == 0) {
+                    for (BlockPos wall : walls) for (BlockPos pos : BlockPos.betweenClosed(wall.offset(0, -6, -6), wall.offset(0, 6, 6))) sea.level.setBlock(pos, Blocks.DIRT.defaultBlockState(), 2);
+                    for (BlockPos pos : new BlockPos[]{cold, hot}) PrismPowerTests.Inside.strength(sea, pos, signals[step]);
+                }
+                if (since % 20 != 19) return false;
+                for (int i = 0; i < 2; i++) {
+                    int dug = 0;
+                    for (BlockPos pos : BlockPos.betweenClosed(walls[i].offset(0, -6, -6), walls[i].offset(0, 6, 6))) if (sea.level.getBlockState(pos).isAir()) dug++;
+                    helper.assertTrue(dug == (i == 0 ? thin : wide)[step], "with %s the %s one digs %s blocks".formatted(signals[step], i == 0 ? "cold" : "fueled", dug));
+                }
+                return step == signals.length - 1;
+            });
+        }
+
         static void iron(GameTestHelper helper) {
             Sea sea = CreateTests.Inside.sea(helper, 79, 28);
             ServerPlayer player = sea.player(0, Sea.YARD, 22);

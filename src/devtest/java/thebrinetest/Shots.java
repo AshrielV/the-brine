@@ -573,6 +573,26 @@ public final class Shots {
             }
             this.add("iron_signal", 120);
         }
+        // The weaker the signal, the narrower the tunnel, which is as wide as what lights up on the ceiling.
+        if (has.test("drill_signal")) {
+            clean.run();
+            this.add(null, 10, "tp @s 0.5 64 -15 0 -12", "fill -18 62 -6 18 62 6 smooth_stone", "fill -18 73 -6 18 73 6 obsidian", "time set 18000");
+            int[] signals = {15, 10, 6, 2};
+            for (int i = 0; i < 4; i++) {
+                int x = 12 - i * 8, signal = signals[i];
+                this.add(null, 2, "setblock " + x + " 63 0 the_brine:blaze_pylon[face=floor,facing=north,occupied=true]{Soul:{id:\"the_brine:platinum_blaze\"}}", "setblock " + x + " 64 0 the_brine:blaze_prism[facing=up,part=chamber,axis=z]", "setblock " + x + " 65 0 the_brine:blaze_prism[facing=up,part=burner,axis=z]");
+                this.add(null, 1, level -> {
+                    var pylon = io.github.ashrielv.thebrine.pet.Pylon.at(level, new net.minecraft.core.BlockPos(x, 63, 0));
+                    pylon.setPlacer(java.util.UUID.randomUUID());
+                    var base = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, new net.minecraft.core.BlockPos(x, 63, 0), net.minecraft.core.Direction.DOWN);
+                    DevTest.LOG.info("DRILL takes {}", base.fill(new net.neoforged.neoforge.fluids.FluidStack(CreateTests.Inside.molten("platinum"), 1000), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE));
+                });
+                this.add(null, 1, "setblock " + x + " 62 0 redstone_block", "setblock " + (x + 1) + " 64 0 smooth_stone");
+                this.add(null, 1, "setblock " + (x + 1) + " 65 0 light_weighted_pressure_plate[power=" + signal + "]");
+            }
+            this.add(null, 120);
+            this.series("drill_signal", 4, 4, nothing);
+        }
         // One after the other.
         if (has.test("comb_chain")) {
             clean.run();

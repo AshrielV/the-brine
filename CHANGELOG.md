@@ -4,6 +4,7 @@
 
 - **A Soul Sparkling Foolglass aims ahead of moving targets.** Its panel sets the projectile velocity of your weapon in blocks per second instead of an arc, and redstone from below turns that down. Other mods can set it, too.
 - **Put both kinds of foolglass next to each other**, and a Flickering Link on either of them uses the arc of one and the velocity of the other.
+- **The signal into a platinum prism sets how wide its tunnel is**, from a single block up to all of it. It may also change while it digs.
 - Turrets lead fast targets better. They used to shoot a little behind those that fly away, and a little ahead of those that come closer.
 - The rods of a Soul Sparkling Foolglass go the other way round.
 - A Flickering Helm has no rods as long as there is no Flicker in it.

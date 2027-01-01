@@ -191,7 +191,7 @@
   "the_brine.pylon.summary.platinum.condition1": "With Molten Platinum",
   "the_brine.pylon.summary.platinum.behaviour1": "Burns them with a beam instead.",
   "the_brine.pylon.summary.platinum.condition2": "In a Blaze Prism",
-  "the_brine.pylon.summary.platinum.behaviour2": "Digs a tunnel 3 blocks wide and 16 long, and burns whoever is in the way. _Fueled:_ 9 wide, 32 long, and faster.",
+  "the_brine.pylon.summary.platinum.behaviour2": "Digs a tunnel 3 blocks wide and 16 long, and burns whoever is in the way. A weaker signal makes it narrower. _Fueled:_ 9 wide, 32 long, and faster.",
   "the_brine.pylon.summary.gold.summary": "Sends healing sparks to friends within 15 blocks.",
   "the_brine.pylon.summary.gold.condition1": "With Molten Gold",
   "the_brine.pylon.summary.gold.behaviour1": "Tethers itself to three friends and keeps them buffed.",

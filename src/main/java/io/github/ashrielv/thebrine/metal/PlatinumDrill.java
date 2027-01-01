@@ -26,8 +26,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.UnaryOperator;
+import io.github.ashrielv.thebrine.api.Tunable;
 
-/** A thin beam that shakes the rock where it ends, and digs a tunnel as wide as three blocks that way, as fast as somebody with a pickaxe of iron would who works on all of it at once. If it is fueled, that is three times as wide, and as fast with a better pickaxe. */
+/** A thin beam that shakes the rock where it ends, and digs a tunnel as wide as three blocks that way, as fast as somebody with a pickaxe of iron would who works on all of it at once. If it is fueled, that is three times as wide, and as fast with a better pickaxe. A weaker signal makes the tunnel narrower, down to a single block. */
 public final class PlatinumDrill extends PrismPower {
     /** How many blocks wide it is, and how far it gets. */
     public static final int WIDTH = 3, FUELED_WIDTH = 9, RANGE = 16, FUELED_RANGE = 32;
@@ -46,6 +47,8 @@ public final class PlatinumDrill extends PrismPower {
     private static final int MOST = 8;
 
     private boolean drops = true;
+    /** The signal that it digs with, from 1 to 15, which clients know as well. */
+    private int force = Tunable.STRONGEST;
     /** What is at the end of each part of the tunnel, and how far away that is, or -1 if there is nothing. */
     private BlockPos[] targets = {};
     private float[] lengths = {};
@@ -71,8 +74,18 @@ public final class PlatinumDrill extends PrismPower {
         return Math.min(super.swell(), Math.sqrt(MOST));
     }
 
-    /** How many blocks its tunnel is wide. */
+    /** How much of its width the signal leaves. */
+    public float share() {
+        return this.force / (float) Tunable.STRONGEST;
+    }
+
+    /** How many blocks its tunnel is wide. The beam is always in the middle of one of them. */
     private int width(boolean fueled) {
+        return odd(1 + (this.most(fueled) - 1) * this.share());
+    }
+
+    /** The same with the strongest signal. */
+    private int most(boolean fueled) {
         return odd((fueled ? FUELED_WIDTH : WIDTH) * this.swell());
     }
 
@@ -90,6 +103,10 @@ public final class PlatinumDrill extends PrismPower {
         PlatinumBlaze self = this.self(level, PlatinumBlaze.class, mouth);
         if (self == null) return false;
         if (!this.isSignaled()) return this.pause(level, true);
+        if (this.force != this.signal()) {
+            this.force = this.signal();
+            this.spread();
+        }
         if (this.ticks < 0) {
             this.ticks = 0;
             this.spread();
@@ -250,11 +267,13 @@ public final class PlatinumDrill extends PrismPower {
     @Override
     public void write(RegistryFriendlyByteBuf buffer) {
         this.writeTicks(buffer);
+        buffer.writeByte(this.force);
     }
 
     @Override
     public void read(RegistryFriendlyByteBuf buffer) {
         this.readTicks(buffer);
+        this.force = buffer.readByte();
     }
 
     @Override
@@ -278,6 +297,6 @@ public final class PlatinumDrill extends PrismPower {
 
     @Override
     public AABB extent() {
-        return this.ticks < 0 && this.shown.get(1) <= 0 ? super.extent() : this.mount().box(new AABB(0, 0, 0, 1, 8 + this.range(true), 1).inflate(this.width(true) / 2.0, 0, this.width(true) / 2.0));
+        return this.ticks < 0 && this.shown.get(1) <= 0 ? super.extent() : this.mount().box(new AABB(0, 0, 0, 1, 8 + this.range(true), 1).inflate(this.most(true) / 2.0, 0, this.most(true) / 2.0));
     }
 }

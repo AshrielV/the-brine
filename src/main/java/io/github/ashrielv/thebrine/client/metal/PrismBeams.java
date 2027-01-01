@@ -65,7 +65,7 @@ final class PrismBeams {
             float charged = drill.charged(partialTick);
             double far = mouth.y + charged * reach;
             PrismFields.square(poseStack, buffers, far, thick * 0.5 + (wide ? 5 : 3) * Light.PIXEL, color, core, shown * Math.min(charged * 4, 1));
-            Light.glow(poseStack, buffers, end, (wide ? 2.6F : 1.4F) * swell * shown, core, 0.55F);
+            Light.glow(poseStack, buffers, end, (wide ? 2.6F : 1.4F) * swell * shown * (0.4F + 0.6F * drill.share()), core, 0.55F);
         }
         Light.glow(poseStack, buffers, mouth.add(0, 0.1, 0), (wide ? 1.6F : 1.1F) * shown, core, 0.7F);
     }
