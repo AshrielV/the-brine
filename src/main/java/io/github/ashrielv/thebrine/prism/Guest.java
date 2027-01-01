@@ -21,7 +21,7 @@ import io.github.ashrielv.thebrine.Config;
  * One of these leads: it is the one that everybody sees. The others make it faster, or larger if they have come through a combinerator.
  */
 public final class Guest implements Pylon.Holder {
-    private static final String POWER = "Power", SHOWN = "Shown";
+    private static final String POWER = "Power", SHOWN = "Shown", BEFORE = "Before";
     /** For how many ticks it waits for somebody before it is gone. Their part of the world may only not be loaded yet. */
     private static final int PATIENCE = 40, PACE = 5;
 
@@ -37,12 +37,39 @@ public final class Guest implements Pylon.Holder {
     private record Support(Pylon pylon, int value, int signal, boolean active, boolean fueled, boolean combined, long at) {
     }
 
+    /** All that the hoods have said, put together. */
+    private record Job(int value, int signal, boolean wanted, boolean fueled, int helpers, int magnitude) {
+        private static final Job NONE = new Job(0, 0, false, false, 1, 1);
+
+        /** Whether this is as much as there has been before. */
+        boolean isLike(Job before) {
+            return this.wanted && (this.fueled || !before.fueled) && this.helpers >= before.helpers && this.magnitude >= before.magnitude;
+        }
+
+        CompoundTag save() {
+            CompoundTag tag = new CompoundTag();
+            tag.putInt("Value", this.value);
+            tag.putInt("Signal", this.signal);
+            tag.putBoolean("Fueled", this.fueled);
+            tag.putInt("Helpers", this.helpers);
+            tag.putInt("Magnitude", this.magnitude);
+            return tag;
+        }
+
+        static Job load(CompoundTag tag) {
+            return new Job(tag.getInt("Value"), tag.getInt("Signal"), true, tag.getBoolean("Fueled"), Math.max(tag.getInt("Helpers"), 1), Math.max(tag.getInt("Magnitude"), 1));
+        }
+    }
+
     private final PrismEntity prism;
     private final Pylon pylon;
     private final Map<Pylon, Support> supports = new LinkedHashMap<>();
     @Nullable
     private Pylon lead;
     private int alone;
+    private Job job = Job.NONE;
+    /** For how many ticks it goes on with what it has been doing when the world was saved. Its pylons may come back later than the prism, and nothing that hangs on it should fall down until then. */
+    private int waiting;
 
     Guest(PrismEntity prism) {
         this.prism = prism;
@@ -103,20 +130,30 @@ public final class Guest implements Pylon.Holder {
             return;
         }
         List<Support> active = this.supports.values().stream().filter(Support::active).toList();
-        boolean wanted = !active.isEmpty(), fueled = active.stream().anyMatch(Support::fueled);
-        // Those that a combinerator has made into one count as one. Whoever has a signal is a part of that, as some only come once there is something to do.
-        this.pylon.setHelpers((int) active.stream().filter(one -> !one.combined).count() + (active.stream().anyMatch(Support::combined) ? 1 : 0));
-        this.pylon.setMagnitude(Math.min((int) this.supports.values().stream().filter(one -> one.combined && one.signal > 0).count(), Config.COMBINERATOR.get()));
+        this.job = this.agree(active);
+        boolean wanted = this.job.wanted, fueled = this.job.fueled;
+        this.pylon.setHelpers(this.job.helpers);
+        this.pylon.setMagnitude(this.job.magnitude);
         PylonJob power = this.pylon.power();
-        if (this.lead != null) {
-            CreateMod.instruct(power, this.supports.get(this.lead).value, active.stream().mapToInt(Support::signal).max().orElse(0), fueled);
-            if (now % PACE == 0 && power instanceof Etcher own && this.lead.power() instanceof Etcher other) own.adopt(other);
-        }
+        if (this.lead != null || this.waiting > 0) CreateMod.instruct(power, this.job.value, this.job.signal, fueled);
+        if (this.lead != null && now % PACE == 0 && power instanceof Etcher own && this.lead.power() instanceof Etcher other) own.adopt(other);
         if (power instanceof PrismPower one) one.look(level, this.prism.getBlockPos());
         boolean acts = power != null && (wanted && ascent.isThere() ? power.work(level, fueled) : power.pause(level, true));
         ascent.go(wanted || acts);
         BlazePrism.light(level, this.prism.getBlockPos(), ascent.isLit());
         this.pylon.announce(fueled);
+    }
+
+    /** With fuel, only those that burn some of it count, so that one of them cannot do that for all others. */
+    private Job agree(List<Support> active) {
+        boolean fueled = active.stream().anyMatch(Support::fueled);
+        // Those that a combinerator has made into one count as one. Whoever has a signal is a part of that, as some only come once there is something to do.
+        int alone = (int) active.stream().filter(one -> !one.combined && (!fueled || one.fueled)).count(), combined = active.stream().anyMatch(Support::combined) ? 1 : 0;
+        int magnitude = (int) this.supports.values().stream().filter(one -> one.combined && one.signal > 0 && (!fueled || one.fueled || one.pylon.hasFire())).count();
+        Job now = new Job(this.lead == null ? this.job.value : this.supports.get(this.lead).value, active.stream().mapToInt(Support::signal).max().orElse(0), !active.isEmpty(), fueled,
+                Math.max(alone + combined, 1), Math.clamp(magnitude, 1, Config.COMBINERATOR.get()));
+        if (this.waiting > 0 && (now.isLike(this.job) || --this.waiting == 0)) this.waiting = 0;
+        return this.waiting > 0 ? this.job : now;
     }
 
     /** Everybody who could give something. */
@@ -129,12 +166,13 @@ public final class Guest implements Pylon.Holder {
     public int drink(int amount) {
         int drunk = 0;
         for (Pylon one : this.suppliers(this.pylon)) if (drunk < amount) drunk += one.drink(amount - drunk);
-        return drunk;
+        // Nobody has had a chance to give anything yet.
+        return this.waiting > 0 ? amount : drunk;
     }
 
     @Override
     public boolean hasFuel() {
-        return this.supports.keySet().stream().anyMatch(Pylon::hasFuel);
+        return this.waiting > 0 && this.job.fueled || this.supports.keySet().stream().anyMatch(Pylon::hasFuel);
     }
 
     @Override
@@ -154,6 +192,7 @@ public final class Guest implements Pylon.Holder {
         this.pylon.save(tag);
         tag.putBoolean(SHOWN, shown);
         if (shown) this.pylon.saveLook(tag);
+        else if (this.job.wanted) tag.put(BEFORE, this.job.save());
         if (this.pylon.power() == null) return tag;
         CompoundTag power = new CompoundTag();
         if (shown) this.pylon.power().saveShown(power, registries);
@@ -166,5 +205,7 @@ public final class Guest implements Pylon.Holder {
         this.pylon.load(tag);
         if (this.pylon.power() != null) this.pylon.power().load(tag.getCompound(POWER), registries);
         if (tag.getBoolean(SHOWN)) this.pylon.loadLook(tag);
+        this.job = tag.contains(BEFORE) ? Job.load(tag.getCompound(BEFORE)) : Job.NONE;
+        this.waiting = this.job.wanted ? PATIENCE : 0;
     }
 }

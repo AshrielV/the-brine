@@ -46,12 +46,13 @@ public final class TinCry extends PrismPower {
 
     @Override
     public int left() {
-        return this.soon(this.rest);
+        return Math.max(this.soon(this.rest), this.ticks < 0 ? 0 : LENGTH - this.ticks);
     }
 
+    /** It always screams to the end, no matter how many of them there are. */
     @Override
     public int whole() {
-        return this.soon(PERIOD);
+        return Math.max(this.soon(PERIOD), LENGTH);
     }
 
     @Override

@@ -92,7 +92,100 @@ public final class HoodTests {
         Inside.large(helper);
     }
 
+    /** The prism is there before its pylons are. Nothing that hangs on it may fall down, and with fuel only those with some of it count. */
+    @GameTest(template = "pad", timeoutTicks = 500)
+    public static void hoodsComeBack(GameTestHelper helper) {
+        Inside.comesBack(helper);
+    }
+
+    /** Some powers stop growing at some point. */
+    @GameTest(template = "pad", timeoutTicks = 700)
+    public static void powersHaveLimits(GameTestHelper helper) {
+        Inside.limited(helper);
+    }
+
     static final class Inside {
+        /** As if the world had been saved and loaded. */
+        private static void loadAgain(Sea sea, BlockPos pos) {
+            net.minecraft.nbt.CompoundTag tag = sea.level.getBlockEntity(pos).saveWithFullMetadata(sea.level.registryAccess());
+            sea.level.setBlockEntity(net.minecraft.world.level.block.entity.BlockEntity.loadStatic(pos, sea.level.getBlockState(pos), tag, sea.level.registryAccess()));
+        }
+
+        static void comesBack(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 66, 20);
+            ServerPlayer player = sea.player(5, YARD, 8);
+            BlockPos one = CreateTests.Inside.at(sea, -5, 0), two = CreateTests.Inside.at(sea, 0, 5), middle = CreateTests.Inside.at(sea, 0, 0).above(2), end = middle.above(2);
+            // It has its turn before the pylons.
+            prism(sea, end, Direction.UP);
+            for (BlockPos pos : new BlockPos[]{one, two}) PylonTests.place(player, CreateTests.Inside.packed(sea, player, Metal.NICKEL), pos.below());
+            HoodEntity first = hood(sea, player, one, new ItemStack(Content.BLAZE_HOOD_ITEM.get())), second = hood(sea, player, two, new ItemStack(Content.BLAZE_HOOD_ITEM.get()));
+            sea.level.setBlockAndUpdate(middle, Content.COMBINERATOR.get().defaultBlockState());
+            pipe(sea, player, one.above(2), middle.west());
+            pipe(sea, player, two.above(2), middle.south());
+            pipe(sea, player, middle.above(), middle.above());
+            for (BlockPos pos : BlockPos.betweenClosed(end.offset(-2, 10, -2), end.offset(2, 10, 2))) sea.level.setBlockAndUpdate(pos, Blocks.OBSIDIAN.defaultBlockState());
+            for (BlockPos pos : new BlockPos[]{one, two}) PrismTests.Inside.wake(sea, pos, true);
+            java.util.function.Supplier<Pylon> guest = () -> ((PrismEntity) sea.level.getBlockEntity(end)).pylon();
+            Plan plan = new Plan();
+            plan.then(10, () -> {
+                link(sea, player, middle, first.getBlockPos(), Direction.SOUTH);
+                link(sea, player, end, middle, Direction.DOWN);
+                link(sea, player, middle, second.getBlockPos(), Direction.SOUTH);
+            });
+            plan.then(120, () -> sea.level.setBlockAndUpdate(end.above().east(), Blocks.REDSTONE_BLOCK.defaultBlockState()));
+            plan.then(60, () -> {
+                for (BlockPos pos : new BlockPos[]{end, middle, first.getBlockPos(), second.getBlockPos(), one, two}) loadAgain(sea, pos);
+            });
+            plan.then(60, () -> PrismTests.Inside.fuel(sea, one, "nickel"));
+            plan.then(20, () -> {
+                int inside = ((CombineratorEntity) sea.level.getBlockEntity(middle)).inside();
+                DevTest.LOG.info("COMES BACK fuel in one: {} {} {}", guest.get().isFueled(), guest.get().magnitude(), inside);
+                helper.assertTrue(guest.get().isFueled() && guest.get().magnitude() == 1 && inside == 1, "one of them has fuel, and " + guest.get().magnitude() + " count");
+                PrismTests.Inside.fuel(sea, two, "nickel");
+            });
+            plan.then(20, () -> {
+                helper.assertTrue(guest.get().isFueled() && guest.get().magnitude() == 2, "both have fuel, and " + guest.get().magnitude() + " count");
+                for (BlockPos pos : new BlockPos[]{one, two}) sea.level.destroyBlock(pos, false);
+            });
+            plan.then(5, () -> helper.assertTrue(!(guest.get() instanceof Pylon pylon && pylon.power() instanceof io.github.ashrielv.thebrine.metal.NickelTether tether && tether.isBusy()), "goes on without any pylon"));
+            sea.run(400, tick -> {
+                if (tick >= 185 && tick < 290) {
+                    boolean holds = guest.get() != null && guest.get().power() instanceof io.github.ashrielv.thebrine.metal.NickelTether tether && tether.phase() == io.github.ashrielv.thebrine.metal.NickelTether.Phase.HELD;
+                    helper.assertTrue(holds && (tick > 240 || guest.get().magnitude() == 2), "lets go in tick " + tick);
+                }
+                return plan.run(tick);
+            });
+        }
+
+        static void limited(GameTestHelper helper) {
+            Sea sea = CreateTests.Inside.sea(helper, 67, 20);
+            ServerPlayer player = sea.player(-15, YARD, 15);
+            BlockPos uranium = PrismTests.Inside.standing(sea, player, Metal.URANIUM, 0, 0), platinum = PrismTests.Inside.standing(sea, player, Metal.PLATINUM, 10, 0), tin = PrismTests.Inside.standing(sea, player, Metal.TIN, -10, 0);
+            for (BlockPos pos : BlockPos.betweenClosed(uranium.offset(-1, 10, -1), uranium.offset(1, 10, 1))) sea.level.setBlockAndUpdate(pos, Blocks.OBSIDIAN.defaultBlockState());
+            Husk near = PrismTests.Inside.target(sea, 0.5, 0.5, 100), far = PrismTests.Inside.target(sea, 0.5, 0.5, 100);
+            near.setNoGravity(true);
+            far.setNoGravity(true);
+            near.setPos(near.getX(), uranium.getY() + 10 + 36, near.getZ());
+            far.setPos(far.getX(), uranium.getY() + 10 + 44, far.getZ());
+            PrismTests.Inside.fuel(sea, uranium, "uranium");
+            for (BlockPos pos : new BlockPos[]{uranium, platinum, tin}) PrismTests.Inside.wake(sea, pos, true);
+            Plan plan = new Plan();
+            plan.then(330, () -> PrismTests.Inside.trigger(sea, uranium, true));
+            plan.then(20, () -> {
+                double wide = ((io.github.ashrielv.thebrine.metal.PrismPower) PrismTests.Inside.pylon(sea, platinum).power()).swell();
+                int cry = ((io.github.ashrielv.thebrine.metal.PrismPower) PrismTests.Inside.pylon(sea, tin).power()).whole();
+                DevTest.LOG.info("LIMITS near {} far {}, platinum {}, tin {}", near.isAlive(), far.isAlive(), wide, cry);
+                helper.assertTrue(!near.isAlive() && far.isAlive(), "the blast is not 40 blocks wide");
+                helper.assertTrue(Math.abs(wide * wide - 8) < 0.01, "the tunnel is " + wide + " times as wide");
+                helper.assertTrue(cry == 28, "a cry every " + cry);
+            });
+            sea.run(450, tick -> {
+                for (BlockPos pos : new BlockPos[]{uranium, platinum}) PrismTests.Inside.pylon(sea, pos).setMagnitude(16);
+                PrismTests.Inside.pylon(sea, tin).setHelpers(16);
+                return plan.run(tick);
+            });
+        }
+
         /** Puts one of these on top of a pylon. Returns what it knows. */
         static HoodEntity hood(Sea sea, ServerPlayer player, BlockPos pylon, ItemStack stack) {
             PylonTests.useOn(player, stack, pylon, Direction.NORTH);

@@ -283,6 +283,11 @@ public final class Pylon {
         return this.fueled;
     }
 
+    /** Whether it has something to burn, or still is burning the last of it. Only on servers. */
+    public boolean hasFire() {
+        return this.fueled || this.hasFuel();
+    }
+
     private void change(@Nullable Soul soul) {
         // Still the same one, so that nobody has to draw it anew.
         if (soul == null ? this.soul == null : soul.equals(this.soul)) return;

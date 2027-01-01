@@ -42,6 +42,9 @@ public final class PlatinumDrill extends PrismPower {
     public record Shock(float depth, int born) {
     }
 
+    /** From that many blazes on its tunnel does not get any larger, as there would be too many parts of it for most computers. */
+    private static final int MOST = 8;
+
     private boolean drops = true;
     /** What is at the end of each part of the tunnel, and how far away that is, or -1 if there is nothing. */
     private BlockPos[] targets = {};
@@ -61,6 +64,11 @@ public final class PlatinumDrill extends PrismPower {
     /** Whether that is the tunnel of a fueled one. */
     public boolean isWide() {
         return this.pylon().isFueled();
+    }
+
+    @Override
+    public double swell() {
+        return Math.min(super.swell(), Math.sqrt(MOST));
     }
 
     /** How many blocks its tunnel is wide. */

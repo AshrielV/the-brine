@@ -51,6 +51,8 @@ public final class UraniumCannon extends PrismPower {
     public static final double RANGE = 64, FUELED_RANGE = 128;
     /** How much damage it does for each second that it had, while the radius of that is one block. */
     private static final float DAMAGE = 3;
+    /** The radius does not get any larger than that, no matter how many blazes there are. */
+    private static final float LARGEST = 40;
     /** How strong the explosion is without any charge, and how much stronger with each block of the radius. */
     private static final float BLAST = 2, MORE = 0.4F;
     /** How far away one can be blinded, and what one has to see of it, as a cosine: half of a field of view. */
@@ -110,6 +112,11 @@ public final class UraniumCannon extends PrismPower {
         });
     }
 
+    /** How large the ball at the end of the beam is, in blocks. */
+    private float ball(int charge, boolean fueled) {
+        return (float) Math.min(charge / 20F * (fueled ? 2 : 1) * this.swell(), LARGEST);
+    }
+
     private double range(boolean fueled) {
         return (fueled ? FUELED_RANGE : RANGE) * this.might();
     }
@@ -138,7 +145,7 @@ public final class UraniumCannon extends PrismPower {
 
     @Override
     public boolean breaks(Level level, BlockPos pos, BlockState state) {
-        return super.breaks(level, pos, state) && bursts(state, (float) (BLAST + FULL / 10F * MORE * this.swell()));
+        return super.breaks(level, pos, state) && bursts(state, BLAST + this.ball(FULL, true) * MORE);
     }
 
     @Override
@@ -179,7 +186,7 @@ public final class UraniumCannon extends PrismPower {
         Vec3 end = hit.getLocation();
         EntityHitResult first = ProjectileUtil.getEntityHitResult(level, self, mouth, end, new AABB(mouth, end).inflate(1), one -> one instanceof LivingEntity living && this.isVictim(self, living), 0.3F);
         if (first != null) end = first.getLocation();
-        float damage = this.spent / 20F * (fueled ? 2 : 1) * DAMAGE * this.might(), seconds = (float) (this.spent / 20F * (fueled ? 2 : 1) * this.swell()), share = this.spent / (float) FULL;
+        float damage = this.spent / 20F * (fueled ? 2 : 1) * DAMAGE * this.might(), seconds = this.ball(this.spent, fueled), share = this.spent / (float) FULL;
         // First the hole, so that the stains lie in it.
         if (fueled) this.explode(level, self, end.subtract(aim.scale(0.5)), BLAST + seconds * MORE, first == null && hit instanceof BlockHitResult block && hit.getType() != HitResult.Type.MISS && SubLevels.isOn(level, block.getBlockPos()) ? block.getBlockPos() : null);
         int dead = 0;

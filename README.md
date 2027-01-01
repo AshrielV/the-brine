@@ -500,8 +500,8 @@ What becomes larger with N blazes:
 | Silver | The spear and what it takes away |
 | Iron | Range, damage and thrust of the jet and of the pulse |
 | Gold, Bronze, Brass | The field |
-| Platinum | Width and length of the tunnel, and the damage |
-| Uranium | N times the range, a wider beam and a larger blast |
+| Platinum | Width and length of the tunnel for up to 8 blazes, and the damage |
+| Uranium | N times the range and the damage, a wider beam and a blast with a radius of up to 40 blocks |
 | Electrum | The cube that it takes along, and N times the distance |
 | Mithril | N times the distance |
 | Nickel | N times the reach and the force of the tether |
@@ -513,7 +513,7 @@ What becomes larger with N blazes:
 | Dawnstone | Range, damage and width of the beam, and N times the ember |
 | Invar | N times the room in the glass, and N items at once |
 
-With up to 16 blazes, or whatever `combineratorMost` in the config says.
+With up to 16 blazes, or whatever `combineratorMost` in the config says. As soon as one of them burns molten metal, only those that do count, so each needs its own. The same goes for hoods that are linked to a prism directly.
 
 | | | |
 |:-:|:-:|:-:|

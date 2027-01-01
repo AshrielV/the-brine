@@ -69,6 +69,12 @@ public class CombineratorEntity extends BlockEntity implements Member, Port {
         return this.color;
     }
 
+    /** As soon as one of them burns something, only those that do count. */
+    private int strength() {
+        int burning = (int) this.feeders.keySet().stream().filter(Pylon::hasFire).count();
+        return Math.min(burning > 0 ? burning : this.feeders.size(), Config.COMBINERATOR.get());
+    }
+
     /** From then on hoods may be linked to it. */
     void settle(ServerLevel level) {
         HoodNetworks.of(level).host(this.id);
@@ -86,7 +92,7 @@ public class CombineratorEntity extends BlockEntity implements Member, Port {
         Port goal = this.goal(level);
         HoodNetworks.Network network = this.agreement(level);
         HoodEntity.Status status = this.outlet.isEmpty() ? HoodEntity.Status.NO_OUTPUT : network == null || network.prism() == null ? HoodEntity.Status.UNLINKED : goal == null ? HoodEntity.Status.UNREACHABLE : goal.isOpen(level, 1) ? HoodEntity.Status.LINKED : HoodEntity.Status.BEYOND;
-        int inside = status.isGood() ? Math.min(this.feeders.size(), Config.COMBINERATOR.get()) : 0, color = this.feeders.keySet().stream().filter(one -> one.soul() != null).findFirst().map(one -> one.soul().flame()).orElse(this.color);
+        int inside = status.isGood() ? this.strength() : 0, color = this.feeders.keySet().stream().filter(one -> one.soul() != null).findFirst().map(one -> one.soul().flame()).orElse(this.color);
         if (status != this.status || inside != this.inside || color != this.color) {
             this.status = status;
             this.inside = inside;
