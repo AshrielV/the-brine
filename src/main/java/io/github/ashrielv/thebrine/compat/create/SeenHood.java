@@ -32,6 +32,9 @@ public class SeenHood extends HoodEntity implements IHaveGoggleInformation {
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
-        return add(this, tooltip);
+        int before = tooltip.size();
+        add(this, tooltip);
+        Goggles.wrap(tooltip, before);
+        return true;
     }
 }

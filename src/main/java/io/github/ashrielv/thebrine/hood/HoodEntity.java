@@ -174,8 +174,9 @@ public class HoodEntity extends BlockEntity implements Member {
         return lines;
     }
 
+    /** Also which way its front looks, as its flaps have to open where the cage below it does. */
     public Mount mount() {
-        return Mount.of(this.top());
+        return Mount.of(this.getBlockState());
     }
 
     // Saving

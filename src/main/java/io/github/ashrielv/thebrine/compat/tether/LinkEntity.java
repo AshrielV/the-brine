@@ -46,6 +46,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import io.github.ashrielv.thebrine.hood.Member;
+import io.github.ashrielv.thebrine.compat.create.Goggles;
 
 /** What a link knows: its tether, the prism that it is on, and what that should be pointed at. Or it is on a seeker, and says what that should look for, and for which tether. */
 public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformation, TargetLink {
@@ -447,6 +448,7 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
+        int before = tooltip.size();
         List<Component> lines = new ArrayList<>(List.of(Component.translatable("the_brine.link.title").withStyle(ChatFormatting.WHITE)));
         if (this.trouble != Trouble.NONE) lines.add(this.explain());
         else if (this.prism != null) lines.add(Component.translatable("the_brine.link.prism").withStyle(ChatFormatting.GREEN));
@@ -460,6 +462,7 @@ public class LinkEntity extends SmartBlockEntity implements IHaveGoggleInformati
         // On a seeker it does not set off anything.
         if (!this.seeking && this.helm == null && this.prism == null) lines.add(Component.translatable("the_brine.link.strength", this.getBlockState().getValue(TetherLink.STRENGTH)).withStyle(ChatFormatting.GRAY));
         for (int i = 0; i < lines.size(); i++) CreateLang.builder().add(lines.get(i).copy()).forGoggles(tooltip, Math.min(i, 1));
+        Goggles.wrap(tooltip, before);
         return true;
     }
 

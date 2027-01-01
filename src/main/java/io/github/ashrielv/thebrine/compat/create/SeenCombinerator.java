@@ -21,6 +21,9 @@ public class SeenCombinerator extends CombineratorEntity implements IHaveGoggleI
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
-        return SeenHood.add(this.lines(), tooltip);
+        int before = tooltip.size();
+        SeenHood.add(this.lines(), tooltip);
+        Goggles.wrap(tooltip, before);
+        return true;
     }
 }

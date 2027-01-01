@@ -433,6 +433,32 @@ public final class Shots {
             this.add("cased_level", 10, "tp @s -1.8 64.4 -3.4 -40 20");
             this.add("cased_joined", 10, "setblock 0 64 0 create:brass_casing", "setblock 0 64 -1 create:brass_casing", "setblock 0 63 1 create:brass_casing", "setblock 0 64 1 create:brass_casing", "tp @s -3 64.4 -2.4 -60 14");
         }
+        // Hoods at work on pylons that look in every direction, also on a ceiling and on walls.
+        if (has.test("hood_turned")) {
+            clean.run();
+            List<String> blocks = new java.util.ArrayList<>(List.of("tp @s 0.5 67.5 -7.5 0 25", "fill -6 69 0 6 69 0 smooth_stone", "fill -6 63 5 6 66 5 smooth_stone"));
+            String[] ways = {"north", "east", "south", "west"};
+            String pylon = "the_brine:blaze_pylon[face=%s,facing=%s,occupied=true]{Soul:{id:\"the_brine:constantan_blaze\"},KeepOpen:1b}", hood = "the_brine:blaze_hood[face=%s,facing=%s]";
+            for (int i = 0; i < 4; i++) {
+                int x = i * 3 - 4;
+                blocks.add("setblock %d 63 0 ".formatted(x) + pylon.formatted("floor", ways[i]));
+                blocks.add("setblock %d 64 0 ".formatted(x) + hood.formatted("floor", ways[i]));
+                blocks.add("setblock %d 68 0 ".formatted(x) + pylon.formatted("ceiling", ways[i]));
+                blocks.add("setblock %d 67 0 ".formatted(x) + hood.formatted("ceiling", ways[i]));
+            }
+            blocks.add("setblock 0 64 4 " + pylon.formatted("wall", "north"));
+            blocks.add("setblock 0 64 3 " + hood.formatted("wall", "north"));
+            blocks.add("setblock -7 64 2 " + pylon.formatted("wall", "east"));
+            blocks.add("setblock -6 64 2 " + hood.formatted("wall", "east"));
+            this.add(null, 30, blocks.toArray(String[]::new));
+            this.add("hood_turned", 30, "tp @s 0.5 66.5 -5 0 12");
+            this.add("hood_turned_low", 6, "tp @s 2 64.4 -3.2 0 8");
+            this.add("hood_turned_west", 6, "tp @s 3 64.9 -1.6 -52 18");
+            this.add("hood_turned_wall", 6, "tp @s -4.2 66.2 3.9 90 40");
+            // And what goggles say about one without a link, as somebody in creative mode sees it.
+            this.add("prism_notes_hood", 50, "item replace entity @s armor.head with create:goggles", "gamemode creative", "setblock -1 65 0 the_brine:caged_network_pipe", "fill -1 66 0 -1 68 0 air", "setblock -1 65 1 the_brine:caged_network_pipe", "setblock -1 65 2 the_brine:blaze_prism[facing=south,part=chamber,axis=x]", "setblock -1 65 3 the_brine:blaze_prism[facing=south,part=burner,axis=x]", "tp @s -0.5 63 -3 0 4");
+            this.add("prism_notes_comb", 40, "setblock -1 64 -1 the_brine:blaze_combinerator");
+        }
         if (has.test("comb_looks")) {
             clean.run();
             String stand = "the_brine:blaze_pylon[face=floor,facing=north,occupied=true]{Soul:{id:\"the_brine:%s_blaze\"}}", prism = "the_brine:blaze_prism[facing=%s,part=%s,axis=x]", pipe = "the_brine:caged_network_pipe", hood = "the_brine:blaze_hood[face=floor,facing=north]";

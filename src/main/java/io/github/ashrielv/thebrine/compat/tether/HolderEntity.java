@@ -67,6 +67,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
+import io.github.ashrielv.thebrine.compat.create.Goggles;
 
 /** What a tether and a seeker have in common: a Flicker in a cage that holds a sub-level and turns it, and lets fluids through. */
 public abstract class HolderEntity extends KineticBlockEntity implements BlockEntitySubLevelActor, IDisplayAssemblyExceptions, Tunable.Holder, ShipHolder {
@@ -798,12 +799,14 @@ public abstract class HolderEntity extends KineticBlockEntity implements BlockEn
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
+        int before = tooltip.size();
         boolean good = this.mood == Mood.AIMED || this.mood == Mood.STEERED, bad = this.mood == Mood.JAMMED || this.mood == Mood.BLOCKED || this.mood == Mood.EMPTY || this.mood == Mood.STILL || this.mood == Mood.LOOSE || this.mood == Mood.SPOILT;
         CreateLang.builder().add(Component.translatable(this.key() + "title").withStyle(ChatFormatting.WHITE)).forGoggles(tooltip);
         CreateLang.builder().add(Component.translatable(this.key() + this.mood.getSerializedName()).withStyle(good ? ChatFormatting.GREEN : bad ? ChatFormatting.GOLD : ChatFormatting.GRAY)).forGoggles(tooltip, 1);
         if (this.prey != null) CreateLang.builder().add(Component.translatable("the_brine.tether.prey", this.prey.copy().withStyle(ChatFormatting.WHITE)).withStyle(ChatFormatting.GRAY)).forGoggles(tooltip, 1);
         if (this.weight > 0) CreateLang.builder().add(Component.translatable("the_brine.tether.weight", CreateLang.number(this.weight).component().withStyle(ChatFormatting.WHITE)).withStyle(ChatFormatting.GRAY)).forGoggles(tooltip, 1);
         super.addToGoggleTooltip(tooltip, sneaking);
+        Goggles.wrap(tooltip, before);
         return true;
     }
 

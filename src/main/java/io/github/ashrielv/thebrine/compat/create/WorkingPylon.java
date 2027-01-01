@@ -532,6 +532,13 @@ public class WorkingPylon extends SmartBlockEntity implements Pylon.Holder, Tran
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        int before = tooltip.size();
+        boolean said = this.explain(tooltip);
+        Goggles.wrap(tooltip, before);
+        return said;
+    }
+
+    private boolean explain(List<Component> tooltip) {
         if (this.level != null && BlazePrism.on(this.level, this.worldPosition, this.getBlockState()) != null) return PrismNotes.add(this.level, this.pylon.power(), tooltip);
         HoodEntity hood = this.level == null ? null : BlazeHood.at(this.level, this.worldPosition, this.getBlockState());
         if (hood != null) return SeenHood.add(hood, tooltip);

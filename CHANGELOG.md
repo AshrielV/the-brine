@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.2
+
+- Fixed the sides of a Blaze Hood folding down the wrong way on pylons that face east or west. They always open where the cage below does now.
+- Long lines in what goggles say about hoods, combinerators, prisms, pylons, tethers and Tether Links are wrapped now instead of running across the screen.
+
 ## 1.8.1
 
 - **Blaze Combinerator.** Lead up to four Caged Network Pipes into its sides and one from its top to a prism. All blazes of the same kind that come in become a single one that is that much stronger: larger shots and fields, longer teleports and dashes, a stronger pulse, more room in the prism of an invar blaze, and so on for every power. It does not recharge any faster than a single one. Combinerators can lead into each other. A prism belongs either to a combinerator or directly to a network of hoods, so nothing gets larger and faster at once.
