@@ -72,6 +72,27 @@ public final class SurvivalTests {
         });
     }
 
+    /** It turns absorption into shield hearts, a whole one each time, so the aura of a gold blaze must not count on that effect. */
+    @GameTest(template = "pad", timeoutTicks = 100)
+    public static void goldGivesShieldHearts(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 9);
+        ServerPlayer player = sea.player(0, YARD, 0), other = sea.player(3, YARD, 0);
+        helper.assertTrue(Climate.shield(player) == 0, "no shield hearts: " + Climate.shield(player));
+        for (int i = 0; i < 4; i++) other.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.ABSORPTION, 2400, 2));
+        DevTest.LOG.info("SURVIVAL four times absorption: {} shield, {} absorption", Climate.shield(other), other.getAbsorptionAmount());
+        helper.assertTrue(Climate.shield(other) == 8, "no longer does that: " + Climate.shield(other));
+        for (int i = 1; i <= 30; i++) {
+            io.github.ashrielv.thebrine.metal.GoldAura.gild(sea.level, player, false, true, null);
+            helper.assertTrue(Climate.shield(player) == Math.min(i, 12), "%s half hearts after %s".formatted(Climate.shield(player), i));
+        }
+        io.github.ashrielv.thebrine.metal.GoldAura.gild(sea.level, player, false, false, null);
+        helper.assertTrue(Climate.shield(player) == 12 && player.getAbsorptionAmount() == 0, "more than 6 hearts");
+        io.github.ashrielv.thebrine.metal.GoldAura.gild(sea.level, player, true, true, null);
+        DevTest.LOG.info("SURVIVAL gold: {} shield with fuel", Climate.shield(player));
+        helper.assertTrue(Climate.shield(player) == 20, "not all that it allows: " + Climate.shield(player));
+        helper.succeed();
+    }
+
     /** One stands in the snow, which is cold by day and freezing in a snowfall at night, one in the snow next to a lot of lava, one where it is mild. */
     @GameTest(template = "pad", timeoutTicks = 2000)
     public static void feelsItsTemperature(GameTestHelper helper) {
